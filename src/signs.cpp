@@ -78,7 +78,7 @@ ui::Color removed_color() { return light_ground() ? gfx::hex(0xA3241B) : ui::the
 
 ui::Color repo_color(u32 which) { return gfx::hex(light_ground() ? k_on_light[which % CELERE_ARRAY_COUNT(k_on_light)] : k_on_dark[which % CELERE_ARRAY_COUNT(k_on_dark)]); }
 
-void waiting_plate(u32 how_many) {
+void waiting_plate(u32 how_many, bool in_words) {
     const ui::Theme& t = ui::theme();
     ui::Style plate;
     plate.h = ui::px(17);
@@ -91,7 +91,8 @@ void waiting_plate(u32 how_many) {
     words.size = 11;
     words.font = t.font_medium;
     words.color = t.accent_text;
-    if (how_many > 1) ui::textf(words, "%u ti aspettano", how_many);
+    if (!in_words) ui::textf(words, "%u", how_many);
+    else if (how_many > 1) ui::textf(words, "%u ti aspettano", how_many);
     else ui::text("ti aspetta", words);
     ui::end();
 }

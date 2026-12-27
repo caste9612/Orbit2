@@ -1,0 +1,241 @@
+#include "home.h"
+
+#include "clock.h"
+#include "signs.h"
+
+namespace orbit {
+namespace {
+
+enum class Group : u8 { Waits, Works, Done, Asleep, Count };
+constexpr const char* k_group_names[] = {"Ti aspettano", "Lavorano", "Hanno finito", "Riprendono quando le guardi"};
+
+Group group_of(const Chat& chat) {
+    if (!chat.terminal || chat.ended) return Group::Asleep;
+    return chat_waits(chat) ? Group::Waits : chat_works(chat) ? Group::Works : Group::Done;
+}
+
+// How long ago, in as few signs as it takes.
+void ago(i64 when, char (&out)[24]) {
+    out[0] = 0;
+    if (!when) return;
+    const i64 minutes = max_of<i64>(time_now() - when, 0) / 60;
+    if (!minutes) format(out, sizeof(out), "adesso");
+    else if (minutes < 60) format(out, sizeof(out), "%d min", static_cast<i32>(minutes));
+    else if (minutes < 60 * 24) format(out, sizeof(out), "%d h", static_cast<i32>(minutes / 60));
+    else if (minutes < 60 * 48) format(out, sizeof(out), "un giorno");
+    else format(out, sizeof(out), "%d giorni", static_cast<i32>(minutes / 60 / 24));
+}
+
+// What there is to know of it, in a line.
+Str come_to(const Chat& chat, const Talk& talk, Group group) {
+    if (const Str question = chat_question(chat); question.len) return question;
+    if (group == Group::Waits && chat.doing == Doing::Asking) {
+        char text[260];
+        format(text, sizeof(text), talk.wants[0] ? "Chiede il permesso: %s" : "Chiede qualcosa%s", talk.wants);
+        return ui::frame_str(text);
+    }
+    if (talk.stopped) return "Interrotta a met\xC3\xA0";
+    if (group != Group::Works && talk.recap[0]) return talk.recap;
+    return talk.said[0] ? Str(talk.said) : talk.wants[0] ? Str(talk.wants) : Str();
+}
+
+void one_chat(const Repo& r, const Chat& chat, Group group, f32 width, bool* go) {
+    const ui::Theme& t = ui::theme();
+    static const Talk none;
+    const Talk* const known = chat_talk(chat);
+    const Talk& talk = known ? *known : none;
+    const u64 id = ui::make_id("chat_row");
+    const ui::Signal s = ui::interact(id);
+    const ui::Focus f = ui::focusable(id);
+    ui::Style row;
+    row.dir = ui::Dir::Row;
+    row.w = ui::grow();
+    row.h = ui::px(group == Group::Asleep ? 34.0f : 58.0f);
+    row.pad = ui::Edges{16, 0, 16, 0};
+    row.gap = 18;
+    row.cross = ui::Align::Center;
+    row.bg = gfx::mix(t.surface, t.control, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
+    row.ring = f.visible ? ui::Ring::Inside : ui::Ring::None;
+    ui::begin(row, id, "chat_row");
+    const Str name = chat.name[0] ? Str(chat.name) : Str("Nuova chat"), line = come_to(chat, talk, group);
+    char spoken[700]; // the row is one thing: who reads the screen hears all of it
+    format(spoken, sizeof(spoken), "%s, %s%s%s", name, r.name, line.len ? ": " : "", line);
+    ui::access_describe(AccessRole::ListItem, ui::frame_str(spoken));
+    if (group == Group::Waits) {
+        ui::Style mark;
+        mark.floating = true;
+        mark.w = ui::px(3);
+        mark.h = ui::pct(100);
+        mark.bg = t.accent;
+        ui::box(mark, 0, "waits");
+    }
+
+    const bool narrow = width < 760;
+    ui::Style who;
+    who.w = ui::px(narrow ? 150.0f : 210.0f);
+    who.gap = 3;
+    if (group == Group::Asleep) {
+        who.dir = ui::Dir::Row;
+        who.w = ui::grow();
+        who.gap = 12;
+        who.cross = ui::Align::Center;
+    }
+    ui::begin(who, 0, "who");
+    ui::TextStyle words;
+    words.ellipsis = true;
+    words.font = t.font_medium;
+    words.color = group == Group::Asleep ? t.text_muted : t.text;
+    ui::text(name, words);
+    ui::Style where;
+    where.dir = ui::Dir::Row;
+    where.gap = 6;
+    where.cross = ui::Align::Center;
+    ui::begin(where, 0, "where");
+    ui::icon(ui::Icon::Folder, repo_color(r.color), 13);
+    ui::TextStyle small = ui::status_style();
+    small.ellipsis = true;
+    ui::text(r.name, small);
+    ui::end();
+    ui::end();
+
+    if (group != Group::Asleep) {
+        ui::Style what;
+        what.w = ui::grow();
+        what.gap = 3;
+        what.clip = true;
+        ui::begin(what, 0, "what");
+        ui::Style top;
+        top.dir = ui::Dir::Row;
+        top.gap = 9;
+        top.cross = ui::Align::Center;
+        top.w = ui::grow();
+        ui::begin(top, 0, "line");
+        if (group == Group::Works) working_sign(repo_color(r.color));
+        else if (group == Group::Done && talk.ended) ui::icon(talk.stopped || talk.failed ? ui::Icon::Close : ui::Icon::Check, t.text_muted, 14);
+        ui::TextStyle said;
+        said.ellipsis = true;
+        said.size = 14;
+        said.color_emoji = true;
+        if (group == Group::Waits) said.font = t.font_medium;
+        ui::text(line.len ? line : group == Group::Works ? Str("Lavora") : Str("Non le hai ancora chiesto niente"), said);
+        ui::end();
+        if (const Str open = chat_question(chat); talk.chooses && open.len && talk.option_count) { // the choices, as they are in the terminal
+            ui::Style choices;
+            choices.dir = ui::Dir::Row;
+            choices.gap = 5;
+            ui::begin(choices, 0, "choices");
+            for (u32 i = 0; i < talk.option_count; ++i) {
+                ui::Style plate;
+                plate.pad = ui::pad(7, 0);
+                plate.h = ui::px(18);
+                plate.main = ui::Align::Center;
+                plate.bg = t.control_hover;
+                plate.radius = t.radius;
+                ui::begin(plate, 0, "choice");
+                ui::TextStyle label = small;
+                label.color = t.text;
+                ui::text(talk.options[i], label);
+                ui::end();
+            }
+            ui::end();
+        } else if (talk.asked[0]) { // what it was for
+            ui::textf(small, "> %s", talk.asked);
+        }
+        ui::end();
+
+        const u32 files = talk.count + talk.others;
+        if (files && !narrow) {
+            if (files == 1) ui::text("un file", ui::status_style());
+            else ui::textf(ui::status_style(), "%u file", files);
+        }
+        char time[24];
+        ago(talk.when, time);
+        ui::Style last;
+        last.w = ui::px(56);
+        last.cross = ui::Align::End;
+        ui::begin(last, 0, "time");
+        ui::text(ui::frame_str(time), ui::status_style());
+        ui::end();
+        if (!narrow) { // (the whole row goes there: this says what for)
+            ui::Style place;
+            place.w = ui::px(82);
+            place.cross = ui::Align::End;
+            ui::begin(place, 0, "place");
+            if (group == Group::Waits && ui::button("Rispondi", ui::ButtonKind::Primary)) *go = true;
+            ui::end();
+        }
+    }
+    ui::end();
+    if (line.len) ui::tooltip(line);
+    ui::separator();
+    *go = *go || s.clicked || (f.focused && ui::key_struck(Key::Enter));
+}
+
+} // namespace
+
+HomeSignal home(Model* m, f32 width) {
+    HomeSignal out;
+    const ui::Theme& t = ui::theme();
+    ui::Style page;
+    page.w = page.h = ui::grow();
+    page.bg = t.well;
+    ui::begin(page, 0, "home");
+    ui::access_describe(AccessRole::List, "Tutte le chat");
+    ui::begin_scroll("chats", {.w = ui::grow(), .h = ui::grow()});
+    const f32 wide = min_of(width - 48, 1100.0f);
+    ui::Style middle;
+    middle.w = ui::grow();
+    middle.cross = ui::Align::Center;
+    middle.pad = ui::pad(0, 10);
+    ui::begin(middle, 0, "middle");
+    ui::Style column;
+    column.w = ui::px(wide);
+    ui::begin(column, 0, "column");
+    bool any = false;
+    for (u32 g = 0; g < static_cast<u32>(Group::Count); ++g) {
+        u32 count = 0;
+        for (u32 r = 0; r < m->count; ++r)
+            for (u32 c = 0; c < m->repos[r].count; ++c) {
+                const Chat& chat = chat_at(m, r, c);
+                count += chat.claude && group_of(chat) == static_cast<Group>(g) ? 1 : 0;
+            }
+        if (!count) continue;
+        any = true;
+        ui::Style title;
+        title.dir = ui::Dir::Row;
+        title.gap = 7;
+        title.pad = ui::Edges{0, 18, 0, 7};
+        ui::begin(title, 0, "title");
+        ui::caption(k_group_names[g]);
+        ui::textf(ui::status_style(), "%u", count);
+        ui::end();
+        ui::separator();
+        for (u32 r = 0; r < m->count; ++r)
+            for (u32 c = 0; c < m->repos[r].count; ++c) {
+                const Chat& chat = chat_at(m, r, c);
+                if (!chat.claude || group_of(chat) != static_cast<Group>(g)) continue;
+                ui::push_id(m->repos[r].chats[c] + 1);
+                bool go = false;
+                one_chat(m->repos[r], chat, static_cast<Group>(g), wide, &go);
+                ui::pop_id();
+                if (go) out = {static_cast<i32>(r), static_cast<i32>(c)};
+            }
+    }
+    if (!any) {
+        ui::Style none;
+        none.pad = ui::pad(0, 40);
+        ui::begin(none, 0, "none");
+        ui::TextStyle words;
+        words.color = t.text_muted;
+        ui::text("Nessuna chat", words);
+        ui::end();
+    }
+    ui::end();
+    ui::end();
+    ui::end_scroll();
+    ui::end();
+    ui::request_frame_in(30); // the time goes on by itself
+    return out;
+}
+
+} // namespace orbit

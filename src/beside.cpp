@@ -1,5 +1,6 @@
 #include "beside.h"
 
+#include "days_page.h"
 #include "explorer.h"
 #include "notes.h"
 #include "signs.h"
@@ -22,10 +23,11 @@ Str file_name(const Sheet& sheet) {
     return sheet.path + from;
 }
 
-void sheet_tab(Sheets* s, u32 which, f32 room) {
+void sheet_tab(Repo* r, u32 which, f32 room) {
     const ui::Theme& t = ui::theme();
+    Sheets* s = r->sheets;
     Sheet* sheet = s->items[which];
-    const bool chosen = which == s->current, notes = !which;
+    const bool chosen = which == s->current && !r->days, notes = !which;
     const Str name = notes ? Str("Appunti") : file_name(*sheet);
     ui::push_id(notes ? 1 : ui::make_id(sheet->path));
     const u64 id = ui::make_id("sheet");
@@ -59,8 +61,39 @@ void sheet_tab(Sheets* s, u32 which, f32 room) {
     ui::divider();
     if (signal.pressed || (focus.focused && ui::key_struck(Key::Enter))) {
         if (chosen && signal.pressed) sheet->passing = false; // pressed again: it is to stay
+        r->days = false;
         sheet_show(s, which);
         s->take_focus = true;
+    }
+}
+
+// Between the notes and the files: how the repository has changed.
+void days_tab(Repo* r) {
+    const ui::Theme& t = ui::theme();
+    const u64 id = ui::make_id("days_tab");
+    const ui::Signal signal = ui::interact(id);
+    const ui::Focus focus = ui::focusable(id);
+    ui::Style tab;
+    tab.dir = ui::Dir::Row;
+    tab.h = ui::grow();
+    tab.pad = ui::Edges{12, 0, 14, 0};
+    tab.gap = 7;
+    tab.cross = ui::Align::Center;
+    tab.bg = r->days ? t.well : gfx::fade(t.control, ui::animate(id, 0, signal.hovered ? 1.0f : 0.0f, 30.0f));
+    tab.ring = focus.visible ? ui::Ring::Inside : ui::Ring::None;
+    ui::begin(tab, id, "days_tab");
+    ui::access_describe(AccessRole::Tab, "Giorni", {}, r->days ? Access_Selected : 0);
+    ui::icon(ui::Icon::Clock, r->days ? t.text : t.text_muted, 14);
+    ui::TextStyle words;
+    words.color = r->days ? t.text : t.text_muted;
+    ui::text("Giorni", words);
+    ui::end();
+    ui::divider();
+    if (signal.pressed || (focus.focused && ui::key_struck(Key::Enter))) {
+        Sheet* sheet = sheet_now(r->sheets);
+        if (!r->days && sheet->there) sheet_left(r->sheets, sheet);
+        r->days = true;
+        app::request_frame();
     }
 }
 
@@ -195,12 +228,22 @@ BesideSignal beside(Repo* r, f32 width, Str to) {
     head.bg = t.surface;
     ui::begin(head, 0, "beside_header");
     const u32 count = s->count;
-    const f32 each = count > 1 ? max_of((width - 34 - 92) / static_cast<f32>(count - 1), 40.0f) : 0;
-    for (u32 i = 0; i < count; ++i) sheet_tab(s, i, min_of(each, 210.0f));
+    const bool in_git = r->files && files_in_git(r->files);
+    const f32 each = count > 1 ? max_of((width - 34 - 92 - (in_git ? 82.0f : 0.0f)) / static_cast<f32>(count - 1), 40.0f) : 0;
+    for (u32 i = 0; i < count; ++i) {
+        sheet_tab(r, i, min_of(each, 210.0f));
+        if (!i && in_git) days_tab(r);
+    }
     ui::spacer();
     if (ui::icon_button(ui::Icon::Close, "close")) out.close = true;
     ui::tooltip("Chiude appunti e file (Ctrl Maiusc E)");
     ui::end();
+    if (r->days && in_git) {
+        days_page(r, width);
+        ui::end();
+        ui::pop_id();
+        return out;
+    }
 
     Sheet* sheet = sheet_now(s);
     edit::Document* d = &sheet->text;
@@ -255,7 +298,7 @@ BesideSignal beside(Repo* r, f32 width, Str to) {
         ui::TextStyle where = ui::status_style();
         where.ellipsis = true;
         ui::text(sheet->path, where);
-        const FileChange* change = r->files && files_in_git(r->files) ? git_find(files_news(r->files), sheet->path) : nullptr;
+        const FileChange* change = r->files && files_in_git(r->files) ? files_change(r->files, sheet->path) : nullptr;
         if (change && change->change == Change::New) {
             ui::TextStyle fresh = ui::status_style();
             fresh.color = added_color();

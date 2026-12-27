@@ -121,10 +121,11 @@ void take_away(Sheets* s, u32 which) {
 void ask_git(Sheets* s, Sheet* sheet, const Files* files) {
     const Document& d = sheet->text;
     if (sheet->diff || !sheet->path[0] || !files || !files_in_git(files) || d.saving || d.refreshing || d.on_disk != OnDisk::Same || buffer_modified(d.buffer)) return;
-    const FileChange* change = git_find(files_news(files), sheet->path);
+    const FileChange* change = files_change(files, sheet->path);
+    const Str since = files_since(files); // the last commit, or the one a day began from
     sheet->new_file = change && change->change == Change::New;
     const u32 what[3] = {change ? static_cast<u32>(change->change) + 1 : 0, change ? change->added : 0, change ? change->removed : 0};
-    const u64 key = hash_bytes(what, sizeof(what), hash_mix(d.bytes_key)) | 1;
+    const u64 key = hash_bytes(since.ptr, since.len, hash_bytes(what, sizeof(what), hash_mix(d.bytes_key))) | 1;
     if (key == sheet->diff_of) return;
     sheet->diff_of = key;
     if (!change || sheet->new_file) {
@@ -132,7 +133,7 @@ void ask_git(Sheets* s, Sheet* sheet, const Files* files) {
         return;
     }
     char arguments[700];
-    format(arguments, sizeof(arguments), "--literal-pathspecs diff -U0 --no-color --no-ext-diff --no-renames HEAD -- \"%s\"", sheet->path);
+    format(arguments, sizeof(arguments), "--literal-pathspecs diff -U0 --no-color --no-ext-diff --no-renames --relative %s -- \"%s\"", since, sheet->path);
     sheet->diff = git_start(s->repository, arguments);
     if (!sheet->hunks_arena.base) sheet->hunks_arena = arena_create(CELERE_MB(16));
     arena_reset(&sheet->hunks_arena);

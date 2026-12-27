@@ -37,6 +37,7 @@ Str session_write(const SavedSession& s, Arena* arena) {
             const SavedChat& chat = repo.chats[c];
             if (chat.claude) at += format(out + at, room - at, "chat %s %s\n", chat.session, chat.name);
             else at += format(out + at, room - at, "shell\n");
+            if (chat.heard) at += format(out + at, room - at, "heard %08x\n", chat.heard);
         }
         if (repo.current) at += format(out + at, room - at, "current %u\n", repo.current);
         if (repo.beside) at += format(out + at, room - at, "beside %u%s\n", repo.beside, repo.beside_open ? " open" : "");
@@ -75,6 +76,13 @@ void session_read(Str text, SavedSession* out) {
             if (length) format(chat.name, sizeof(chat.name), "%s", Str(line.ptr + 37, length));
         } else if (take_word(&line, "shell")) {
             if (repo->count < k_most_in_repo) repo->chats[repo->count++].claude = false;
+        } else if (take_word(&line, "heard")) {
+            u32 heard = 0;
+            for (usize i = 0; i < line.len && i < 8; ++i) {
+                const char c = line.ptr[i];
+                heard = heard * 16 + static_cast<u32>(c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : 0);
+            }
+            if (repo->count) repo->chats[repo->count - 1].heard = heard;
         } else if (take_word(&line, "color")) {
             if (parse_i64(line, &number) && number > 0) repo->color = static_cast<u32>(min_of<i64>(number, 1000));
         } else if (const bool wide = take_word(&line, "wide"); wide || take_word(&line, "tall")) {

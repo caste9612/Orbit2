@@ -1,7 +1,8 @@
 # Orbit 2
 
-I repository a cui si lavora e, in ognuno, le chat di Claude Code affiancate: chi lavora, chi ti aspetta, quali file
-sta toccando. In mezzo, gli appunti per preparare i prompt e i file da guardare o correggere. È
+I repository a cui si lavora e, in ognuno, le chat di Claude Code affiancate: chi lavora, chi ti aspetta e che cosa
+chiede, quali file sta toccando. In mezzo, gli appunti per preparare i prompt, che cosa è cambiato giorno per giorno e i
+file da guardare o correggere. È
 un'applicazione per Windows costruita su Celere, che questo repository tiene dentro di sé nella
 cartella `celere` (un sottomodulo git, fermo su una versione precisa).
 

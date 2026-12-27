@@ -26,6 +26,7 @@ struct GitNews {
     Str* ignored = nullptr; // files, and folders without their last '/'
     u32 ignored_count = 0, ignored_room = 0;
     char branch[128] = "";
+    char last[44] = ""; // the commit one is at; "(initial)": there is none yet
     u32 added = 0, removed = 0; // in all: git_news_total
     bool partial = false;       // the new files were too many to count their lines: the total is not one
 };
@@ -48,6 +49,9 @@ bool git_hunk(Str line, LineHunk* out);
 FileChange* git_find(const GitNews& news, Str path); // null: as in the last commit, or not known to git
 bool git_changed_below(const GitNews& news, Str folder); // some file in it, however deep
 bool git_ignores(const GitNews& news, Str path); // it, or a folder it is in
+
+// A path as git writes it: between quotation marks, as in C, when there is one in it, or a backslash, or a control character.
+Str git_plain_path(Str path, Arena* arena);
 
 i32 path_order(Str a, Str b); // byte by byte: below 0 when a comes first
 

@@ -6,6 +6,7 @@
 //     wide 1350 1000 1000 1000 1000 1000
 //     tall 1000 1000 1000 1000 1000 1000
 //     chat 5f0c...-... La tabella dei turni
+//     heard 3f205e07
 //     shell
 //     current 1
 //     beside 500 open
@@ -15,6 +16,7 @@
 //
 // "color" is the one the repository is known by; "wide" and "tall", how the window is shared among the columns of its chats, and
 // each column among the chats in it: a thousand is an equal part. "current" is the place of the chat that was in front in its repository, "front" that of the repository. Counted from 0.
+// "heard" is of the chat before it: the question it ended with, which the user has said needs no answer (a number made from its text).
 // "beside" is the share of the room that notes and files have, in thousandths, and whether they are there; "file" one that is
 // open, "sheet" which is in front (0: the notes).
 
@@ -35,6 +37,7 @@ struct SavedChat {
     bool claude = true;
     char session[40] = "";
     char name[128] = "";
+    u32 heard = 0;
 };
 struct SavedRepo {
     char folder[600] = "";

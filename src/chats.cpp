@@ -51,6 +51,7 @@ struct Conversation {
     Conversation* next_free = nullptr;
     char path[1200] = "";
     u32 watch = 0;
+    bool watch_tried = false; // there may be no room for another: not asked at every frame
     JobHandle reading;
     bool asked = false, going = false;
     u64 at = 0;       // the job's, while it is going
@@ -114,11 +115,22 @@ void conversation_begin(const Model& m, const Repo& repo, Chat* chat) {
     new (c) Conversation();
     chat->conversation = c;
     format(c->path, sizeof(c->path), "%s/projects/%s/%s.jsonl", m.config, folder, chat->session);
-    c->watch = os::file_watch(app::window(), c->path, os::FileStamp{}); // if it is there it has changed: it is read
     c->asked = true;
 }
 
-void conversation_update(Conversation* c) {
+u32 question_key(Str question) { return static_cast<u32>(hash_bytes(question.ptr, question.len)) | 1; }
+
+// `follow`: it is in view, or goes on. Of the others nothing changes, and there is not room to watch them all.
+void conversation_update(Conversation* c, bool follow) {
+    if (follow && !c->watch && !c->watch_tried) {
+        c->watch = os::file_watch(app::window(), c->path, os::FileStamp{}); // if it is there it has changed: it is read
+        c->watch_tried = true;
+        c->asked = true;
+    } else if (!follow) {
+        os::watch_end(c->watch);
+        c->watch = 0;
+        c->watch_tried = false;
+    }
     if (c->watch && os::watch_changed(c->watch)) c->asked = true;
     if (c->going && job_done(c->reading)) {
         c->going = false;
@@ -149,6 +161,7 @@ void take_note(Model* m, Chat* chat) {
     if (chat->doing == Doing::Working && note.doing != Doing::Working) chat->unseen = true;
     if (note.doing == Doing::Working) chat->unseen = false;
     if (note.doing != Doing::Unknown) chat->doing = note.doing;
+    if (chat->conversation) chat->conversation->asked = true; // also where it is not watched
     if (!str_eq(chat->session, note.session)) { // cleared, or another one resumed from inside
         format(chat->session, sizeof(chat->session), "%s", note.session);
         conversation_end(chat);
@@ -191,6 +204,7 @@ void collect(const Model& m, SavedSession* s) {
             kept.claude = chat.claude;
             format(kept.session, sizeof(kept.session), "%s", chat.session);
             format(kept.name, sizeof(kept.name), "%s", chat.name);
+            kept.heard = chat.heard;
         }
     }
     s->current = m.current;
@@ -277,6 +291,7 @@ void model_init(Model* m, const char* saved_in) {
             Chat& chat = chat_at(m, static_cast<u32>(at), static_cast<u32>(place));
             format(chat.session, sizeof(chat.session), "%s", from.chats[c].session);
             format(chat.name, sizeof(chat.name), "%s", from.chats[c].name);
+            chat.heard = from.chats[c].heard;
         }
         m->repos[at].color = from.color;
         for (u32 i = 0; i < k_most_in_repo && from.wide[0] && from.tall[0]; ++i) {
@@ -324,13 +339,19 @@ void model_update(Model* m) {
             chat.reading = job_start(read_note, &chat);
         }
     }
-    // Of the repository in view: its files, and what its chats were asked. Of the others, only how they are doing.
+    // Of every chat that is there, what it was asked and what it has come to; of the repository in view, its files too.
     for (u32 r = 0; r < m->count; ++r) {
         Repo& repo = m->repos[r];
+        for (u32 c = 0; c < repo.count && m->starts_programs; ++c) {
+            Chat& chat = m->chats[repo.chats[c]];
+            if (chat.claude && chat.terminal && !chat.conversation) conversation_begin(*m, repo, &chat);
+            if (!chat.conversation) continue;
+            const bool goes_on = !chat.ended && (chat.doing != Doing::Resting || !chat.conversation->talk.ended);
+            conversation_update(chat.conversation, r == m->current || goes_on);
+        }
         if (r != m->current) {
             if (repo.files) files_leave(repo.files);
             if (repo.sheets) sheets_leave(repo.sheets);
-            for (u32 c = 0; c < repo.count && m->starts_programs; ++c) conversation_end(&m->chats[repo.chats[c]]);
             continue;
         }
         if (!repo.files) repo.files = files_open(repo.folder);
@@ -339,11 +360,6 @@ void model_update(Model* m) {
             sheets_update(repo.sheets, repo.files, repo.beside);
             m->changed = m->changed || repo.sheets->changed;
             repo.sheets->changed = false;
-        }
-        for (u32 c = 0; c < repo.count && m->starts_programs; ++c) {
-            Chat& chat = m->chats[repo.chats[c]];
-            if (chat.claude && chat.terminal && !chat.conversation) conversation_begin(*m, repo, &chat);
-            if (chat.conversation) conversation_update(chat.conversation);
         }
     }
     save(m);
@@ -448,6 +464,22 @@ void chat_close(Model* m, u32 repo, u32 place) {
 
 const Talk* chat_talk(const Chat& chat) { return chat.conversation ? &chat.conversation->talk : nullptr; }
 
+Str chat_question(const Chat& chat) {
+    const Talk* talk = chat_talk(chat);
+    if (!talk || !chat.terminal || chat.ended || !talk->question[0]) return {};
+    if (talk->chooses) return chat.doing != Doing::Resting ? Str(talk->question) : Str(); // (left open by a program that ended: the terminal has it no more)
+    return talk->ended && chat.doing != Doing::Working && question_key(talk->question) != chat.heard ? Str(talk->question) : Str();
+}
+
+void chat_question_heard(Model* m, Chat* chat) {
+    chat->heard = question_key(chat_question(*chat));
+    chat->unseen = false;
+    m->changed = true;
+    app::request_frame();
+}
+
+bool chat_waits(const Chat& c) { return c.terminal && !c.ended && (c.doing == Doing::Asking || c.unseen || chat_question(c).len); }
+
 void chat_talk_invent(Chat* chat, Str lines) {
     if (!g_conversations.base) g_conversations = arena_create(CELERE_MB(16));
     chat->conversation = push_new<Conversation>(&g_conversations);
@@ -463,6 +495,7 @@ void repo_show_file(Model* m, Repo* r, Str path, i32 line, bool stays) {
     sheet_open(repo_sheets(m, r), path, line, stays);
     if (!r->beside) m->changed = true;
     r->beside = true;
+    r->days = false;
 }
 
 void repo_sizes_forget(Repo* r) {

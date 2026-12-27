@@ -12,10 +12,10 @@
 
 namespace orbit {
 
-constexpr u32 k_most_chats = 48; // in all: each has a file watched, those in view two, and there is room for 64
+constexpr u32 k_most_chats = 48; // in all: each has a file watched, and there is room for 64; what is left is for the conversations
 constexpr u32 k_colors = 8;      // that a repository may be known by: repo_color in signs.h
 
-struct Conversation; // the file of a chat in view, read as it grows
+struct Conversation; // the file of a chat, read as it grows
 
 struct Chat {
     bool used = false;
@@ -30,6 +30,7 @@ struct Chat {
 
     Doing doing = Doing::Unknown;
     bool unseen = false; // its turn ended, and nobody has looked at it since
+    u32 heard = 0;       // the question that needs no answer, as the user has said: question_key
 
     // The file Claude Code keeps about it, read by a job each time it changes.
     char file[800] = "";
@@ -55,6 +56,7 @@ struct Repo {
     Sheets* sheets = nullptr; // the notes and the files that are open, from the first time they are asked for
     bool beside = false;      // they are shown, beside the chats...
     f32 share = 0.5f;         // ...with this much of the room
+    bool days = false;        // and in front of them how the repository has changed, a day at a time
 };
 
 struct Model {
@@ -62,6 +64,7 @@ struct Model {
     Repo repos[k_most_repos];
     u32 count = 0;   // repositories
     u32 current = 0;
+    bool all = false; // every chat in a list, in place of the repository
     char claude[600] = "claude"; // the program a chat is, with the arguments it always has
     char config[600] = "";       // the folder of Claude Code: its own variable, or .claude in that of the user
     char saved_in[700] = "";     // the file the session is kept in; empty: nowhere
@@ -83,12 +86,15 @@ void chat_wake(Model* m, u32 repo, u32 place);    // starts one that is asleep o
 void chat_close(Model* m, u32 repo, u32 place);
 const Talk* chat_talk(const Chat& chat); // what it was asked last, and the files it has written since; null: not known
 void chat_talk_invent(Chat* chat, Str lines); // for a picture
+// What the chat asks and nobody has answered: a question its last words end with, or a choice that is open. Empty: nothing.
+Str chat_question(const Chat& chat);
+void chat_question_heard(Model* m, Chat* chat); // it needs no answer
+bool chat_waits(const Chat& chat); // for the user
 Sheets* repo_sheets(Model* m, Repo* r);  // made, if they were not there
 void repo_show_file(Model* m, Repo* r, Str path, i32 line, bool stays); // beside the chats: sheet_open
 void repo_sizes_forget(Repo* r);         // shared as they come
 
 inline Chat& chat_at(Model* m, u32 repo, u32 place) { return m->chats[m->repos[repo].chats[place]]; }
 inline bool chat_works(const Chat& c) { return c.terminal && !c.ended && c.doing == Doing::Working; }
-inline bool chat_waits(const Chat& c) { return c.terminal && !c.ended && (c.doing == Doing::Asking || c.unseen); } // for the user
 
 } // namespace orbit

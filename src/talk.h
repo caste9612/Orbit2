@@ -1,6 +1,7 @@
 #pragma once
-// What a conversation of Claude Code says of its last turn: what the user asked, and the files it has written since. The
-// conversation is a file with an object of JSON on each line, and lines are added while it goes on. Nothing here opens it.
+// What a conversation of Claude Code says of its last turn: what the user asked, the files it has written since, what it has
+// come to and whether it ends with a question. The conversation is a file with an object of JSON on each line, and lines are
+// added while it goes on. Nothing here opens it.
 
 #include "celere/core/base.h"
 
@@ -8,6 +9,7 @@ namespace orbit {
 using namespace celere;
 
 constexpr u32 k_most_touched = 24;
+constexpr u32 k_most_options = 4;
 
 struct Touched {
     char path[520] = ""; // as Claude Code writes it: whole, with the separators of Windows
@@ -20,8 +22,27 @@ struct Talk {
     Touched files[k_most_touched]; // the last one first
     u32 count = 0;
     u32 others = 0; // more, that there was no room for
+
+    char said[400] = "";     // the first words of what it said last, without the signs of Markdown
+    char question[400] = ""; // what its last words ask; or what it asks with a choice, and then `chooses`
+    char options[k_most_options][80] = {};
+    u32 option_count = 0;
+    bool chooses = false;    // the choice is open in the terminal, and it is there that one answers
+    char wants[200] = "";    // what it set out to do last, in its own words, for as long as it is not done
+    char recap[600] = "";    // where it has come to: Claude Code writes it by itself when the user has been away for a while
+    bool ended = false;      // it has said all it had to say
+    bool stopped = false;    // by the user, half way
+    bool failed = false;     // by an error: `said` is what it was
+    i64 when = 0;            // of the last thing in here, in seconds since 1970
+    char call[72] = "";      // of `wants`, or of the choice
 };
 
 void talk_line(Talk* talk, Str line); // one line of the conversation, in their order
+
+// The parts of it, for the tests. Both are pieces of the text; empty: there is none.
+Str first_words(Str text);      // its first sentence, or two if the first is very short; no titles, no tables, no code
+Str closing_question(Str text); // the question a text ends with, if what comes after it is not much
+
+i64 unix_time(Str text); // "2026-12-27T10:08:25.033Z"; 0: it is not one
 
 } // namespace orbit

@@ -13,12 +13,14 @@ celere_add_app(.)
 # ./celere.ps1 build -Test. The code they test goes in a file of its own, not in main.cpp.
 celere_add_tests(orbit2_tests
     tests/test_claude_files.cpp
+    tests/test_days.cpp
     tests/test_git_news.cpp
     tests/test_layout.cpp
     tests/test_notes.cpp
     tests/test_session.cpp
     tests/test_talk.cpp
     src/claude_files.cpp
+    src/days.cpp
     src/git_news.cpp
     src/layout.cpp
     src/notes.cpp

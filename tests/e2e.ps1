@@ -1,21 +1,21 @@
 # The whole round, with a stand-in for Claude (tests/fake-claude.ps1): a chat is opened, works, ends its turn; the
 # program closes and opens again, and the same conversation is resumed. In a window in the background: nothing appears.
 #
-# Three rounds that do not need each other, at the same time, each in a folder of its own (build/e2e/<round>).
+# Four rounds that do not need each other, at the same time, each in a folder of its own (build/e2e/<round>).
 #
 # In debug, where the assertions are: a text given a number it does not use shows only there.
 #
-#     ./tests/e2e.ps1 [-Config release] [-Round again|waits|writes]
-param([string]$Config = 'debug', [ValidateSet('', 'again', 'waits', 'writes')][string]$Round = '')
+#     ./tests/e2e.ps1 [-Config release] [-Round again|days|waits|writes]
+param([string]$Config = 'debug', [ValidateSet('', 'again', 'days', 'waits', 'writes')][string]$Round = '')
 $ErrorActionPreference = 'Stop'
 if (-not $Round) {
     $me = $PSCommandPath
-    $results = 'again', 'waits', 'writes' | ForEach-Object -Parallel {
+    $results = 'again', 'days', 'waits', 'writes' | ForEach-Object -Parallel {
         $said = & (Get-Process -Id $PID).Path -NoProfile -File $using:me -Config $using:Config -Round $_ 2>&1 | Out-String
         [pscustomobject]@{ Round = $_; Said = $said; Code = $LASTEXITCODE }
     }
     foreach ($r in $results | Sort-Object Round) { "---- $($r.Round)"; $r.Said.TrimEnd() }
-    if (@($results).Count -ne 3 -or ($results | Where-Object Code -ne 0)) { 'failed'; exit 1 }
+    if (@($results).Count -ne 4 -or ($results | Where-Object Code -ne 0)) { 'failed'; exit 1 }
     'all passed'
     exit 0
 }
@@ -31,7 +31,15 @@ $null = New-Item -ItemType Directory -Force "$work\Misure\src", "$work\Misure\bu
 [IO.File]::WriteAllText("$work\Misure\.gitignore", "build/`n")
 [IO.File]::WriteAllText("$work\Misure\build\out.txt", "x")
 Push-Location "$work\Misure"
-git init -q -b main; git @git add -A; git @git commit -q -m 'La prima'
+if ($Round -eq 'days') { # one commit of another month, and one of today
+    [IO.File]::WriteAllText("$work\Misure\src\vecchio.cpp", "uno`ndue`n")
+    git init -q -b main; git @git add src/vecchio.cpp
+    $env:GIT_COMMITTER_DATE = $env:GIT_AUTHOR_DATE = [DateTime]::Now.AddDays(-40).ToString('yyyy-MM-ddT12:00:00')
+    git @git commit -q -m 'Quella di prima'
+    $env:GIT_COMMITTER_DATE = $env:GIT_AUTHOR_DATE = $null
+}
+if ($Round -ne 'days') { git init -q -b main }
+git @git add -A; git @git commit -q -m 'La prima'
 Pop-Location
 [IO.File]::WriteAllText("$work\Misure\src\misure.cpp", "a`nB`nc`nd`n") # two more lines, one less
 $failed = 0
@@ -77,7 +85,7 @@ if ($Round -eq 'again') {
     Check 'and those that a chat has written' ($tree -match 'Toccati adesso' -and $tree -match '"nuovo\.h"')
     Check 'with their lines: one more of the new one, and what was changed by hand' ($tree -match '2 file cambiati' -and $tree -match '\+5')
     Check 'a file named in the terminal is found in the explorer with a click' ($tree -match 'listitem "nuovo\.h" \[[^\]]*selected')
-    Check 'what was asked stays in sight' ($tree -match 'Aggiungi il file nuovo')
+    Check 'the question it ended with is in sight' ($tree -match 'Lo aggiungo anche alle prove\?')
     if ($failed) { $tree }
     Check 'it ends well' ($code -eq 0)
     $session = Get-Content "$work\data\session.txt"
@@ -88,10 +96,24 @@ if ($Round -eq 'again') {
     $process = (Notes)[0].BaseName
     Check 'its program ended with the window' (-not (Get-Process -Id $process -ErrorAction SilentlyContinue))
 
-    Run @('--wait', '3000') 'the second run'
+    Run @('--wait', '3000', '--click', '1184,90', '--wait', '700') 'the second run' # the question needs no answer: its x
     Check 'it ends well again' ($code -eq 0)
     $last = Notes | Sort-Object LastWriteTime | Select-Object -Last 1
+    Check 'a question that needs no answer waits no more' ($titles -match 'ti aspetta' -and $titles[-1] -eq 'Misure - Orbit 2')
+    Check 'also the next time' ("$(Get-Content "$work\data\session.txt")" -match "chat $id Prova del titolo heard [0-9a-f]{8}")
     Check 'another program, the same conversation' ($last.BaseName -ne $process -and (Get-Content $last -Raw | ConvertFrom-Json).sessionId -eq $id)
+} elseif ($Round -eq 'days') {
+    # Its own page, and one of the days is chosen: the explorer has the files of that one only.
+    "repo $work\Misure`nshell`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
+    Run @('--wait', '900', '--key', 'Ctrl+Shift+G', '--wait', '1300', '--click', '400,212', '--wait', '1800') 'the days' 2.6
+    Check 'today, with what is not committed yet' ($tree -match 'listitem "Oggi: 2 file, 1 non ancora in un commit. La prima"')
+    Check 'and the day of another month' ($tree -match 'listitem "[^"]+: 1 file. Quella di prima" \[[^\]]*selected')
+    Check 'the explorer has the files of the day that is chosen' ($tree -match 'Torna a tutti i file' -and $tree -match 'listitem "vecchio\.cpp"' -and $tree -notmatch 'listitem "misure\.cpp"')
+    if ($failed) { $tree }
+    Check 'it ends well' ($code -eq 0)
+    Run @('--wait', '900', '--key', 'Ctrl+Shift+G', '--wait', '3600') 'a commit while one looks' 4 1.9 { git -C "$work\Misure" @git commit -q -a -m 'Di nuovo' }
+    Check 'a commit is there as soon as it is made' ($tree -match 'listitem "Oggi: 2 file\. Di nuovo\. La prima"')
+    if ($failed) { $tree }
 } elseif ($Round -eq 'writes') {
     $file = "$work\Misure\src\misure.cpp"
     $chat = [guid]::NewGuid()
@@ -130,9 +152,11 @@ if ($Round -eq 'again') {
     # One is already there, and is resumed.
     "repo $work\Misure`nchat $([guid]::NewGuid()) Prova del titolo`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
     # Another chat in a second repository, and back to the first at once: its turn ends where nobody looks, and the title says it.
-    Run @('--wait', '200', '--key', 'Ctrl+Shift+N', '--wait', '200', '--key', 'Ctrl+Tab', '--wait', '3500', "$work\Altro") 'the run'
+    Run @('--wait', '200', '--key', 'Ctrl+Shift+N', '--wait', '200', '--key', 'Ctrl+Tab', '--wait', '3500', '--key', 'Ctrl+Shift+A', '--wait', '1400', "$work\Altro") 'the run' 4.7
     Check 'one that ends its turn while nobody looks is waiting' ([bool]($titles -match 'ti aspett'))
     Check 'and what works is not' ($titles[0] -notmatch 'aspett')
+    Check 'both are in the list of all of them, with what they ask' ($tree -match 'Ti aspettano' -and ([regex]::Matches($tree, 'listitem "Prova del titolo, (Misure|Altro): Lo aggiungo anche alle prove\?"').Count -eq 2))
+    if ($failed) { $tree }
 }
 "titles: $($titles -join ' | ')"
 if ($log.Trim()) { "log:`n$log" }

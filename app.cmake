@@ -4,7 +4,7 @@
 
 set(APP_NAME    "orbit2")       # name of the .exe and of the build target: lower case, no spaces
 set(APP_TITLE   "Orbit 2")    # window title and product name
-set(APP_VERSION "0.3.0")     # major.minor.patch
+set(APP_VERSION "0.4.0")     # major.minor.patch
 set(APP_COMPANY "")
 set(APP_ICON    "${CELERE_ROOT}/assets/celere.ico")
 # The name the taskbar knows the application by, "Company.Product", never shown: its windows and its
@@ -21,9 +21,12 @@ set(APP_SOURCES
     src/beside.cpp
     src/chats.cpp
     src/claude_files.cpp
+    src/days.cpp
+    src/days_page.cpp
     src/explorer.cpp
     src/files.cpp
     src/git_news.cpp
+    src/home.cpp
     src/layout.cpp
     src/notes.cpp
     src/scene.cpp

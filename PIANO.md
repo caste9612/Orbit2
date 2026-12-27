@@ -26,11 +26,12 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 |---|---|---|
 | 1 | Repository e chat affiancate, nel terminale; chi lavora e chi ti aspetta; riprendono alla riapertura | ☑ |
 | 2 | L'explorer: ciò che una chat crea o cambia si accende, chat per chat; l'aspetto del terminale | ☑ «Va bene così» (27 dicembre) |
-| 3 | L'editor: gli appunti per i prompt, con «Manda alla chat»; vedere un file con le righe cambiate | ◐ fatto, da provare con l'utente |
-| 4 | Tutte le chat in una lista, prima chi ti aspetta; riprendere una chat vecchia | ☐ |
-| 5 | Come cambia il repository: un giorno, e l'albero dice che cosa | ☐ |
-| 6 | La vista a messaggi | ☐ |
-| 7 | Git: modifiche, commit, storia | ☐ |
+| 3 | L'editor: gli appunti per i prompt, con «Manda alla chat»; vedere un file con le righe cambiate | ☑ «Va bene così» (27 dicembre) |
+| 4 | L'osservabilità, com'è nella tavola 32: la domanda in evidenza, tutte le chat in una lista, un giorno e l'albero dice che cosa è cambiato | ◐ fatto (0.4.0), da provare con l'utente |
+| 5 | **Il nucleo, limato con l'utente** finché è una base solida: «iterare sul nuovo nucleo dell'app per affinare il tutto» | ☐ il prossimo |
+| 6 | Riprendere una chat vecchia | ☐ |
+| 7 | La vista a messaggi | ☐ |
+| 8 | Git: modifiche, commit, storia | ☐ |
 
 ## Come fa a sapere che cosa fa una chat
 
@@ -44,6 +45,15 @@ perché l'ha avviato lui, e Windows lo avvisa quando il file cambia: niente cont
 | `idle` | niente |
 | altro | ti aspetta |
 
+E la fine del turno, letta nella conversazione:
+
+| L'ultimo turno finisce | Orbit mostra |
+|---|---|
+| con una domanda, nelle ultime parole | la domanda in cima alla chat, al posto della richiesta; ti aspetta finché non rispondi, o con la × («Non serve rispondere») |
+| con una scelta aperta nel terminale | la domanda e, nella lista, le scelte |
+| chiedendo un permesso | ti aspetta: «Chiede il permesso: …», con le parole che Claude ha dato a ciò che vuole fare |
+| senza domande | ha finito, e la prima frase di ciò che ha detto (o il riassunto che Claude Code scrive quando si sta via) |
+
 Non è un'interfaccia dichiarata da Claude Code: se cambia, le chat restano e lo stato sparisce. Il significato di `shell` è
 dedotto da ciò che si vede, non da un documento.
 
@@ -53,7 +63,8 @@ dedotto da ciò che si vede, non da un documento.
 |---|---|
 | L'albero, e ciò che si accende | Windows avvisa quando qualcosa cambia nella cartella: niente controlli a intervalli |
 | Nuovo, cambiato, eliminato; +12 −4 | `git status` e `git diff --numstat`, chiesti dopo un cambiamento, mai a orario |
-| Quale chat tocca quale file, e l'ultima richiesta | La conversazione che Claude Code scrive su disco (`projects/…/<chat>.jsonl`): solo l'ultimo turno, solo delle chat aperte nel repository davanti |
+| Quale chat tocca quale file, e l'ultima richiesta | La conversazione che Claude Code scrive su disco (`projects/…/<chat>.jsonl`): solo l'ultimo turno, solo delle chat accese |
+| Che cosa è cambiato in un giorno | `git log --raw --numstat` degli ultimi 90 giorni, chiesto quando la pagina «Giorni» è in vista e l'ultimo commit è un altro; oggi conta anche ciò che non è ancora in un commit |
 
 ## Appunti e file
 
@@ -64,7 +75,7 @@ dedotto da ciò che si vede, non da un documento.
 | Quando si salva un file | Con Ctrl+S; andando a un'altra scheda, a una chat, a un altro programma, o chiudendo; dopo 15 secondi senza scrivere |
 | Quando si salvano gli appunti | Un secondo e mezzo dopo l'ultima lettera |
 | Se intanto l'ha scritto una chat | Salvando da sé non si copre mai: si chiede «Tieni il mio» o «Prendi quello». Finché non si sceglie, il testo resta da parte, anche chiudendo Orbit |
-| Righe cambiate | `git diff -U0 HEAD`: verdi quelle nuove o cambiate, un segno rosso dove ne sono state tolte |
+| Righe cambiate | `git diff -U0`, dall'ultimo commit o, se nell'albero è scelto un giorno, da prima di quel giorno: verdi quelle nuove o cambiate, un segno rosso dove ne sono state tolte |
 | Aprire un file | Un clic per guardarlo (il prossimo prende il suo posto), due per tenerlo, Invio dalla tastiera; anche da un nome nel terminale, alla sua riga |
 
 ## Che cosa chiede al framework
@@ -83,6 +94,10 @@ dedotto da ciò che si vede, non da un documento.
 
 ## Limiti di oggi
 
+- Che una frase sia una domanda lo dice il punto interrogativo, se dopo non c'è molto altro: una domanda retorica conta, e una
+  fatta senza punto interrogativo no.
+- Dopo un commit i «+12 −4» sotto il nome di una chat spariscono: sono contati dall'ultimo commit, non da quando il turno è
+  cominciato. Lo stesso giorno restano nella pagina «Giorni».
 - Sei chat per repository, sedici repository, 48 chat in tutto.
 - Un file scritto da un comando (`Bash`) o da un sotto-agente si accende nell'albero, ma non sotto il nome della chat.
 - Le righe +/− sono quelle che git conta nel file: se due chat toccano lo stesso, le vedono tutte e due.

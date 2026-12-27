@@ -8,6 +8,7 @@
 #include "beside.h"
 #include "chats.h"
 #include "explorer.h"
+#include "home.h"
 #include "layout.h"
 #include "scene.h"
 #include "signs.h"
@@ -48,11 +49,13 @@ constexpr ui::Command k_open = {"&Apri una cartella\xE2\x80\xA6", ui::Icon::Fold
 constexpr ui::Command k_one = {.label = "&Una chat alla volta", .icon = ui::Icon::Fit, .keys = {Key::F11}};
 constexpr ui::Command k_next = {.label = "Repository &successivo", .icon = ui::Icon::ArrowRight, .keys = {Key::Tab, Mod_Ctrl}};
 constexpr ui::Command k_previous = {.label = "Repository &precedente", .icon = ui::Icon::ArrowLeft, .keys = {Key::Tab, Mod_Ctrl | Mod_Shift}};
+constexpr ui::Command k_all = {"&Tutte le chat", ui::Icon::List, {Key::A, Mod_Ctrl | Mod_Shift}};
+constexpr ui::Command k_days = {"&Giorni", ui::Icon::Clock, {Key::G, Mod_Ctrl | Mod_Shift}};
 constexpr ui::Command k_beside = {"A&ppunti e file", ui::Icon::Note, {Key::E, Mod_Ctrl | Mod_Shift}};
 constexpr ui::Command k_send = {"&Manda alla chat", ui::Icon::ArrowRight, {Key::Enter, Mod_Ctrl}}; // while one is in the notes
 constexpr ui::Command k_save = {"&Salva", ui::Icon::Save, {Key::S, Mod_Ctrl}};                       // in a file, or in the notes
 // What the terminals leave to the application.
-constexpr ui::Keys k_kept[] = {k_beside.keys, k_new_chat.keys, k_new_shell.keys, k_open.keys, k_one.keys, k_next.keys, k_previous.keys, {Key::F12, 0}, {Key::F12, Mod_Ctrl}};
+constexpr ui::Keys k_kept[] = {k_all.keys, k_days.keys, k_beside.keys, k_new_chat.keys, k_new_shell.keys, k_open.keys, k_one.keys, k_next.keys, k_previous.keys, {Key::F12, 0}, {Key::F12, Mod_Ctrl}};
 
 Repo* current_repo() { return g.model.count ? &g.model.repos[g.model.current] : nullptr; }
 
@@ -63,10 +66,15 @@ void ask(State::Ask what, u32 about) {
     app::request_frame();
 }
 
-void go_to_repo(u32 index) {
+void leave_terminals() { // none of them has the keyboard any more
     if (Repo* before = current_repo())
         for (u32 i = 0; i < before->count; ++i)
             if (term::Terminal* t = g.model.chats[before->chats[i]].terminal) term::terminal_focus(t, false);
+}
+
+void go_to_repo(u32 index) {
+    leave_terminals();
+    g.model.all = false;
     g.model.current = index;
     g.model.changed = true;
     const Repo& r = g.model.repos[index];
@@ -142,6 +150,30 @@ void turn_beside(Repo* r) {
     app::request_frame();
 }
 
+// Every chat in a list, and back to where one was.
+void turn_all() {
+    if (!g.model.all) {
+        leave_terminals();
+        ui::set_focus(0);
+        g.model.all = true;
+        g.beside = {};
+    } else {
+        go_to_repo(g.model.current);
+    }
+    app::request_frame();
+}
+
+// How the repository has changed, beside the chats; and away again.
+void turn_days(Repo* r) {
+    if (r->beside && r->days) {
+        turn_beside(r);
+        return;
+    }
+    if (!r->beside) turn_beside(r);
+    r->sheets->take_focus = false;
+    r->days = true;
+}
+
 void do_what_was_asked() {
     u32 repo = 0, place = 0;
     if (g.wake != k_none && find_place(g.wake, &repo, &place)) chat_wake(&g.model, repo, place);
@@ -162,7 +194,7 @@ void do_what_was_asked() {
     const app::Arguments given = app::arguments();
     for (u32 i = 0; i < given.count; ++i) add_folder(given.items[i]);
     // Those of the last time start when they are looked at: not all of them at once, for nobody.
-    if (Repo* r = current_repo())
+    if (Repo* r = g.model.all ? nullptr : current_repo())
         for (u32 i = 0; i < r->count; ++i) {
             const Chat& chat = g.model.chats[r->chats[i]];
             if (!chat.terminal && !chat.problem && (!r->one || i == r->current)) chat_wake(&g.model, g.model.current, i);
@@ -171,15 +203,19 @@ void do_what_was_asked() {
 
 void commands() {
     Repo* r = current_repo();
-    const bool room = r && r->count < k_most_in_repo;
+    const bool room = r && !g.model.all && r->count < k_most_in_repo;
     if (ui::command(k_new_chat, {.enabled = room})) new_chat(true);
     if (ui::command(k_new_shell, {.enabled = room})) new_chat(false);
     if (ui::command(k_open)) {
         g.choose_folder = true;
         app::request_frame();
     }
-    if (ui::command(k_one, {.enabled = r && r->count > 1, .checked = r && r->one}) && r) r->one = !r->one;
+    if (ui::command(k_one, {.enabled = r && !g.model.all && r->count > 1, .checked = r && r->one}) && r) r->one = !r->one;
+    if (ui::command(k_all, {.enabled = r != nullptr, .checked = g.model.all}) && r) turn_all();
+    if (g.model.all) r = nullptr; // what follows is of a repository that is in view
+    const bool in_git = r && r->files && files_in_git(r->files);
     if (ui::command(k_beside, {.enabled = r != nullptr, .checked = r && r->beside}) && r) turn_beside(r);
+    if (ui::command(k_days, {.enabled = in_git, .checked = r && r->beside && r->days}) && r) turn_days(r);
     if (r && r->beside && r->sheets) { // their keys are of the programs in the terminals, when one is there
         if (g.beside.in_notes && ui::command(k_send)) send_notes(r);
         if ((g.beside.in_notes || g.beside.in_file) && ui::command(k_save)) sheet_save(r->sheets, sheet_now(r->sheets));
@@ -211,7 +247,7 @@ Room window_room() {
 void repo_tab(u32 index) {
     const ui::Theme& t = ui::theme();
     const Repo& r = g.model.repos[index];
-    const bool chosen = index == g.model.current;
+    const bool chosen = index == g.model.current && !g.model.all;
     u32 waiting = 0, working = 0;
     for (u32 i = 0; i < r.count; ++i) {
         const Chat& chat = g.model.chats[r.chats[i]];
@@ -251,7 +287,7 @@ void repo_tab(u32 index) {
     name.color = chosen ? t.text : t.text_muted;
     name.ellipsis = true;
     ui::text(r.name, name);
-    if (waiting) waiting_plate(waiting);
+    if (waiting) waiting_plate(waiting, window_room().width >= 330.0f + 170.0f * static_cast<f32>(g.model.count)); // the name comes first
     else if (working) working_sign(t.text);
     ui::end();
     ui::tooltip(r.folder);
@@ -272,6 +308,33 @@ void repo_tab(u32 index) {
     ui::divider();
 }
 
+// Before the repositories: the chats of all of them.
+void all_tab(bool in_words) {
+    const ui::Theme& t = ui::theme();
+    const bool chosen = g.model.all;
+    const u64 id = ui::make_id("all_tab");
+    const ui::Signal s = ui::interact(id);
+    const ui::Focus f = ui::focusable(id);
+    if (!in_words) ui::tooltip("Tutte le chat (Ctrl Maiusc A)");
+    ui::Style tab;
+    tab.dir = ui::Dir::Row;
+    tab.h = ui::grow();
+    tab.pad = ui::pad(14, 0);
+    tab.gap = 8;
+    tab.cross = ui::Align::Center;
+    tab.bg = chosen ? t.well : gfx::fade(t.control, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
+    tab.ring = f.visible ? ui::Ring::Inside : ui::Ring::None;
+    ui::begin(tab, id, "all_tab");
+    ui::access_describe(AccessRole::Tab, "Tutte le chat", {}, chosen ? Access_Selected : 0);
+    ui::icon(ui::Icon::List, chosen ? t.text : t.text_muted);
+    ui::TextStyle name;
+    name.color = chosen ? t.text : t.text_muted;
+    if (in_words) ui::text("Tutte le chat", name);
+    ui::end();
+    ui::divider();
+    if (s.clicked || (f.focused && ui::key_struck(Key::Enter))) turn_all();
+}
+
 void top_bar() {
     const ui::Theme& t = ui::theme();
     ui::Style bar;
@@ -288,6 +351,9 @@ void top_bar() {
     ui::mark(14, t.text_muted);
     ui::end();
     ui::divider();
+    // Where there is little room the names of the repositories come first: the menu has the rest too.
+    const f32 names = 170.0f * static_cast<f32>(g.model.count), width = window_room().width;
+    if (g.model.count) all_tab(width >= 640.0f + names);
     for (u32 i = 0; i < g.model.count; ++i) repo_tab(i);
     ui::Style gap;
     gap.w = ui::px(6);
@@ -295,16 +361,16 @@ void top_bar() {
     if (g.model.count) ui::icon_button(ui::Icon::Add, k_open);
     ui::spacer();
     if (g.model.count) {
-        // Where there is little room the names of the repositories come first: the menu has it too.
-        const f32 names = 170.0f * static_cast<f32>(g.model.count), width = window_room().width;
-        if (width >= 530.0f + names) ui::button(k_beside, ui::ButtonKind::Ghost);
-        if (width >= 420.0f + names) ui::button(k_new_chat, ui::ButtonKind::Ghost);
+        if (width >= 580.0f + names) ui::button(k_beside, ui::ButtonKind::Ghost);
+        if (width >= 470.0f + names) ui::button(k_new_chat, ui::ButtonKind::Ghost);
         if (ui::begin_menu("A&ltro")) {
             ui::menu_item(k_new_chat);
             ui::menu_item(k_new_shell);
             ui::menu_item(k_beside);
+            ui::menu_item(k_days);
             ui::menu_item(k_one);
             ui::menu_separator();
+            ui::menu_item(k_all);
             ui::menu_item(k_open);
             ui::menu_item(k_next);
             ui::menu_item(k_previous);
@@ -497,6 +563,35 @@ void asked_last(const Talk& talk) {
     ui::tooltip(talk.asked);
 }
 
+// In the same place, when its turn ends with one: the question. It is answered below, in the terminal, whose size does not change.
+void asks_now(Chat* chat, Str question, const Talk& talk) {
+    const ui::Theme& t = ui::theme();
+    ui::Style strip;
+    strip.dir = ui::Dir::Row;
+    strip.w = ui::grow();
+    strip.h = ui::px(k_header);
+    strip.pad = ui::Edges{14, 0, 3, 0};
+    strip.gap = 8;
+    strip.cross = ui::Align::Center;
+    strip.bg = gfx::mix(t.surface, t.accent, 0.2f);
+    const u64 id = ui::make_id("asks");
+    ui::interact(id);
+    ui::tooltip(question);
+    ui::begin(strip, id, "asks");
+    ui::TextStyle words;
+    words.size = 13.5f;
+    words.font = t.font_medium;
+    words.ellipsis = true;
+    words.color_emoji = true;
+    ui::text(question, words);
+    ui::spacer();
+    if (!talk.chooses) { // (a choice that is open is answered, or cancelled, in the terminal)
+        if (ui::icon_button(ui::Icon::Close, "heard")) chat_question_heard(&g.model, chat);
+        ui::tooltip("Non serve rispondere");
+    }
+    ui::end();
+}
+
 // The branch, and how much the chat has changed since it was asked: the lines are those git counts in its files.
 void chat_footer(const Repo& r, const Chat& chat, const Talk* talk) {
     if (!r.files || !files_in_git(r.files)) return;
@@ -540,7 +635,7 @@ void show_chat(Repo* r, u32 place, Room room) {
     const bool all_of_it = room.height > 260; // or only the terminal: what was asked, and the foot, would leave it too little
     const ui::Theme& t = ui::theme();
     const u32 slot = r->chats[place];
-    const Chat& chat = g.model.chats[slot];
+    Chat& chat = g.model.chats[slot];
     ui::push_id(slot + 1);
     const u64 id = ui::make_id("chat");
     ui::Style column;
@@ -589,7 +684,9 @@ void show_chat(Repo* r, u32 place, Room room) {
     ui::tooltip(chat.claude ? "Chiude la chat" : "Chiude il terminale");
     ui::end();
     const Talk* talk = chat_talk(chat);
-    if (talk && talk->asked[0] && all_of_it) asked_last(*talk);
+    const Str question = chat_question(chat);
+    if (question.len && all_of_it) asks_now(&chat, question, *talk);
+    else if (talk && talk->asked[0] && all_of_it) asked_last(*talk);
 
     if (chat.terminal) {
         chat_terminal(r, place);
@@ -829,6 +926,13 @@ void frame(void*) {
     Repo* r = current_repo();
     if (!r) {
         empty_page("Apri la cartella di un repository", k_open);
+    } else if (g.model.all) {
+        const HomeSignal to = home(&g.model, window_room().width);
+        if (ui::key_struck(Key::Escape)) turn_all();
+        if (to.repo >= 0) {
+            g.model.repos[to.repo].current = static_cast<u32>(to.place);
+            go_to_repo(static_cast<u32>(to.repo));
+        }
     } else {
         ui::Style body;
         body.dir = ui::Dir::Row;

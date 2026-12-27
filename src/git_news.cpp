@@ -21,8 +21,29 @@ Str after_words(Str line, u32 fields) {
     return from(line, at);
 }
 
-// A path with a quotation mark, a backslash or a control character in it is written between quotation marks, as in C.
-Str plain_path(Str path, Arena* arena) {
+template <class T> T* add_one(T** items, u32* count, u32* room, Arena* arena) {
+    if (*count == *room) {
+        const u32 more = max_of(*room * 2, 64u);
+        T* wider = push_array<T>(arena, more);
+        for (u32 i = 0; i < *count; ++i) wider[i] = (*items)[i];
+        *items = wider;
+        *room = more;
+    }
+    return &(*items)[(*count)++];
+}
+
+void add_file(GitNews* news, Arena* arena, Str path, Change change, Str below) {
+    path = git_plain_path(path, arena);
+    if (!begins(path, below)) return;
+    path = from(path, below.len);
+    if (path.len && path.ptr[path.len - 1] == '/') --path.len; // a repository inside this one
+    if (!path.len) return;
+    *add_one(&news->files, &news->count, &news->room, arena) = FileChange{path, change};
+}
+
+} // namespace
+
+Str git_plain_path(Str path, Arena* arena) {
     if (path.len < 2 || path.ptr[0] != '"' || path.ptr[path.len - 1] != '"') return push_str_copy(arena, path);
     char* out = static_cast<char*>(arena_push(arena, path.len, 1));
     usize length = 0;
@@ -47,28 +68,6 @@ Str plain_path(Str path, Arena* arena) {
     return Str(out, length);
 }
 
-template <class T> T* add_one(T** items, u32* count, u32* room, Arena* arena) {
-    if (*count == *room) {
-        const u32 more = max_of(*room * 2, 64u);
-        T* wider = push_array<T>(arena, more);
-        for (u32 i = 0; i < *count; ++i) wider[i] = (*items)[i];
-        *items = wider;
-        *room = more;
-    }
-    return &(*items)[(*count)++];
-}
-
-void add_file(GitNews* news, Arena* arena, Str path, Change change, Str below) {
-    path = plain_path(path, arena);
-    if (!begins(path, below)) return;
-    path = from(path, below.len);
-    if (path.len && path.ptr[path.len - 1] == '/') --path.len; // a repository inside this one
-    if (!path.len) return;
-    *add_one(&news->files, &news->count, &news->room, arena) = FileChange{path, change};
-}
-
-} // namespace
-
 i32 path_order(Str a, Str b) {
     const i32 order = std::memcmp(a.ptr, b.ptr, min_of(a.len, b.len));
     return order ? order : a.len < b.len ? -1 : a.len > b.len ? 1 : 0;
@@ -79,6 +78,7 @@ void git_status_line(GitNews* news, Arena* arena, Str line, Str below) {
     switch (line.ptr[0]) {
     case '#':
         if (begins(line, "# branch.head ")) format(news->branch, sizeof(news->branch), "%s", from(line, 14));
+        else if (begins(line, "# branch.oid ")) format(news->last, sizeof(news->last), "%s", from(line, 13));
         break;
     case '1': { // 1 XY sub mH mI mW hH hI path
         if (line.len < 4) break;
@@ -90,7 +90,7 @@ void git_status_line(GitNews* news, Arena* arena, Str line, Str below) {
     case 'u': add_file(news, arena, after_words(line, 10), Change::Conflict, below); break;
     case '?': add_file(news, arena, from(line, 2), Change::New, below); break;
     case '!': {
-        Str path = plain_path(from(line, 2), arena);
+        Str path = git_plain_path(from(line, 2), arena);
         if (!begins(path, below)) break;
         path = from(path, below.len);
         if (path.len && path.ptr[path.len - 1] == '/') --path.len;
@@ -121,7 +121,7 @@ void git_numstat_line(GitNews* news, Str line, Str below) {
     const usize second = parse_i64(rest, &removed);
     if (!second || second >= rest.len || rest.ptr[second] != '\t') return;
     Scratch scratch;
-    const Str path = plain_path(from(rest, second + 1), scratch.arena);
+    const Str path = git_plain_path(from(rest, second + 1), scratch.arena);
     if (!begins(path, below)) return;
     if (FileChange* file = git_find(*news, from(path, below.len))) {
         file->added = static_cast<u32>(clamp<i64>(added, 0, 99999999));

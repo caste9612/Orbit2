@@ -1,5 +1,6 @@
 #include "explorer.h"
 
+#include "days_page.h"
 #include "signs.h"
 
 namespace orbit {
@@ -213,7 +214,28 @@ template <bool Open> void paint_arrow(void*, gfx::DrawList* list, ui::Rect r) { 
     }
 }
 
+void folder_title(const FileRow& f) { // where the files under it are: it opens nothing
+    ui::Style row;
+    row.dir = ui::Dir::Row;
+    row.w = ui::grow();
+    row.h = ui::px(k_row);
+    row.gap = 7;
+    row.pad = ui::Edges{14, 0, 12, 0};
+    row.cross = ui::Align::Center;
+    ui::begin(row, 0, "folder_title");
+    ui::icon(ui::Icon::FolderOpen, ui::theme().text_muted);
+    ui::TextStyle name;
+    name.ellipsis = true;
+    name.color = gfx::mix(ui::theme().text, ui::theme().text_muted, 0.3f);
+    ui::text(f.name, name);
+    ui::end();
+}
+
 void file_row(Model* m, Repo* r, const FileRow& f, bool found, bool tree_focused) {
+    if (f.title) {
+        folder_title(f);
+        return;
+    }
     const ui::Theme& t = ui::theme();
     ui::push_id(ui::make_id(f.path));
     const u64 id = ui::make_id("row");
@@ -283,6 +305,7 @@ void file_row(Model* m, Repo* r, const FileRow& f, bool found, bool tree_focused
 }
 
 void keys(Model* m, Repo* r, const FileRow* rows, u32 count) {
+    const bool down = ui::key_pressed(Key::Down) || ui::key_pressed(Key::PageDown) || ui::key_pressed(Key::Home);
     u32 at = count;
     for (u32 i = 0; i < count && at == count; ++i)
         if (str_eq(rows[i].path, files_chosen(r->files))) at = i;
@@ -308,6 +331,7 @@ void keys(Model* m, Repo* r, const FileRow* rows, u32 count) {
                 }
     }
     to = min_of(to, count - 1);
+    if (rows[to].title) to = down || !to ? to + 1 : to - 1; // (there is always a file under a title)
     if (at == to || (at == count && to == count)) return;
     files_choose(r->files, rows[to].path);
     ui::scroll_to("files", static_cast<f64>(to) * k_row, static_cast<f64>(to + 1) * k_row);
@@ -401,7 +425,32 @@ void explorer(Model* m) {
     ui::separator();
     files_find(r->files, g_searching ? Str(g_words) : Str());
 
-    if (!g_searching) {
+    const Day* const day = files_day(r->files);
+    if (!g_searching && day) { // only what that day has touched, and the way back
+        char name[40];
+        day_name(day->date, name);
+        ui::Style title;
+        title.dir = ui::Dir::Row;
+        title.w = ui::grow();
+        title.pad = ui::Edges{14, 0, 4, 0};
+        title.h = ui::px(34);
+        title.cross = ui::Align::Center;
+        title.bg = gfx::mix(t.bg, color, 0.12f);
+        ui::begin(title, 0, "day_title");
+        ui::icon(ui::Icon::Clock, color, 14);
+        ui::Style gap;
+        gap.w = ui::px(8);
+        ui::box(gap);
+        ui::TextStyle words;
+        words.ellipsis = true;
+        words.font = t.font_medium;
+        ui::text(ui::frame_str(name), words);
+        ui::spacer();
+        if (ui::icon_button(ui::Icon::Close, "all_files")) files_show_day(r->files, 0);
+        ui::tooltip("Torna a tutti i file");
+        ui::end();
+        ui::separator();
+    } else if (!g_searching) {
         touched_now(m, r, color);
         ui::Style title;
         title.pad = ui::Edges{14, 8, 0, 4};
@@ -422,11 +471,13 @@ void explorer(Model* m) {
         foot.gap = 8;
         foot.cross = ui::Align::Center;
         ui::begin(foot, 0, "explorer_footer");
-        if (!news.count) ui::text("Niente di cambiato", ui::status_style());
-        else if (news.count == 1) ui::text("Un file cambiato", ui::status_style());
-        else ui::textf(ui::status_style(), "%u file cambiati", news.count);
+        const u32 changed = day ? day->count : news.count;
+        if (!changed) ui::text("Niente di cambiato", ui::status_style());
+        else if (changed == 1) ui::text("Un file cambiato", ui::status_style());
+        else ui::textf(ui::status_style(), "%u file cambiati", changed);
         ui::spacer();
-        if (!news.partial) line_counts(news.added, news.removed);
+        if (day) line_counts(day->added, day->removed);
+        else if (!news.partial) line_counts(news.added, news.removed);
         ui::end();
     }
     ui::end();

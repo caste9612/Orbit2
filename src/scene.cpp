@@ -1,5 +1,7 @@
 #include "scene.h"
 
+#include "clock.h"
+
 namespace orbit {
 namespace {
 
@@ -9,6 +11,12 @@ constexpr const char* k_asked = "\x1b[?25l\x1b[H\x1b[2J\x1b[48;5;237m\x1b[38;5;2
 constexpr const char* k_works = "\x1b[38;5;173m\xE2\x9C\xBB Scrivo i colori\xE2\x80\xA6 (32s)\x1b[0m\r\n\r\n";
 constexpr const char* k_done = "\x1b[1m\xE2\x97\x8F\x1b[0m Il tema chiaro funziona. Si sceglie dalle\r\n  impostazioni.\r\n\r\n"
                                "  La barra deve seguire il tema di Windows?\r\n\r\n";
+constexpr const char* k_finished = "\x1b[1m\xE2\x97\x8F\x1b[0m Il tema chiaro funziona. Si sceglie dalle\r\n  impostazioni.\r\n\r\n";
+constexpr const char* k_clock_asked = "\x1b[?25l\x1b[H\x1b[2J\x1b[48;5;237m\x1b[38;5;250m > Metti i secondi nell'orologio. \x1b[0m\r\n\r\n"
+                                      "\x1b[32m\xE2\x97\x8F\x1b[0m \x1b[1mUpdate\x1b[0m(src/barra.cpp)\r\n  \xE2\x8E\xBF  Added 12 lines, removed 4 lines\r\n\r\n";
+constexpr const char* k_clock_finished = "\x1b[1m\xE2\x97\x8F\x1b[0m L'orologio ha i secondi, e si tolgono dalle\r\n  impostazioni.\r\n\r\n";
+constexpr const char* k_clock_done = "\x1b[1m\xE2\x97\x8F\x1b[0m L'orologio ha i secondi, e si tolgono dalle\r\n  impostazioni.\r\n\r\n"
+                                     "  Li faccio lampeggiare quando parte un timer?\r\n\r\n";
 constexpr const char* k_prompt = "\x1b[38;5;244m\xE2\x94\x80\xE2\x94\x80\xE2\x94\x80\xE2\x94\x80\xE2\x94\x80\xE2\x94\x80\xE2\x94\x80\xE2\x94\x80\xE2\x94\x80\xE2\x94\x80\xE2\x94\x80\xE2\x94\x80\x1b[0m\r\n> \x1b[?25h";
 
 constexpr const char* k_shell = "\x1b[?25l\x1b[H\x1b[2J\x1b[34mLedge\x1b[0m \x1b[35mmain\x1b[0m \x1b[32m\xE2\x9D\xAF\x1b[0m git log --oneline -3\r\n\x1b[33m9f31c2a\x1b[0m Volume: una riga per dispositivo\r\n"
@@ -30,8 +38,9 @@ Chat& add_chat(Model* m, u32 repo, const char* name, Doing doing, bool unseen = 
     chat.terminal = term::terminal_create({.columns = 60, .rows = 30});
     chat.doing = doing;
     chat.unseen = unseen;
-    term::terminal_feed(chat.terminal, k_asked);
-    term::terminal_feed(chat.terminal, doing == Doing::Working ? k_works : k_done);
+    const bool clock = str_eq(name, "Orologio con i secondi");
+    term::terminal_feed(chat.terminal, clock ? k_clock_asked : k_asked);
+    term::terminal_feed(chat.terminal, doing == Doing::Working ? k_works : unseen ? clock ? k_clock_done : k_done : clock ? k_clock_finished : k_finished);
     term::terminal_feed(chat.terminal, k_prompt);
     m->repos[repo].chats[m->repos[repo].count++] = at;
     return chat;
@@ -43,15 +52,49 @@ constexpr const char* k_status = "# branch.head main\n? docs/temi.md\n1 .M N 1 1
                                  "1 .M N 1 1 1 a b src/tema.cpp\n1 A. N 1 1 1 a b src/tema_chiaro.cpp\n1 A. N 1 1 1 a b src/tema_chiaro.h\n1 .D N 1 1 1 a b src/tema_vecchio.cpp\n! build/\n";
 constexpr const char* k_lines = "38\t0\tdocs/temi.md\n3\t1\topzioni.json\n12\t4\tsrc/barra.cpp\n31\t2\tsrc/impostazioni.cpp\n9\t9\tsrc/tema.cpp\n64\t0\tsrc/tema_chiaro.cpp\n"
                                 "24\t0\tsrc/tema_chiaro.h\n0\t40\tsrc/tema_vecchio.cpp\n";
-constexpr const char* k_talk_theme = R"({"type":"user","message":{"content":"Aggiungi un tema chiaro alla barra."}}
+constexpr const char* k_talk_theme = R"({"type":"user","timestamp":"2026-12-27T11:51:00.000Z","message":{"content":"Aggiungi un tema chiaro alla barra."}}
+{"type":"assistant","message":{"content":[{"type":"text","text":"Va bene. Preparo i colori chiari, poi li collego alle impostazioni."}]}}
 {"type":"assistant","message":{"content":[{"type":"tool_use","id":"a","name":"Edit","input":{"file_path":"C:/esempio/Ledge/src/tema.cpp"}}]}}
 {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"a"}]}}
-{"type":"assistant","message":{"content":[{"type":"tool_use","id":"b","name":"Write","input":{"file_path":"C:/esempio/Ledge/src/tema_chiaro.cpp"}}]}}
+{"type":"assistant","timestamp":"2026-12-27T11:59:20.000Z","message":{"content":[{"type":"tool_use","id":"b","name":"Write","input":{"file_path":"C:/esempio/Ledge/src/tema_chiaro.cpp"}}]}}
 )";
 constexpr const char* k_talk_clock = R"({"type":"user","message":{"content":"Metti i secondi nell'orologio, e fai in modo che si possano togliere dalle impostazioni senza riavviare la barra."}}
 {"type":"assistant","message":{"content":[{"type":"tool_use","id":"a","name":"Edit","input":{"file_path":"C:/esempio/Ledge/src/barra.cpp"}}]}}
 {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"a"}]}}
+{"type":"assistant","timestamp":"2026-12-27T11:42:00.000Z","message":{"content":[{"type":"text","text":"L'orologio ha i secondi, e si tolgono dalle impostazioni."}],"stop_reason":"end_turn"}}
 )";
+constexpr const char* k_talk_asks = R"({"type":"user","message":{"content":"Aggiungi un tema chiaro alla barra."}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"a","name":"Edit","input":{"file_path":"C:/esempio/Ledge/src/barra.cpp"}}]}}
+{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"a"}]}}
+{"type":"assistant","timestamp":"2026-12-27T11:48:00.000Z","message":{"content":[{"type":"text","text":"Il tema chiaro funziona. Si sceglie dalle impostazioni.\n\nLa barra deve seguire il tema di Windows?"}],"stop_reason":"end_turn"}}
+)";
+constexpr const char* k_talk_clock_asks = R"({"type":"user","message":{"content":"Metti i secondi nell'orologio."}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"a","name":"Edit","input":{"file_path":"C:/esempio/Ledge/src/barra.cpp"}}]}}
+{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"a"}]}}
+{"type":"assistant","timestamp":"2026-12-27T11:48:00.000Z","message":{"content":[{"type":"text","text":"L'orologio ha i secondi, e si tolgono dalle impostazioni.\n\nLi faccio lampeggiare quando parte un timer?"}],"stop_reason":"end_turn"}}
+)";
+constexpr const char* k_talk_choice = R"({"type":"user","message":{"content":"Fai un'icona nuova per Stilo."}}
+{"type":"assistant","timestamp":"2026-12-27T11:57:00.000Z","message":{"content":[{"type":"tool_use","id":"q","name":"AskUserQuestion","input":{"questions":[{"question":"Quale segno per l'icona?","options":[{"label":"La penna"},{"label":"Il cursore"},{"label":"Una esse"}]}]}}]}}
+)";
+constexpr const char* k_talk_permission = R"({"type":"user","message":{"content":"Prepara l'installer della 0.5."}}
+{"type":"assistant","timestamp":"2026-12-27T11:59:50.000Z","message":{"content":[{"type":"tool_use","id":"q","name":"Bash","input":{"command":"x","description":"Firma l'installer"}}]}}
+)";
+constexpr const char* k_talk_done = R"({"type":"user","message":{"content":"La ricerca deve trovare anche nei file aperti e non salvati."}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"a","name":"Edit","input":{"file_path":"C:/esempio/Stilo/src/ricerca.cpp"}},{"type":"tool_use","id":"b","name":"Edit","input":{"file_path":"C:/esempio/Stilo/src/editor.cpp"}}]}}
+{"type":"assistant","timestamp":"2026-12-27T09:30:00.000Z","message":{"content":[{"type":"text","text":"La ricerca guarda anche ci\u00f2 che non \u00e8 ancora salvato. Tutte le prove passano."}],"stop_reason":"end_turn"}}
+)";
+constexpr const char* k_talk_terminal = R"({"type":"user","message":{"content":"Il terminale deve leggere anche i tasti morti."}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"a","name":"Edit","input":{"file_path":"C:/esempio/Celere/src/tasti.cpp"}}]}}
+{"type":"assistant","timestamp":"2026-12-27T11:56:00.000Z","message":{"content":[{"type":"text","text":"Ora provo la tastiera italiana, e poi quella francese."}]}}
+)";
+constexpr const char* k_history_lines = "\x01" "20261227\taaaa\tVolume: una riga per dispositivo\n:100644 100644 a b M\tsrc/pannelli/volume.cpp\n41\t12\tsrc/pannelli/volume.cpp\n"
+                                        ":100644 100644 a b M\tsrc/barra.cpp\n6\t2\tsrc/barra.cpp\n"
+                                        "\x01" "20261226\tbbbb\tDue monitor, una barra ciascuno\n:000000 100644 0 b A\tsrc/monitor.cpp\n118\t0\tsrc/monitor.cpp\n:100644 100644 a b M\tsrc/main.cpp\n22\t9\tsrc/main.cpp\n"
+                                        ":100644 100644 a b M\tdocs/uso.md\n14\t1\tdocs/uso.md\n"
+                                        "\x01" "20261226\tcccc\tI pannelli si aprono sul monitor giusto\n:100644 100644 a b M\tsrc/main.cpp\n3\t3\tsrc/main.cpp\n"
+                                        "\x01" "20261223\tdddd\tOrologio con la data\n:100644 100644 a b M\tsrc/barra.cpp\n9\t1\tsrc/barra.cpp\n:100644 000000 a 0 D\tsrc/ora.cpp\n0\t57\tsrc/ora.cpp\n"
+                                        "\x01" "20261208\t\tLa prima barra\n:000000 100644 0 b A\tsrc/main.cpp\n80\t0\tsrc/main.cpp\n:000000 100644 0 b A\tsrc/barra.cpp\n210\t0\tsrc/barra.cpp\n"
+                                        ":000000 100644 0 b A\tsrc/ora.cpp\n57\t0\tsrc/ora.cpp\n:000000 100644 0 b A\ticona.png\n-\t-\ticona.png\n";
 
 constexpr const char* k_notes = "# Tema chiaro\n\nAggiungi un tema chiaro alla barra.\nUsa gli stessi grigi di Stilo, e non toccare le icone.\n\nSi sceglie dalle impostazioni.\n\n"
                                 "# Due monitor\n\nLa barra deve comparire su tutti e due, ognuna con il suo volume.\n\n# Per dopo\n\n- orologio con i secondi\n- provare su un portatile\n";
@@ -63,6 +106,7 @@ constexpr const char* k_hunks = "@@ -3,0 +4,3 @@\n@@ -9 +12 @@\n@@ -16,2 +18,0 @
 } // namespace
 
 void scene_make(Model* m, Str name) {
+    g_still_time = unix_time("2026-12-27T12:00:00Z");
     if (str_eq(name, "niente")) return;
     add_repo(m, "Celere");
     add_repo(m, "Ledge");
@@ -77,18 +121,18 @@ void scene_make(Model* m, Str name) {
     }
     add_chat(m, 0, "Terminale", Doing::Working);
     add_chat(m, 2, "Ricerca nei file", Doing::Resting);
-    const bool notes = str_eq(name, "appunti"), file = str_eq(name, "file") || str_eq(name, "scontro");
-    if (str_eq(name, "lavora") || notes || file) {
+    const bool all = str_eq(name, "tutte"), days = str_eq(name, "giorni"), notes = str_eq(name, "appunti"), file = str_eq(name, "file") || str_eq(name, "scontro");
+    if (str_eq(name, "lavora") || notes || file || days) {
         add_chat(m, 1, "Tema chiaro", Doing::Working);
         add_chat(m, 1, "Orologio con i secondi", Doing::Resting);
-    } else if (str_eq(name, "aspetta")) {
+    } else if (str_eq(name, "aspetta") || all) {
         add_chat(m, 1, "Tema chiaro", Doing::Working);
         add_chat(m, 1, "Orologio con i secondi", Doing::Resting, true);
         Chat& shell = add_chat(m, 1, "", Doing::Unknown);
         shell.claude = false;
         term::terminal_feed(shell.terminal, k_shell);
-        add_chat(m, 2, "Icona", Doing::Asking);
-        add_chat(m, 2, "Installer", Doing::Resting, true);
+        chat_talk_invent(&add_chat(m, 2, "Icona", Doing::Asking), k_talk_choice);
+        chat_talk_invent(&add_chat(m, 2, "Installer", Doing::Asking), k_talk_permission);
     } else { // "sei", "una"
         add_chat(m, 1, "Tema chiaro", Doing::Resting, true);
         add_chat(m, 1, "Orologio con i secondi", Doing::Working);
@@ -101,8 +145,16 @@ void scene_make(Model* m, Str name) {
     }
     m->repos[1].files = files_open(m->repos[1].folder);
     files_invent(m->repos[1].files, k_paths, "docs\nsrc\n", k_status, k_lines, "src/tema_chiaro.cpp\n");
-    if (notes || file) {
+    files_invent_days(m->repos[1].files, k_history_lines);
+    m->all = all;
+    if (all) { // one of the last time, that nobody has looked at
+        Chat& asleep = add_chat(m, 0, "Porta il parser su due thread", Doing::Unknown);
+        term::terminal_destroy(asleep.terminal);
+        asleep.terminal = nullptr;
+    }
+    if (notes || file || days) {
         m->repos[1].beside = true;
+        m->repos[1].days = days;
         Sheets* sheets = repo_sheets(m, &m->repos[1]);
         sheets_invent(sheets, k_notes, "src/tema.cpp", k_code, k_hunks);
         sheets->current = file ? 1 : 0;
@@ -114,8 +166,12 @@ void scene_make(Model* m, Str name) {
             edit::buffer_unsaved(&sheets->items[1]->text.buffer);
         }
     }
-    chat_talk_invent(&chat_at(m, 1, 0), k_talk_theme);
-    chat_talk_invent(&chat_at(m, 1, 1), k_talk_clock);
+    chat_talk_invent(&chat_at(m, 0, 0), k_talk_terminal);
+    chat_talk_invent(&chat_at(m, 2, 0), k_talk_done);
+    for (u32 i = 0; i < 2; ++i) {
+        Chat& chat = chat_at(m, 1, i);
+        chat_talk_invent(&chat, chat.unseen ? i ? k_talk_clock_asks : k_talk_asks : i ? k_talk_clock : k_talk_theme);
+    }
 }
 
 } // namespace orbit

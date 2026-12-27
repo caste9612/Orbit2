@@ -21,4 +21,9 @@
     @{ Name = 'file'; Args = @('--scene', 'file', '--size', '1500x860') }
     @{ Name = 'file-contrasto'; Args = @('--scene', 'file', '--size', '1200x700', '--contrast', 'desert') }
     @{ Name = 'file-scontro'; Args = @('--scene', 'scontro', '--size', '1200x700') }   # changed here and by another program
+    @{ Name = 'tutte'; Args = @('--scene', 'tutte', '--size', '1500x860') }           # every chat of every repository, who waits first
+    @{ Name = 'tutte-2x'; Args = @('--scene', 'tutte', '--size', '2400x1400', '--scale', '2') }
+    @{ Name = 'tutte-strette'; Args = @('--scene', 'tutte', '--size', '700x500') }
+    @{ Name = 'giorni'; Args = @('--scene', 'giorni', '--size', '1500x860') }
+    @{ Name = 'giorni-scelto'; Args = @('--scene', 'giorni', '--size', '1500x860', '--click', '420,200') } # the explorer has the files of that day only
 ) }

@@ -1,6 +1,7 @@
 #include "files.h"
 
 #include "celere/core/parse.h"
+#include "clock.h"
 
 #include <algorithm>
 
@@ -99,6 +100,21 @@ struct Files {
     bool where_known = false;
     f64 git_started = 0, git_due = 0;
     JobHandle counting;
+
+    // the days
+    bool days_wanted = false; // by the page, in the last frame
+    bool days_read = false, history_whole = false;
+    char logged[44] = "";     // the last commit there was when they were asked
+    os::Command* logging = nullptr;
+    JobHandle ending;
+    bool ends = false;
+    Arena history_arena, next_history_arena, days_arena;
+    History history, next_history;
+    Day* days = nullptr; // with today, and with what is not committed
+    u32 day_count = 0;
+    bool days_stale = false; // to be made again from what is known
+    i32 days_of = 0;         // what day it was then
+    i32 day = 0;             // the one that is shown; 0: none
 
     // what is shown
     Arena rows_arena;
@@ -257,7 +273,7 @@ void git_finished(Files* f, bool in_git) {
         f->news = GitNews{};
     }
     f->next = GitNews{};
-    f->rows_old = true;
+    f->rows_old = f->days_stale = true;
     const f64 took = ui::now() - f->git_started;
     f->git_due = ui::now() + clamp(took * 2.0, 0.3, 10.0); // a very large repository is not asked without a pause
 }
@@ -314,6 +330,67 @@ void update_git(Files* f) {
         return;
     }
     if (!f->command) git_finished(f, false);
+}
+
+// ---- the days ----------------------------------------------------------------------------------------------
+
+void make_days(Files* f) {
+    f->days_stale = false;
+    f->days_of = today();
+    if (!f->days_arena.base) f->days_arena = arena_create(CELERE_MB(64));
+    arena_reset(&f->days_arena);
+    f->days = push_array<Day>(&f->days_arena, f->history.count + 1);
+    f->day_count = 0;
+    const Day* committed = history_day(f->history, f->days_of);
+    if (committed || f->news.count) f->days[f->day_count++] = day_with_news(committed, f->news, f->days_of, &f->days_arena);
+    for (u32 i = 0; i < f->history.count; ++i)
+        if (&f->history.days[i] != committed) f->days[f->day_count++] = f->history.days[i];
+    f->rows_old = true;
+}
+
+void end_history(void* user) {
+    Files* f = static_cast<Files*>(user);
+    history_end(&f->next_history, &f->next_history_arena);
+}
+
+void update_days(Files* f) {
+    const bool wanted = f->in_git && (f->days_wanted || f->day);
+    f->days_wanted = false; // the page says it again at every frame it is in
+    if (wanted && !f->logging && !f->ends && !str_eq(f->logged, f->news.last)) {
+        format(f->logged, sizeof(f->logged), "%s", f->news.last);
+        if (!f->next_history_arena.base) f->next_history_arena = arena_create(CELERE_MB(256));
+        arena_reset(&f->next_history_arena);
+        f->next_history = History{};
+        f->logging = git_start(f->repository, k_history);
+        if (!f->logging) f->days_read = f->days_stale = true;
+    }
+    if (f->logging) {
+        Scratch scratch;
+        Str* lines = nullptr;
+        const u32 count = os::command_lines(f->logging, scratch.arena, &lines);
+        for (u32 i = 0; i < count; ++i) history_line(&f->next_history, &f->next_history_arena, lines[i]);
+        if (!f->history_whole && f->next_history.count > f->history.count + 1) { // the first time one sees them as they come; the last one is not whole yet
+            f->history = f->next_history;
+            --f->history.count;
+            f->days_read = f->days_stale = true;
+        }
+        if (os::command_ended(f->logging)) { // (with no commit yet it says so with an error, and there are none)
+            os::command_close(f->logging);
+            f->logging = nullptr;
+            f->ends = true;
+            f->ending = job_start(end_history, f);
+        }
+    }
+    if (f->ends && job_done(f->ending)) {
+        f->ends = false;
+        const Arena was = f->history_arena;
+        f->history_arena = f->next_history_arena;
+        f->next_history_arena = was;
+        f->history = f->next_history;
+        f->next_history = History{};
+        f->days_read = f->days_stale = f->history_whole = true;
+    }
+    if (wanted && f->days_read && (f->days_stale || f->days_of != today())) make_days(f); // (midnight goes by, too)
 }
 
 // ---- the search --------------------------------------------------------------------------------------------
@@ -418,6 +495,37 @@ void add_folder(const Files* f, Rows* rows, Arena* arena, const Folder& d, u32 d
     }
 }
 
+// What a day has touched: the files of each folder under its name, and at the end those that are in none.
+void add_day(Rows* rows, Arena* arena, const Day& day) {
+    Scratch scratch;
+    u32* order = push_array<u32>(scratch.arena, max_of(day.count, 1u));
+    for (u32 i = 0; i < day.count; ++i) order[i] = i;
+    std::sort(order, order + day.count, [&day](u32 a, u32 b) {
+        const Str x = folder_of(day.files[a].path), y = folder_of(day.files[b].path);
+        if (!x.len != !y.len) return x.len != 0;
+        const i32 folders = path_order(x, y);
+        return folders ? folders < 0 : name_before(name_of(day.files[a].path), name_of(day.files[b].path));
+    });
+    Str under;
+    for (u32 i = 0; i < day.count; ++i) {
+        const FileChange& file = day.files[order[i]];
+        const Str folder = folder_of(file.path);
+        if (folder.len && !str_eq(folder, under)) {
+            FileRow* row = add_row(rows, arena);
+            row->name = row->path = folder;
+            row->folder = row->open = row->title = true;
+        }
+        under = folder;
+        FileRow* row = add_row(rows, arena);
+        row->name = name_of(file.path);
+        row->path = file.path;
+        row->depth = folder.len ? 1 : 0;
+        row->change = file.change;
+        row->added = file.added;
+        row->removed = file.removed;
+    }
+}
+
 void make_rows(Files* f) {
     f->rows_old = false;
     if (!f->rows_arena.base) f->rows_arena = arena_create(CELERE_MB(256));
@@ -434,6 +542,8 @@ void make_rows(Files* f) {
                 row->name = name_of(row->path);
                 describe(f, row);
             }
+    } else if (const Day* day = files_day(f)) {
+        add_day(&rows, &f->rows_arena, *day);
     } else if (f->folder_count) {
         add_folder(f, &rows, &f->rows_arena, *f->folders[0], 0);
     }
@@ -470,13 +580,15 @@ void files_close(Files* f) {
     files_leave(f);
     if (f->command) os::command_close(f->command);
     if (f->naming) os::command_close(f->naming);
+    if (f->logging) os::command_close(f->logging);
     job_wait(f->counting);
+    job_wait(f->ending);
     for (u32 i = 0; i < f->folder_count; ++i) {
         job_wait(f->folders[i]->job);
         if (f->folders[i]->arena.base) arena_destroy(&f->folders[i]->arena);
         if (f->folders[i]->next.base) arena_destroy(&f->folders[i]->next);
     }
-    for (Arena* a : {&f->news_arena, &f->next_arena, &f->rows_arena, &f->names_arena})
+    for (Arena* a : {&f->news_arena, &f->next_arena, &f->rows_arena, &f->names_arena, &f->history_arena, &f->next_history_arena, &f->days_arena})
         if (a->base) arena_destroy(a);
     Arena own = f->arena; // it is in there itself
     arena_destroy(&own);
@@ -492,6 +604,7 @@ void files_update(Files* f) {
         take_changes(f);
         update_folders(f);
         update_git(f);
+        update_days(f);
         update_names(f);
     }
     if (f->rows_old) make_rows(f);
@@ -516,6 +629,37 @@ bool file_lit(const Files* f, Str path) {
     return false;
 }
 
+const Day* files_days(Files* f, u32* count) {
+    if (!f->invented && !str_eq(f->logged, f->news.last)) app::request_frame(); // git is asked at the next one
+    f->days_wanted = true;
+    *count = f->day_count;
+    return f->days_read && f->days ? f->days : nullptr;
+}
+
+void files_show_day(Files* f, i32 date) {
+    f->day = date;
+    f->rows_old = true;
+    f->chosen[0] = 0;
+    if (f->words[0]) files_find(f, "");
+    app::request_frame();
+}
+
+const Day* files_day(const Files* f) {
+    for (u32 i = 0; i < f->day_count && f->day; ++i)
+        if (f->days[i].date == f->day) return &f->days[i];
+    return nullptr;
+}
+
+const FileChange* files_change(const Files* f, Str path) {
+    if (const Day* day = files_day(f)) return day_find(*day, path);
+    return git_find(f->news, path);
+}
+
+Str files_since(const Files* f) {
+    const Day* day = files_day(f);
+    return day ? Str(day->before) : Str("HEAD");
+}
+
 void folder_toggle(Files* f, Str path) {
     Folder* d = folder_at(f, path);
     if (d && d->open) d->open = false;
@@ -536,6 +680,7 @@ void files_choose(Files* f, Str path) {
 void files_reveal(Files* f, Str path) {
     if (!path.len || path.len >= sizeof(f->chosen)) return;
     if (f->words[0]) files_find(f, "");
+    if (f->day && !files_change(f, path)) files_show_day(f, 0); // the day has not touched it: all of them
     files_choose(f, path);
     for (usize i = 0; i < path.len; ++i)
         if (path.ptr[i] == '/') folder_open(f, Str(path.ptr, i));
@@ -597,6 +742,14 @@ void files_invent(Files* f, Str paths, Str open_folders, Str status, Str numstat
     for (Str line; next_line(&numstat, &line);) git_numstat_line(&f->news, line, "");
     git_news_total(&f->news);
     for (Str line; next_line(&lit, &line);) light(f, line, 1); // (there is no interface yet, and no time)
+}
+
+void files_invent_days(Files* f, Str log) {
+    f->history_arena = arena_create(CELERE_MB(1));
+    for (Str line; next_line(&log, &line);) history_line(&f->history, &f->history_arena, line);
+    history_end(&f->history, &f->history_arena);
+    f->days_read = true;
+    make_days(f);
 }
 
 } // namespace orbit

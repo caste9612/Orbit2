@@ -30,7 +30,7 @@ Change of(const GitNews& news, Str path) {
 TEST(git_says_what_has_changed) {
     Scratch scratch;
     GitNews news = read(k_status, scratch.arena);
-    CHECK(str_eq(news.branch, "main") && news.count == 9);
+    CHECK(str_eq(news.branch, "main") && str_eq(news.last, "9f31c2a") && news.count == 9);
     CHECK(of(news, "src/barra.cpp") == Change::Modified && of(news, "src/tema chiaro.h") == Change::New);
     CHECK(of(news, "src/vecchio.cpp") == Change::Deleted && of(news, "tolto.txt") == Change::Deleted);
     CHECK(of(news, "conteso.cpp") == Change::Conflict && of(news, "docs/temi.md") == Change::New && of(news, "dentro") == Change::New);

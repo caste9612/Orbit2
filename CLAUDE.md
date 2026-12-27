@@ -66,7 +66,7 @@ Non aprire la finestra visibile per verificare qualcosa: si guarda uno screensho
 - **Le chat aperte sono lavoro dell'utente.** `preview` chiude la finestra aperta prima, e con lei le chat che
   ci girano dentro: non si rilancia senza chiederlo, se sono accese.
 - **Dei file di Claude si legge solo ciò che serve:** `sessions/<processo>.json` e, delle chat aperte, l'ultimo turno
-  della conversazione (che cosa è stato chiesto, quali file). Niente ne esce né si salva. I file `.key` accanto e le
+  della conversazione (che cosa è stato chiesto, che cosa ha detto o domandato, quali file). Niente ne esce né si salva. I file `.key` accanto e le
   credenziali non si aprono mai.
 - **Un file dell'utente non si copre mai senza che lo dica:** ciò che si salva da sé passa per `document_save(d, true)`, e ciò che non
   si può salvare va da parte (`settle` in `sheets.cpp`). `e2e.ps1` lo prova (`-Round writes`).
@@ -82,11 +82,15 @@ app.cmake              che cos'è l'applicazione: nome, titolo, versione, icona,
 src/main.cpp           l'interfaccia: la barra con i repository, le chat, le domande
 src/chats.*            i repository aperti e le loro chat: avvio, stato, ripresa, ciò che si salva
 src/claude_files.*     che cosa si legge dei file di Claude Code (solo testo: si prova senza finestra)
-src/talk.*             l'ultimo turno di una conversazione: la richiesta, i file (solo testo)
+src/talk.*             l'ultimo turno di una conversazione: la richiesta, i file, che cosa ha detto e se domanda qualcosa (solo testo)
+src/home.*             tutte le chat in una lista, prima chi aspetta
 src/files.*            i file di un repository: cartelle, git, ciò che si accende, la ricerca
 src/git_news.*         ciò che dice git, letto (solo testo)
-src/explorer.*         il pannello a sinistra
-src/beside.*           il pannello in mezzo: gli appunti e i file aperti
+src/days.*             che cosa è cambiato, giorno per giorno: la storia di git, letta (solo testo)
+src/explorer.*         il pannello a sinistra: i file, o quelli del giorno scelto
+src/beside.*           il pannello in mezzo: gli appunti, i giorni e i file aperti
+src/days_page.*        la pagina dei giorni
+src/clock.h            che ora è; nelle fotografie sta ferma
 src/sheets.*           i fogli di un repository: aprire, salvare, seguire chi altro li scrive, le righe cambiate
 src/notes.*            quale pezzo degli appunti va alla chat (solo testo)
 src/signs.*            i segni, uguali dappertutto: colori, targa, chi lavora, tipo di file

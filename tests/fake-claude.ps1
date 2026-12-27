@@ -1,5 +1,5 @@
 # In place of Claude Code, for the tests: it writes the file a running chat has, with the states it goes through,
-# a title, a conversation with one request, and a file in the folder it is started in (src/nuovo.h, only if there is a src).
+# a title, a conversation with one request that ends with a question, and a file in the folder it is started in (src/nuovo.h, only if there is a src).
 # No model, no network, nothing spent.
 #
 #     orbit2 --claude "powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File tests/fake-claude.ps1" --data <folder>
@@ -21,7 +21,7 @@ function Say([string]$status) {
 $folder = "$config/projects/" + ("$PWD" -replace '[^A-Za-z0-9]', '-')
 New-Item -ItemType Directory -Force $folder | Out-Null
 $talk = "$folder/$id.jsonl"
-function Tell($line) { [IO.File]::AppendAllText($talk, (ConvertTo-Json -Compress -Depth 9 $line) + "`n") }
+function Tell($line) { $line.timestamp = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ss.fffZ'); [IO.File]::AppendAllText($talk, (ConvertTo-Json -Compress -Depth 9 $line) + "`n") }
 if (-not (Test-Path $talk)) { Tell @{ type = 'summary' } }
 $inherited = @(Get-ChildItem env: | Where-Object Name -match '^CLAUDECODE$|^CLAUDE_CODE_SESSION_ID$|^CLAUDE_CODE_MESSAGING').Count
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
@@ -42,6 +42,7 @@ if (Test-Path "$PWD/src") {
     'scritto src/nuovo.h:2'
 }
 Start-Sleep -Milliseconds 900
+Tell @{ type = 'assistant'; message = @{ content = @(@{ type = 'text'; text = "Il file nuovo funziona.`n`nLo aggiungo anche alle **prove**?" }); stop_reason = 'end_turn' } }
 Say 'idle'
 'fine del turno'
 # What is typed or pasted is kept, letter by letter: a test looks at whether an Enter has come with it.
