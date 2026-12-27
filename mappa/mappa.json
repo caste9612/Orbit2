@@ -248,6 +248,13 @@
           "filo": [
             { "scena": "lungo", "azioni": "--mouse @terminal#0:200:200 --wheel 12", "ritaglio": ["chat#0"], "taglio": [0, 0.45, 1, 1], "gesto": "Sali con la rotella" },
             { "scena": "lungo", "ritaglio": ["chat#0"], "taglio": [0, 0.45, 1, 1], "gesto": "Clic su \u00abIn fondo\u00bb" }
+          ] },
+        { "id": "term-gira", "nome": "Che cosa sta girando", "da": "0.8.5", "stato": "da-provare",
+          "cosa": "Un terminale prende il nome del programma che ci gira. Chiuderlo, o chiudere Orbit, chiede prima e dice che cosa si ferma.",
+          "schermate": ["terminale-gira", "terminale-chiudi"], "prove": ["e2e shells"],
+          "filo": [
+            { "scena": "gira", "ritaglio": ["chat#1"], "taglio": [0, 0, 1, 0.45], "gesto": "Avvii qualcosa" },
+            { "scena": "gira", "azioni": "--click 1184,57", "ritaglio": ["dialog"], "gesto": "Clic sulla croce" }
           ] }
       ]
     },

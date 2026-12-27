@@ -33,8 +33,8 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | 4 | L'osservabilità, com'è nella tavola 32: la domanda in evidenza, tutte le chat in una lista, un giorno e l'albero dice che cosa è cambiato | ☑ «Va bene così» (27 dicembre) |
 | 5 | **Il nucleo, limato con l'utente** finché è una base solida: «iterare sul nuovo nucleo dell'app per affinare il tutto». Quattro parti, scelte tutte da lui e in quest'ordine: | ◐ |
 | 5a | Le chat: spostarle, rinominarle, riprenderne una vecchia, passare dall'una all'altra dalla tastiera, saltare a chi ti aspetta | ☑ «Per ora vanno bene così, poi ci ritorniamo» (27 dicembre) |
-| 5b | Il terminale: carattere e dimensione, scorrere, incollare immagini e file | ◐ fatto (0.6.1), da provare con l'utente |
-| 5c | Explorer e file: cercare dentro i file, Ctrl+F in un file, creare, rinominare ed eliminare dall'albero; il rientro da solo, da una modifica all'altra (F7), le immagini | ◐ fatto (0.8.3), da provare con l'utente |
+| 5b | Il terminale: carattere e dimensione, scorrere, incollare immagini e file; che cosa ci gira | ◐ fatto (0.8.5), da provare con l'utente |
+| 5c | Explorer e file: cercare dentro i file, Ctrl+F in un file, creare, rinominare ed eliminare dall'albero; il rientro da solo, da una modifica all'altra (F7), le immagini | ◐ fatto (0.8.4), da provare con l'utente |
 | 5d | Aspetto e impostazioni: una finestra di impostazioni, il testo di file e appunti, l'icona di Orbit 2 (tavola 37) | ◐ fatto (0.8.4), da provare con l'utente |
 | 6 | La vista a messaggi | ☐ |
 | 7 | Git: modifiche, commit, storia | ☐ |
@@ -115,6 +115,7 @@ F2 in un terminale che non è di Claude resta a PowerShell, che lo usa.
 | Ingrandire | Ctrl e la rotella, Ctrl+Più, Ctrl+Meno, Ctrl+0; da 9 a 32, uguale per tutti i terminali |
 | Il carattere | «Impostazioni…» nel menu, o Ctrl+virgola: quelli a larghezza fissa che ci sono su questo PC, ognuno scritto com'è; si vede subito anche nei terminali dietro |
 | Tornare in fondo | «In fondo», quando si è saliti a leggere; o Ctrl+Maiusc+Fine (Ctrl+Maiusc+Home: la prima riga) |
+| Che cosa ci gira | Il terminale prende il nome del programma («ninja»), dopo mezzo secondo che c'è, e lo lascia quando finisce; il nome dato dall'utente vince. Chiuderlo, o chiudere Orbit, lo fermerebbe: lo chiede e lo dice |
 | Incollare un'immagine | Va in un file (`%LOCALAPPDATA%\orbit2\pictures`, dopo una settimana si cancella) e alla chat arriva dov'è: l'Invio lo dà l'utente |
 | Incollare o trascinare file | Alla chat arrivano i percorsi, tra virgolette se serve. Un file trascinato va alla chat su cui cade; una cartella si apre come repository |
 
@@ -168,6 +169,9 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 | Usare il programma a mano senza sedercisi davanti | 0.95.0: `hands` |
 | Accendersi sulla barra quando una chat ti aspetta; di un `.ico` l'immagine più grande | 0.96.0 |
 | Un terminale finito mostrava ancora il cursore | corretto nella 0.97.1 |
+| Quattro chat al lavoro prendevano il 15% di un core: la fine di ogni animazione girava a vuoto | corretto nella 0.100.0: il 5% |
+| Ctrl+C non fermava niente se Orbit era stato aperto da uno script, come fa `preview` | corretto nella 0.100.0 |
+| Il nome del programma che gira in un terminale | 0.100.0 (`term::terminal_running`). Vale anche per una chat: quale comando sta eseguendo l'agente. Serve al passo 6 |
 | Il conto delle schede quando non ci stanno tutte, ora anche di Stilo | 0.97.0: `ui::tabs_fit` |
 | Le virgolette dentro un argomento (`\"`) non sono lette | lasciato così: cambierebbe le applicazioni già installate |
 

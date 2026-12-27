@@ -559,7 +559,10 @@ void chat_close(Model* m, u32 repo, u32 place) {
 
 bool chat_runs(const Chat& chat, char* name, usize capacity) {
     name[0] = 0;
-    return chat.terminal && !chat.claude && !chat.ended && term::terminal_running(chat.terminal, name, capacity);
+    if (!chat.terminal || chat.claude || chat.ended) return false;
+    if (term::terminal_process_id(chat.terminal)) return term::terminal_running(chat.terminal, name, capacity);
+    format(name, capacity, "%s", chat.running); // in a picture
+    return name[0] != 0;
 }
 
 bool chat_resume(Model* m, u32 repo, Str session, Str name, u32* its_repo, u32* its_place) {
