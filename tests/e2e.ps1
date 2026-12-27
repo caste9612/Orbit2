@@ -154,10 +154,9 @@ if ($Round -eq 'again') {
     "repo $work\Misure`nchat $([guid]::NewGuid()) Prova del titolo`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
     function Typed { if (Test-Path "$work\config\typed.txt") { [IO.File]::ReadAllText("$work\config\typed.txt") } else { '' } }
     $chat = '700,400'
-    # What is looked for is not for the program, nor are the keys of who looks.
-    Run @('--wait', '3000', '--click', $chat, '--wait', '200', '--key', 'Ctrl+F', '--type', 'fin', '--wait', '100', '--key', 'Enter', '--key', 'Ctrl+Plus', '--key', 'Ctrl+Plus', '--wait', '1400', '--key', 'Escape', '--wait', '200', '--type', 'x', '--wait', '900') 'one looks for a text' 3.7 -lookFor '\d di \d'
-    Check 'a text is found in the terminal' ($tree -match '1 di 2') # "finto claude", "fine del turno": from the last one up
-    Check 'and the program has only what is written after' ((Typed) -ceq 'x')
+    # Larger and smaller: keys of the application, that the program does not see.
+    Run @('--wait', '3000', '--click', $chat, '--wait', '200', '--key', 'Ctrl+Plus', '--wheel', 'Ctrl+1', '--wait', '200', '--type', 'x', '--wait', '900') 'the text is enlarged'
+    Check 'the program has only what is written' ((Typed) -ceq 'x')
     Check 'the size of the text is kept' ([IO.File]::ReadAllText("$work\data\session.txt") -match '(?m)^text 16$')
 
     # A file that falls on a chat is written there; a folder is opened.

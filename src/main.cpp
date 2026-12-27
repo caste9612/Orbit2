@@ -8,7 +8,6 @@
 #include "beside.h"
 #include "chats.h"
 #include "explorer.h"
-#include "find.h"
 #include "home.h"
 #include "layout.h"
 #include "paste.h"
@@ -75,7 +74,6 @@ constexpr ui::Command k_to_below = {.label = "Alla chat di sotto", .keys = {Key:
 constexpr ui::Command k_all = {"&Tutte le chat", ui::Icon::List, {Key::A, Mod_Ctrl | Mod_Shift}};
 constexpr ui::Command k_days = {"&Giorni", ui::Icon::Clock, {Key::G, Mod_Ctrl | Mod_Shift}};
 constexpr ui::Command k_beside = {"A&ppunti e file", ui::Icon::Note, {Key::E, Mod_Ctrl | Mod_Shift}};
-constexpr ui::Command k_find = {"Cerca nel ter&minale", ui::Icon::Search, {Key::F, Mod_Ctrl}};
 constexpr ui::Command k_text = {"Testo &dei terminali\xE2\x80\xA6", ui::Icon::Adjust};
 constexpr ui::Command k_send = {"&Manda alla chat", ui::Icon::ArrowRight, {Key::Enter, Mod_Ctrl}}; // while one is in the notes
 constexpr ui::Command k_save = {"&Salva", ui::Icon::Save, {Key::S, Mod_Ctrl}};                       // in a file, or in the notes
@@ -432,7 +430,6 @@ void do_what_was_asked() {
     u32 repo = 0, place = 0;
     if (g.wake != k_none && find_place(g.wake, &repo, &place)) chat_wake(&g.model, repo, place);
     if (g.close != k_none && find_place(g.close, &repo, &place)) {
-        if (find_in(g.close)) find_close();
         chat_close(&g.model, repo, place);
         const Repo& r = g.model.repos[repo];
         if (repo == g.model.current && r.count) g.focus = r.chats[r.current];
@@ -464,7 +461,6 @@ void do_what_was_asked() {
         }
 }
 
-Str term_selected(const Chat& chat, Arena* arena) { return ui::terminal_selected(chat.terminal, chat.view, arena); }
 void text_larger(i32 by) { g.model.changed |= lettering_zoom(&g.model.lettering, by); }
 
 void commands() {
@@ -497,17 +493,6 @@ void commands() {
         if (!writing && ui::command(k_to_below)) go_beside(r, 0, 1);
     }
     const bool in_terminals = r && r->count && !g.beside.in_notes && !g.beside.in_file;
-    const u32 here = in_terminals ? r->chats[r->current] : k_none;
-    // A program with the whole screen has only what is in view, and a search of its own: that key is its.
-    const bool has_lines = in_terminals && g.model.chats[here].terminal && !g.model.chats[here].view.alternate;
-    if (ui::command(k_find, {.enabled = has_lines}) && has_lines) {
-        Scratch scratch;
-        find_ask(here, term_selected(g.model.chats[here], scratch.arena));
-    }
-    if (has_lines && find_in(here)) {
-        if (ui::shortcut(k_find_next.key, k_find_next.mods)) find_step(-1);
-        if (ui::shortcut(k_find_before.key, k_find_before.mods)) find_step(1);
-    }
     if (ui::command(k_text)) lettering_ask();
     if (in_terminals) {
         if (ui::shortcut(Key::Plus, Mod_Ctrl)) text_larger(1);
@@ -657,7 +642,6 @@ void top_bar() {
             ui::menu_item(k_beside);
             ui::menu_item(k_days);
             ui::menu_item(k_one);
-            ui::menu_item(k_find);
             ui::menu_item(k_text);
             ui::menu_separator();
             ui::menu_item(k_all);
@@ -849,12 +833,6 @@ void to_the_end(u32 slot) {
 void chat_terminal(Repo* r, u32 place) {
     const u32 slot = r->chats[place];
     Chat& chat = g.model.chats[slot];
-    ui::Keys kept[CELERE_ARRAY_COUNT(k_kept) + 3];
-    u32 kept_count = 0;
-    for (const ui::Keys& keys : k_kept)
-        if (chat.claude || &keys != &k_kept[CELERE_ARRAY_COUNT(k_kept) - 1]) kept[kept_count++] = keys;
-    if (!chat.view.alternate) kept[kept_count++] = k_find.keys;
-    if (find_in(slot)) kept[kept_count++] = k_find_next, kept[kept_count++] = k_find_before;
     ui::TerminalDesc look;
     look.font = lettering_font(g.model.lettering);
     look.size = static_cast<f32>(g.model.lettering.size);
@@ -863,8 +841,8 @@ void chat_terminal(Repo* r, u32 place) {
     look.cursor = term::CursorShape::Bar;
     look.copy_on_select = true; // and the right button pastes
     look.pastes_other = true;
-    look.kept = kept;
-    look.kept_count = kept_count;
+    look.kept = k_kept;
+    look.kept_count = CELERE_ARRAY_COUNT(k_kept) - (chat.claude ? 0 : 1);
     look.name = ui::frame_str(chat_name(chat));
     look.user = r;
     look.is_file = [](void* user, Str word) {
@@ -891,14 +869,8 @@ void chat_terminal(Repo* r, u32 place) {
     }
     ui::Style place_of_it;
     place_of_it.w = place_of_it.h = ui::grow();
-    ui::begin(place_of_it, 0, "with_strips");
-    if (find_in(slot) && chat.view.alternate) { // a program has taken the whole screen: there are no lines to look in
-        find_close();
-        g.focus = slot;
-    }
-    find_look(slot, chat.terminal, &chat.view, &look, repo_color(r->color));
+    ui::begin(place_of_it, 0, "with_plate");
     const ui::TerminalSignal signal = ui::terminal("##terminal", chat.terminal, &chat.view, look);
-    if (find_strip(slot, gfx::rect_w(ui::last_rect(id)) / ui::scale())) g.focus = slot;
     if (!chat.view.following && !chat.view.alternate) to_the_end(slot);
     ui::end();
     if (signal.focused) g.typing_in = slot;

@@ -6,8 +6,7 @@
     { "numero": "0.2.0", "commit": "ccd473c", "cosa": "L'explorer a colori, il terminale \u00aba filo\u00bb", "stato": "approvata" },
     { "numero": "0.3.0", "commit": "9e17410", "cosa": "Appunti e file, in colonna", "stato": "approvata", "schermata": "file" },
     { "numero": "0.4.0", "commit": "885fb7a", "cosa": "La domanda in evidenza, tutte le chat, i giorni", "stato": "approvata", "schermata": "tutte" },
-    { "numero": "0.5.0", "commit": "2bfb996", "cosa": "Le chat si spostano, si rinominano, si riprendono", "stato": "da-provare", "schermata": "sposta-chat" },
-    { "numero": "0.6.0", "commit": "f85038a", "cosa": "Nel terminale si cerca, si ingrandisce, si incollano file e immagini", "stato": "da-provare", "schermata": "terminale-cerca" }
+    { "numero": "0.5.0", "commit": "2bfb996", "cosa": "Le chat si spostano, si rinominano, si riprendono", "stato": "approvata", "schermata": "sposta-chat" }
   ],
   "parti": [
     {
@@ -27,14 +26,14 @@
           "cosa": "Mostrare la cartella in Windows, toglierlo da Orbit: i file restano dove sono.",
           "schermate": ["menu-repository"], "prove": [],
           "filo": [ { "scena": "aspetta", "azioni": "--right-click @repo_tab#0:40", "ritaglio": ["repo_tab#0", "popup"], "margine": 14, "gesto": "Tasto destro" } ] },
-        { "id": "repo-sposta", "nome": "Spostare una scheda", "da": "0.5.0", "stato": "da-provare",
+        { "id": "repo-sposta", "nome": "Spostare una scheda", "da": "0.5.0", "stato": "approvata",
           "cosa": "Si trascina dove la vuoi, o tasto destro.",
           "schermate": ["sposta-repository"], "prove": ["e2e names"],
           "filo": [
             { "scena": "aspetta", "ritaglio": ["repo_tab#0", "repo_tab#2"], "gesto": "Prendi Celere" },
             { "scena": "aspetta", "azioni": "--hold @repo_tab#0:40,@repo_tab#2:40", "ritaglio": ["repo_tab#0", "repo_tab#2", "moving_name"], "gesto": "La porti su Stilo" },
             { "scena": "aspetta", "azioni": "--drag @repo_tab#0:40,@repo_tab#2:40", "ritaglio": ["repo_tab#0", "repo_tab#2"], "gesto": "Lasci" } ] },
-        { "id": "repo-numeri", "nome": "Un tasto per repository", "da": "0.5.0", "stato": "da-provare",
+        { "id": "repo-numeri", "nome": "Un tasto per repository", "da": "0.5.0", "stato": "approvata",
           "cosa": "Ctrl+1 il primo, Ctrl+2 il secondo, fino a nove.",
           "schermate": [], "prove": [],
           "filo": [ { "scena": "aspetta", "azioni": "--key Ctrl+3", "ritaglio": ["repo_tab#0", "repo_tab#2"], "gesto": "Ctrl+3" } ] }
@@ -137,27 +136,27 @@
           "cosa": "I bordi tra le chat, e quelli dei pannelli, si trascinano.",
           "schermate": ["bordi"], "prove": [],
           "filo": [ { "scena": "aspetta", "ritaglio": ["chats"], "gesto": "Prima" }, { "scena": "aspetta", "azioni": "--drag 802,300,640,300 --drag 1000,371,1000,470", "ritaglio": ["chats"], "gesto": "Trascini i bordi" } ] },
-        { "id": "chat-sposta", "nome": "Spostare una chat", "da": "0.5.0", "stato": "da-provare",
+        { "id": "chat-sposta", "nome": "Spostare una chat", "da": "0.5.0", "stato": "approvata",
           "cosa": "La prendi dal nome e la lasci su un'altra: si scambiano il posto. Esc annulla.",
           "schermate": ["sposta-chat", "sposta-scheda", "menu-chat"], "prove": ["e2e names"],
           "filo": [
             { "scena": "aspetta", "ritaglio": ["chats"], "gesto": "Prendi \u00abTema chiaro\u00bb" },
             { "scena": "aspetta", "azioni": "--hold @chat_header#0:40,@chat#1:130", "ritaglio": ["chats"], "gesto": "La porti sull'altra" },
             { "scena": "aspetta", "azioni": "--drag @chat_header#0:40,@chat#1:130", "ritaglio": ["chats"], "gesto": "Lasci" } ] },
-        { "id": "chat-rinomina", "nome": "Rinominare una chat", "da": "0.5.0", "stato": "da-provare",
+        { "id": "chat-rinomina", "nome": "Rinominare una chat", "da": "0.5.0", "stato": "approvata",
           "cosa": "Il tuo nome vince su quello che si d\u00e0 Claude. Cancellandolo, torna il suo.",
           "comandi": ["k_rename"], "schermate": ["rinomina"], "prove": ["e2e names", "test_session"],
           "filo": [
             { "scena": "aspetta", "ritaglio": ["chat_header#0"], "taglio": [0, 0, 0.62, 1], "gesto": "Due clic sul nome, o F2" },
             { "scena": "aspetta", "azioni": "--right-click @chat_header#0:40 --key R", "ritaglio": ["chat_header#0"], "taglio": [0, 0, 0.62, 1], "gesto": "Scrivi" },
             { "scena": "aspetta", "azioni": "--right-click @chat_header#0:40 --key R --type Colori --key Enter", "ritaglio": ["chat_header#0"], "taglio": [0, 0, 0.62, 1], "gesto": "Invio" } ] },
-        { "id": "chat-riprendi", "nome": "Riprenderne una vecchia", "da": "0.5.0", "stato": "da-provare",
+        { "id": "chat-riprendi", "nome": "Riprenderne una vecchia", "da": "0.5.0", "stato": "approvata",
           "cosa": "Le conversazioni passate di questo repository, con la ricerca. Dice quali sono aperte in un altro programma.",
           "comandi": ["k_resume"], "schermate": ["riprendi", "riprendi-cerca"], "prove": ["e2e names", "test_talk"], "codice": ["src/resume.*"],
           "filo": [
             { "scena": "aspetta", "azioni": "--key Ctrl+Shift+R", "ritaglio": ["dialog"], "taglio": [0, 0, 1, 0.72], "gesto": "Ctrl+Maiusc+R" },
             { "scena": "aspetta", "azioni": "--key Ctrl+Shift+R --type barra --key Down", "ritaglio": ["dialog"], "taglio": [0, 0, 1, 0.72], "gesto": "Scrivi una parola" } ] },
-        { "id": "chat-frecce", "nome": "Dall'una all'altra", "da": "0.5.0", "stato": "da-provare",
+        { "id": "chat-frecce", "nome": "Dall'una all'altra", "da": "0.5.0", "stato": "approvata",
           "cosa": "Alt e una freccia: si va alla chat che sta da quella parte.",
           "comandi": ["k_to_left", "k_to_right", "k_to_above", "k_to_below"], "schermate": [], "prove": ["e2e names", "test_layout"],
           "filo": [ { "scena": "aspetta", "ritaglio": ["chats"], "gesto": "Sei nella grande" }, { "scena": "aspetta", "azioni": "--click @terminal#0 --key Alt+Right", "ritaglio": ["chats"], "gesto": "Alt+\u2192" } ] },
@@ -184,21 +183,13 @@
           "cosa": "Un file nominato nel testo: un clic lo apre alla sua riga e lo accende nell'explorer.",
           "schermate": ["file-nel-testo"], "prove": ["e2e again"],
           "filo": [ { "scena": "aspetta", "azioni": "--mouse @terminal#0:150:131", "ritaglio": ["chat#0"], "taglio": [0, 0.1, 1, 0.42], "gesto": "Ci passi sopra" } ] },
-        { "id": "term-cerca", "nome": "Cercare nel testo", "da": "0.6.0", "stato": "da-provare",
-          "cosa": "Ctrl+F. Comincia dall'ultimo punto e Invio sale. Non nelle chat di Claude a tutto schermo: l\u00ec le righe le ha lui.",
-          "comandi": ["k_find"], "schermate": ["terminale-cerca", "terminale-cerca-stretta"], "prove": ["e2e terminal"], "codice": ["src/find.*"],
-          "filo": [
-            { "scena": "lungo", "misura": "1200x460", "azioni": "--click @terminal#0:200:200 --key Ctrl+F", "ritaglio": ["chat#0"], "gesto": "Ctrl+F" },
-            { "scena": "lungo", "misura": "1200x460", "azioni": "--click @terminal#0:200:200 --key Ctrl+F --type orologio", "ritaglio": ["chat#0"], "gesto": "Scrivi" },
-            { "scena": "lungo", "misura": "1200x460", "azioni": "--click @terminal#0:200:200 --key Ctrl+F --type orologio --key Enter --key Enter --key Enter --key Enter --key Enter --key Enter", "ritaglio": ["chat#0"], "gesto": "Invio, e sali" }
-          ] },
         { "id": "term-carattere", "nome": "Carattere e dimensione", "da": "0.6.0", "stato": "da-provare",
           "cosa": "Ctrl+rotella ingrandisce, Ctrl+0 torna com'era. Il carattere si sceglie dal menu, e si vede subito.",
           "comandi": ["k_text"], "schermate": ["terminale-grande", "terminale-testo"], "prove": ["e2e terminal", "test_session"], "codice": ["src/lettering.*"],
           "filo": [
             { "scena": "lungo", "ritaglio": ["chat#1"], "taglio": [0, 0, 1, 0.55], "gesto": "Com'\u00e8" },
             { "scena": "lungo", "azioni": "--mouse @terminal#1:200:200 --wheel Ctrl+4", "ritaglio": ["chat#1"], "taglio": [0, 0, 1, 0.55], "gesto": "Ctrl+rotella" },
-            { "scena": "lungo", "azioni": "--click 1031,18 --click 980,201 --key Down", "ritaglio": ["dialog"], "gesto": "\u00abTesto dei terminali\u2026\u00bb" }
+            { "scena": "lungo", "azioni": "--click 1031,18 --click 980,179 --key Down", "ritaglio": ["dialog"], "gesto": "\u00abTesto dei terminali\u2026\u00bb" }
           ] },
         { "id": "term-incolla", "nome": "Incollare immagini e file", "da": "0.6.0", "stato": "da-provare",
           "cosa": "Una schermata negli appunti, un file copiato o trascinato: alla chat arriva dov'\u00e8, e Invio lo dai tu.",
@@ -237,7 +228,7 @@
           "cosa": "Che cosa \u00e8 cambiato nel repository, un giorno alla volta.",
           "comandi": ["k_days"], "schermate": ["giorni"], "prove": ["e2e days", "test_days"], "codice": ["src/days.*", "src/days_page.*", "src/git_log.*", "src/clock.*"],
           "filo": [ { "scena": "giorni", "misura": "1500x860", "ritaglio": ["beside"], "taglio": [0, 0, 1, 0.45], "gesto": "Ctrl+Maiusc+G" } ] },
-        { "id": "att-vai", "nome": "Vai a chi ti aspetta", "da": "0.5.0", "stato": "da-provare",
+        { "id": "att-vai", "nome": "Vai a chi ti aspetta", "da": "0.5.0", "stato": "approvata",
           "cosa": "Un tasto ti porta alla prossima chat che ha bisogno di te, in qualunque repository.",
           "comandi": ["k_waiting"], "schermate": [], "prove": [],
           "filo": [ { "scena": "aspetta", "azioni": "--key Ctrl+Shift+J", "ritaglio": ["chat#1"], "gesto": "Ctrl+Maiusc+J" } ] },
