@@ -19,7 +19,9 @@ Str file_name(const Sheet& sheet) {
 
 f32 tab_wants(const Sheet& sheet) { return min_of(ui::measure_text(file_name(sheet)).width / ui::scale() + 82, 260.0f); }
 
-void sheet_tab(Repo* r, u32 which, f32 room) {
+constexpr f32 k_small_tab = 38, k_least_named = 76; // its sign and no name; the first letters of its name
+
+void sheet_tab(Repo* r, u32 which, f32 room, bool in_words) {
     const ui::Theme& t = ui::theme();
     Sheets* s = r->sheets;
     Sheet* sheet = s->items[which];
@@ -30,13 +32,14 @@ void sheet_tab(Repo* r, u32 which, f32 room) {
     const ui::Signal signal = ui::interact(id);
     const ui::Focus focus = ui::focusable(id);
     if (!notes) ui::tooltip(sheet->path);
+    else if (!in_words) ui::tooltip(name);
     ui::Style tab;
     tab.dir = ui::Dir::Row;
     if (!notes) tab.w = ui::px(room);
     const bool closes = !notes && (chosen || room >= tab_wants(*sheet)); // where there is little room, it is for the name
     tab.h = ui::grow();
     tab.clip = true;
-    tab.pad = ui::Edges{12, 0, notes ? 14.0f : closes ? 3.0f : 10.0f, 0};
+    tab.pad = ui::Edges{12, 0, notes && in_words ? 14.0f : closes ? 3.0f : 10.0f, 0};
     tab.gap = 7;
     tab.cross = ui::Align::Center;
     tab.bg = chosen ? t.well : gfx::fade(t.control, ui::animate(id, 0, signal.hovered ? 1.0f : 0.0f, 30.0f));
@@ -46,9 +49,9 @@ void sheet_tab(Repo* r, u32 which, f32 room) {
     if (notes) ui::icon(ui::Icon::Edit, chosen ? t.text : t.text_muted, 14);
     else file_sign(name);
     ui::TextStyle words;
-    words.ellipsis = true;
+    words.ellipsis = !notes;
     words.color = chosen ? t.text : sheet->passing ? t.text_disabled : t.text_muted; // one that is only looked at is lighter
-    ui::text(name, words);
+    if (in_words) ui::text(name, words);
     if (closes) {
         ui::spacer();
         if (ui::icon_button(ui::Icon::Close, "close")) sheet_close(s, which);
@@ -67,15 +70,16 @@ void sheet_tab(Repo* r, u32 which, f32 room) {
 }
 
 // Between the notes and the files: how the repository has changed.
-void days_tab(Repo* r) {
+void days_tab(Repo* r, bool in_words) {
     const ui::Theme& t = ui::theme();
     const u64 id = ui::make_id("days_tab");
     const ui::Signal signal = ui::interact(id);
     const ui::Focus focus = ui::focusable(id);
+    if (!in_words) ui::tooltip("Giorni");
     ui::Style tab;
     tab.dir = ui::Dir::Row;
     tab.h = ui::grow();
-    tab.pad = ui::Edges{12, 0, 14, 0};
+    tab.pad = ui::Edges{12, 0, in_words ? 14.0f : 12.0f, 0};
     tab.gap = 7;
     tab.cross = ui::Align::Center;
     tab.bg = r->days ? t.well : gfx::fade(t.control, ui::animate(id, 0, signal.hovered ? 1.0f : 0.0f, 30.0f));
@@ -85,7 +89,7 @@ void days_tab(Repo* r) {
     ui::icon(ui::Icon::Clock, r->days ? t.text : t.text_muted, 14);
     ui::TextStyle words;
     words.color = r->days ? t.text : t.text_muted;
-    ui::text("Giorni", words);
+    if (in_words) ui::text("Giorni", words);
     ui::end();
     ui::divider();
     if (signal.pressed || (focus.focused && ui::key_struck(Key::Enter))) {
@@ -244,17 +248,49 @@ BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
     ui::begin(head, 0, "beside_header");
     const u32 count = s->count;
     const bool in_git = r->files && files_in_git(r->files);
-    // The one in front has its whole name, and the others share what is left: each what it wants, if there is room for all.
-    const f32 room = width - 34 - 92 - (in_git ? 82.0f : 0.0f) - static_cast<f32>(count);
-    f32 wanted = 0;
-    for (u32 i = 1; i < count; ++i) wanted += tab_wants(*s->items[i]);
+    // The file in front has its whole name, and the others share what is left. Where that is little, the notes and the days
+    // say their names only in front; where it is less, the files there is no room for are in a menu.
+    const bool on_notes = !s->current && !r->days;
     const u32 others = count - 1 - (s->current ? 1 : 0);
-    const f32 front = s->current ? min_of(tab_wants(*sheet_now(s)), max_of(others ? room * 0.6f : room, 40.0f)) : 0;
-    const f32 each = others ? max_of((room - front) / static_cast<f32>(others), 40.0f) : 0;
-    for (u32 i = 0; i < count; ++i) {
-        const f32 wants = i ? tab_wants(*s->items[i]) : 0;
-        sheet_tab(r, i, i == s->current ? front : wanted <= room ? wants : min_of(wants, each));
-        if (!i && in_git) days_tab(r);
+    f32 front = s->current ? tab_wants(*sheet_now(s)) : 0, wanted = 0;
+    for (u32 i = 1; i < count; ++i) wanted += i == s->current ? 0 : tab_wants(*s->items[i]);
+    f32 room = width - 34 - 92 - (in_git ? 82.0f : 0.0f) - static_cast<f32>(count);
+    const bool in_words = front + static_cast<f32>(others) * k_least_named <= room;
+    if (!in_words) room += (on_notes ? 0.0f : 54.0f) + (in_git && !r->days ? 44.0f : 0.0f);
+    u32 shown = others;
+    if (front + static_cast<f32>(others) * k_small_tab > room) {
+        room -= 40; // the menu
+        front = min_of(front, max_of(room, k_small_tab));
+        shown = min_of(others, static_cast<u32>(max_of(room - front, 0.0f) / k_small_tab));
+    }
+    const u32 tabs = shown + (s->current ? 1 : 0); // side by side, from first_tab
+    if (s->current && s->current < s->first_tab) s->first_tab = s->current;
+    if (s->current && s->current >= s->first_tab + tabs) s->first_tab = s->current + 1 - tabs;
+    s->first_tab = clamp(s->first_tab, 1u, max_of(count - tabs, 1u));
+    f32 each = shown ? (room - front) / static_cast<f32>(shown) : 0;
+    if (each < k_least_named) each = min_of(each, k_small_tab);
+    sheet_tab(r, 0, 0, in_words || on_notes);
+    if (in_git) days_tab(r, in_words || r->days);
+    for (u32 i = s->first_tab; i < s->first_tab + tabs; ++i) {
+        const f32 wants = tab_wants(*s->items[i]), its = i == s->current ? front : front + wanted <= room ? wants : min_of(wants, each);
+        sheet_tab(r, i, its, i == s->current || its > k_small_tab);
+    }
+    if (shown < others) {
+        char more[8];
+        format(more, sizeof(more), "+%u", others - shown);
+        if (ui::begin_menu(ui::frame_str(more))) {
+            for (u32 i = 1; i < count; ++i) {
+                if (i >= s->first_tab && i < s->first_tab + tabs) continue;
+                ui::push_id(static_cast<u64>(i));
+                if (ui::menu_item(s->items[i]->path)) {
+                    r->days = false;
+                    sheet_show(s, i);
+                    s->take_focus = true;
+                }
+                ui::pop_id();
+            }
+            ui::end_menu();
+        }
     }
     ui::spacer();
     if (ui::icon_button(ui::Icon::Close, "close")) out.close = true;

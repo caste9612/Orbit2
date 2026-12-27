@@ -100,7 +100,7 @@ nome hanno accanto la cartella; al massimo metà dell'explorer, gli altri con un
 | Spostare un repository | Si trascina la sua scheda, o tasto destro |
 | Rinominare | Due clic sul nome, F2 dalla chat, o tasto destro. Il nome dell'utente vince su quello che la chat si dà; cancellandolo torna quello |
 | Riprendere una conversazione vecchia | Ctrl+Maiusc+R: quelle di questo repository, dall'ultima, con una ricerca nel nome e nell'ultima richiesta. Quelle già aperte qui non ci sono; quelle aperte in un altro programma lo dicono |
-| Dall'una all'altra | Alt e una freccia: quella che sta da quella parte. Dalla prima a sinistra, gli appunti |
+| Dall'una all'altra | Alt e una freccia: quella che sta da quella parte. Dalla prima a sinistra, gli appunti; e da lì i file. Chi apre la ricerca e la chiude con Esc torna dov'era |
 | Da un repository all'altro | Ctrl+1…9, Ctrl+Tab |
 | A chi ti aspetta | Ctrl+Maiusc+J, ovunque sia; di nuovo, la prossima |
 

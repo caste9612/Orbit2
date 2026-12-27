@@ -163,8 +163,20 @@ void go_to(u32 repo, u32 place) {
     go_to_repo(repo);
 }
 
-// With the arrows, from a chat to the one beside it. The notes are on the left of all of them.
+// With the arrows, from a chat to the one beside it. The notes are on the left of all of them, and on the left of the notes the files.
 void go_beside(Repo* r, i32 across, i32 down) {
+    const bool with_files = r->files && window_room().width >= k_with_files, in_files = with_files && explorer_has_keyboard();
+    const bool in_text = g.beside.in_notes || g.beside.in_file, text = r->beside && r->sheets && !r->days;
+    if (in_files && across < 0) return;
+    if (in_files && text && across > 0) {
+        r->sheets->take_focus = true;
+        app::request_frame();
+        return;
+    }
+    if (across < 0 && with_files && (in_text || (!text && !r->count))) {
+        explorer_take_keyboard();
+        return;
+    }
     if (!r->count) return;
     const u32 now = r->chats[r->current];
     if (g.typing_in != now && g.model.chats[now].terminal) { // from wherever one is
@@ -180,10 +192,13 @@ void go_beside(Repo* r, i32 across, i32 down) {
     }
     if (to >= 0) {
         go_to_chat(r, static_cast<u32>(to));
-    } else if (across < 0 && r->beside && r->sheets) {
+    } else if (across < 0 && text) {
         leave_terminals();
         r->sheets->take_focus = true;
         app::request_frame();
+    } else if (across < 0 && with_files) {
+        leave_terminals();
+        explorer_take_keyboard();
     }
 }
 
@@ -504,10 +519,12 @@ void commands() {
             if (ui::shortcut(Key::F3, Mod_Shift)) find_step(-1);
         }
     }
-    if (r && r->count) {
-        if (const u32 now = r->chats[r->current]; ui::command(k_rename, {.enabled = g.typing_in == now})) rename(now);
+    if (r) {
         if (ui::command(k_to_left)) go_beside(r, -1, 0);
         if (ui::command(k_to_right)) go_beside(r, 1, 0);
+    }
+    if (r && r->count) {
+        if (const u32 now = r->chats[r->current]; ui::command(k_rename, {.enabled = g.typing_in == now})) rename(now);
         const bool writing = g.beside.in_notes || g.beside.in_file; // (there they are of who writes)
         if (!writing && ui::command(k_to_above)) go_beside(r, 0, -1);
         if (!writing && ui::command(k_to_below)) go_beside(r, 0, 1);
@@ -530,7 +547,7 @@ void commands() {
 
 // The size of the window, in units. What is drawn depends on it (whether there is an explorer, how the chats are arranged),
 // and it is asked of the window: from the last frame it would be late by one, and a terminal would be told two sizes.
-void repo_tab(u32 index) {
+void repo_tab(u32 index, bool in_words) { // or by its color only, but for the one in front
     const ui::Theme& t = ui::theme();
     const Repo& r = g.model.repos[index];
     const bool chosen = index == g.model.current && !g.model.all;
@@ -574,7 +591,7 @@ void repo_tab(u32 index) {
     ui::TextStyle name;
     name.color = is_moving(State::Moves::Repo, index) ? t.text_disabled : chosen ? t.text : t.text_muted;
     name.ellipsis = true;
-    ui::text(r.name, name);
+    if (in_words || chosen) ui::text(r.name, name);
     if (waiting) waiting_plate(waiting, window_room().width >= 330.0f + 170.0f * static_cast<f32>(g.model.count)); // the name comes first
     else if (working) working_sign(t.text);
     ui::end();
@@ -646,7 +663,14 @@ void top_bar() {
     // Where there is little room the names of the repositories come first: the menu has the rest too.
     const f32 names = 170.0f * static_cast<f32>(g.model.count), width = window_room().width;
     if (g.model.count) all_tab(width >= 640.0f + names);
-    for (u32 i = 0; i < g.model.count; ++i) repo_tab(i);
+    f32 wanted = 320; // all the rest of the bar, at its shortest
+    for (u32 i = 0; i < g.model.count; ++i) {
+        const Repo& r = g.model.repos[i];
+        bool news = false;
+        for (u32 c = 0; c < r.count; ++c) news = news || chat_waits(g.model.chats[r.chats[c]]) || chat_works(g.model.chats[r.chats[c]]);
+        wanted += ui::measure_text(r.name).width / ui::scale() + (news ? 78.0f : 53.0f);
+    }
+    for (u32 i = 0; i < g.model.count; ++i) repo_tab(i, wanted <= width);
     ui::Style gap;
     gap.w = ui::px(6);
     ui::box(gap);
@@ -729,6 +753,8 @@ void chat_menu(Repo* r, u32 place) {
         if (ui::menu_item(ui::Icon::ArrowLeft, "Sposta &indietro", {}, {.enabled = place > 0}) && place > 0) swap(slot, r->chats[place - 1]);
         if (ui::menu_item(ui::Icon::ArrowRight, "Sposta &avanti", {}, {.enabled = place + 1 < r->count}) && place + 1 < r->count) swap(slot, r->chats[place + 1]);
     }
+    if (const Talk* talk = chat_talk(g.model.chats[slot]); talk && !talk->chooses && chat_question(g.model.chats[slot]).len)
+        if (ui::menu_item(ui::Icon::Check, "&Non serve rispondere")) chat_question_heard(&g.model, &g.model.chats[slot]);
     ui::menu_separator();
     if (ui::menu_item(ui::Icon::Close, "&Chiudi")) close_chat(slot);
     ui::end_menu();
@@ -1024,7 +1050,22 @@ void show_chat(Repo* r, u32 place, Room room) {
         if (!name_field(slot, false)) ui::text(chat_name(chat), name);
         chat_state(chat, true, repo_color(r->color));
     }
-    ui::spacer();
+    const Talk* talk = chat_talk(chat);
+    const Str question = chat_question(chat);
+    if (r->one || all_of_it || room.width < 440 || (!question.len && !(talk && talk->asked[0]))) {
+        ui::spacer();
+    } else { // no room for a line of its own: here, where there is some
+        ui::Style rest;
+        rest.w = ui::grow();
+        rest.pad = ui::pad(4, 0);
+        ui::begin(rest, 0, "in_brief");
+        ui::TextStyle words;
+        words.ellipsis = true;
+        words.color_emoji = true;
+        words.color = question.len ? t.text : t.text_muted;
+        ui::text(question.len ? question : Str(talk->asked), words);
+        ui::end();
+    }
     if (!chat.terminal || chat.ended) {
         if (ui::icon_button(ui::Icon::Refresh, "wake")) {
             g.wake = slot;
@@ -1049,8 +1090,6 @@ void show_chat(Repo* r, u32 place, Room room) {
         if (clicked_twice(grip)) rename(slot);
         else if (g.renaming != slot) go_to_chat(r, place);
     }
-    const Talk* talk = chat_talk(chat);
-    const Str question = chat_question(chat);
     if (question.len && all_of_it) asks_now(&chat, question, *talk);
     else if (talk && talk->asked[0] && all_of_it) asked_last(*talk);
 

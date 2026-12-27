@@ -36,6 +36,7 @@ u32 files_rows(const Files* f, const FileRow** rows); // the tree, or with a sea
 const GitNews& files_news(const Files* f);
 bool files_in_git(const Files* f);
 bool files_reading(const Files* f); // nothing to show yet
+bool files_gone(const Files* f);    // the folder of the repository is not there any more
 bool file_lit(const Files* f, Str path);
 u32 files_written(const Files* f); // another number when a file of the repository has changed
 

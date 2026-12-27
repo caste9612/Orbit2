@@ -49,11 +49,13 @@
     @{ Name = 'rientro-elenco'; Args = @('--scene', 'appunti', '--size', '1200x700', '--click', '600,477', '--key', 'End', '--key', 'Enter', '--type', 'una voce molto lunga, che va a capo e resta sotto il suo testo invece di tornare al margine', '--key', 'Enter', '--type', 'figlia', '--key', 'Tab', '--key', 'Enter', '--type', 'altra figlia') } # a list goes on, and its rows hang under their text
     @{ Name = 'file-modifiche'; Args = @('--scene', 'file', '--size', '1200x700', '--click', '700,158', '--key', 'F7', '--key', 'F7') } # from one change to the next
     @{ Name = 'immagine'; Args = @('--scene', 'immagine', '--size', '1200x700', '--frames', '6') }    # a file that is not a text, and is looked at
+    @{ Name = 'schede-strette'; Args = @('--scene', 'immagine', '--size', '640x420', '--frames', '6') } # where there is no room for the names, the one in front has its own
     @{ Name = 'file-contrasto'; Args = @('--scene', 'file', '--size', '1200x700', '--contrast', 'desert') }
     @{ Name = 'file-scontro'; Args = @('--scene', 'scontro', '--size', '1200x700') }   # changed here and by another program
     @{ Name = 'tutte'; Args = @('--scene', 'tutte', '--size', '1500x860') }           # every chat of every repository, who waits first
     @{ Name = 'tutte-2x'; Args = @('--scene', 'tutte', '--size', '2400x1400', '--scale', '2') }
     @{ Name = 'tutte-strette'; Args = @('--scene', 'tutte', '--size', '700x500') }
+    @{ Name = 'tutte-frecce'; Args = @('--scene', 'tutte', '--size', '1200x700', '--key', 'Down', '--key', 'Down') } # from one to the next with the arrows
     @{ Name = 'giorni'; Args = @('--scene', 'giorni', '--size', '1500x860') }
     @{ Name = 'giorni-scelto'; Args = @('--scene', 'giorni', '--size', '1500x860', '--click', '420,200') } # the explorer has the files of that day only
 ) }

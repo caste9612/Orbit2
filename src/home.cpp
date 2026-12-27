@@ -27,6 +27,9 @@ Str come_to(const Chat& chat, const Talk& talk, Group group) {
     return talk.said[0] ? Str(talk.said) : talk.wants[0] ? Str(talk.wants) : Str();
 }
 
+u64 g_rows[k_most_chats]; // of this frame, from the top: the arrows go from one to the next
+u32 g_row_count = 0;
+
 void one_chat(const Repo& r, const Chat& chat, Group group, f32 width, bool* go) {
     const ui::Theme& t = ui::theme();
     static const Talk none;
@@ -35,6 +38,7 @@ void one_chat(const Repo& r, const Chat& chat, Group group, f32 width, bool* go)
     const u64 id = ui::make_id("chat_row");
     const ui::Signal s = ui::interact(id);
     const ui::Focus f = ui::focusable(id);
+    if (g_row_count < k_most_chats) g_rows[g_row_count++] = id;
     ui::Style row;
     row.dir = ui::Dir::Row;
     row.w = ui::grow();
@@ -181,6 +185,7 @@ HomeSignal home(Model* m, f32 width) {
     column.w = ui::px(wide);
     ui::begin(column, 0, "column");
     bool any = false;
+    g_row_count = 0;
     for (u32 g = 0; g < static_cast<u32>(Group::Count); ++g) {
         u32 count = 0;
         for (u32 r = 0; r < m->count; ++r)
@@ -209,6 +214,13 @@ HomeSignal home(Model* m, f32 width) {
                 ui::pop_id();
                 if (go) out = {static_cast<i32>(r), static_cast<i32>(c)};
             }
+    }
+    const i32 step = ui::key_struck(Key::Down) ? 1 : ui::key_struck(Key::Up) ? -1 : 0;
+    if (step && g_row_count) {
+        u32 at = 0;
+        while (at < g_row_count && g_rows[at] != ui::focus()) ++at;
+        const u32 last = g_row_count - 1;
+        ui::set_focus(g_rows[at > last ? (step > 0 ? 0 : last) : step > 0 ? min_of(at + 1, last) : at ? at - 1 : 0], true);
     }
     if (!any) {
         ui::Style none;

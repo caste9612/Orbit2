@@ -125,6 +125,13 @@ if ($Round -eq 'again') {
     Run @('--wait', '1500', '--click', '307,91', '--key', 'End', '--type', ' {', '--key', 'Enter', '--type', 'x;', '--key', 'Enter', '--type', '}', '--wait', '200', '--key', 'Ctrl+S', '--wait', '700') 'a block is written'
     Check 'a block goes in and comes back by itself' ([IO.File]::ReadAllText("$work\Misure\src\misure.cpp") -ceq "a {`n    x;`n}`nB`nc`nd`n")
     Check 'it ends well' ($code -eq 0)
+
+    # The keyboard: looked for and not found, one goes on writing where one was; with the arrows to the files, and back.
+    "repo $work\Misure`nbeside 500 open`nsheet 0`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
+    Run @('--wait', '1500', '--click', '500,400', '--key', 'Ctrl+End', '--key', 'Enter', '--type', 'ciao', '--key', 'Ctrl+Shift+F', '--type', 'xyz', '--wait', '300', '--key', 'Escape', '--wait', '100', '--type', 'mondo', '--key', 'Alt+Left', '--wait', '100', '--key', 'Down', '--type', 'zz', '--key', 'Alt+Right', '--wait', '100', '--type', 'eccomi', '--wait', '900') 'the keyboard'
+    $said = (Get-ChildItem "$work\data" -Recurse -Filter 'Misure-*.md' | ForEach-Object { [IO.File]::ReadAllText($_.FullName) }) -join '|'
+    Check 'the keyboard goes back where it was, to the files with the arrows, and back again' ($said -match '(?m)^ciaomondoeccomi\r?$')
+    if ($failed) { $said; $tree }
 } elseif ($Round -eq 'names') {
     # Two chats in the session, and one of the past that only its file remembers.
     $old = "$([guid]::NewGuid())"

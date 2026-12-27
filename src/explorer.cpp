@@ -15,6 +15,8 @@ constexpr f32 k_step = 16; // for each folder one is in
 
 char g_words[128] = "";
 bool g_searching = false, g_search_opens = false;
+u64 g_search_from = 0;           // who had the keyboard before the search: it goes back there
+bool g_takes = false, g_has = false; // the keyboard is to come to the rows; it is in here
 int g_where = 0; // 0: among the names; 1: inside the files
 
 // The name of a file that is being written in its row: of a new one, or another for one that is there.
@@ -549,6 +551,11 @@ void tree(Model* m, Repo* r, bool enter, bool down) { // `enter`, `down`: struck
     } else if (focus.focused && count) {
         keys(m, r, rows, count);
     }
+    if (g_takes && count) {
+        ui::set_focus(id, true);
+        if (!files_chosen(r->files).len) files_choose(r->files, rows[rows[0].title && count > 1 ? 1 : 0].path);
+    }
+    g_takes = false;
     u32 wanted = 0;
     if (files_take_reveal(r->files, &wanted)) ui::scroll_to("files", static_cast<f64>(wanted) * k_row - 60, static_cast<f64>(wanted + 1) * k_row + 60);
     if (g_naming.on && g_naming.opens)
@@ -562,9 +569,11 @@ void tree(Model* m, Repo* r, bool enter, bool down) { // `enter`, `down`: struck
     if (g_naming.on && !g_naming.opens && !g_naming.seen) stop_naming(m); // it has gone out of view, or is not there any more
     if (!count && !files_reading(r->files)) {
         ui::Style none;
-        none.pad = ui::Edges{14, 8, 14, 0};
+        none.h = ui::px(k_row);
+        none.main = ui::Align::Center;
+        none.pad = ui::Edges{14, 0, 14, 0};
         ui::begin(none, 0, "none");
-        small_text(g_searching && g_words[0] ? files_in_git(r->files) ? "Nessun file con questo nome" : "Si cerca solo in un repository git" : "La cartella \xC3\xA8 vuota");
+        small_text(g_searching && g_words[0] ? files_in_git(r->files) ? "Nessun file con questo nome" : "Si cerca solo in un repository git" : files_gone(r->files) ? "La cartella non c'\xC3\xA8 pi\xC3\xB9" : "La cartella \xC3\xA8 vuota");
         ui::end();
     }
     if (!g_searching && !files_day(r->files)) { // what is free under the last row, and there is always some: the menu of the repository itself
@@ -572,7 +581,7 @@ void tree(Model* m, Repo* r, bool enter, bool down) { // `enter`, `down`: struck
         ui::interact(under);
         ui::Style free;
         free.w = ui::grow();
-        free.h = ui::px(max_of(high - static_cast<f32>(count) * k_row, k_row));
+        free.h = ui::px(max_of(high - static_cast<f32>(max_of(count, 1u)) * k_row, k_row));
         ui::box(free, under, "under");
         if (ui::begin_context_menu("menu")) {
             menu_new(m, r, {});
@@ -596,6 +605,7 @@ void folder_arrow(bool open) {
 void file_menu(Model* m, Repo* r, Str path) { menu_of(m, r, path, false); }
 
 void explorer_search(const Repo& r) {
+    if (!g_has) g_search_from = ui::focus();
     g_searching = g_search_opens = true;
     g_where = 1;
     app::request_frame();
@@ -607,6 +617,13 @@ void explorer_search(const Repo& r) {
     Scratch scratch;
     format(g_words, sizeof(g_words), "%s", edit::buffer_range(d.buffer, from, to, scratch.arena));
 }
+
+void explorer_take_keyboard() {
+    (g_searching ? g_search_opens : g_takes) = true;
+    app::request_frame();
+}
+
+bool explorer_has_keyboard() { return g_has; }
 
 void explorer_questions(Model* m) {
     if (!g_throwing.on) return;
@@ -673,6 +690,9 @@ void explorer(Model* m) {
         if (leave) {
             g_searching = false;
             g_words[0] = 0;
+            ui::set_focus(g_search_from, true);
+            g_search_from = 0;
+            app::request_frame();
         }
     } else {
         ui::TextStyle name;
@@ -699,6 +719,7 @@ void explorer(Model* m) {
     }
     if (ui::icon_button(g_searching ? ui::Icon::Close : ui::Icon::Search, "find")) {
         g_searching = !g_searching;
+        g_search_from = 0;
         g_words[0] = 0;
         g_search_opens = g_searching;
         app::request_frame();
@@ -769,6 +790,7 @@ void explorer(Model* m) {
     }
     if (inside) found_list(m, r, g_words, enter, down);
     else tree(m, r, enter, down);
+    g_has = ui::focus() && (ui::focus() == ui::make_id("tree") || ui::focus() == ui::make_id("found") || ui::focus() == ui::make_id("##find"));
 
     const GitNews& news = files_news(r->files);
     if (files_in_git(r->files)) {

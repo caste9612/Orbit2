@@ -47,6 +47,7 @@ struct Folder {
     Entry *entries = nullptr, *next_entries = nullptr;
     u32 count = 0, next_count = 0;
     bool next_ok = false;
+    bool gone = false; // it was not there, when it was read last
     JobHandle job;
 };
 
@@ -188,7 +189,8 @@ void update_folders(Files* f) {
             d.next = was;
             d.entries = d.next_entries;
             d.count = d.next_ok ? d.next_count : 0;
-            if (!d.next_ok && i) d.open = false; // it is gone
+            d.gone = !d.next_ok;
+            if (d.gone && i) d.open = false;
             d.ready = true;
             f->rows_old = true;
         }
@@ -613,6 +615,7 @@ u32 files_rows(const Files* f, const FileRow** rows) {
 }
 const GitNews& files_news(const Files* f) { return f->news; }
 bool files_in_git(const Files* f) { return f->in_git; }
+bool files_gone(const Files* f) { return f->folders[0]->ready && f->folders[0]->gone; }
 bool files_reading(const Files* f) { return f->words[0] ? f->naming != nullptr && !f->row_count : !f->folders[0]->ready; }
 
 bool files_has_twin(Files* f, Str name) {

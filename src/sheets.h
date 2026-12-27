@@ -46,6 +46,7 @@ struct Sheets {
     char kept_in[700] = "";  // the folder of the notes, of every repository; empty: they are not kept
     Sheet* items[k_most_sheets] = {};
     u32 count = 0, current = 0;
+    u32 first_tab = 1; // of those there is room for
     bool in_view = false;
     bool take_focus = false; // the keyboard goes to the one on the screen
     bool changed = false;    // others are open, or another is in front: for who keeps the session
