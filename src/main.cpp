@@ -79,7 +79,7 @@ constexpr ui::Command k_days = {"&Giorni", ui::Icon::Clock, {Key::G, Mod_Ctrl | 
 constexpr ui::Command k_beside = {"A&ppunti e file", ui::Icon::Note, {Key::E, Mod_Ctrl | Mod_Shift}};
 constexpr ui::Command k_find = {"&Cerca nel file", ui::Icon::Search, {Key::F, Mod_Ctrl}}; // or in the notes: whichever is in front
 constexpr ui::Command k_search = {"Cerca nei &file", ui::Icon::Search, {Key::F, Mod_Ctrl | Mod_Shift}};
-constexpr ui::Command k_text = {"Testo &dei terminali\xE2\x80\xA6", ui::Icon::Adjust};
+constexpr ui::Command k_settings = {"I&mpostazioni\xE2\x80\xA6", ui::Icon::Adjust, {Key::Comma, Mod_Ctrl}};
 constexpr ui::Command k_send = {"&Manda alla chat", ui::Icon::ArrowRight, {Key::Enter, Mod_Ctrl}}; // while one is in the notes
 constexpr ui::Command k_save = {"&Salva", ui::Icon::Save, {Key::S, Mod_Ctrl}};                       // in a file, or in the notes
 // What the terminals leave to the application.
@@ -466,7 +466,7 @@ void do_what_was_asked() {
         }
 }
 
-void text_larger(i32 by) { g.model.changed |= lettering_zoom(&g.model.lettering, by); }
+void text_larger(i32 by, bool of_files = false) { g.model.changed |= lettering_zoom(of_files ? &g.model.editor : &g.model.lettering, by); }
 
 void commands() {
     Repo* r = current_repo();
@@ -505,12 +505,12 @@ void commands() {
         if (!writing && ui::command(k_to_above)) go_beside(r, 0, -1);
         if (!writing && ui::command(k_to_below)) go_beside(r, 0, 1);
     }
-    const bool in_terminals = r && r->count && !g.beside.in_notes && !g.beside.in_file;
-    if (ui::command(k_text)) lettering_ask();
-    if (in_terminals) {
-        if (ui::shortcut(Key::Plus, Mod_Ctrl)) text_larger(1);
-        if (ui::shortcut(Key::Minus, Mod_Ctrl)) text_larger(-1);
-        if (ui::shortcut(Key::Num0, Mod_Ctrl)) text_larger(0);
+    const bool in_text = g.beside.in_notes || g.beside.in_file;
+    if (ui::command(k_settings)) settings_ask(in_text);
+    if (in_text || (r && r->count)) {
+        if (ui::shortcut(Key::Plus, Mod_Ctrl)) text_larger(1, in_text);
+        if (ui::shortcut(Key::Minus, Mod_Ctrl)) text_larger(-1, in_text);
+        if (ui::shortcut(Key::Num0, Mod_Ctrl)) text_larger(0, in_text);
     }
     const u32 count = g.model.count;
     for (u32 i = 0; i < min_of(count, 9u); ++i)
@@ -633,7 +633,7 @@ void top_bar() {
     ui::Style sign;
     sign.pad = ui::Edges{12, 0, 12, 0};
     ui::begin(sign, 0, "sign");
-    ui::mark(14, t.text_muted);
+    orbit_sign(14, t.text_muted);
     ui::end();
     ui::divider();
     // Where there is little room the names of the repositories come first: the menu has the rest too.
@@ -656,7 +656,7 @@ void top_bar() {
             ui::menu_item(k_days);
             ui::menu_item(k_search);
             ui::menu_item(k_one);
-            ui::menu_item(k_text);
+            ui::menu_item(k_settings);
             ui::menu_separator();
             ui::menu_item(k_all);
             ui::menu_item(k_waiting);
@@ -1341,7 +1341,8 @@ void frame(void*) {
             const f32 all = room.width;
             wide = both ? clamp(all * r->share, k_least_beside, all - k_least_beside) : all;
             const i32 to = chat_for_notes(*r);
-            g.beside = beside(r, wide, to >= 0 ? chat_name(g.model.chats[r->chats[to]]) : Str());
+            g.beside = beside(r, wide, to >= 0 ? chat_name(g.model.chats[r->chats[to]]) : Str(), g.model.editor);
+            if (g.beside.larger) text_larger(g.beside.larger, true);
             if (g.beside.send) send_notes(r);
             if (g.beside.close) turn_beside(r);
             if (both)
@@ -1362,7 +1363,7 @@ void frame(void*) {
     questions();
     explorer_questions(&g.model);
     if (PastChat past; resume_dialog(g.model, window_room().height, &past)) resume(past);
-    if (lettering_dialog(&g.model.lettering, window_room().height)) g.model.changed = true;
+    if (settings_dialog(&g.model.lettering, &g.model.editor, window_room().height)) g.model.changed = true;
     say_title();
 }
 

@@ -11,13 +11,6 @@ namespace {
 
 constexpr f32 k_header = 34;
 
-f32 g_zoom = 1; // of every text
-
-gfx::FontId medium() {
-    static const gfx::FontId font = app::font("Cascadia Mono, Consolas", 600);
-    return font;
-}
-
 Str file_name(const Sheet& sheet) {
     usize from = std::strlen(sheet.path);
     while (from && sheet.path[from - 1] != '/') --from;
@@ -208,7 +201,7 @@ Str beside_take(Repo* r, Arena* arena) {
     return piece_text(*d, piece_at(d, edit::buffer_line_of(d->buffer, d->caret.at)), arena);
 }
 
-BesideSignal beside(Repo* r, f32 width, Str to) {
+BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
     const ui::Theme& t = ui::theme();
     Sheets* s = r->sheets;
     BesideSignal out;
@@ -256,10 +249,10 @@ BesideSignal beside(Repo* r, f32 width, Str to) {
         if (sheet->there && d->state == edit::DocState::Failed) s->take_focus = false;
     } else {
         ui::EditorLook look;
-        look.font_medium = medium();
-        look.size = notes ? 15.0f : 14.0f;
-        look.line = notes ? 24.0f : 22.0f;
-        look.zoom = g_zoom;
+        look.font = lettering_font(text);
+        look.font_medium = lettering_heavier(text);
+        look.size = static_cast<f32>(text.size + (notes ? 1 : 0));
+        look.line = static_cast<f32>(static_cast<i32>(look.size * 1.6f + 0.01f));
         ui::EditorInput in;
         if (!s->wanted[0]) { // else it is for the one that is about to be in front
             in.take_focus = s->take_focus;
@@ -287,10 +280,7 @@ BesideSignal beside(Repo* r, f32 width, Str to) {
         in.take_focus = in.take_focus || found; // the keyboard goes back to the text, where one has come to
         const ui::EditorSignal signal = ui::editor(d, look, in);
         here = (signal.focused || looking || found) && ui::window_active();
-        if (signal.zoom != 0) {
-            g_zoom = clamp(g_zoom + (signal.zoom > 0 ? 0.1f : -0.1f), 0.6f, 2.5f);
-            app::request_frame();
-        }
+        if (signal.zoom != 0) out.larger = signal.zoom > 0 ? 1 : -1;
     }
     if (sheet->here && !here) sheet_left(s, sheet); // to a chat, to another program: it is saved, and they find it
     sheet->here = here;

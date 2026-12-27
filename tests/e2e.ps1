@@ -160,11 +160,12 @@ if ($Round -eq 'again') {
     if ($failed) { $tree }
 
     # The file that is open has another name, with something in it that was not saved yet.
-    Run @('--wait', '1500', '--click', $src, '--wait', '600', '--click', '450,57', '--wait', '300', '--click', $first, '--type', 'Z', '--click', '90,160', '--wait', '300', '--key', 'F2', '--type', 'altra', '--key', 'Enter', '--wait', '1200') 'another name' 4.2
+    Run @('--wait', '1500', '--click', $src, '--wait', '600', '--click', '450,57', '--wait', '300', '--click', $first, '--type', 'Z', '--key', 'Ctrl+Plus', '--key', 'Ctrl+Plus', '--key', 'Ctrl+Minus', '--click', '90,160', '--wait', '300', '--key', 'F2', '--type', 'altra', '--key', 'Enter', '--wait', '1200') 'another name' 4.2
     $names = (Get-ChildItem "$work\Misure\src" | ForEach-Object Name) -join ' '
     Check 'the file has another name, and what was being written' ($names -ceq 'altra.cpp nuovo.txt' -and [IO.File]::ReadAllText("$work\Misure\src\altra.cpp") -ceq "Za`nB`nc`nd`n")
     Check 'the sheet that was open has gone with it' ($tree -match 'tabs "altra\.cpp"' -and $tree -notmatch 'tabs "misure\.cpp"')
     Check 'also the next time' ([IO.File]::ReadAllText("$work\data\session.txt") -match '(?m)^file src/altra\.cpp' -and [IO.File]::ReadAllText("$work\data\session.txt") -notmatch 'misure\.cpp')
+    Check 'the size of the text of files is kept, and is theirs' ([IO.File]::ReadAllText("$work\data\session.txt") -match '(?m)^editor 15$' -and [IO.File]::ReadAllText("$work\data\session.txt") -notmatch '(?m)^text ')
     if ($failed) { "in src: $names"; Get-Content "$work\data\session.txt"; $tree }
 
     # Looked for inside the files; what is chosen there is chosen in the file. Another program writes the same word meanwhile.

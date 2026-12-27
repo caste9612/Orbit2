@@ -16,6 +16,8 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | I file | Si modificano: Ctrl+S salva, e si salvano da sé quando la tastiera va altrove, come nelle IDE di JetBrains |
 | L'explorer (tavola 33, 27 dicembre) | **A colori e vivo**: un segno colorato per tipo di file, righe aggiunte e tolte accanto al nome e, in cima, chat per chat, i file che stanno toccando adesso |
 | Il terminale (tavola 35, 27 dicembre) | **A filo**: le chat si toccano, divise da una linea; in alto resta l'ultima richiesta, in basso i file toccati, se ce ne sono (il branch è uno per repository: sta nell'explorer, una volta sola, scelta del 27 dicembre). Tre disegni prima erano «troppo anonimi», quattro presi dai terminali più belli in rete «troppo carichi» |
+| L'icona (tavola 37, 27 dicembre) | **Il satellite**: un anello aperto in un angolo e, lì, un pezzo staccato che gli gira intorno; piastrella scura e segno ambra come le altre della famiglia. In testa alla finestra lo stesso segno, in grigio |
+| Le impostazioni (27 dicembre) | Solo ciò che serve: il testo dei terminali e quello di file e appunti. Offerti e non scelti: il colore dei repository, i tasti, spegnere il salvataggio automatico |
 | I gesti nel terminale | Selezionare copia, il tasto destro incolla; un file nominato si clicca e si accende nell'explorer; i bordi tra le chat si trascinano |
 | I colori | Uno per repository (scheda, nome, bordo di una chat che lavora). L'ambra resta a chi ti aspetta |
 | Resta nell'Orbit di oggi | Le soluzioni .NET e i documenti HTML |
@@ -32,7 +34,7 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | 5a | Le chat: spostarle, rinominarle, riprenderne una vecchia, passare dall'una all'altra dalla tastiera, saltare a chi ti aspetta | ☑ «Per ora vanno bene così, poi ci ritorniamo» (27 dicembre) |
 | 5b | Il terminale: carattere e dimensione, scorrere, incollare immagini e file | ◐ fatto (0.6.1), da provare con l'utente |
 | 5c | Explorer e file: cercare dentro i file, Ctrl+F in un file, creare, rinominare ed eliminare dall'albero | ◐ fatto (0.7.1), da provare con l'utente |
-| 5d | Aspetto e impostazioni: una pagina di impostazioni, la dimensione dei caratteri, l'icona di Orbit 2 (prima su una tavola) | ☐ |
+| 5d | Aspetto e impostazioni: una finestra di impostazioni, il testo di file e appunti, l'icona di Orbit 2 (tavola 37) | ◐ fatto (0.8.0), da provare con l'utente |
 | 6 | La vista a messaggi | ☐ |
 | 7 | Git: modifiche, commit, storia | ☐ |
 
@@ -104,7 +106,7 @@ F2 in un terminale che non è di Claude resta a PowerShell, che lo usa.
 | Che cosa | Come |
 |---|---|
 | Ingrandire | Ctrl e la rotella, Ctrl+Più, Ctrl+Meno, Ctrl+0; da 9 a 32, uguale per tutti i terminali |
-| Il carattere | «Testo dei terminali…» nel menu: quelli a larghezza fissa che ci sono su questo PC, ognuno scritto com'è; si vede subito anche nei terminali dietro |
+| Il carattere | «Impostazioni…» nel menu, o Ctrl+virgola: quelli a larghezza fissa che ci sono su questo PC, ognuno scritto com'è; si vede subito anche nei terminali dietro |
 | Tornare in fondo | «In fondo», quando si è saliti a leggere; o Ctrl+Maiusc+Fine (Ctrl+Maiusc+Home: la prima riga) |
 | Incollare un'immagine | Va in un file (`%LOCALAPPDATA%\orbit2\pictures`, dopo una settimana si cancella) e alla chat arriva dov'è: l'Invio lo dà l'utente |
 | Incollare o trascinare file | Alla chat arrivano i percorsi, tra virgolette se serve. Un file trascinato va alla chat su cui cade; una cartella si apre come repository |

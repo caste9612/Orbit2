@@ -17,13 +17,16 @@
 //     front 0
 //     text 15
 //     font JetBrains Mono
+//     editor 16
+//     editor-font Consolas
 //
 // "color" is the one the repository is known by; "wide" and "tall", how the window is shared among the columns of its chats, and
 // each column among the chats in it: a thousand is an equal part. "current" is the place of the chat that was in front in its repository, "front" that of the repository. Counted from 0.
 // "heard" is of the chat before it: the question it ended with, which the user has said needs no answer (a number made from its text);
 // "named", the name the user has given it. "one": the chats of that repository are seen one at a time.
 // "beside" is the share of the room that notes and files have, in thousandths, and whether they are there; "file" one that is
-// open, "sheet" which is in front (0: the notes). "text" and "font" are of all the terminals, where they are not as they come.
+// open, "sheet" which is in front (0: the notes). "text" and "font" are of all the terminals, "editor" and "editor-font" of files and notes,
+// where they are not as they come.
 
 #include "lettering.h"
 
@@ -64,7 +67,7 @@ struct SavedSession {
     u32 count = 0;
     u32 current = 0;
     u32 explorer = 0; // how wide it is; 0: as it comes
-    Lettering lettering;
+    Lettering lettering, editor;
 };
 Str session_write(const SavedSession& s, Arena* arena);
 void session_read(Str text, SavedSession* out); // lines it does not understand are left out

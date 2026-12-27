@@ -87,7 +87,8 @@ src/claude_files.*     che cosa si legge dei file di Claude Code (solo testo: si
 src/talk.*             l'ultimo turno di una conversazione: la richiesta, i file, che cosa ha detto e se domanda qualcosa (solo testo)
 src/home.*             tutte le chat in una lista, prima chi aspetta
 src/resume.*           le conversazioni vecchie di un repository, per riprenderne una
-src/lettering.*        il carattere dei terminali e la sua grandezza
+src/lettering.*        le impostazioni: carattere e grandezza del testo dei terminali, e di file e appunti
+assets/                l'icona, e lo script che la disegna: lo stesso segno sta in testa alla finestra (orbit_sign, src/signs.cpp)
 src/paste.*            ciò che si incolla e non è testo: file, immagini
 src/files.*            i file di un repository: cartelle, git, ciò che si accende, la ricerca per nome
 src/tree_work.*        ciò che si chiede dall'albero: un file nuovo, un altro nome, il Cestino; le schede aperte lo seguono

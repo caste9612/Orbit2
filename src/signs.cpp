@@ -70,11 +70,36 @@ const Kind* kind_of(Str name) {
     return best;
 }
 
+void paint_sign(void* user, gfx::DrawList* list, ui::Rect r) { // on whole pixels: the measures are those of the icon, whose sign is 156 tall; small, it is thinner rather than thicker
+    const ui::Color color = *static_cast<const ui::Color*>(user);
+    const auto whole = [](f32 v) { return static_cast<f32>(static_cast<i32>(v + 0.5f)); };
+    const f32 x = whole(r.x0), y = whole(r.y0), tall = whole(gfx::rect_h(r)), k = tall / 156.0f;
+    const f32 wide = whole(160 * k), bar = max_of(2.0f, static_cast<f32>(static_cast<i32>(42 * k))), gap = max_of(1.0f, whole(13 * k)), moon = bar + whole(6 * k);
+    const auto piece = [&](f32 x0, f32 y0, f32 w, f32 h) {
+        const f32 left = x + x0 + (tall - y0 - h) * ui::k_slant;
+        gfx::draw_skew(list, ui::Rect{left, y + y0, left + w, y + y0 + h}, h * ui::k_slant, color);
+    };
+    piece(0, 0, wide - moon - gap, bar);
+    piece(0, bar, bar, tall - 2 * bar);
+    piece(0, tall - bar, wide, bar);
+    piece(wide - bar, moon + gap, bar, tall - bar - moon - gap);
+    piece(wide - moon, 0, moon, moon);
+}
+
 } // namespace
 
 // The colors of data stay as they are in a contrast theme: on a light ground they are made darker, to be read.
 ui::Color added_color() { return light_ground() ? gfx::hex(0x1B6B22) : ui::theme().data_green; }
 ui::Color removed_color() { return light_ground() ? gfx::hex(0xA3241B) : ui::theme().data_red; }
+
+void orbit_sign(f32 height, ui::Color color) {
+    ui::Color* kept = static_cast<ui::Color*>(ui::frame_alloc(sizeof(ui::Color), alignof(ui::Color)));
+    *kept = color;
+    ui::Style place;
+    place.w = ui::px(height * (160.0f / 156.0f + ui::k_slant));
+    place.h = ui::px(height);
+    ui::canvas(place, paint_sign, kept, 0, "orbit_sign");
+}
 
 ui::Color repo_color(u32 which) { return gfx::hex(light_ground() ? k_on_light[which % CELERE_ARRAY_COUNT(k_on_light)] : k_on_dark[which % CELERE_ARRAY_COUNT(k_on_dark)]); }
 
@@ -114,6 +139,34 @@ void working_sign(ui::Color lit) { // four times a second, and not at every fram
     place.h = ui::px(11);
     ui::canvas(place, paint_working, w, 0, "working");
     ui::request_frame_in(0.25f);
+}
+
+bool page_tab(Str label, bool chosen, ui::Color color) {
+    const ui::Theme& t = ui::theme();
+    const u64 id = ui::make_id(label);
+    const ui::Signal s = ui::interact(id);
+    const ui::Focus f = ui::focusable(id);
+    ui::Style tab;
+    tab.h = ui::grow();
+    tab.main = ui::Align::Center;
+    tab.ring = f.visible ? ui::Ring::Inside : ui::Ring::None;
+    ui::begin(tab, id, "page_tab");
+    ui::access_describe(AccessRole::Tab, label, {}, static_cast<u16>(chosen ? Access_Selected : 0));
+    ui::TextStyle words;
+    if (chosen) words.font = t.font_medium;
+    words.color = chosen ? t.text : gfx::mix(t.text_muted, t.text, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
+    ui::text(label, words);
+    if (chosen) {
+        ui::Style line;
+        line.floating = true;
+        line.anchor_y = line.pivot_y = 1;
+        line.w = ui::pct(100);
+        line.h = ui::px(2);
+        line.bg = color;
+        ui::box(line, 0, "chosen");
+    }
+    ui::end();
+    return s.clicked || (f.focused && ui::key_struck(Key::Enter));
 }
 
 void line_counts(u32 added, u32 removed) {

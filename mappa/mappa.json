@@ -1,6 +1,6 @@
 {
   "nome": "Orbit 2",
-  "adesso": "Explorer e file: tutto scritto, da provare. Poi: aspetto e impostazioni.",
+  "adesso": "Il nucleo \u00e8 tutto scritto: terminale, explorer e file, impostazioni e icona aspettano te.",
   "versioni": [
     { "numero": "0.1.0", "commit": "9be0712", "cosa": "Repository e chat affiancate", "stato": "approvata" },
     { "numero": "0.2.0", "commit": "ccd473c", "cosa": "L'explorer a colori, il terminale \u00aba filo\u00bb", "stato": "approvata" },
@@ -197,12 +197,12 @@
           "schermate": ["file-nel-testo"], "prove": ["e2e again"],
           "filo": [ { "scena": "aspetta", "azioni": "--mouse @terminal#0:150:131", "ritaglio": ["chat#0"], "taglio": [0, 0.1, 1, 0.42], "gesto": "Ci passi sopra" } ] },
         { "id": "term-carattere", "nome": "Carattere e dimensione", "da": "0.6.1", "stato": "da-provare",
-          "cosa": "Ctrl+rotella ingrandisce, Ctrl+0 torna com'era. Il carattere si sceglie dal menu, e si vede subito.",
-          "comandi": ["k_text"], "schermate": ["terminale-grande", "terminale-testo"], "prove": ["e2e terminal", "test_session"], "codice": ["src/lettering.*"],
+          "cosa": "Ctrl+rotella ingrandisce, Ctrl+0 torna com'era. Il carattere si sceglie nelle impostazioni, e si vede subito.",
+          "schermate": ["terminale-grande", "terminale-testo"], "prove": ["e2e terminal", "test_session"], "codice": ["src/lettering.*"],
           "filo": [
             { "scena": "lungo", "ritaglio": ["chat#1"], "taglio": [0, 0, 1, 0.55], "gesto": "Com'\u00e8" },
             { "scena": "lungo", "azioni": "--mouse @terminal#1:200:200 --wheel Ctrl+4", "ritaglio": ["chat#1"], "taglio": [0, 0, 1, 0.55], "gesto": "Ctrl+rotella" },
-            { "scena": "lungo", "azioni": "--click 1031,18 --click 980,201 --key Down", "ritaglio": ["dialog"], "gesto": "\u00abTesto dei terminali\u2026\u00bb" }
+            { "scena": "lungo", "azioni": "--click 1031,18 --click 980,201 --key Down", "ritaglio": ["dialog"], "gesto": "\u00abImpostazioni\u2026\u00bb" }
           ] },
         { "id": "term-incolla", "nome": "Incollare immagini e file", "da": "0.6.1", "stato": "da-provare",
           "cosa": "Una schermata negli appunti, un file copiato o trascinato: alla chat arriva dov'\u00e8, e Invio lo dai tu.",
@@ -267,9 +267,26 @@
           "cosa": "Ogni riga dice da s\u00e9 tutto ci\u00f2 che mostra.",
           "schermate": [], "prove": ["e2e waits", "e2e names"],
           "filo": [ { "scena": "tutte", "misura": "1500x860", "ritaglio": ["chat_row#0"], "gesto": "\u00abOrologio con i secondi, Ledge: Li faccio lampeggiare\u2026\u00bb" } ] },
-        { "id": "asp-impostazioni", "nome": "Una pagina di impostazioni", "stato": "da-fare", "cosa": "Un posto solo per tutte le scelte." },
-        { "id": "asp-caratteri", "nome": "La dimensione dei caratteri", "stato": "da-fare", "cosa": "Di tutta la finestra." },
-        { "id": "asp-icona", "nome": "L'icona di Orbit 2", "stato": "da-fare", "cosa": "Prima su una tavola, da scegliere." }
+        { "id": "asp-impostazioni", "nome": "Le impostazioni", "da": "0.8.0", "stato": "da-provare",
+          "cosa": "Un posto solo: il testo dei terminali, e quello di file e appunti. Si apre sulla pagina di dove sei.",
+          "comandi": ["k_settings"], "schermate": ["impostazioni-file", "impostazioni-basse"], "prove": ["test_session"], "codice": ["src/lettering.*"],
+          "filo": [
+            { "scena": "file", "azioni": "--click 1031,18", "ritaglio": ["menu"], "gesto": "\u00abAltro\u00bb" },
+            { "scena": "file", "azioni": "--click 500,300 --key Ctrl+Comma", "ritaglio": ["dialog"], "gesto": "\u00abImpostazioni\u2026\u00bb, o Ctrl+," }
+          ] },
+        { "id": "asp-caratteri", "nome": "Il testo di file e appunti", "da": "0.8.0", "stato": "da-provare",
+          "cosa": "Carattere e dimensione, separati da quelli dei terminali. Restano anche la volta dopo.",
+          "decisione": "\u00abTesto di file e appunti\u00bb",
+          "schermate": ["file-grande"], "prove": ["e2e files"],
+          "filo": [
+            { "scena": "file", "ritaglio": ["beside"], "taglio": [0, 0, 1, 0.5], "gesto": "Com'\u00e8" },
+            { "scena": "file", "azioni": "--mouse 500,300 --wheel Ctrl+4", "ritaglio": ["beside"], "taglio": [0, 0, 1, 0.5], "gesto": "Ctrl+rotella" }
+          ] },
+        { "id": "asp-icona", "nome": "L'icona di Orbit 2", "da": "0.8.0", "stato": "da-provare",
+          "cosa": "Il satellite: una O, e qualcosa che le gira intorno. Sul programma, e in testa alla finestra.",
+          "decisione": "\u00ab2. Il satellite\u00bb",
+          "schermate": [], "prove": [],
+          "filo": [ { "scena": "aspetta", "ritaglio": ["top_bar"], "taglio": [0, 0, 0.36, 1], "gesto": "In testa alla finestra" } ] }
       ]
     },
     {

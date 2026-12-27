@@ -213,6 +213,7 @@ void collect(const Model& m, SavedSession* s) {
     s->current = m.current;
     s->explorer = static_cast<u32>(m.explorer);
     s->lettering = m.lettering;
+    s->editor = m.editor;
 }
 
 void save(Model* m) {
@@ -316,6 +317,7 @@ void model_init(Model* m, const char* saved_in) {
     m->current = m->count ? min_of(s->current, m->count - 1) : 0;
     if (s->explorer) m->explorer = static_cast<f32>(s->explorer);
     m->lettering = s->lettering;
+    m->editor = s->editor;
 }
 
 void model_update(Model* m) {

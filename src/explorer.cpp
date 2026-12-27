@@ -279,35 +279,6 @@ void touched_now(Model* m, Repo* r, ui::Color color) {
     ui::separator();
 }
 
-// Where one looks: the one that is chosen has the color of the repository under it, as at the top of the window.
-bool where_tab(Str label, bool chosen, ui::Color color) {
-    const ui::Theme& t = ui::theme();
-    const u64 id = ui::make_id(label);
-    const ui::Signal s = ui::interact(id);
-    const ui::Focus f = ui::focusable(id);
-    ui::Style tab;
-    tab.h = ui::grow();
-    tab.main = ui::Align::Center;
-    tab.ring = f.visible ? ui::Ring::Inside : ui::Ring::None;
-    ui::begin(tab, id, "where_tab");
-    ui::access_describe(AccessRole::Tab, label, {}, static_cast<u16>(chosen ? Access_Selected : 0));
-    ui::TextStyle words;
-    if (chosen) words.font = t.font_medium;
-    words.color = chosen ? t.text : gfx::mix(t.text_muted, t.text, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
-    ui::text(label, words);
-    if (chosen) {
-        ui::Style line;
-        line.floating = true;
-        line.anchor_y = line.pivot_y = 1;
-        line.w = ui::pct(100);
-        line.h = ui::px(2);
-        line.bg = color;
-        ui::box(line, 0, "chosen");
-    }
-    ui::end();
-    return s.clicked || (f.focused && ui::key_struck(Key::Enter));
-}
-
 // ---- the files -------------------------------------------------------------------------------------------------
 
 void paint_guides(void* user, gfx::DrawList* list, ui::Rect r) {
@@ -701,7 +672,7 @@ void explorer(Model* m) {
         ui::begin(where, 0, "search_where");
         constexpr const char* k_where[] = {"Nome", "Testo"};
         for (int i = 0; i < 2; ++i)
-            if (where_tab(k_where[i], g_where == i, color)) {
+            if (page_tab(k_where[i], g_where == i, color)) {
                 g_where = i;
                 g_search_opens = true; // one goes on writing
             }

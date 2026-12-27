@@ -1,5 +1,7 @@
 #include "lettering.h"
 
+#include "signs.h"
+
 #include <cmath>
 
 namespace orbit {
@@ -15,6 +17,7 @@ struct Fonts {
     u32 count = 0;
     JobHandle reading;
     bool going = false, ready = false, opens = false;
+    bool of_files = false; // the page in front
 };
 Fonts g;
 
@@ -23,10 +26,10 @@ void read_fonts(void*) {
     g.count = min_of(gfx::text_fonts_fixed(&g.arena, &g.names), k_most_fonts);
 }
 
-gfx::FontId font_of(Str family) {
+gfx::FontId font_of(Str family, i32 weight = 400) {
     char list[128];
     format(list, sizeof(list), "%s, Cascadia Mono, Consolas", family);
-    return app::font(list);
+    return app::font(list, weight);
 }
 
 bool one_font(Str name, bool chosen) {
@@ -54,8 +57,9 @@ bool one_font(Str name, bool chosen) {
     return s.pressed;
 }
 
-// What a terminal has in it, to be compared: signs that look like each other, a prompt, a drawing made of lines.
-void sample(const Lettering& l) {
+// What there is to be compared: signs that look like each other, and what a terminal has in it (a prompt, a drawing made
+// of lines), or a file (a title, a piece of code).
+void sample(const Lettering& l, bool of_files) {
     const ui::Theme& t = ui::theme();
     ui::Style well;
     well.w = well.h = ui::grow();
@@ -64,17 +68,23 @@ void sample(const Lettering& l) {
     well.clip = true;
     ui::begin(well, 0, "sample");
     ui::TextStyle words;
-    words.font = lettering_font(l);
     words.size = static_cast<f32>(l.size);
-    ui::text("> Aggiungi un tema chiaro\n\n\xE2\x97\x8F Write(src/tema.cpp)\n  Wrote 24 lines\n\nil1I|  O0o  {}[]()  ;:.,\n\xC3\xA0\xC3\xA8\xC3\xA9\xC3\xAC\xC3\xB2\xC3\xB9  =>  !=  ->  &&\n"
-             "\xE2\x94\x8C\xE2\x94\x80\xE2\x94\x80\xE2\x94\x80\xE2\x94\x90\n\xE2\x94\x94\xE2\x94\x80\xE2\x94\x80\xE2\x94\x80\xE2\x94\x98",
-             words);
+    if (of_files) {
+        words.font = lettering_heavier(l);
+        ui::text("# Tema chiaro", words);
+    }
+    words.font = lettering_font(l);
+    ui::text(of_files ? Str("Aggiungi un tema chiaro alla barra.\n\nif (i.tema == Scelta::Chiaro) {\n    return tema_chiaro();\n}") : Str("> Aggiungi un tema chiaro\n\n\xE2\x97\x8F Write(src/tema.cpp)\n  Wrote 24 lines"), words);
+    ui::text("\nil1I|  O0o  {}[]()  ;:.,\n\xC3\xA0\xC3\xA8\xC3\xA9\xC3\xAC\xC3\xB2\xC3\xB9  =>  !=  ->  &&", words);
+    if (!of_files) ui::text("\xE2\x94\x8C\xE2\x94\x80\xE2\x94\x80\xE2\x94\x80\xE2\x94\x90\n\xE2\x94\x94\xE2\x94\x80\xE2\x94\x80\xE2\x94\x80\xE2\x94\x98", words);
     ui::end();
 }
 
 } // namespace
 
 gfx::FontId lettering_font(const Lettering& l) { return l.family[0] ? font_of(l.family) : ui::theme().font_mono; }
+
+gfx::FontId lettering_heavier(const Lettering& l) { return font_of(l.family[0] ? Str(l.family) : Str(k_of_the_theme), 600); }
 
 bool lettering_zoom(Lettering* l, i32 by) {
     const u32 size = by ? static_cast<u32>(clamp(static_cast<i32>(l->size) + by, static_cast<i32>(k_smallest_text), static_cast<i32>(k_largest_text))) : k_text_size;
@@ -84,25 +94,48 @@ bool lettering_zoom(Lettering* l, i32 by) {
     return true;
 }
 
-void lettering_ask() {
+void settings_ask(bool of_files) {
     g.opens = true;
+    g.of_files = of_files;
     app::request_frame();
     if (g.going || g.ready) return;
     g.going = true;
     g.reading = job_start(read_fonts, nullptr);
 }
 
-bool lettering_dialog(Lettering* l, f32 height) {
+bool settings_dialog(Lettering* terminals, Lettering* files, f32 height) {
     if (g.going && job_done(g.reading)) {
         g.going = false;
         g.ready = true;
     }
-    if (g.opens) ui::open_dialog("lettering");
-    if (!ui::begin_dialog("lettering", "Testo dei terminali", 620)) {
+    if (g.opens) ui::open_dialog("settings");
+    if (!ui::begin_dialog("settings", "Impostazioni", 620)) {
         g.opens = false;
         return false;
     }
+    ui::Style pages;
+    pages.dir = ui::Dir::Row;
+    pages.w = ui::grow();
+    pages.h = ui::px(28);
+    pages.gap = 18;
+    ui::begin(pages, 0, "pages");
+    bool turned = g.opens;
+    const Str k_pages[] = {"Terminali", "File e appunti"};
+    for (u32 i = 0; i < 2; ++i)
+        if (page_tab(k_pages[i], g.of_files == (i == 1), ui::theme().text) && g.of_files != (i == 1)) {
+            g.of_files = i == 1;
+            turned = true;
+        }
+    if (ui::key_struck(Key::Tab, Mod_Ctrl) || ui::key_struck(Key::Tab, Mod_Ctrl | Mod_Shift)) {
+        g.of_files = !g.of_files;
+        turned = true;
+    }
+    ui::end();
+    Lettering* l = g.of_files ? files : terminals;
     const Lettering before = *l;
+    if (ui::key_pressed(Key::Plus, Mod_Ctrl)) lettering_zoom(l, 1); // (the shortcuts of the window are silent behind a dialog)
+    if (ui::key_pressed(Key::Minus, Mod_Ctrl)) lettering_zoom(l, -1);
+    if (ui::key_struck(Key::Num0, Mod_Ctrl)) lettering_zoom(l, 0);
     const Str chosen = l->family[0] ? Str(l->family) : Str(k_of_the_theme);
     i32 at = -1;
     for (u32 i = 0; g.ready && i < g.count; ++i)
@@ -115,21 +148,21 @@ bool lettering_dialog(Lettering* l, f32 height) {
     ui::Style both;
     both.dir = ui::Dir::Row;
     both.w = ui::grow();
-    both.h = ui::px(k_row * clamp(std::floor((height - 190) / k_row), 3.0f, 9.0f));
+    both.h = ui::px(k_row * clamp(std::floor((height - 230) / k_row), 3.0f, 9.0f));
     both.gap = 12;
     ui::begin(both, 0, "both");
     ui::Style list;
     list.w = ui::px(236);
     list.h = ui::grow();
     list.bg = ui::theme().well;
-    if (to >= 0 && (to != at || g.opens)) ui::scroll_to("fonts", static_cast<f64>(to) * k_row, static_cast<f64>(to + 1) * k_row);
+    if (to >= 0 && (to != at || turned)) ui::scroll_to("fonts", static_cast<f64>(to) * k_row, static_cast<f64>(to + 1) * k_row);
     ui::begin_scroll("fonts", list);
     const ui::ListClip clip = ui::begin_list_clip(g.ready ? g.count : 0, k_row); // (a font is opened when it is seen)
     for (u32 i = clip.first; i < clip.last; ++i)
         if (one_font(g.names[i], static_cast<i32>(i) == to)) to = static_cast<i32>(i);
     ui::end_list_clip(clip);
     ui::end_scroll();
-    sample(*l);
+    sample(*l, g.of_files);
     ui::end();
     if (to >= 0 && to != at) format(l->family, sizeof(l->family), "%s", str_eq(g.names[to], k_of_the_theme) ? Str() : g.names[to]);
 
