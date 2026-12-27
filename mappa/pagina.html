@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mappa di Orbit 2</title>
+<style>
+/* The colours are those of the theme of Celere. Amber says one thing only: it waits for you. */
+:root {
+  --bg: #18181a; --surface: #1f1f22; --well: #141416; --control: #2a2a2e; --hover: #34343a;
+  --border: #3a3a40; --soft: #2a2a2e; --text: #dcdce0; --muted: #94949c; --dim: #6e6e78;
+  --amber: #e5a13a; --amber-text: #1a1204; --ok: #6bc46d; --no: #e5604a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; }
+html { scroll-padding-top: 64px; }
+body { background: var(--bg); color: var(--text); font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", sans-serif; padding-bottom: 72px; }
+button, textarea { font: inherit; color: inherit; }
+button { background: var(--control); border: 1px solid var(--border); border-radius: 2px; padding: 4px 12px; cursor: pointer; }
+button:hover { background: var(--hover); }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
+a { color: inherit; text-decoration: none; }
+img { display: block; }
+
+header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 24px; background: var(--surface); border-bottom: 1px solid var(--border); white-space: nowrap; overflow-x: auto; }
+header h1 { font-size: 16px; font-weight: 600; margin-right: 4px; }
+header .when { color: var(--muted); margin-left: auto; padding-left: 16px; }
+.count { display: flex; align-items: center; gap: 8px; }
+.count b { font-weight: 600; }
+.count[aria-pressed=true] { background: var(--hover); border-color: var(--text); }
+
+/* The mark of a state: always beside its name in the bar above, that is also what chooses it. */
+.node { flex: none; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--c, var(--muted)); background: var(--bg); }
+.approvata .node, .node.approvata { background: var(--c, var(--muted)); }
+.da-provare .node, .node.da-provare { background: var(--amber); border-color: var(--amber); }
+.in-corso .node, .node.in-corso { background: linear-gradient(90deg, var(--c, var(--muted)) 50%, var(--bg) 50%); }
+.idea .node, .node.idea { border-style: dotted; }
+
+#map { padding: 20px 24px 28px; }
+.top { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(300px, 1fr); gap: 24px; align-items: start; }
+.window { position: relative; border: 1px solid var(--border); margin: 20px 0; }
+.window img { width: 100%; }
+.zone { position: absolute; border: 2px solid var(--c); }
+.zone span { position: absolute; left: -2px; top: -2px; background: var(--c); color: #101012; font-size: 12px; font-weight: 600; line-height: 18px; padding: 0 7px; white-space: nowrap; }
+.zone.above span { top: -20px; }
+.zone.below span { top: auto; bottom: -20px; }
+.zone.right span { left: auto; right: -2px; }
+.zone:hover, .zone.lit { background: color-mix(in srgb, var(--c) 22%, transparent); }
+
+.now { border-left: 2px solid var(--text); padding: 2px 0 2px 12px; margin-bottom: 16px; }
+.now small, .steps small { color: var(--muted); font-size: 12px; }
+.version { position: relative; display: grid; grid-template-columns: 112px 1fr; gap: 12px; padding: 0 0 12px 22px; align-items: center; }
+.version::before { content: ""; position: absolute; left: 5px; top: 0; bottom: 0; width: 1px; background: var(--border); }
+.version .node { position: absolute; left: 0; top: 26px; }
+.version img { width: 112px; height: 64px; object-fit: cover; object-position: top left; border: 1px solid var(--border); cursor: zoom-in; }
+.version b { font-weight: 600; }
+.version small { color: var(--muted); }
+.version.da-provare small.state { color: var(--amber); }
+
+.threads { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
+.part h2 { font-size: 14px; font-weight: 600; border-top: 3px solid var(--c); padding: 8px 0 8px; display: flex; justify-content: space-between; }
+.part h2 small { color: var(--muted); font-weight: 400; }
+.part ol { list-style: none; padding: 0; position: relative; }
+.part ol::before { content: ""; position: absolute; left: 5px; top: 13px; bottom: 13px; width: 1px; background: var(--c); opacity: .55; }
+.part li a { position: relative; display: flex; gap: 9px; align-items: flex-start; padding: 3px 4px 3px 0; line-height: 19px; border-radius: 2px; }
+.part li .node { margin-top: 4px; }
+.part li a:hover { background: var(--control); }
+.part li.da-provare { color: var(--amber); }
+.part li.da-fare, .part li.idea { color: var(--muted); }
+.part li.said a::after { content: ""; flex: none; width: 6px; height: 6px; margin: 7px 2px 0 auto; background: var(--text); }
+.away { opacity: .22; }
+
+#peek { position: fixed; z-index: 9; pointer-events: none; background: #232327; border: 1px solid #4a4a52; padding: 8px; max-width: 480px; display: none; }
+#peek img { border: 1px solid var(--border); }
+#peek p { margin-top: 6px; color: var(--muted); }
+
+section.all { border-top: 1px solid var(--border); padding: 20px 24px 8px; }
+section.all > h2 { font-size: 20px; font-weight: 600; display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+section.all > h2::before { content: ""; width: 14px; height: 14px; background: var(--c); }
+.function { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 28px; padding: 18px 0; border-top: 1px solid var(--soft); }
+.function:target { box-shadow: inset 3px 0 var(--c); padding-left: 14px; }
+.function h3 { font-size: 16px; font-weight: 600; display: flex; gap: 10px; align-items: baseline; }
+.function h3 .node { align-self: center; }
+.state { font-size: 12px; color: var(--muted); }
+.da-provare .state { color: var(--amber); }
+.function .what { margin: 6px 0 10px; }
+kbd { display: inline-block; font: 12px/18px "Cascadia Mono", Consolas, monospace; border: 1px solid var(--border); border-radius: 2px; padding: 0 6px; margin: 0 4px 4px 0; background: var(--well); }
+.facts { color: var(--muted); font-size: 12px; margin-bottom: 10px; }
+.say { display: flex; gap: 6px; flex-wrap: wrap; }
+.say button { padding: 2px 10px; font-size: 13px; }
+.say button[aria-pressed=true] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.say textarea { width: 100%; min-height: 54px; resize: vertical; background: var(--well); border: 1px solid var(--border); border-radius: 2px; padding: 6px 8px; }
+.steps { display: flex; flex-wrap: wrap; gap: 14px 0; align-items: flex-start; align-content: flex-start; min-width: 0; }
+.step { min-width: 0; max-width: 100%; }
+.step p { color: var(--muted); font-size: 13px; margin-bottom: 6px; }
+.step p b { color: var(--c); font-weight: 600; margin-right: 6px; }
+.step img { max-width: 100%; height: auto; border: 1px solid var(--border); cursor: zoom-in; }
+.arrow { flex: none; width: 34px; align-self: center; text-align: center; color: var(--c); font-size: 20px; padding-top: 24px; }
+.none { color: var(--dim); }
+
+#large { position: fixed; inset: 0; z-index: 20; background: rgba(10, 10, 11, .93); display: none; align-items: center; justify-content: center; flex-direction: column; gap: 12px; cursor: zoom-out; }
+#large.on { display: flex; }
+#large img { max-width: 94vw; max-height: 86vh; border: 1px solid var(--border); }
+#give { position: fixed; z-index: 6; right: 24px; bottom: 20px; display: none; gap: 8px; background: var(--surface); border: 1px solid var(--border); padding: 10px; align-items: center; }
+#give.on { display: flex; }
+#give .main { background: var(--amber); border-color: var(--amber); color: var(--amber-text); font-weight: 600; }
+
+@media (max-width: 1250px) { .threads { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 860px) {
+  .top, .function { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .threads { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .zone span { display: none; }
+  header, #map, section.all { padding-left: 16px; padding-right: 16px; }
+}
+</style>
+</head>
+<body>
+<header id="bar"></header>
+<main>
+  <div id="map"></div>
+  <div id="all"></div>
+</main>
+<div id="peek" aria-hidden="true"></div>
+<div id="large" role="dialog" aria-label="Schermata ingrandita"><img alt=""><p></p></div>
+<div id="give" role="status"><span></span><button class="clear">Cancella</button><button class="main">Copia per Claude</button></div>
+<script src="mappa.js"></script>
+<script>
+'use strict';
+const M = window.MAPPA;
+const names = { 'approvata': ['approvata', 'approvate'], 'da-provare': ['da provare', 'da provare'], 'in-corso': ['in corso', 'in corso'], 'da-fare': ['da fare', 'da fare'], 'idea': ['idea', 'idee'] };
+const $ = (s, from = document) => from.querySelector(s);
+function make(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function add(to, ...what) { to.append(...what.filter(Boolean)); return to; }
+const every = M.parti.flatMap(p => p.funzioni.map(f => Object.assign(f, { parte: p })));
+
+// ---- what the user says, kept in this browser until it is given
+const place = 'orbit2-mappa';
+let said = {};
+try { said = JSON.parse(localStorage.getItem(place)) || {}; } catch { said = {}; }
+function keep() {
+  for (const id of Object.keys(said)) if (!said[id].come && !(said[id].nota || '').trim()) delete said[id];
+  try { localStorage.setItem(place, JSON.stringify(said)); } catch { /* it lasts until the page is closed */ }
+  const n = Object.keys(said).length;
+  $('#give').classList.toggle('on', n > 0);
+  $('#give span').textContent = n === 1 ? '1 risposta' : n + ' risposte';
+  for (const li of document.querySelectorAll('.part li')) li.classList.toggle('said', !!said[li.dataset.id]);
+}
+
+// ---- the bar: how many of each state; a press leaves lit only those
+let only = null;
+const bar = $('#bar');
+add(bar, make('h1', '', M.nome + ' \u00b7 ' + M.versione));
+for (const s of Object.keys(names)) {
+  const n = every.filter(f => f.stato === s).length;
+  if (!n) continue;
+  const b = add(make('button', 'count'), make('i', 'node ' + s), make('b', '', n), make('span', '', names[s][n === 1 ? 0 : 1]));
+  b.setAttribute('aria-pressed', 'false');
+  b.onclick = () => {
+    only = only === s ? null : s;
+    for (const o of bar.querySelectorAll('.count')) o.setAttribute('aria-pressed', String(o === b && only !== null));
+    for (const e of document.querySelectorAll('[data-state]')) e.classList.toggle('away', only !== null && e.dataset.state !== only);
+    for (const e of document.querySelectorAll('.function')) e.hidden = only !== null && e.dataset.state !== only, e.style.display = e.hidden ? 'none' : '';
+    for (const e of document.querySelectorAll('section.all')) e.style.display = [...e.querySelectorAll('.function')].every(f => f.hidden) ? 'none' : '';
+  };
+  bar.append(b);
+}
+const when = new Date(M.quando);
+bar.append(make('span', 'when', 'Aggiornata ' + (when.toDateString() === new Date().toDateString() ? 'oggi' : 'il ' + when.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })) + ' alle ' + when.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })));
+
+// ---- a picture, as large as the window lets it be
+const large = $('#large');
+function enlarge(file, text) { $('img', large).src = file; $('p', large).textContent = text; large.classList.add('on'); }
+large.onclick = () => large.classList.remove('on');
+addEventListener('keydown', e => { if (e.key === 'Escape') large.classList.remove('on'); });
+const fit = (w, h, most_w, most_h) => { const k = Math.min(1, most_w / w, most_h / h); return [Math.round(w * k), Math.round(h * k)]; };
+function picture(file, text, w, h) {
+  const i = make('img');
+  i.src = file + '?' + M.segno; i.alt = text; i.title = 'Ingrandisci';
+  if (w) { i.width = w; i.height = h; }
+  i.onclick = () => enlarge(i.src, text);
+  return i;
+}
+
+// ---- the map
+const map = $('#map');
+const top_ = make('div', 'top');
+const win = make('div', 'window');
+const whole = make('img'); whole.src = 'finestra.png?' + M.segno; whole.alt = 'La finestra di Orbit 2 con le sue parti';
+win.append(whole);
+const byArea = M.parti.filter(p => p.zona).sort((a, b) => b.zona[2] * b.zona[3] - a.zona[2] * a.zona[3]); // the small ones above the large ones
+for (const p of byArea) {
+  const [x, y, w, h] = p.zona, W = M.finestra.w, H = M.finestra.h;
+  const z = make('a', 'zone' + (y < 4 ? ' above' : y + h > H * 0.98 ? ' below' : ' right') + (x + w > W * 0.98 && w > W / 2 ? ' right' : ''));
+  z.href = '#parte-' + p.id; z.dataset.part = p.id;
+  z.style.cssText = `--c:${p.colore};left:${x / W * 100}%;top:${y / H * 100}%;width:${w / W * 100}%;height:${h / H * 100}%`;
+  win.append(add(z, make('span', '', p.nome)));
+}
+const side = make('div');
+side.append(add(make('div', 'now'), make('small', '', 'Adesso'), make('div', '', M.adesso)));
+for (const v of [...M.versioni].reverse()) {
+  const day = new Date(v.quando).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  side.append(add(make('div', 'version ' + v.stato), make('i', 'node ' + v.stato), picture(v.file, 'Versione ' + v.numero),
+    add(make('div'), add(make('div'), make('b', '', v.numero + ' '), make('small', '', day)), make('div', '', v.cosa), make('small', 'state', names[v.stato][0]))));
+}
+map.append(add(top_, win, side));
+
+const threads = make('div', 'threads');
+const peek = $('#peek');
+for (const p of M.parti) {
+  const part = make('div', 'part');
+  part.style.setProperty('--c', p.colore);
+  const done = p.funzioni.filter(f => f.filo).length;
+  const title = make('a'); title.href = '#parte-' + p.id; title.textContent = p.nome;
+  part.append(add(make('h2'), title, make('small', '', done + ' su ' + p.funzioni.length)));
+  const list = make('ol');
+  for (const f of p.funzioni) {
+    const li = make('li', f.stato), a = make('a');
+    li.dataset.id = f.id; li.dataset.state = f.stato;
+    a.href = '#' + f.id;
+    a.setAttribute('aria-label', f.nome + ', ' + names[f.stato][0]);
+    list.append(add(li, add(a, make('i', 'node'), make('span', '', f.nome))));
+    a.onmouseenter = () => {
+      peek.replaceChildren();
+      const last = f.filo && f.filo[f.filo.length - 1];
+      if (last) { const i = make('img'); i.src = last.file + '?' + M.segno; [i.width, i.height] = fit(last.w, last.h, 462, 300); peek.append(i); }
+      peek.append(make('p', '', f.cosa));
+      peek.style.display = 'block';
+      const r = a.getBoundingClientRect(), wide = peek.offsetWidth, tall = peek.offsetHeight + 8;
+      peek.style.left = Math.max(8, Math.min(r.left, innerWidth - wide - 12)) + 'px';
+      peek.style.top = (r.bottom + tall + 8 < innerHeight ? r.bottom + 6 : Math.max(8, r.top - tall)) + 'px';
+    };
+    a.onmouseleave = () => { peek.style.display = 'none'; };
+  }
+  const zone = win.querySelector(`[data-part="${p.id}"]`);
+  if (zone) { part.onmouseenter = () => zone.classList.add('lit'); part.onmouseleave = () => zone.classList.remove('lit'); }
+  threads.append(add(part, list));
+}
+map.append(threads);
+
+// ---- every function, with the thread of its pictures
+const all = $('#all');
+for (const p of M.parti) {
+  const s = make('section', 'all');
+  s.id = 'parte-' + p.id;
+  s.style.setProperty('--c', p.colore);
+  s.append(make('h2', '', p.nome));
+  for (const f of p.funzioni) {
+    const row = make('article', 'function ' + f.stato), left = make('div'), right = make('div', 'steps');
+    row.id = f.id; row.dataset.state = f.stato;
+    left.append(add(make('h3'), make('i', 'node'), make('span', '', f.nome)));
+    left.append(make('div', 'state', names[f.stato][0] + (f.da ? ' \u00b7 dalla ' + f.da : '')));
+    left.append(make('p', 'what', f.cosa));
+    if (f.tasti && f.tasti.length) { const k = make('div'); for (const t of f.tasti) k.append(make('kbd', '', t)); left.append(k); }
+    const facts = [];
+    if (f.decisione) facts.push(f.decisione);
+    if (f.filo) facts.push(f.prove && f.prove.length ? (f.prove.length === 1 ? '1 prova automatica' : f.prove.length + ' prove automatiche') : f.schermate && f.schermate.length ? 'Controllata solo dalla schermata' : 'Senza una prova automatica');
+    if (facts.length) { const d = make('div', 'facts'); for (const t of facts) d.append(make('div', '', t)); if (f.prove) d.title = f.prove.join(', '); left.append(d); }
+    const say = make('div', 'say'), note = make('textarea');
+    note.placeholder = 'Che cosa cambieresti?'; note.setAttribute('aria-label', 'Nota su ' + f.nome);
+    const mine = () => said[f.id] || (said[f.id] = {});
+    const choices = f.filo ? [['bene', 'Va bene'], ['cambiare', 'Da cambiare']] : [['prima', 'Prima questa'], ['no', 'Non serve'], ['cambiare', 'Nota']];
+    const show = () => {
+      const now = said[f.id] || {};
+      for (const b of say.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.how === now.come));
+      note.style.display = now.come === 'cambiare' ? '' : 'none';
+    };
+    for (const [how, text] of choices) {
+      const b = make('button', '', text); b.dataset.how = how;
+      b.onclick = () => { const m = mine(); m.come = m.come === how ? '' : how; if (m.come !== 'cambiare') m.nota = ''; note.value = m.nota || ''; show(); keep(); if (m.come === 'cambiare') note.focus(); };
+      say.append(b);
+    }
+    note.value = (said[f.id] || {}).nota || '';
+    note.oninput = () => { mine().nota = note.value; keep(); };
+    show();
+    left.append(add(say, note));
+    if (f.filo) f.filo.forEach((t, n) => {
+      if (n) right.append(make('div', 'arrow', '\u2192'));
+      const text = make('p'); if (f.filo.length > 1) text.append(make('b', '', n + 1)); text.append(t.gesto);
+      right.append(add(make('div', 'step'), text, picture(t.file, f.nome + ': ' + t.gesto, ...fit(t.w, t.h, 560, 340))));
+    });
+    else right.append(make('p', 'none', f.stato === 'in-corso' ? 'Gli scatti arrivano quando si vede.' : 'Ancora da disegnare.'));
+    s.append(add(row, left, right));
+  }
+  all.append(s);
+}
+keep();
+
+// ---- to Claude: a text to paste in the chat
+$('#give .main').onclick = async e => {
+  const how = { bene: 'va bene', cambiare: 'da cambiare', prima: 'prima questa', no: 'non serve' };
+  const lines = every.filter(f => said[f.id]).map(f => {
+    const s = said[f.id], note = (s.nota || '').trim();
+    return `- ${f.parte.nome} / ${f.nome} [${f.id}]: ${s.come === 'cambiare' && !f.filo ? 'nota' : how[s.come] || 'nota'}${note ? ': ' + note : ''}`;
+  });
+  const text = `Dalla mappa di ${M.nome} ${M.versione}:\n${lines.join('\n')}\n`;
+  try { await navigator.clipboard.writeText(text); }
+  catch { const t = make('textarea'); t.value = text; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); }
+  e.target.textContent = 'Copiato: incollalo nella chat';
+  setTimeout(() => { e.target.textContent = 'Copia per Claude'; }, 2500);
+};
+$('#give .clear').onclick = () => { said = {}; keep(); for (const b of document.querySelectorAll('.say button')) b.setAttribute('aria-pressed', 'false'); for (const t of document.querySelectorAll('.say textarea')) { t.value = ''; t.style.display = 'none'; } };
+
+// ---- always the last one: a small file says which it is, and the page takes the new one by itself
+window.mappaNuova = mark => {
+  if (mark === M.segno || (document.activeElement && document.activeElement.tagName === 'TEXTAREA') || large.classList.contains('on')) return;
+  sessionStorage.setItem('dove', scrollY);
+  location.reload();
+};
+const was = sessionStorage.getItem('dove');
+if (was !== null) { sessionStorage.removeItem('dove'); requestAnimationFrame(() => scrollTo(0, +was)); }
+setInterval(() => {
+  if (document.hidden) return;
+  const s = make('script');
+  s.src = 'versione.js?' + Date.now();
+  s.onload = s.onerror = () => s.remove();
+  document.head.append(s);
+}, 4000);
+</script>
+</body>
+</html>

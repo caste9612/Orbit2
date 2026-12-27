@@ -691,6 +691,7 @@ bool file_of(const Repo& r, Str word, char (&path)[1400]) {
     const bool whole = (word.len > 1 && word.ptr[1] == ':') || (word.len && (word.ptr[0] == '/' || word.ptr[0] == '\\'));
     if (whole && word.ptr[1] != ':') return false; // of another system, or on another computer: not asked at every move of the mouse
     format(path, sizeof(path), "%s%s%.*s", whole ? "" : r.folder, whole ? "" : "/", static_cast<int>(word.len), word.ptr);
+    if (app::option("--scene")) return r.files && files_change(r.files, word); // (an invented folder is on no disk)
     return os::path_kind(path) == os::PathKind::File;
 }
 

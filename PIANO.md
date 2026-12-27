@@ -30,11 +30,25 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | 4 | L'osservabilità, com'è nella tavola 32: la domanda in evidenza, tutte le chat in una lista, un giorno e l'albero dice che cosa è cambiato | ☑ «Va bene così» (27 dicembre) |
 | 5 | **Il nucleo, limato con l'utente** finché è una base solida: «iterare sul nuovo nucleo dell'app per affinare il tutto». Quattro parti, scelte tutte da lui e in quest'ordine: | ◐ |
 | 5a | Le chat: spostarle, rinominarle, riprenderne una vecchia, passare dall'una all'altra dalla tastiera, saltare a chi ti aspetta | ◐ fatto (0.5.0), da provare con l'utente |
-| 5b | Il terminale: cercare nel testo, carattere e dimensione, scorrere, incollare immagini e file | ☐ |
+| 5b | Il terminale: cercare nel testo, carattere e dimensione, scorrere, incollare immagini e file | ◐ cominciato dal framework |
 | 5c | Explorer e file: cercare dentro i file, Ctrl+F in un file, creare, rinominare ed eliminare dall'albero | ☐ |
 | 5d | Aspetto e impostazioni: una pagina di impostazioni, la dimensione dei caratteri, l'icona di Orbit 2 (prima su una tavola) | ☐ |
 | 6 | La vista a messaggi | ☐ |
 | 7 | Git: modifiche, commit, storia | ☐ |
+
+## La mappa
+
+`./mappa/mappa.ps1` fa `build\mappa\index.html`: la finestra con le sue parti, un filo per ogni parte con tutte le funzioni, e di
+ogni funzione gli scatti in fila, un gesto dopo l'altro. Gli scatti vengono ogni volta dal programma: non invecchiano. Lo stato è
+uno di cinque: approvata, da provare (in ambra: aspetta l'utente), in corso, da fare, idea. **Lo stato "approvata" lo dà solo
+l'utente.** Su ogni funzione può dire "va bene", "da cambiare" o "prima questa", e dare tutto a Claude con una copia sola.
+
+Non si dimentica niente perché lo script si ferma se un comando, una schermata approvata, una prova o un file dei sorgenti non sta
+in nessuna funzione, e se la mappa nomina ciò che non c'è più.
+
+**L'idea: la mappa dentro Orbit**, per ogni repository. Le parti e le funzioni in un file del repository, i file dei sorgenti
+sotto ciascuna: quando una chat tocca un file si accende la funzione a cui appartiene, e si vede che cosa sta cambiando del
+programma e non solo quali file. Prima si prova questa pagina; poi si disegna su una tavola.
 
 ## Come fa a sapere che cosa fa una chat
 

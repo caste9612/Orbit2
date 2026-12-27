@@ -48,6 +48,7 @@ Dalla cartella dell'applicazione:
 ./celere.ps1 footprint                     # avvio, CPU da ferma, memoria, dimensione
 ./celere.ps1 measure                       # il tempo dei frame negli scenari di tests\scenarios.psd1, contro le loro soglie
 ./celere.ps1 access tree                   # ciò che il programma che gira mostra a un lettore di schermo; do ... lo pilota
+./mappa/mappa.ps1                          # la mappa: tutte le funzioni con i loro scatti, in build\mappa\index.html (-Show la apre, -Check guarda solo che non manchi niente)
 ./celere.ps1 golden                        # le schermate sono uguali a quelle approvate (-Update per approvare)
 ./celere.ps1 preview                       # mostra l'applicazione a chi è alla macchina, senza prendere la tastiera
 ./celere.ps1 package                       # la cartella da consegnare e lo .zip
@@ -100,6 +101,7 @@ src/signs.*            i segni, uguali dappertutto: colori, targa, chi lavora, t
 src/layout.*           quante colonne di chat, quante in ognuna, e quale sta accanto a quale
 src/session.*          ciò che era aperto, come testo
 src/scene.*            stati inventati, per le fotografie
+mappa/                 la mappa del lavoro: mappa.json dice le funzioni, il loro stato e i loro scatti; mappa.ps1 li scatta e controlla; pagina.html li mostra
 tests/                 i test; e2e.ps1, il giro intero con il finto Claude (in debug, dove sono le asserzioni); golden, le schermate approvate
 ```
 
@@ -109,4 +111,5 @@ Ciò che era aperto sta in `%LOCALAPPDATA%\orbit2\session.txt`; gli appunti, e c
 
 - `./celere.ps1 check` e `./tests/e2e.ps1` passano;
 - ciò che riguarda l'aspetto è stato controllato su uno screenshot e rispetta lo stile del framework;
+- **la mappa dice il vero**: `mappa/mappa.json` ha la funzione nuova, con il suo stato, i suoi scatti e la riga `adesso`, e `./mappa/mappa.ps1` passa. È da lì che l'utente segue e guida il lavoro: gli scatti si guardano, uno per uno, perché mostrino ciò che dicono;
 - il lavoro è in un commit.
