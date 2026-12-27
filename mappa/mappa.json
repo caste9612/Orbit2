@@ -18,7 +18,8 @@
     { "numero": "0.8.5", "commit": "f734d26", "cosa": "Un terminale ha il nome di ci\u00f2 che ci gira, e non si chiude senza chiedere", "stato": "da-provare", "schermata": "terminale-gira" },
     { "numero": "0.8.6", "commit": "47c7c0d", "cosa": "Chi ti aveva chiesto qualcosa ti aspetta anche dopo una riapertura", "stato": "da-provare", "schermata": "tutte" },
     { "numero": "0.8.7", "commit": "3d82e8f", "cosa": "In mezza finestra restano explorer, file e chat; la tastiera torna dov'era", "stato": "da-provare", "schermata": "file-tre-colonne" },
-    { "numero": "0.8.8", "commit": "f882881", "cosa": "Un file si trascina dall'albero su una chat o sugli appunti", "stato": "da-provare", "schermata": "trascina-appunti" }
+    { "numero": "0.8.8", "commit": "f882881", "cosa": "Un file si trascina dall'albero su una chat o sugli appunti", "stato": "da-provare", "schermata": "trascina-appunti" },
+    { "numero": "0.8.9", "commit": "edb3ca3", "cosa": "Un file si cerca per nome anche da tastiera: Ctrl+Maiusc+P", "stato": "da-provare", "schermata": "cerca" }
   ],
   "parti": [
     {
