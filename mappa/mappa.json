@@ -1,6 +1,6 @@
 {
   "nome": "Orbit 2",
-  "adesso": "Il nucleo \u00e8 tutto scritto: terminale, explorer e file, impostazioni e icona aspettano te.",
+  "adesso": "Il nucleo \u00e8 tutto scritto. Da provare per primi: come disporre le chat, e i colori del codice.",
   "versioni": [
     { "numero": "0.1.0", "commit": "9be0712", "cosa": "Repository e chat affiancate", "stato": "approvata" },
     { "numero": "0.2.0", "commit": "ccd473c", "cosa": "L'explorer a colori, il terminale \u00aba filo\u00bb", "stato": "approvata" },
@@ -24,7 +24,8 @@
     { "numero": "0.8.11", "commit": "14de863", "cosa": "Un tasto che non pu\u00f2 fare niente dice perch\u00e9", "stato": "da-provare", "schermata": "sei-piena" },
     { "numero": "0.8.12", "commit": "ba2c4c4", "cosa": "Nome, richiesta e testo di una chat allineati al pixel", "stato": "da-provare", "schermata": "aspetta" },
     { "numero": "0.8.13", "commit": "81bf591", "cosa": "Le chat appena aperte stanno sotto \u00abDa cominciare\u00bb", "stato": "da-provare", "schermata": "tutte" },
-    { "numero": "0.8.14", "commit": "1bb2f56", "cosa": "L'albero non si sposta sotto il puntatore mentre una chat scrive", "stato": "da-provare", "schermata": "aspetta" }
+    { "numero": "0.8.14", "commit": "1bb2f56", "cosa": "L'albero non si sposta sotto il puntatore mentre una chat scrive", "stato": "da-provare", "schermata": "aspetta" },
+    { "numero": "0.9.0", "commit": "d69679a", "cosa": "Le chat come vuoi tu, e il codice a colori", "stato": "da-provare", "schermata": "file-affiancate" }
   ],
   "parti": [
     {
@@ -261,7 +262,7 @@
           "filo": [
             { "scena": "lungo", "ritaglio": ["chat#1"], "taglio": [0, 0, 1, 0.55], "gesto": "Com'\u00e8" },
             { "scena": "lungo", "azioni": "--mouse @terminal#1:200:200 --wheel Ctrl+4", "ritaglio": ["chat#1"], "taglio": [0, 0, 1, 0.55], "gesto": "Ctrl+rotella" },
-            { "scena": "lungo", "azioni": "--click 1031,18 --click 980,223 --key Down", "ritaglio": ["dialog"], "gesto": "\u00abImpostazioni\u2026\u00bb" }
+            { "scena": "lungo", "azioni": "--key Ctrl+Comma --key Down", "ritaglio": ["dialog"], "gesto": "\u00abImpostazioni\u2026\u00bb" }
           ] },
         { "id": "term-incolla", "nome": "Incollare immagini e file", "da": "0.6.1", "stato": "da-provare",
           "cosa": "Una schermata negli appunti, un file copiato o trascinato: alla chat arriva dov'\u00e8, e Invio lo dai tu.",
