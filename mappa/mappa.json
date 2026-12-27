@@ -10,7 +10,8 @@
     { "numero": "0.6.1", "commit": "8d7d375", "cosa": "Il testo dei terminali, file e immagini dati alla chat", "stato": "da-provare", "schermata": "terminale-testo" },
     { "numero": "0.7.0", "commit": "a3f4e3c", "cosa": "Cercare nei file, crearli, rinominarli, eliminarli", "stato": "da-provare", "schermata": "cerca-testo" },
     { "numero": "0.7.1", "commit": "78d32da", "cosa": "Il branch una volta sola, nell'explorer", "stato": "da-provare", "schermata": "aspetta" },
-    { "numero": "0.8.0", "commit": "d69fb23", "cosa": "Le impostazioni, il testo di file e appunti, l'icona", "stato": "da-provare", "schermata": "impostazioni-file" }
+    { "numero": "0.8.0", "commit": "d69fb23", "cosa": "Le impostazioni, il testo di file e appunti, l'icona", "stato": "da-provare", "schermata": "impostazioni-file" },
+    { "numero": "0.8.1", "commit": "aa318ae", "cosa": "Rientra da solo, da una modifica all'altra, le immagini", "stato": "da-provare", "schermata": "file-modifiche" }
   ],
   "parti": [
     {
@@ -111,11 +112,11 @@
         { "id": "file-modifiche", "nome": "Da una modifica all'altra", "da": "0.8.1", "stato": "da-provare",
           "cosa": "F7 va alla prossima modifica del file, Maiusc+F7 a quella prima; o le due frecce in fondo. Da \u00abToccati adesso\u00bb il file si apre gi\u00e0 sulla prima.",
           "comandi": ["k_change_next", "k_change_before"], "schermate": ["file-modifiche"], "prove": [],
-          "filo": [ { "scena": "file", "misura": "1500x860", "azioni": "--click @editor_text:300:80 --key F7 --key F7", "ritaglio": ["beside"], "gesto": "F7, F7" } ] },
+          "filo": [ { "scena": "file", "misura": "1500x860", "azioni": "--click @editor_text:300:80 --key F7 --key F7", "ritaglio": ["beside"], "taglio": [0, 0, 1, 0.66], "gesto": "F7, F7" } ] },
         { "id": "file-immagini", "nome": "Le immagini", "da": "0.8.1", "stato": "da-provare",
           "cosa": "Un'immagine si guarda l\u00ec, con le sue misure in fondo: la rotella la ingrandisce, si trascina. Se un programma la rif\u00e0, si vede quella nuova.",
           "schermate": ["immagine"], "prove": ["e2e pictures"],
-          "filo": [ { "scena": "immagine", "misura": "1500x860", "azioni": "--frames 6", "ritaglio": ["beside"], "gesto": "Clic nell'explorer" } ] },
+          "filo": [ { "scena": "immagine", "misura": "1500x860", "azioni": "--frames 6", "ritaglio": ["beside"], "taglio": [0, 0, 1, 0.66], "gesto": "Clic nell'explorer" } ] },
         { "id": "file-salva", "nome": "Si salva da s\u00e9", "da": "0.3.0", "stato": "approvata",
           "cosa": "Con Ctrl+S, o appena vai altrove: un'altra scheda, una chat, un altro programma.",
           "comandi": ["k_save"], "schermate": [], "prove": ["e2e writes"],
