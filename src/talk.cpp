@@ -85,6 +85,18 @@ void touched(Talk* talk, Str path, Str call) {
     format(talk->files[0].call, sizeof(Touched::call), "%s", call);
 }
 
+// What a command has written while it ran: Claude Code looks for it by itself.
+void touched_by_command(Talk* talk, Str line) {
+    Str result, diff, paths, path;
+    if (!json_member(line, "toolUseResult", &result) || !json_member(result, "bashEditDiff", &diff) || !json_member(diff, "changedFiles", &paths)) return;
+    char text[sizeof(Touched::path) * 2 + 16];
+    while (json_next(&paths, &path)) {
+        Scratch scratch;
+        format(text, sizeof(text), "{\"p\":\"%s\"}", path); // as a member, whose escapes are resolved
+        touched(talk, json_string(text, "p", scratch.arena), "");
+    }
+}
+
 void answered(Talk* talk, Str call, bool refused) {
     if (talk->call[0] && str_eq(talk->call, call)) {
         talk->call[0] = talk->wants[0] = 0;
@@ -260,7 +272,7 @@ void talk_line(Talk* talk, Str line) {
     if (content.ptr[-1] == '"') { // a text, and not a list of blocks
         Str origin;
         if (!of_user || (json_member(line, "origin", &origin) && !json_is(origin, "kind", "human"))) return; // a notice, or another agent
-        if (asked(talk, json_string(message, "content", scratch.arena)) && when) talk->when = when;
+        if (asked(talk, json_string(message, "content", scratch.arena)) && when) talk->when = talk->began = when;
         return;
     }
     if (of_claude) talk->recap[0] = 0; // it goes on: that was before
@@ -278,10 +290,11 @@ void talk_line(Talk* talk, Str line) {
         } else if (of_user && json_is(block, "type", "tool_result")) {
             answered(talk, json_string(block, "tool_use_id"), json_bool(block, "is_error"));
         } else if (of_user && json_is(block, "type", "text")) {
-            asked(talk, json_string(block, "text", scratch.arena));
+            if (asked(talk, json_string(block, "text", scratch.arena)) && !talk->stopped) talk->began = when;
             break;
         }
     }
+    if (of_user) touched_by_command(talk, line);
     if (when) talk->when = when;
 }
 

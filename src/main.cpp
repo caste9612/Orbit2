@@ -615,9 +615,10 @@ void chat_footer(const Repo& r, const Chat& chat, const Talk* talk) {
         u32 added = 0, removed = 0;
         for (u32 i = 0; i < talk->count; ++i) {
             char inside[520];
-            const FileChange* change = path_inside(r.folder, talk->files[i].path, inside, sizeof(inside)) ? git_find(news, inside) : nullptr;
-            added += change ? change->added : 0;
-            removed += change ? change->removed : 0;
+            FileChange change;
+            if (!path_inside(r.folder, talk->files[i].path, inside, sizeof(inside)) || !files_change_since(r.files, talk->began, inside, &change)) continue;
+            added += change.added;
+            removed += change.removed;
         }
         ui::Style dot;
         dot.w = dot.h = ui::px(3);

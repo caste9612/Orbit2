@@ -1,5 +1,5 @@
 # In place of Claude Code, for the tests: it writes the file a running chat has, with the states it goes through,
-# a title, a conversation with one request that ends with a question, and a file in the folder it is started in (src/nuovo.h, only if there is a src).
+# a title, a conversation with one request that ends with a question, and two files in the folder it is started in, one of them as a command does (src/nuovo.h, src/comando.cpp; only if there is a src).
 # No model, no network, nothing spent.
 #
 #     orbit2 --claude "powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File tests/fake-claude.ps1" --data <folder>
@@ -40,6 +40,8 @@ if (Test-Path "$PWD/src") {
     [IO.File]::WriteAllText("$PWD/src/nuovo.h", "uno`ndue`ntre`n")
     Tell @{ type = 'user'; message = @{ content = @(@{ type = 'tool_result'; tool_use_id = 'uno'; content = 'fatto' }) } }
     'scritto src/nuovo.h:2'
+    [IO.File]::WriteAllText("$PWD/src/comando.cpp", "uno`ndue`n")
+    Tell @{ type = 'user'; message = @{ content = @(@{ type = 'tool_result'; tool_use_id = 'due'; content = 'fatto' }) }; toolUseResult = @{ bashEditDiff = @{ changedFiles = @("$PWD\src\comando.cpp"); createdFiles = @("$PWD\src\comando.cpp") } } }
 }
 Start-Sleep -Milliseconds 900
 Tell @{ type = 'assistant'; message = @{ content = @(@{ type = 'text'; text = "Il file nuovo funziona.`n`nLo aggiungo anche alle **prove**?" }); stop_reason = 'end_turn' } }

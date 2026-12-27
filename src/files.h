@@ -43,6 +43,8 @@ const Day* files_day(const Files* f);        // the one it shows, or null
 // How a file is different: from the last commit, or from when the day that is shown began. Null: it is not.
 const FileChange* files_change(const Files* f, Str path);
 Str files_since(const Files* f); // the commit that this is from
+// How it is different from that moment, whatever was committed since: a time, in seconds since 1970. False: it is not.
+bool files_change_since(Files* f, i64 began, Str path, FileChange* out);
 
 void folder_toggle(Files* f, Str path);
 void folders_close(Files* f); // all of them

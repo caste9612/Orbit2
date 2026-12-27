@@ -119,6 +119,19 @@ const Day* history_day(const History& h, i32 date) {
     return nullptr;
 }
 
+bool changes_together(const FileChange* committed, const FileChange* open, FileChange* out) {
+    if (!committed || !open) {
+        if (committed || open) *out = committed ? *committed : *open;
+        return committed || open;
+    }
+    if (committed->change == Change::New && open->change == Change::Deleted) return false;
+    *out = *open;
+    if (open->change != Change::Deleted && open->change != Change::Conflict) out->change = committed->change == Change::New ? Change::New : Change::Modified;
+    out->added += committed->added;
+    out->removed += committed->removed;
+    return true;
+}
+
 Day day_with_news(const Day* day, const GitNews& news, i32 date, Arena* arena) {
     Day out = day ? *day : Day{};
     out.date = date;
@@ -131,13 +144,7 @@ Day day_with_news(const Day* day, const GitNews& news, i32 date, Arena* arena) {
         if (order < 0) out.files[out.count++] = day->files[a++];
         else if (order > 0) out.files[out.count++] = news.files[b++];
         else { // committed, and changed again since
-            const FileChange &was = day->files[a++], &is = news.files[b++];
-            if (was.change == Change::New && is.change == Change::Deleted) continue;
-            FileChange both = is;
-            both.change = is.change == Change::Deleted || is.change == Change::Conflict ? is.change : was.change == Change::New ? Change::New : Change::Modified;
-            both.added += was.added;
-            both.removed += was.removed;
-            out.files[out.count++] = both;
+            if (changes_together(&day->files[a++], &news.files[b++], &out.files[out.count])) ++out.count;
         }
     }
     count(&out);

@@ -28,7 +28,7 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | 2 | L'explorer: ciò che una chat crea o cambia si accende, chat per chat; l'aspetto del terminale | ☑ «Va bene così» (27 dicembre) |
 | 3 | L'editor: gli appunti per i prompt, con «Manda alla chat»; vedere un file con le righe cambiate | ☑ «Va bene così» (27 dicembre) |
 | 4 | L'osservabilità, com'è nella tavola 32: la domanda in evidenza, tutte le chat in una lista, un giorno e l'albero dice che cosa è cambiato | ◐ fatto (0.4.0), da provare con l'utente |
-| 5 | **Il nucleo, limato con l'utente** finché è una base solida: «iterare sul nuovo nucleo dell'app per affinare il tutto» | ☐ il prossimo |
+| 5 | **Il nucleo, limato con l'utente** finché è una base solida: «iterare sul nuovo nucleo dell'app per affinare il tutto» | ◐ già fatto: sotto il nome della chat anche i file scritti da un comando, e i conti che restano dopo un commit (0.4.1) |
 | 6 | Riprendere una chat vecchia | ☐ |
 | 7 | La vista a messaggi | ☐ |
 | 8 | Git: modifiche, commit, storia | ☐ |
@@ -64,6 +64,7 @@ dedotto da ciò che si vede, non da un documento.
 | L'albero, e ciò che si accende | Windows avvisa quando qualcosa cambia nella cartella: niente controlli a intervalli |
 | Nuovo, cambiato, eliminato; +12 −4 | `git status` e `git diff --numstat`, chiesti dopo un cambiamento, mai a orario |
 | Quale chat tocca quale file, e l'ultima richiesta | La conversazione che Claude Code scrive su disco (`projects/…/<chat>.jsonl`): solo l'ultimo turno, solo delle chat accese |
+| «+12 −4» accanto a un file di una chat | da quando le hai fatto la richiesta: i commit fatti da allora (`git log --since`), più ciò che non è ancora in un commit |
 | Che cosa è cambiato in un giorno | `git log --raw --numstat` degli ultimi 90 giorni, chiesto quando la pagina «Giorni» è in vista e l'ultimo commit è un altro; oggi conta anche ciò che non è ancora in un commit |
 
 ## Appunti e file
@@ -96,10 +97,8 @@ dedotto da ciò che si vede, non da un documento.
 
 - Che una frase sia una domanda lo dice il punto interrogativo, se dopo non c'è molto altro: una domanda retorica conta, e una
   fatta senza punto interrogativo no.
-- Dopo un commit i «+12 −4» sotto il nome di una chat spariscono: sono contati dall'ultimo commit, non da quando il turno è
-  cominciato. Lo stesso giorno restano nella pagina «Giorni».
 - Sei chat per repository, sedici repository, 48 chat in tutto.
-- Un file scritto da un comando (`Bash`) o da un sotto-agente si accende nell'albero, ma non sotto il nome della chat.
+- Un file scritto da un sotto-agente, o da un comando in un'altra cartella, si accende nell'albero ma non sotto il nome della chat.
 - Le righe +/− sono quelle che git conta nel file: se due chat toccano lo stesso, le vedono tutte e due.
 - Chiudendo Orbit le chat si fermano; riaprendolo riprendono la conversazione, quando il loro repository è davanti.
 - Sette file aperti per repository, oltre agli appunti; il prossimo prende il posto di quello aperto da più tempo.

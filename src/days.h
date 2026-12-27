@@ -34,12 +34,18 @@ struct History {
 // The arguments that make git write what is read here. From the folder that was opened: what is outside of it is left out.
 constexpr const char* k_history = "log --since=90.days --max-count=2000 --relative --no-renames --raw --numstat --date=format-local:%Y%m%d --pretty=tformat:%x01%cd%x09%P%x09%s";
 
+// The same from a moment on, as one day: %d is its time, in seconds since 1970.
+constexpr const char* k_history_since = "log --since=%d --max-count=2000 --relative --no-renames --raw --numstat --pretty=tformat:%%x0110000101%%x09%%P%%x09%%s";
+
 void history_line(History* h, Arena* arena, Str line); // one of its lines, in their order
 void history_end(History* h, Arena* arena);            // there are no others
 
 const Day* history_day(const History& h, i32 date); // null: nothing was committed on that day
 // That day and what is not committed yet, together. `day` may be null: nothing was committed.
 Day day_with_news(const Day* day, const GitNews& news, i32 date, Arena* arena);
+
+// What a file has come to, from what was committed and what was not yet. Either may be null. False: it is as it was.
+bool changes_together(const FileChange* committed, const FileChange* open, FileChange* out);
 
 const FileChange* day_find(const Day& day, Str path); // null: not touched
 i32 days_between(i32 before, i32 after);              // of two dates

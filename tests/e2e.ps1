@@ -83,7 +83,8 @@ if ($Round -eq 'again') {
     Run @('--wait', '300', '--key', 'Ctrl+Shift+N', '--wait', '3600', '--click', '360,175', '--wait', '2000', "$work\Misure") 'the first run' 4.8
     Check 'the explorer has the files' ($tree -match '"src"' -and $tree -match '"\.gitignore"')
     Check 'and those that a chat has written' ($tree -match 'Toccati adesso' -and $tree -match '"nuovo\.h"')
-    Check 'with their lines: one more of the new one, and what was changed by hand' ($tree -match '2 file cambiati' -and $tree -match '\+5')
+    Check 'also with a command' ($tree -match 'listitem "comando\.cpp"')
+    Check 'with their lines: those of the new ones, and what was changed by hand' ($tree -match '3 file cambiati' -and $tree -match '\+7')
     Check 'a file named in the terminal is found in the explorer with a click' ($tree -match 'listitem "nuovo\.h" \[[^\]]*selected')
     Check 'the question it ended with is in sight' ($tree -match 'Lo aggiungo anche alle prove\?')
     if ($failed) { $tree }
@@ -96,7 +97,11 @@ if ($Round -eq 'again') {
     $process = (Notes)[0].BaseName
     Check 'its program ended with the window' (-not (Get-Process -Id $process -ErrorAction SilentlyContinue))
 
-    Run @('--wait', '3000', '--click', '1184,90', '--wait', '700') 'the second run' # the question needs no answer: its x
+    # What the chat has done is still there after a commit; the question needs no answer: its x.
+    Run @('--wait', '4600', '--click', '1184,90', '--wait', '700') 'the second run' 4.2 2.8 { git -C "$work\Misure" @git add -A; git -C "$work\Misure" @git commit -q -m 'Di nuovo' }
+    Check 'after a commit there are no changes' ($tree -match 'Niente di cambiato')
+    Check 'and what the chat has written is still under its name, with its lines' ($tree -match 'Toccati adesso' -and $tree -match 'listitem "nuovo\.h"' -and $tree -match 'text "2 file"[^\n]*\n[^\n]*"\+5"')
+    if ($failed) { $tree }
     Check 'it ends well again' ($code -eq 0)
     $last = Notes | Sort-Object LastWriteTime | Select-Object -Last 1
     Check 'a question that needs no answer waits no more' ($titles -match 'ti aspetta' -and $titles[-1] -eq 'Misure - Orbit 2')

@@ -54,6 +54,10 @@ TEST(days_take_what_is_not_committed_yet) {
     CHECK(day_find(today, "src/nuovo.h")->change == Change::New && day_find(today, "src/nuovo.h")->added == 28);
     CHECK(day_find(today, "src/tema.cpp")->change == Change::Deleted && day_find(today, "docs/uso.md")->change == Change::New);
     CHECK(today.gone == 1 && today.commit_count == 2 && str_eq(today.before, "cccc"));
+    // Of one file alone, as of all of them.
+    FileChange both;
+    CHECK(changes_together(day_find(h.days[0], "src/nuovo.h"), git_find(news, "src/nuovo.h"), &both) && both.added == 28 && both.change == Change::New);
+    CHECK(changes_together(day_find(h.days[0], "src/tema.cpp"), nullptr, &both) && both.added == 10 && !changes_together(nullptr, nullptr, &both));
     const Day alone = day_with_news(nullptr, news, 20261228, scratch.arena);
     CHECK(alone.date == 20261228 && alone.count == 3 && !alone.commit_count && str_eq(alone.before, "HEAD"));
 }

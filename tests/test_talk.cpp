@@ -135,3 +135,21 @@ TEST(talk_reads_the_time) {
     constexpr const char* k_others[] = {"", "2026-12-27", "2026-13-27T10:08:25.033Z", "2026-12-27T10:08:25+01:00", "aaaa-12-27T10:08:25.033Z", "2026-12-27T1x:08:25.033Z"};
     for (const char* other : k_others) CHECK(unix_time(other) == 0);
 }
+
+TEST(talk_knows_the_files_a_command_has_written) {
+    static Talk t;
+    new (&t) Talk();
+    talk_line(&t, R"({"type":"user","timestamp":"2026-12-27T10:08:25.033Z","message":{"content":"Aggiungi un tema."}})");
+    CHECK(t.began == 1798366105);
+    writes(&t, "Write", "D:\\\\Ledge\\\\src\\\\nuovo.h", "a");
+    talk_line(&t, R"({"type":"user","timestamp":"2026-12-27T10:09:25.033Z","message":{"content":[{"type":"tool_result","tool_use_id":"b"}]},"toolUseResult":{"stdout":"\"changedFiles\"","bashEditDiff":{"files":[{"filePath":"D:\\x"}],"changedFiles":["D:\\Ledge\\src\\tema.cpp","D:\\Ledge\\perch\u00e9.md"],"createdFiles":["D:\\Ledge\\perch\u00e9.md"]}}})");
+    CHECK(t.count == 3 && str_eq(t.files[0].path, "D:\\Ledge\\perch\xC3\xA9.md") && str_eq(t.files[1].path, "D:\\Ledge\\src\\tema.cpp") && !t.files[0].writing());
+    CHECK(t.files[2].writing() && t.began == 1798366105 && t.when == 1798366165);
+    constexpr const char* k_results[] = {R"("testo")", "{}", R"({"bashEditDiff":null})", R"({"bashEditDiff":{"changedFiles":"a"}})", R"({"bashEditDiff":{"changedFiles":[1,{},[],""]}})"}; // whatever is written there
+    for (const char* result : k_results) {
+        char line[300];
+        format(line, sizeof(line), R"({"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"b"}]},"toolUseResult":%s})", result);
+        talk_line(&t, line);
+    }
+    CHECK(t.count >= 3 && str_eq(t.files[t.count - 1].path, "D:\\Ledge\\src\\nuovo.h"));
+}

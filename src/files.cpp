@@ -2,6 +2,7 @@
 
 #include "celere/core/parse.h"
 #include "clock.h"
+#include "git_log.h"
 
 #include <algorithm>
 
@@ -76,6 +77,7 @@ struct Lit {
     f64 until = 0;
 };
 
+constexpr u32 k_most_turns = 8;
 constexpr const char* k_unwatched[] = {".git/objects", ".git/logs", ".git/lfs", "node_modules"};
 
 } // namespace
@@ -103,18 +105,20 @@ struct Files {
 
     // the days
     bool days_wanted = false; // by the page, in the last frame
-    bool days_read = false, history_whole = false;
-    char logged[44] = "";     // the last commit there was when they were asked
-    os::Command* logging = nullptr;
-    JobHandle ending;
-    bool ends = false;
-    Arena history_arena, next_history_arena, days_arena;
-    History history, next_history;
+    GitLog log;
+    Arena days_arena;
     Day* days = nullptr; // with today, and with what is not committed
     u32 day_count = 0;
     bool days_stale = false; // to be made again from what is known
     i32 days_of = 0;         // what day it was then
     i32 day = 0;             // the one that is shown; 0: none
+
+    // what was committed since a chat was asked something: one for each chat
+    struct Turn {
+        i64 began = 0;
+        f64 wanted = 0; // when it was asked for last
+        GitLog log;
+    } turns[k_most_turns];
 
     // what is shown
     Arena rows_arena;
@@ -339,58 +343,29 @@ void make_days(Files* f) {
     f->days_of = today();
     if (!f->days_arena.base) f->days_arena = arena_create(CELERE_MB(64));
     arena_reset(&f->days_arena);
-    f->days = push_array<Day>(&f->days_arena, f->history.count + 1);
+    f->days = push_array<Day>(&f->days_arena, f->log.history.count + 1);
     f->day_count = 0;
-    const Day* committed = history_day(f->history, f->days_of);
+    const Day* committed = history_day(f->log.history, f->days_of);
     if (committed || f->news.count) f->days[f->day_count++] = day_with_news(committed, f->news, f->days_of, &f->days_arena);
-    for (u32 i = 0; i < f->history.count; ++i)
-        if (&f->history.days[i] != committed) f->days[f->day_count++] = f->history.days[i];
+    for (u32 i = 0; i < f->log.history.count; ++i)
+        if (&f->log.history.days[i] != committed) f->days[f->day_count++] = f->log.history.days[i];
     f->rows_old = true;
-}
-
-void end_history(void* user) {
-    Files* f = static_cast<Files*>(user);
-    history_end(&f->next_history, &f->next_history_arena);
 }
 
 void update_days(Files* f) {
     const bool wanted = f->in_git && (f->days_wanted || f->day);
     f->days_wanted = false; // the page says it again at every frame it is in
-    if (wanted && !f->logging && !f->ends && !str_eq(f->logged, f->news.last)) {
-        format(f->logged, sizeof(f->logged), "%s", f->news.last);
-        if (!f->next_history_arena.base) f->next_history_arena = arena_create(CELERE_MB(256));
-        arena_reset(&f->next_history_arena);
-        f->next_history = History{};
-        f->logging = git_start(f->repository, k_history);
-        if (!f->logging) f->days_read = f->days_stale = true;
+    if (git_log_update(&f->log, f->repository, k_history, f->news.last, wanted)) f->days_stale = true;
+    if (wanted && f->log.known && (f->days_stale || f->days_of != today())) make_days(f); // (midnight goes by, too)
+}
+
+void update_turns(Files* f) {
+    for (Files::Turn& t : f->turns) {
+        if (!t.began) continue;
+        char arguments[300];
+        format(arguments, sizeof(arguments), k_history_since, t.began);
+        git_log_update(&t.log, f->repository, arguments, f->news.last, true);
     }
-    if (f->logging) {
-        Scratch scratch;
-        Str* lines = nullptr;
-        const u32 count = os::command_lines(f->logging, scratch.arena, &lines);
-        for (u32 i = 0; i < count; ++i) history_line(&f->next_history, &f->next_history_arena, lines[i]);
-        if (!f->history_whole && f->next_history.count > f->history.count + 1) { // the first time one sees them as they come; the last one is not whole yet
-            f->history = f->next_history;
-            --f->history.count;
-            f->days_read = f->days_stale = true;
-        }
-        if (os::command_ended(f->logging)) { // (with no commit yet it says so with an error, and there are none)
-            os::command_close(f->logging);
-            f->logging = nullptr;
-            f->ends = true;
-            f->ending = job_start(end_history, f);
-        }
-    }
-    if (f->ends && job_done(f->ending)) {
-        f->ends = false;
-        const Arena was = f->history_arena;
-        f->history_arena = f->next_history_arena;
-        f->next_history_arena = was;
-        f->history = f->next_history;
-        f->next_history = History{};
-        f->days_read = f->days_stale = f->history_whole = true;
-    }
-    if (wanted && f->days_read && (f->days_stale || f->days_of != today())) make_days(f); // (midnight goes by, too)
 }
 
 // ---- the search --------------------------------------------------------------------------------------------
@@ -580,15 +555,15 @@ void files_close(Files* f) {
     files_leave(f);
     if (f->command) os::command_close(f->command);
     if (f->naming) os::command_close(f->naming);
-    if (f->logging) os::command_close(f->logging);
+    git_log_close(&f->log);
+    for (Files::Turn& t : f->turns) git_log_close(&t.log);
     job_wait(f->counting);
-    job_wait(f->ending);
     for (u32 i = 0; i < f->folder_count; ++i) {
         job_wait(f->folders[i]->job);
         if (f->folders[i]->arena.base) arena_destroy(&f->folders[i]->arena);
         if (f->folders[i]->next.base) arena_destroy(&f->folders[i]->next);
     }
-    for (Arena* a : {&f->news_arena, &f->next_arena, &f->rows_arena, &f->names_arena, &f->history_arena, &f->next_history_arena, &f->days_arena})
+    for (Arena* a : {&f->news_arena, &f->next_arena, &f->rows_arena, &f->names_arena, &f->days_arena})
         if (a->base) arena_destroy(a);
     Arena own = f->arena; // it is in there itself
     arena_destroy(&own);
@@ -605,6 +580,7 @@ void files_update(Files* f) {
         update_folders(f);
         update_git(f);
         update_days(f);
+        update_turns(f);
         update_names(f);
     }
     if (f->rows_old) make_rows(f);
@@ -630,10 +606,10 @@ bool file_lit(const Files* f, Str path) {
 }
 
 const Day* files_days(Files* f, u32* count) {
-    if (!f->invented && !str_eq(f->logged, f->news.last)) app::request_frame(); // git is asked at the next one
+    if (!f->invented && !str_eq(f->log.last, f->news.last)) app::request_frame(); // git is asked at the next one
     f->days_wanted = true;
     *count = f->day_count;
-    return f->days_read && f->days ? f->days : nullptr;
+    return f->log.known && f->days ? f->days : nullptr;
 }
 
 void files_show_day(Files* f, i32 date) {
@@ -653,6 +629,28 @@ const Day* files_day(const Files* f) {
 const FileChange* files_change(const Files* f, Str path) {
     if (const Day* day = files_day(f)) return day_find(*day, path);
     return git_find(f->news, path);
+}
+
+bool files_change_since(Files* f, i64 began, Str path, FileChange* out) {
+    const FileChange* committed = nullptr;
+    if (began && f->in_git && !f->invented) {
+        Files::Turn* turn = &f->turns[0];
+        for (Files::Turn& t : f->turns) {
+            if (t.began == began) {
+                turn = &t;
+                break;
+            }
+            if (t.wanted < turn->wanted) turn = &t;
+        }
+        if (turn->began != began) { // in place of the one that nobody has asked for in the longest time
+            git_log_close(&turn->log);
+            turn->began = began;
+            app::request_frame(); // git is asked at the next one
+        }
+        turn->wanted = ui::now();
+        if (turn->log.history.count) committed = day_find(turn->log.history.days[0], path);
+    }
+    return changes_together(committed, git_find(f->news, path), out);
 }
 
 Str files_since(const Files* f) {
@@ -745,10 +743,10 @@ void files_invent(Files* f, Str paths, Str open_folders, Str status, Str numstat
 }
 
 void files_invent_days(Files* f, Str log) {
-    f->history_arena = arena_create(CELERE_MB(1));
-    for (Str line; next_line(&log, &line);) history_line(&f->history, &f->history_arena, line);
-    history_end(&f->history, &f->history_arena);
-    f->days_read = true;
+    f->log.arena = arena_create(CELERE_MB(1));
+    for (Str line; next_line(&log, &line);) history_line(&f->log.history, &f->log.arena, line);
+    history_end(&f->log.history, &f->log.arena);
+    f->log.known = true;
     make_days(f);
 }
 

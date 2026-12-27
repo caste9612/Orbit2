@@ -143,7 +143,8 @@ void touched_now(Model* m, Repo* r, ui::Color color) {
             usize at = path.len;
             while (at && path.ptr[at - 1] != '/' && path.ptr[at - 1] != '\\') --at;
             const Str file(path.ptr + at, path.len - at);
-            const FileChange* change = here ? git_find(files_news(r->files), path) : nullptr;
+            FileChange since_asked;
+            const FileChange* change = here && files_change_since(r->files, talk->began, path, &since_asked) ? &since_asked : nullptr;
             const bool lit = (talk->files[f].writing() && chat_works(chat)) || (here && file_lit(r->files, path));
             ui::push_id(f + 1);
             const u64 id = ui::make_id("file");

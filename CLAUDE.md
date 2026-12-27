@@ -87,6 +87,7 @@ src/home.*             tutte le chat in una lista, prima chi aspetta
 src/files.*            i file di un repository: cartelle, git, ciò che si accende, la ricerca
 src/git_news.*         ciò che dice git, letto (solo testo)
 src/days.*             che cosa è cambiato, giorno per giorno: la storia di git, letta (solo testo)
+src/git_log.*          i commit, chiesti a git quando l'ultimo è un altro
 src/explorer.*         il pannello a sinistra: i file, o quelli del giorno scelto
 src/beside.*           il pannello in mezzo: gli appunti, i giorni e i file aperti
 src/days_page.*        la pagina dei giorni
