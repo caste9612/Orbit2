@@ -141,7 +141,7 @@
           "schermate": ["chiudere"], "prove": [],
           "filo": [ { "scena": "aspetta", "azioni": "--click @chat_header#0:524", "ritaglio": ["dialog"], "margine": 24, "gesto": "La \u00d7" } ] },
         { "id": "chat-testa", "nome": "La richiesta in alto", "da": "0.2.0", "stato": "approvata",
-          "cosa": "L'ultima cosa che hai chiesto resta in cima; in fondo il branch e i file toccati.",
+          "cosa": "L'ultima cosa che hai chiesto resta in cima; in fondo i file toccati, se ce ne sono.",
           "schermate": [], "prove": ["test_talk"], "codice": ["src/talk.*"],
           "filo": [ { "scena": "aspetta", "ritaglio": ["chat_header#0", "asked"], "gesto": "In cima" }, { "scena": "aspetta", "ritaglio": ["chat_footer#0"], "gesto": "In fondo" } ] },
         { "id": "chat-bordi", "nome": "Larghezze a piacere", "da": "0.2.0", "stato": "approvata",
@@ -272,12 +272,13 @@
       ]
     },
     {
-      "id": "git", "nome": "Git", "colore": "#8d9bb0", "zona": ["chat_footer#0"],
+      "id": "git", "nome": "Git", "colore": "#8d9bb0", "zona": ["branch"],
       "funzioni": [
-        { "id": "git-branch", "nome": "Il branch, sotto ogni chat", "da": "0.2.0", "stato": "approvata",
-          "cosa": "Con i file che ha toccato e quante righe.",
+        { "id": "git-branch", "nome": "Il branch", "da": "0.2.0", "stato": "da-provare",
+          "cosa": "Una volta sola, accanto al nome del repository: \u00e8 lo stesso per tutte le sue chat. Prima era sotto ognuna.",
+          "decisione": "\u00abUna volta sola, nell'explorer\u00bb",
           "schermate": [], "prove": ["test_git_news"],
-          "filo": [ { "scena": "aspetta", "ritaglio": ["chat_footer#0"], "taglio": [0, 0, 0.5, 1], "gesto": "In fondo alla chat" } ] },
+          "filo": [ { "scena": "aspetta", "ritaglio": ["explorer_header"], "gesto": "In cima all'explorer" } ] },
         { "id": "git-modifiche", "nome": "Vedere le modifiche", "stato": "da-fare", "cosa": "Che cosa andrebbe nel prossimo commit, riga per riga. Dopo il nucleo." },
         { "id": "git-commit", "nome": "Fare un commit", "stato": "da-fare", "cosa": "Dopo il nucleo." },
         { "id": "git-storia", "nome": "La storia", "stato": "da-fare", "cosa": "I commit e i branch. Dopo il nucleo." }

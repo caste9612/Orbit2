@@ -15,7 +15,7 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | «Manda alla chat» | Lo scrive nel prompt; **l'Invio lo dà l'utente** |
 | I file | Si modificano: Ctrl+S salva, e si salvano da sé quando la tastiera va altrove, come nelle IDE di JetBrains |
 | L'explorer (tavola 33, 27 dicembre) | **A colori e vivo**: un segno colorato per tipo di file, righe aggiunte e tolte accanto al nome e, in cima, chat per chat, i file che stanno toccando adesso |
-| Il terminale (tavola 35, 27 dicembre) | **A filo**: le chat si toccano, divise da una linea; in alto resta l'ultima richiesta, in basso branch e file toccati. Tre disegni prima erano «troppo anonimi», quattro presi dai terminali più belli in rete «troppo carichi» |
+| Il terminale (tavola 35, 27 dicembre) | **A filo**: le chat si toccano, divise da una linea; in alto resta l'ultima richiesta, in basso i file toccati, se ce ne sono (il branch è uno per repository: sta nell'explorer, una volta sola, scelta del 27 dicembre). Tre disegni prima erano «troppo anonimi», quattro presi dai terminali più belli in rete «troppo carichi» |
 | I gesti nel terminale | Selezionare copia, il tasto destro incolla; un file nominato si clicca e si accende nell'explorer; i bordi tra le chat si trascinano |
 | I colori | Uno per repository (scheda, nome, bordo di una chat che lavora). L'ambra resta a chi ti aspetta |
 | Resta nell'Orbit di oggi | Le soluzioni .NET e i documenti HTML |
@@ -31,7 +31,7 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | 5 | **Il nucleo, limato con l'utente** finché è una base solida: «iterare sul nuovo nucleo dell'app per affinare il tutto». Quattro parti, scelte tutte da lui e in quest'ordine: | ◐ |
 | 5a | Le chat: spostarle, rinominarle, riprenderne una vecchia, passare dall'una all'altra dalla tastiera, saltare a chi ti aspetta | ☑ «Per ora vanno bene così, poi ci ritorniamo» (27 dicembre) |
 | 5b | Il terminale: carattere e dimensione, scorrere, incollare immagini e file | ◐ fatto (0.6.1), da provare con l'utente |
-| 5c | Explorer e file: cercare dentro i file, Ctrl+F in un file, creare, rinominare ed eliminare dall'albero | ◐ fatto (0.7.0), da provare con l'utente |
+| 5c | Explorer e file: cercare dentro i file, Ctrl+F in un file, creare, rinominare ed eliminare dall'albero | ◐ fatto (0.7.1), da provare con l'utente |
 | 5d | Aspetto e impostazioni: una pagina di impostazioni, la dimensione dei caratteri, l'icona di Orbit 2 (prima su una tavola) | ☐ |
 | 6 | La vista a messaggi | ☐ |
 | 7 | Git: modifiche, commit, storia | ☐ |

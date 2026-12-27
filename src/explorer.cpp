@@ -661,7 +661,21 @@ void explorer(Model* m) {
         name.color = color;
         name.ellipsis = true;
         ui::text(r->name, name);
-        ui::spacer();
+        if (const GitNews& news = files_news(r->files); news.branch[0]) { // once, for all its chats: they are in the same folder
+            ui::Style branch;
+            branch.dir = ui::Dir::Row;
+            branch.w = ui::grow();
+            branch.gap = 5;
+            branch.pad = ui::Edges{10, 0, 6, 0};
+            branch.cross = ui::Align::Center;
+            ui::begin(branch, 0, "branch");
+            ui::icon(ui::Icon::Branch, t.text_muted, 13);
+            small_text(news.branch);
+            ui::end();
+            ui::tooltip(news.branch);
+        } else {
+            ui::spacer();
+        }
     }
     if (ui::icon_button(g_searching ? ui::Icon::Close : ui::Icon::Search, "find")) {
         g_searching = !g_searching;

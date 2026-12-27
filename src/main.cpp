@@ -953,11 +953,18 @@ void asks_now(Chat* chat, Str question, const Talk& talk) {
     ui::end();
 }
 
-// The branch, and how much the chat has changed since it was asked: the lines are those git counts in its files.
+// How much the chat has changed since it was asked: the lines are those git counts in its files. Nothing changed, no foot.
+// (The branch is of the repository, and is in the explorer: under each chat it was the same thing again and again.)
 void chat_footer(const Repo& r, const Chat& chat, const Talk* talk) {
-    if (!r.files || !files_in_git(r.files)) return;
-    const ui::Theme& t = ui::theme();
-    const GitNews& news = files_news(r.files);
+    if (!r.files || !files_in_git(r.files) || !chat.claude || !talk || !talk->count) return;
+    u32 added = 0, removed = 0;
+    for (u32 i = 0; i < talk->count; ++i) {
+        char inside[520];
+        FileChange change;
+        if (!path_inside(r.folder, talk->files[i].path, inside, sizeof(inside)) || !files_change_since(r.files, talk->began, inside, &change)) continue;
+        added += change.added;
+        removed += change.removed;
+    }
     ui::separator();
     ui::Style foot;
     foot.dir = ui::Dir::Row;
@@ -966,30 +973,12 @@ void chat_footer(const Repo& r, const Chat& chat, const Talk* talk) {
     foot.pad = ui::pad(12, 0);
     foot.gap = 7;
     foot.cross = ui::Align::Center;
-    foot.bg = t.bg;
+    foot.bg = ui::theme().bg;
     ui::begin(foot, 0, "chat_footer");
-    ui::icon(ui::Icon::Branch, t.text_muted, 13);
-    ui::TextStyle branch = ui::status_style();
-    branch.ellipsis = true;
-    ui::text(news.branch, branch);
-    if (chat.claude && talk && talk->count) {
-        u32 added = 0, removed = 0;
-        for (u32 i = 0; i < talk->count; ++i) {
-            char inside[520];
-            FileChange change;
-            if (!path_inside(r.folder, talk->files[i].path, inside, sizeof(inside)) || !files_change_since(r.files, talk->began, inside, &change)) continue;
-            added += change.added;
-            removed += change.removed;
-        }
-        ui::Style dot;
-        dot.w = dot.h = ui::px(3);
-        dot.bg = t.text_disabled;
-        ui::box(dot);
-        const u32 files = talk->count + talk->others;
-        if (files == 1) ui::text("un file", ui::status_style());
-        else ui::textf(ui::status_style(), "%u file", files);
-        line_counts(added, removed);
-    }
+    const u32 files = talk->count + talk->others;
+    if (files == 1) ui::text("un file", ui::status_style());
+    else ui::textf(ui::status_style(), "%u file", files);
+    line_counts(added, removed);
     ui::end();
 }
 
