@@ -58,7 +58,19 @@ bool asked(Talk* talk, Str text) {
         for (u32 i = 0; i < talk->count; ++i) talk->files[i].call[0] = 0;
         return true;
     }
+    // The files stay until it touches others: "yes, go on" does not take away what one was looking at.
+    Scratch scratch;
+    const u32 count = talk->count, others = talk->others;
+    const i64 since = talk->since;
+    Touched* files = push_array<Touched>(scratch.arena, max_of(count, 1u));
+    if (count) std::memcpy(files, talk->files, count * sizeof(Touched));
     new (talk) Talk(); // in its place: it is too large to go by the stack
+    if (count) std::memcpy(talk->files, files, count * sizeof(Touched));
+    for (u32 i = 0; i < count; ++i) talk->files[i].call[0] = 0;
+    talk->count = count;
+    talk->others = others;
+    talk->since = since;
+    talk->before = count > 0;
     one_line(text, talk->asked, sizeof(talk->asked));
     return true;
 }
@@ -70,6 +82,9 @@ void forget(Talk* talk, u32 at) {
 
 void touched(Talk* talk, Str path, Str call) {
     if (!path.len || path.len >= sizeof(Touched::path) || call.len >= sizeof(Touched::call)) return;
+    if (talk->before) talk->count = talk->others = 0;
+    if (!talk->count) talk->since = talk->began;
+    talk->before = false;
     for (u32 i = 0; i < talk->count; ++i)
         if (str_eq(talk->files[i].path, path)) {
             forget(talk, i);

@@ -46,6 +46,7 @@ bool git_log_update(GitLog* g, const char* folder, const char* arguments, Str la
         g->history = g->next;
         g->next = History{};
         g->known = g->whole = another = true;
+        app::request_frame(); // there may have been a commit meanwhile
     }
     return another;
 }

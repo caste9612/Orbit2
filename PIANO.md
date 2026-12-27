@@ -14,6 +14,7 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | Dove stanno appunti e file (tavola 36, 27 dicembre) | **In colonna**, tra l'explorer e le chat, alti quanto la finestra |
 | «Manda alla chat» | Lo scrive nel prompt; **l'Invio lo dà l'utente** |
 | I file | Si modificano: Ctrl+S salva, e si salvano da sé quando la tastiera va altrove, come nelle IDE di JetBrains |
+| L'editor rientra da solo (27 dicembre) | «Serve l'indentazione, così è inusabile»: Invio va più in là dopo ciò che apre un blocco, una parentesi che chiude torna indietro, il passo è quello del file; negli appunti un elenco continua. È l'editor del framework, lo stesso di Stilo |
 | L'explorer (tavola 33, 27 dicembre) | **A colori e vivo**: un segno colorato per tipo di file, righe aggiunte e tolte accanto al nome e, in cima, chat per chat, i file che stanno toccando adesso |
 | Il terminale (tavola 35, 27 dicembre) | **A filo**: le chat si toccano, divise da una linea; in alto resta l'ultima richiesta, in basso i file toccati, se ce ne sono (il branch è uno per repository: sta nell'explorer, una volta sola, scelta del 27 dicembre). Tre disegni prima erano «troppo anonimi», quattro presi dai terminali più belli in rete «troppo carichi» |
 | L'icona (tavola 37, 27 dicembre) | **Il satellite**: un anello aperto in un angolo e, lì, un pezzo staccato che gli gira intorno; piastrella scura e segno ambra come le altre della famiglia. In testa alla finestra lo stesso segno, in grigio |
@@ -33,7 +34,7 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | 5 | **Il nucleo, limato con l'utente** finché è una base solida: «iterare sul nuovo nucleo dell'app per affinare il tutto». Quattro parti, scelte tutte da lui e in quest'ordine: | ◐ |
 | 5a | Le chat: spostarle, rinominarle, riprenderne una vecchia, passare dall'una all'altra dalla tastiera, saltare a chi ti aspetta | ☑ «Per ora vanno bene così, poi ci ritorniamo» (27 dicembre) |
 | 5b | Il terminale: carattere e dimensione, scorrere, incollare immagini e file | ◐ fatto (0.6.1), da provare con l'utente |
-| 5c | Explorer e file: cercare dentro i file, Ctrl+F in un file, creare, rinominare ed eliminare dall'albero | ◐ fatto (0.7.1), da provare con l'utente |
+| 5c | Explorer e file: cercare dentro i file, Ctrl+F in un file, creare, rinominare ed eliminare dall'albero; il rientro da solo, da una modifica all'altra (F7), le immagini | ◐ fatto (0.8.1), da provare con l'utente |
 | 5d | Aspetto e impostazioni: una finestra di impostazioni, il testo di file e appunti, l'icona di Orbit 2 (tavola 37) | ◐ fatto (0.8.0), da provare con l'utente |
 | 6 | La vista a messaggi | ☐ |
 | 7 | Git: modifiche, commit, storia | ☐ |
@@ -86,6 +87,10 @@ dedotto da ciò che si vede, non da un documento.
 | Le conversazioni vecchie | L'ultima parte di ogni conversazione di quel repository (nome, ultima richiesta), letta quando si apre la lista |
 | «+12 −4» accanto a un file di una chat | da quando le hai fatto la richiesta: i commit fatti da allora (`git log --since`), più ciò che non è ancora in un commit |
 | Che cosa è cambiato in un giorno | `git log --raw --numstat` degli ultimi 90 giorni, chiesto quando la pagina «Giorni» è in vista e l'ultimo commit è un altro; oggi conta anche ciò che non è ancora in un commit |
+
+Usandolo a mano un pomeriggio, il 27 dicembre (copie dei repository, un finto Claude: `./celere.ps1 hands start`), «Toccati adesso»
+è cambiato così: «scrive» solo sul file che la chat ha in mano; i file restano quando le si dice solo «vai avanti»; due con lo stesso
+nome hanno accanto la cartella; al massimo metà dell'explorer, gli altri con un clic; un clic apre il file sulla prima modifica.
 
 ## Le chat
 

@@ -185,13 +185,46 @@ void menu_of(Model* m, Repo* repo, Str path, bool folder, bool gone = false) {
 
 // ---- what the chats are writing ---------------------------------------------------------------------------
 
+// "examples/pannello", of "src/examples/pannello/main.cpp": which of those that have the same name.
+Str last_folders(Str path) {
+    usize end = path.len;
+    while (end && path.ptr[end - 1] != '/') --end;
+    if (!end) return "/";
+    usize from = end - 1;
+    for (u32 seen = 0; from && (seen += path.ptr[from - 1] == '/' ? 1 : 0) < 2;) --from;
+    return Str(path.ptr + from, end - 1 - from);
+}
+
+// It is at that file now: the one it is writing, or the last it has written, while it is still warm. One for each chat.
+bool chat_writes(const Repo& r, const Chat& chat, const Talk& talk, u32 file, Str inside) {
+    return chat_works(chat) && !talk.before && (talk.files[file].writing() || (!file && file_lit(r.files, inside)));
+}
+
+bool is_written(const Model& m, const Repo& r, Str path) {
+    for (u32 i = 0; i < r.count; ++i) {
+        const Chat& chat = m.chats[r.chats[i]];
+        const Talk* talk = chat_talk(chat);
+        char inside[520];
+        for (u32 f = 0; talk && f < talk->count; ++f)
+            if (chat_writes(r, chat, *talk, f, path) && path_inside(r.folder, talk->files[f].path, inside, sizeof(inside)) && str_eq(inside, path)) return true;
+    }
+    return false;
+}
+
+u32 g_whole = 0; // the chat (its slot and one) all of whose files are shown; 0: none
+
 void touched_now(Model* m, Repo* r, ui::Color color) {
-    bool any = false;
+    u32 chats = 0;
     for (u32 i = 0; i < r->count; ++i) {
         const Talk* talk = chat_talk(m->chats[r->chats[i]]);
-        any = any || (talk && talk->count);
+        chats += talk && talk->count ? 1 : 0;
     }
-    if (!any) return;
+    if (!chats) return;
+    // Five files for each, or as many as leave half of the room to the tree.
+    const f32 room = gfx::rect_h(ui::last_rect(ui::make_id("explorer"))) / ui::scale();
+    const f32 heads = 60 + static_cast<f32>(chats) * (22 + 20); // of each chat: its name, and "e altri 3"
+    const u32 most = room > 0 ? static_cast<u32>(clamp((room * 0.5f - heads) / static_cast<f32>(chats) / (k_row - 1), 1.0f, 5.0f)) : 5;
+    const u32 at_most = static_cast<u32>(max_of((room * 0.75f - heads) / (k_row - 1) - static_cast<f32>((chats - 1) * most), static_cast<f32>(most))); // of the one that is opened
     const ui::Theme& t = ui::theme();
     ui::Style part;
     part.w = ui::grow();
@@ -222,8 +255,10 @@ void touched_now(Model* m, Repo* r, ui::Color color) {
         ui::text(chat_name(chat), name);
         if (chat_works(chat)) working_sign(color);
         ui::end();
-        constexpr u32 k_shown = 5;
-        for (u32 f = 0; f < min_of(talk->count, k_shown); ++f) {
+        const bool whole = g_whole == r->chats[i] + 1;
+        const u32 mine = whole ? at_most : most;
+        const u32 shown = talk->count == mine + 1 && !talk->others ? mine + 1 : min_of(talk->count, mine); // (one more takes the place of "e un altro")
+        for (u32 f = 0; f < shown; ++f) {
             char inside[520];
             const bool here = path_inside(r->folder, talk->files[f].path, inside, sizeof(inside));
             const Str path = ui::frame_str(here ? inside : talk->files[f].path);
@@ -231,8 +266,9 @@ void touched_now(Model* m, Repo* r, ui::Color color) {
             while (at && path.ptr[at - 1] != '/' && path.ptr[at - 1] != '\\') --at;
             const Str file(path.ptr + at, path.len - at);
             FileChange since_asked;
-            const FileChange* change = here && files_change_since(r->files, talk->began, path, &since_asked) ? &since_asked : nullptr;
-            const bool lit = (talk->files[f].writing() && chat_works(chat)) || (here && file_lit(r->files, path));
+            const FileChange* change = here && files_change_since(r->files, talk->since, path, &since_asked) ? &since_asked : nullptr;
+            const bool writes = here ? chat_writes(*r, chat, *talk, f, path) : chat_works(chat) && talk->files[f].writing();
+            const bool lit = writes || (here && file_lit(r->files, path));
             ui::push_id(f + 1);
             const u64 id = ui::make_id("file");
             const ui::Signal s = ui::interact(id);
@@ -245,33 +281,45 @@ void touched_now(Model* m, Repo* r, ui::Color color) {
             row.cross = ui::Align::Center;
             row.bg = lit ? gfx::fade(added_color(), 0.13f) : gfx::fade(t.control, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
             ui::begin(row, id, "touched_file");
-            ui::access_describe(AccessRole::ListItem, file, lit ? "scrive" : change ? change_name(change->change) : "");
+            ui::access_describe(AccessRole::ListItem, file, writes ? "scrive" : change ? change_name(change->change) : "");
             if (lit) lit_line();
             file_sign(file);
             ui::TextStyle words;
             words.ellipsis = true;
-            words.color = change && change->change == Change::New ? added_color() : t.text;
+            words.color = talk->before && chat_works(chat) ? t.text_muted : change && change->change == Change::New ? added_color() : t.text; // (it is at something else by now)
             ui::text(file, words);
+            if (here && files_has_twin(r->files, file)) small_text(last_folders(path));
             ui::spacer();
-            if (lit) being_written();
+            if (writes) being_written();
             else if (change) line_counts(change->added, change->removed);
             ui::end();
             ui::tooltip(path);
             if (here) menu_of(m, r, path, false);
             if (s.clicked && here) {
                 files_reveal(r->files, path);
-                repo_show_file(m, r, path, -1, false);
+                repo_show_change(m, r, path);
             }
             ui::pop_id();
         }
-        const u32 more = talk->count - min_of(talk->count, k_shown) + talk->others;
-        if (more) {
+        const u32 more = talk->count - shown + talk->others;
+        if (more || (whole && shown > most)) {
+            const u64 id = ui::make_id("more");
+            const ui::Signal s = ui::interact(id);
             ui::Style rest;
+            rest.w = ui::grow();
             rest.pad = ui::Edges{42, 1, 0, 3};
-            ui::begin(rest, 0, "more");
-            if (more == 1) ui::text("e un altro", ui::status_style());
-            else ui::textf(ui::status_style(), "e altri %u", more);
+            ui::begin(rest, id, "more");
+            ui::TextStyle words = ui::status_style();
+            if (s.hovered) words.color = t.text;
+            if (whole && shown > most) ui::text("meno", words);
+            else if (more == 1) ui::text("e un altro", words);
+            else ui::textf(words, "e altri %u", more);
+            ui::access_describe(AccessRole::Button, whole ? "Meno file" : "Tutti i file di questa chat");
             ui::end();
+            if (s.clicked) {
+                g_whole = whole ? 0 : r->chats[i] + 1;
+                app::request_frame();
+            }
         }
         ui::pop_id();
     }
@@ -376,6 +424,7 @@ void file_row(Model* m, Repo* r, const FileRow& f, bool found, bool tree_focused
     const u64 id = ui::make_id("row");
     const ui::Signal s = ui::interact(id);
     const bool named = is_named(*r, f), chosen = !f.fresh && str_eq(files_chosen(r->files), f.path), lit = !f.folder && file_lit(r->files, f.path);
+    const bool writes = lit && is_written(*m, *r, f.path);
     ui::Style row;
     row.dir = ui::Dir::Row;
     row.w = ui::grow();
@@ -386,7 +435,7 @@ void file_row(Model* m, Repo* r, const FileRow& f, bool found, bool tree_focused
     row.bg = lit ? gfx::fade(added_color(), chosen ? 0.22f : 0.13f) : chosen ? t.selection : gfx::fade(t.control, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
     if (chosen && tree_focused) row.ring = ui::Ring::Inside;
     ui::begin(row, id, "file_row");
-    ui::access_describe(AccessRole::ListItem, f.name, lit ? "scrive" : change_name(f.change),
+    ui::access_describe(AccessRole::ListItem, f.name, writes ? "scrive" : change_name(f.change),
                         static_cast<u16>((chosen ? Access_Selected : 0) | (f.folder ? f.open ? Access_Expanded : Access_Collapsed : 0)));
     if (f.depth && !found) {
         u32* depth = static_cast<u32*>(ui::frame_alloc(sizeof(u32), alignof(u32)));
@@ -418,7 +467,7 @@ void file_row(Model* m, Repo* r, const FileRow& f, bool found, bool tree_focused
     ui::text(f.name, name);
     if (found && f.path.len > f.name.len) small_text(ui::frame_str(Str(f.path.ptr, f.path.len - f.name.len - 1)));
     ui::spacer();
-    if (lit) being_written();
+    if (writes) being_written();
     else if (f.folder && f.changed_below && !f.open) ui::status_dot(ui::TagKind::Ok);
     else if (f.change == Change::Deleted || f.change == Change::Conflict) small_text(change_name(f.change));
     else if (!f.folder && f.change != Change::None) {
@@ -602,7 +651,7 @@ void explorer(Model* m) {
     panel.h = ui::grow();
     panel.bg = t.bg;
     panel.clip = true;
-    ui::begin(panel, 0, "explorer");
+    ui::begin(panel, ui::make_id("explorer"), "explorer");
 
     ui::Style head;
     head.dir = ui::Dir::Row;

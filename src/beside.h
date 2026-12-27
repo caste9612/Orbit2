@@ -10,6 +10,7 @@ struct BesideSignal {
     bool close = false; // the panel
     bool find = false;  // a text is looked for in the one in front
     bool in_notes = false, in_file = false; // the keyboard is there
+    i32 change = 0; // to the next lines that have changed (1), or to those before (-1)
     i32 larger = 0; // the text, by so much: the wheel was turned with Ctrl
 };
 // Of the repository in view; `to`: the name of the chat the notes go to, empty if there is none that can take them; `text`: of

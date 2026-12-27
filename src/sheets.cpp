@@ -1,6 +1,7 @@
 #include "sheets.h"
 
 #include "celere/core/parse.h"
+#include "disk.h"
 
 namespace orbit {
 namespace {
@@ -33,6 +34,21 @@ bool ready(const Sheet& sheet) { return sheet.there && !sheet.text.loading && sh
 
 void watch(Sheet* sheet) { document_watch(&sheet->text, app::window()); }
 
+bool is_picture(Str path) {
+    constexpr const char* k_ends[] = {".png", ".jpg", ".jpeg", ".gif", ".bmp", ".ico", ".webp", ".tif", ".tiff"};
+    for (const Str end : k_ends) {
+        usize same = 0;
+        while (same < end.len && path.len > end.len && lower(path.ptr[path.len - end.len + same]) == end.ptr[same]) ++same;
+        if (same == end.len) return true;
+    }
+    return false;
+}
+
+void picture_watch(Sheet* sheet) {
+    sheet->text.stamp = os::file_stamp(sheet->text.path);
+    watch(sheet);
+}
+
 // Its text is asked for.
 void wake(Sheets* s, Sheet* sheet) {
     if (sheet->there) return;
@@ -52,6 +68,13 @@ void wake(Sheets* s, Sheet* sheet) {
         document_set_path(d, path);
     }
     format(d->path, sizeof(d->path), "%s", path);
+    if (is_picture(sheet->path)) {
+        sheet->picture = true;
+        d->state = DocState::Failed;
+        d->failure = "Non si riesce a leggere";
+        picture_watch(sheet);
+        return;
+    }
     if (draft_path(*s, *d, draft) && os::path_kind(draft) == os::PathKind::File) {
         Scratch scratch;
         Str bytes;
@@ -103,6 +126,7 @@ void settle(Sheets* s, Sheet* sheet) {
 void let_go(Sheet* sheet) {
     if (sheet->diff) os::command_close(sheet->diff);
     if (sheet->hunks_arena.base) arena_destroy(&sheet->hunks_arena);
+    app::picture_view_close(&sheet->look);
     if (sheet->there) document_destroy(&sheet->text);
     *sheet = Sheet{};
 }
@@ -120,7 +144,7 @@ void take_away(Sheets* s, u32 which) {
 
 void ask_git(Sheets* s, Sheet* sheet, const Files* files) {
     const Document& d = sheet->text;
-    if (sheet->diff || !sheet->path[0] || !files || !files_in_git(files) || d.saving || d.refreshing || d.on_disk != OnDisk::Same || buffer_modified(d.buffer)) return;
+    if (sheet->diff || sheet->invented || !sheet->path[0] || !files || !files_in_git(files) || d.saving || d.refreshing || d.on_disk != OnDisk::Same || buffer_modified(d.buffer)) return;
     const FileChange* change = files_change(files, sheet->path);
     const Str since = files_since(files); // the last commit, or the one a day began from
     sheet->new_file = change && change->change == Change::New;
@@ -128,6 +152,8 @@ void ask_git(Sheets* s, Sheet* sheet, const Files* files) {
     const u64 key = hash_bytes(since.ptr, since.len, hash_bytes(what, sizeof(what), hash_mix(d.bytes_key))) | 1;
     if (key == sheet->diff_of) return;
     sheet->diff_of = key;
+    sheet->hunks = nullptr;
+    sheet->hunk_count = sheet->hunk_room = 0;
     if (!change || sheet->new_file) {
         document_clear_marks(&sheet->text);
         return;
@@ -137,8 +163,6 @@ void ask_git(Sheets* s, Sheet* sheet, const Files* files) {
     sheet->diff = git_start(s->repository, arguments);
     if (!sheet->hunks_arena.base) sheet->hunks_arena = arena_create(CELERE_MB(16));
     arena_reset(&sheet->hunks_arena);
-    sheet->hunks = nullptr;
-    sheet->hunk_count = sheet->hunk_room = 0;
 }
 
 void keep_hunk(Sheet* sheet, Str line) {
@@ -187,6 +211,14 @@ void update(Sheets* s, Sheet* sheet, const Files* files) {
         if (d->state == DocState::Ready) watch(sheet);
     }
     if (d->saving && job_done(d->save_job)) saved(sheet);
+    if (sheet->picture && !sheet->invented) {
+        os::FileStamp now;
+        if (!d->watch && !sheet->held) picture_watch(sheet);
+        else if (os::watch_changed(d->watch, &now) && !(now == d->stamp)) { // drawn again by somebody: read again
+            d->stamp = now;
+            app::picture_view_close(&sheet->look);
+        }
+    }
     if (!ready(*sheet)) return;
     if (!d->watch && d->path[0] && !d->saving && !sheet->held) watch(sheet);
     document_follow(d);
@@ -198,6 +230,7 @@ void update(Sheets* s, Sheet* sheet, const Files* files) {
             ui::editor_select(d, min_of(start + sheet->go_piece.from, end), min_of(start + sheet->go_piece.to, end));
         }
         sheet->go_to = -1;
+        sheet->go_change = false;
     }
     if (d->buffer.revision != sheet->seen) {
         sheet->seen = d->buffer.revision;
@@ -215,6 +248,11 @@ void update(Sheets* s, Sheet* sheet, const Files* files) {
     }
     hear_git(sheet);
     if (!sheet->held) ask_git(s, sheet, files);
+    if (sheet->go_change && !sheet->diff && sheet->diff_of) { // git has said which lines (or that the file is as it was)
+        sheet->go_change = false;
+        u32 line = 0;
+        if (d->caret.at == 0 && d->caret.anchor == 0 && edit::document_next_mark(*d, d->buffer.line_count - 1, true, &line)) ui::editor_go_to_line(d, line);
+    }
 }
 
 Sheet* add(Sheets* s) {
@@ -246,6 +284,7 @@ void open_wanted(Sheets* s) {
     if (s->wanted_stays) sheet->passing = false;
     if (s->wanted_line >= 0) sheet->go_to = s->wanted_line;
     sheet->go_piece = s->wanted_piece;
+    sheet->go_change = s->wanted_change;
     s->wanted[0] = 0;
     s->changed = true;
     sheet_show(s, at);
@@ -340,7 +379,23 @@ void sheet_open(Sheets* s, Str path, i32 line, bool stays, Stretch piece) {
     s->wanted_line = line;
     s->wanted_stays = stays;
     s->wanted_piece = piece;
+    s->wanted_change = false;
     app::request_frame();
+}
+
+void sheet_open_change(Sheets* s, Str path) {
+    sheet_open(s, path, -1, false);
+    s->wanted_change = true;
+}
+
+bool sheet_next_change(Sheet* sheet, bool forward) {
+    if (!ready(*sheet)) return false;
+    Document* d = &sheet->text;
+    u32 line = 0;
+    if (!edit::document_next_mark(*d, buffer_line_of(d->buffer, d->caret.at), forward, &line)) return false;
+    ui::editor_go_to_line(d, line);
+    app::request_frame();
+    return true;
 }
 
 void sheet_close(Sheets* s, u32 which) {
@@ -396,6 +451,11 @@ void sheets_moved(Sheets* s, Str from, Str to) {
         format(path, sizeof(path), "%s%s", to, sheet->path + from.len);
         format(sheet->path, sizeof(sheet->path), "%s", path);
         if (!sheet->there) continue;
+        if (is_picture(sheet->path) != sheet->picture && !sheet_unsaved(*sheet)) { // it is looked at another way: from the beginning
+            let_go(sheet);
+            format(sheet->path, sizeof(sheet->path), "%s", path);
+            continue;
+        }
         whole_path(*s, *sheet, whole);
         document_set_path(&sheet->text, whole);
         sheet->diff_of = 0; // asked again to git, under this name
@@ -434,6 +494,16 @@ void sheets_invent(Sheets* s, Str notes, Str path, Str text, Str hunks) {
     sheet->hunks_arena = arena_create(CELERE_KB(64));
     for (Str line; next_line(&hunks, &line);) keep_hunk(sheet, line);
     mark(sheet);
+    sheet->invented = true;
+}
+
+void sheets_invent_picture(Sheets* s, Str path) {
+    Sheet* sheet = add(s);
+    format(sheet->path, sizeof(sheet->path), "%s", path);
+    sheet->there = sheet->picture = sheet->invented = true;
+    document_init(&sheet->text);
+    format(sheet->text.path, sizeof(sheet->text.path), "%s", path);
+    sheet->text.state = DocState::Failed;
 }
 
 } // namespace orbit

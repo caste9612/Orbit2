@@ -1,5 +1,7 @@
 #include "files.h"
 
+#include "disk.h"
+
 #include "celere/core/parse.h"
 #include "clock.h"
 #include "git_log.h"
@@ -8,8 +10,6 @@
 
 namespace orbit {
 namespace {
-
-char lower(char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; }
 
 bool name_before(Str a, Str b) {
     const usize n = min_of(a.len, b.len);
@@ -139,6 +139,11 @@ struct Files {
     u32 name_count = 0, name_room = 0;
     os::Command* naming = nullptr;
     bool names_old = true;
+    bool names_wanted = false; // also by who does not search: once is enough
+    struct {
+        u64 key = 0;
+        bool twin = false;
+    } twins[32]; // what has been answered, by name
 };
 
 namespace {
@@ -285,6 +290,7 @@ void git_finished(Files* f, bool in_git) {
     f->rows_old = f->days_stale = true;
     const f64 took = ui::now() - f->git_started;
     f->git_due = ui::now() + clamp(took * 2.0, 0.3, 10.0); // a very large repository is not asked without a pause
+    if (f->git_old) app::request_frame(); // something changed while it was answering: it is asked again, also if nothing else moves
 }
 
 void update_git(Files* f) {
@@ -376,7 +382,7 @@ void update_turns(Files* f) {
 // ---- the search --------------------------------------------------------------------------------------------
 
 void update_names(Files* f) {
-    if (!f->words[0] || f->invented) return;
+    if (f->invented || (!f->words[0] && !f->naming && (!f->names_wanted || f->names))) return;
     if (!f->naming && f->names_old) {
         f->names_old = false;
         if (!f->names_arena.base) f->names_arena = arena_create(CELERE_MB(256));
@@ -402,6 +408,8 @@ void update_names(Files* f) {
     if (os::command_ended(f->naming)) {
         os::command_close(f->naming);
         f->naming = nullptr;
+        for (auto& t : f->twins) t.key = 0;
+        if (f->names_old) app::request_frame();
     }
 }
 
@@ -577,6 +585,12 @@ void files_update(Files* f) {
             f->in_view = true;
             f->watch = os::tree_watch(app::window(), f->repository, {k_unwatched, CELERE_ARRAY_COUNT(k_unwatched)});
             all_old(f);
+            if (f->command) { // it was answering when one left, of how it was then
+                os::command_close(f->command);
+                f->command = nullptr;
+                f->step = Step::None;
+            }
+            f->git_due = 0;
         }
         take_changes(f);
         update_folders(f);
@@ -600,6 +614,22 @@ u32 files_rows(const Files* f, const FileRow** rows) {
 const GitNews& files_news(const Files* f) { return f->news; }
 bool files_in_git(const Files* f) { return f->in_git; }
 bool files_reading(const Files* f) { return f->words[0] ? f->naming != nullptr && !f->row_count : !f->folders[0]->ready; }
+
+bool files_has_twin(Files* f, Str name) {
+    if (!f->in_git || !name.len) return false;
+    if (!f->names_wanted) app::request_frame();
+    f->names_wanted = true;
+    if (!f->names || f->naming) return false;
+    const u64 key = hash_bytes(name.ptr, name.len) | 1;
+    auto& known = f->twins[(key >> 8) % CELERE_ARRAY_COUNT(f->twins)];
+    if (known.key != key) {
+        u32 count = 0;
+        for (u32 i = 0; i < f->name_count && count < 2; ++i) count += str_eq(name_of(f->names[i]), name) ? 1 : 0;
+        known.key = key;
+        known.twin = count > 1;
+    }
+    return known.twin;
+}
 
 bool file_lit(const Files* f, Str path) {
     for (const Lit& l : f->lit)

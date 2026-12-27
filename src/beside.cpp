@@ -17,6 +17,8 @@ Str file_name(const Sheet& sheet) {
     return sheet.path + from;
 }
 
+f32 tab_wants(const Sheet& sheet) { return min_of(ui::measure_text(file_name(sheet)).width / ui::scale() + 82, 260.0f); }
+
 void sheet_tab(Repo* r, u32 which, f32 room) {
     const ui::Theme& t = ui::theme();
     Sheets* s = r->sheets;
@@ -30,10 +32,11 @@ void sheet_tab(Repo* r, u32 which, f32 room) {
     if (!notes) ui::tooltip(sheet->path);
     ui::Style tab;
     tab.dir = ui::Dir::Row;
-    if (!notes) tab.w = ui::px(min_of(room, ui::measure_text(name).width / ui::scale() + 72)); // the name comes last: where there is little room it is cut
+    if (!notes) tab.w = ui::px(room);
+    const bool closes = !notes && (chosen || room >= tab_wants(*sheet)); // where there is little room, it is for the name
     tab.h = ui::grow();
     tab.clip = true;
-    tab.pad = ui::Edges{12, 0, notes ? 14.0f : 3.0f, 0};
+    tab.pad = ui::Edges{12, 0, notes ? 14.0f : closes ? 3.0f : 10.0f, 0};
     tab.gap = 7;
     tab.cross = ui::Align::Center;
     tab.bg = chosen ? t.well : gfx::fade(t.control, ui::animate(id, 0, signal.hovered ? 1.0f : 0.0f, 30.0f));
@@ -46,7 +49,8 @@ void sheet_tab(Repo* r, u32 which, f32 room) {
     words.ellipsis = true;
     words.color = chosen ? t.text : sheet->passing ? t.text_disabled : t.text_muted; // one that is only looked at is lighter
     ui::text(name, words);
-    if (!notes) {
+    if (closes) {
+        ui::spacer();
         if (ui::icon_button(ui::Icon::Close, "close")) sheet_close(s, which);
         ui::tooltip("Chiude il file");
     }
@@ -59,6 +63,7 @@ void sheet_tab(Repo* r, u32 which, f32 room) {
         sheet_show(s, which);
         s->take_focus = true;
     }
+    if (!notes && signal.hovered && ui::input().pressed[2]) sheet_close(s, which);
 }
 
 // Between the notes and the files: how the repository has changed.
@@ -145,6 +150,22 @@ void no_text(const Repo& r, const Sheet& sheet) {
     ui::end();
 }
 
+void picture_page(const Repo& r, Sheet* sheet) {
+    ui::Style page;
+    page.w = page.h = ui::grow();
+    page.bg = ui::theme().well;
+    page.main = page.cross = ui::Align::Center;
+    page.gap = 14;
+    app::begin_picture_view("picture", sheet->text.path, {}, &sheet->look, page);
+    if (sheet->look.failed) {
+        ui::TextStyle words;
+        words.color = ui::theme().text_muted;
+        ui::text(sheet->text.failure, words);
+        if (ui::button(ui::Icon::Folder, "Mostra in Windows")) show_outside(r, sheet->path);
+    }
+    app::end_picture_view();
+}
+
 void begin_foot() {
     ui::separator();
     ui::Style foot;
@@ -223,9 +244,16 @@ BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
     ui::begin(head, 0, "beside_header");
     const u32 count = s->count;
     const bool in_git = r->files && files_in_git(r->files);
-    const f32 each = count > 1 ? max_of((width - 34 - 92 - (in_git ? 82.0f : 0.0f)) / static_cast<f32>(count - 1), 40.0f) : 0;
+    // The one in front has its whole name, and the others share what is left: each what it wants, if there is room for all.
+    const f32 room = width - 34 - 92 - (in_git ? 82.0f : 0.0f) - static_cast<f32>(count);
+    f32 wanted = 0;
+    for (u32 i = 1; i < count; ++i) wanted += tab_wants(*s->items[i]);
+    const u32 others = count - 1 - (s->current ? 1 : 0);
+    const f32 front = s->current ? min_of(tab_wants(*sheet_now(s)), max_of(others ? room * 0.6f : room, 40.0f)) : 0;
+    const f32 each = others ? max_of((room - front) / static_cast<f32>(others), 40.0f) : 0;
     for (u32 i = 0; i < count; ++i) {
-        sheet_tab(r, i, min_of(each, 210.0f));
+        const f32 wants = i ? tab_wants(*s->items[i]) : 0;
+        sheet_tab(r, i, i == s->current ? front : wanted <= room ? wants : min_of(wants, each));
         if (!i && in_git) days_tab(r);
     }
     ui::spacer();
@@ -244,7 +272,10 @@ BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
     const bool notes = !sheet->path[0];
     if (sheet->there) trouble(s, sheet);
     bool here = false, something = false;
-    if (!sheet->there || d->loading || d->state != edit::DocState::Ready) {
+    if (sheet->picture) {
+        picture_page(*r, sheet);
+        s->take_focus = false;
+    } else if (!sheet->there || d->loading || d->state != edit::DocState::Ready) {
         no_text(*r, *sheet);
         if (sheet->there && d->state == edit::DocState::Failed) s->take_focus = false;
     } else {
@@ -271,6 +302,7 @@ BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
                 in.block = repo_color(r->color);
             }
         } else {
+            in.wrap = edit::habits_of(d->language).lists; // what is written for people
             look.marked = added_color();
             look.cut = removed_color();
         }
@@ -304,6 +336,12 @@ BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
         } else if (change) {
             line_counts(change->added, change->removed);
         }
+        if (sheet->hunk_count && sheet->there && d->state == edit::DocState::Ready && !d->loading) { // from one to the other
+            if (ui::icon_button(ui::Icon::ArrowUp, "change_before")) out.change = -1;
+            ui::tooltip("Le righe cambiate prima (Maiusc F7)");
+            if (ui::icon_button(ui::Icon::ArrowDown, "change_after")) out.change = 1;
+            ui::tooltip("Le righe cambiate dopo (F7)");
+        }
         ui::spacer();
         if (sheet_unsaved(*sheet)) ui::text("da salvare", ui::status_style());
         if (sheet->there && d->state == edit::DocState::Ready && !d->loading) {
@@ -312,10 +350,14 @@ BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
             char number[32]; // a name, and not a quantity: no gap in it
             format(number, sizeof(number), "Riga %u", line);
             ui::text(ui::frame_str(number), ui::status_style());
+        } else if (sheet->look.file_width) {
+            ui::textf(ui::status_style(), "%d \xC3\x97 %d", sheet->look.file_width, sheet->look.file_height);
         }
     }
-    out.find = ui::icon_button(ui::Icon::Search, "find_in_it");
-    ui::tooltip(notes ? "Cerca negli appunti (Ctrl F)" : "Cerca nel file (Ctrl F)");
+    if (sheet->there && d->state == edit::DocState::Ready) {
+        out.find = ui::icon_button(ui::Icon::Search, "find_in_it");
+        ui::tooltip(notes ? "Cerca negli appunti (Ctrl F)" : "Cerca nel file (Ctrl F)");
+    }
     ui::end();
     ui::end();
     ui::pop_id();

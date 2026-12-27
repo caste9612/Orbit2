@@ -561,6 +561,11 @@ void repo_show_file(Model* m, Repo* r, Str path, i32 line, bool stays, Stretch p
     r->days = false;
 }
 
+void repo_show_change(Model* m, Repo* r, Str path) {
+    repo_show_file(m, r, path, -1, false);
+    sheet_open_change(r->sheets, path);
+}
+
 void repo_sizes_forget(Repo* r) {
     for (u32 i = 0; i < k_most_in_repo; ++i) r->wide[i] = r->tall[i] = 0;
 }

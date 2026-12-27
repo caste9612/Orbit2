@@ -22,6 +22,8 @@ struct Talk {
     Touched files[k_most_touched]; // the last one first
     u32 count = 0;
     u32 others = 0; // more, that there was no room for
+    bool before = false; // they are of what it was asked before: it has touched nothing yet since
+    i64 since = 0;  // when that was asked of which they came
     i64 began = 0;  // when it was asked, in seconds since 1970
 
     char said[400] = "";     // the first words of what it said last, without the signs of Markdown

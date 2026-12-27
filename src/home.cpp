@@ -105,7 +105,8 @@ void one_chat(const Repo& r, const Chat& chat, Group group, f32 width, bool* go)
         said.size = 14;
         said.color_emoji = true;
         if (group == Group::Waits) said.font = t.font_medium;
-        ui::text(line.len ? line : group == Group::Works ? Str("Lavora") : Str("Non le hai ancora chiesto niente"), said);
+        const bool only_asked = !line.len && group != Group::Works && talk.asked[0]; // of the last time: what it answered is not known
+        ui::text(line.len ? line : group == Group::Works ? Str("Lavora") : only_asked ? Str(talk.asked) : Str("Non le hai ancora chiesto niente"), said);
         ui::end();
         if (const Str open = chat_question(chat); talk.chooses && open.len && talk.option_count) { // the choices, as they are in the terminal
             ui::Style choices;
@@ -126,7 +127,7 @@ void one_chat(const Repo& r, const Chat& chat, Group group, f32 width, bool* go)
                 ui::end();
             }
             ui::end();
-        } else if (talk.asked[0]) { // what it was for
+        } else if (talk.asked[0] && !only_asked) { // what it was for
             ui::textf(small, "> %s", talk.asked);
         }
         ui::end();

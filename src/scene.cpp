@@ -89,6 +89,18 @@ constexpr const char* k_talk_clock_asks = R"({"type":"user","message":{"content"
 {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"a"}]}}
 {"type":"assistant","timestamp":"2026-12-27T11:48:00.000Z","message":{"content":[{"type":"text","text":"L'orologio ha i secondi, e si tolgono dalle impostazioni.\n\nLi faccio lampeggiare quando parte un timer?"}],"stop_reason":"end_turn"}}
 )";
+// Many files; and what one was looking at while the chat is at something else.
+constexpr const char* k_talk_many = R"({"type":"user","timestamp":"2026-12-27T11:20:00.000Z","message":{"content":"Il tema chiaro si sceglie dalle impostazioni."}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"a","name":"Edit","input":{"file_path":"C:/esempio/Ledge/docs/temi.md"}},{"type":"tool_use","id":"b","name":"Edit","input":{"file_path":"C:/esempio/Ledge/opzioni.json"}}]}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"c","name":"Write","input":{"file_path":"C:/esempio/Ledge/src/tema_chiaro.h"}},{"type":"tool_use","id":"d","name":"Write","input":{"file_path":"C:/esempio/Ledge/src/tema_chiaro.cpp"}}]}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"e","name":"Edit","input":{"file_path":"C:/esempio/Ledge/src/tema.cpp"}},{"type":"tool_use","id":"f","name":"Edit","input":{"file_path":"C:/esempio/Ledge/src/impostazioni.cpp"}}]}}
+{"type":"assistant","timestamp":"2026-12-27T11:42:00.000Z","message":{"content":[{"type":"text","text":"Fatto."}],"stop_reason":"end_turn"}}
+)";
+constexpr const char* k_talk_goes_on = R"({"type":"user","timestamp":"2026-12-27T11:50:00.000Z","message":{"content":"Metti i secondi nell'orologio."}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"a","name":"Edit","input":{"file_path":"C:/esempio/Ledge/src/impostazioni.cpp"}},{"type":"tool_use","id":"b","name":"Edit","input":{"file_path":"C:/esempio/Ledge/src/barra.cpp"}}]}}
+{"type":"assistant","timestamp":"2026-12-27T11:55:00.000Z","message":{"content":[{"type":"text","text":"Fatto."}],"stop_reason":"end_turn"}}
+{"type":"user","timestamp":"2026-12-27T11:59:00.000Z","message":{"content":"Va bene, mandalo."}}
+)";
 constexpr const char* k_talk_choice = R"({"type":"user","message":{"content":"Fai un'icona nuova per Stilo."}}
 {"type":"assistant","timestamp":"2026-12-27T11:57:00.000Z","message":{"content":[{"type":"tool_use","id":"q","name":"AskUserQuestion","input":{"questions":[{"question":"Quale segno per l'icona?","options":[{"label":"La penna"},{"label":"Il cursore"},{"label":"Una esse"}]}]}}]}}
 )";
@@ -150,8 +162,12 @@ void scene_make(Model* m, Str name) {
     }
     add_chat(m, 0, "Terminale", Doing::Working);
     add_chat(m, 2, "Ricerca nei file", Doing::Resting);
-    const bool all = str_eq(name, "tutte"), days = str_eq(name, "giorni"), notes = str_eq(name, "appunti"), file = str_eq(name, "file") || str_eq(name, "scontro");
-    if (str_eq(name, "lavora") || notes || file || days) {
+    const bool all = str_eq(name, "tutte"), days = str_eq(name, "giorni"), notes = str_eq(name, "appunti"), picture = str_eq(name, "immagine"),
+               file = str_eq(name, "file") || str_eq(name, "scontro") || picture, many = str_eq(name, "tanti");
+    if (many) {
+        add_chat(m, 1, "Tema chiaro", Doing::Resting);
+        add_chat(m, 1, "Orologio con i secondi", Doing::Working);
+    } else if (str_eq(name, "lavora") || notes || file || days) {
         add_chat(m, 1, "Tema chiaro", Doing::Working);
         add_chat(m, 1, "Orologio con i secondi", Doing::Resting);
     } else if (str_eq(name, "aspetta") || all) {
@@ -178,7 +194,9 @@ void scene_make(Model* m, Str name) {
         m->repos[1].one = str_eq(name, "una");
     }
     m->repos[1].files = files_open(m->repos[1].folder);
-    files_invent(m->repos[1].files, k_paths, "docs\nsrc\n", k_status, k_lines, "src/tema_chiaro.cpp\n");
+    char paths[1024];
+    format(paths, sizeof(paths), "%s%s", k_paths, many ? "src/pannelli/barra.cpp\n" : ""); // two with the same name
+    files_invent(m->repos[1].files, paths, "docs\nsrc\n", k_status, k_lines, many ? "" : "src/tema_chiaro.cpp\n");
     files_invent_days(m->repos[1].files, k_history_lines);
     PastChat past[5];
     constexpr const char* k_past[][2] = {{"Volume, una riga per dispositivo", "Metti anche il nome del dispositivo, non solo l'icona."}, {"Due monitor", "Prova con il secondo monitor staccato e riattaccato."},
@@ -206,7 +224,8 @@ void scene_make(Model* m, Str name) {
         m->repos[1].days = days;
         Sheets* sheets = repo_sheets(m, &m->repos[1]);
         sheets_invent(sheets, k_notes, "src/tema.cpp", k_code, k_hunks);
-        sheets->current = file ? 1 : 0;
+        if (picture) sheets_invent_picture(sheets, "assets/orbit2.png");
+        sheets->current = file ? sheets->count - 1 : 0;
         sheets->take_focus = notes;
         edit::Document& notes_text = sheets->items[0]->text;
         notes_text.caret.at = notes_text.caret.anchor = 60;
@@ -220,7 +239,7 @@ void scene_make(Model* m, Str name) {
     for (u32 i = 0; i < min_of(m->repos[1].count, 2u); ++i) {
         Chat& chat = chat_at(m, 1, i);
         if (!chat.claude) continue;
-        chat_talk_invent(&chat, chat.unseen ? i ? k_talk_clock_asks : k_talk_asks : i ? k_talk_clock : k_talk_theme);
+        chat_talk_invent(&chat, many ? i ? k_talk_goes_on : k_talk_many : chat.unseen ? i ? k_talk_clock_asks : k_talk_asks : i ? k_talk_clock : k_talk_theme);
     }
 }
 

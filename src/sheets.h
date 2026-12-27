@@ -24,9 +24,13 @@ struct Sheet {
     bool here = false;      // the keyboard was in it, in the last frame
     bool held = false;      // its file is being moved, or thrown away: nothing is written meanwhile
     bool new_file = false;  // it is not in the last commit: every line is new, and none is marked
+    bool invented = false;  // of a picture: git is not asked
     const char* problem = nullptr; // it could not be saved
+    bool picture = false;   // it is looked at, and not written: there is no text
+    app::PictureViewState look;
     i32 go_to = -1;         // a line to go to, once it has been read...
     Stretch go_piece;         // ...and what is chosen in it
+    bool go_change = false; // or to the first of the lines that have changed, as soon as git has said which
     u64 seen = 0, tried = 0; // the revisions of the text: the last one seen, and the last one saved without being asked
     f64 edited = 0;          // when it was changed last
     os::Command* diff = nullptr;
@@ -49,6 +53,7 @@ struct Sheets {
     i32 wanted_line = -1;
     Stretch wanted_piece;
     bool wanted_stays = false;
+    bool wanted_change = false;
 };
 
 Sheets* sheets_make(const char* repository, const char* kept_in);
@@ -62,6 +67,8 @@ inline Sheet* sheet_now(const Sheets* s) { return s->items[s->current]; }
 void sheet_show(Sheets* s, u32 which);
 // A file of the repository; `line`, from 0, to go to it, or -1. `stays`: false, it is only to have a look.
 void sheet_open(Sheets* s, Str path, i32 line, bool stays, Stretch piece = {});
+void sheet_open_change(Sheets* s, Str path);             // at the first line that has changed, to have a look
+bool sheet_next_change(Sheet* sheet, bool forward);      // to the one after (before) where one is; false: there is none
 void sheet_close(Sheets* s, u32 which);                  // not the notes
 void sheet_save(Sheets* s, Sheet* sheet);                // asked for: also over what others have written
 void sheet_left(Sheets* s, Sheet* sheet);                // the keyboard has gone elsewhere
@@ -75,6 +82,7 @@ void sheets_moved(Sheets* s, Str from, Str to); // they go on there
 void sheets_gone(Sheets* s, Str path);          // they close
 void sheets_release(Sheets* s);                 // nothing has happened
 
-void sheets_invent(Sheets* s, Str notes, Str path, Str text, Str hunks); // for a picture
+void sheets_invent(Sheets* s, Str notes, Str path, Str text, Str hunks); // for a photograph
+void sheets_invent_picture(Sheets* s, Str path);                         // the same; the file is there, from the current folder
 
 } // namespace orbit

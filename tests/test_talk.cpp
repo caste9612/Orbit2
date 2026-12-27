@@ -34,8 +34,12 @@ TEST(talk_says_what_was_asked_and_what_it_writes) {
     CHECK(t.count == 1 && t.files[0].writing());
     writes(&t, "Read", "D:\\\\Ledge\\\\README.md", "quattro");
     CHECK(t.count == 1);
-    talk_line(&t, k_asks); // another turn
-    CHECK(t.count == 0);
+    talk_line(&t, k_asks); // another turn: what it had touched stays, until it touches something else
+    CHECK(t.count == 1 && t.before && !t.files[0].writing());
+    talk_line(&t, k_asks);
+    CHECK(t.count == 1 && t.before);
+    writes(&t, "Write", "D:\\\\Ledge\\\\src\\\\altro.h", "cinque");
+    CHECK(t.count == 1 && !t.before && t.since == t.began && str_eq(t.files[0].path, "D:\\Ledge\\src\\altro.h"));
 }
 
 TEST(talk_leaves_out_what_the_user_has_not_said) {

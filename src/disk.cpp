@@ -3,8 +3,6 @@
 namespace orbit {
 namespace {
 
-char lower(char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; }
-
 bool same_name(Str a, Str b) { // as Windows sees it, for the letters without accents
     if (a.len != b.len) return false;
     for (usize i = 0; i < a.len; ++i)

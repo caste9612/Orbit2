@@ -1,21 +1,21 @@
 # The whole round, with a stand-in for Claude (tests/fake-claude.ps1): a chat is opened, works, ends its turn; the
 # program closes and opens again, and the same conversation is resumed. In a window in the background: nothing appears.
 #
-# Seven rounds that do not need each other, at the same time, each in a folder of its own (build/e2e/<round>).
+# Nine rounds that do not need each other, at the same time, each in a folder of its own (build/e2e/<round>).
 #
 # In debug, where the assertions are: a text given a number it does not use shows only there.
 #
-#     ./tests/e2e.ps1 [-Config release] [-Round again|days|files|names|terminal|waits|writes]
-param([string]$Config = 'debug', [ValidateSet('', 'again', 'days', 'files', 'names', 'terminal', 'waits', 'writes')][string]$Round = '')
+#     ./tests/e2e.ps1 [-Config release] [-Round again|days|files|indents|names|pictures|returns|terminal|waits|writes]
+param([string]$Config = 'debug', [ValidateSet('', 'again', 'days', 'files', 'indents', 'names', 'pictures', 'returns', 'terminal', 'waits', 'writes')][string]$Round = '')
 $ErrorActionPreference = 'Stop'
 if (-not $Round) {
     $me = $PSCommandPath
-    $results = 'again', 'days', 'files', 'names', 'terminal', 'waits', 'writes' | ForEach-Object -ThrottleLimit 7 -Parallel {
+    $results = 'again', 'days', 'files', 'indents', 'names', 'pictures', 'returns', 'terminal', 'waits', 'writes' | ForEach-Object -ThrottleLimit 10 -Parallel {
         $said = & (Get-Process -Id $PID).Path -NoProfile -File $using:me -Config $using:Config -Round $_ 2>&1 | Out-String
         [pscustomobject]@{ Round = $_; Said = $said; Code = $LASTEXITCODE }
     }
     foreach ($r in $results | Sort-Object Round) { "---- $($r.Round)"; $r.Said.TrimEnd() }
-    if (@($results).Count -ne 7 -or ($results | Where-Object Code -ne 0)) { 'failed'; exit 1 }
+    if (@($results).Count -ne 9 -or ($results | Where-Object Code -ne 0)) { 'failed'; exit 1 }
     'all passed'
     exit 0
 }
@@ -120,6 +120,11 @@ if ($Round -eq 'again') {
     Run @('--wait', '900', '--key', 'Ctrl+Shift+G', '--wait', '3600') 'a commit while one looks' 4 1.9 { git -C "$work\Misure" @git commit -q -a -m 'Di nuovo' }
     Check 'a commit is there as soon as it is made' ($tree -match 'listitem "Oggi: 2 file\. Di nuovo\. La prima"')
     if ($failed) { $tree }
+} elseif ($Round -eq 'indents') {
+    "repo $work\Misure`nchat $([guid]::NewGuid()) Prova del titolo`nbeside 500 open`nfile src/misure.cpp`nsheet 1`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
+    Run @('--wait', '1500', '--click', '307,91', '--key', 'End', '--type', ' {', '--key', 'Enter', '--type', 'x;', '--key', 'Enter', '--type', '}', '--wait', '200', '--key', 'Ctrl+S', '--wait', '700') 'a block is written'
+    Check 'a block goes in and comes back by itself' ([IO.File]::ReadAllText("$work\Misure\src\misure.cpp") -ceq "a {`n    x;`n}`nB`nc`nd`n")
+    Check 'it ends well' ($code -eq 0)
 } elseif ($Round -eq 'names') {
     # Two chats in the session, and one of the past that only its file remembers.
     $old = "$([guid]::NewGuid())"
@@ -194,6 +199,31 @@ if ($Round -eq 'again') {
         Remove-Item -LiteralPath $item.Path, $note -Force
     }
     Check 'and its sheet has closed' ([IO.File]::ReadAllText("$work\data\session.txt") -notmatch 'nuovo\.txt')
+} elseif ($Round -eq 'pictures') {
+    # A picture is looked at, and is the one that is on the disk: another program draws it again meanwhile.
+    Copy-Item "$root\assets\orbit2.png" "$work\Misure\segno.png"
+    "repo $work\Misure`nbeside 500 open`nfile segno.png`nsheet 1`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
+    Add-Type -AssemblyName System.Drawing
+    $size = { param($path) $i = [System.Drawing.Image]::FromFile($path); "$($i.Width) \u00D7 $($i.Height)"; $i.Dispose() }
+    $other = "$root\tests\golden\file-cerca-stretto.png"
+    $before = & $size "$work\Misure\segno.png"; $after = & $size $other
+    Run @('--wait', '3000') 'a picture' 1 -lookFor $before
+    Check "a picture is shown, and how large it is" ($tree -match $before)
+    if ($failed) { $before; $tree }
+    Run @('--wait', '5000') 'a picture drawn again' 2.2 1.5 { Copy-Item $other "$work\Misure\segno.png" -Force } $after
+    Check 'drawn again by another program, it is shown as it is now' ($tree -match $after)
+    Run @('--wait', '1500', '--middle-click', '460,57', '--wait', '600') 'the middle button'
+    Check 'the middle button closes a file' ([IO.File]::ReadAllText("$work\data\session.txt") -notmatch 'segno\.png')
+    if ($failed) { $after; $tree; Get-Content "$work\data\session.txt" }
+} elseif ($Round -eq 'returns') {
+    # One goes to another repository while git answers for this one, and a file comes meanwhile: git is slow here, it waits for a program that sleeps, twice.
+    [IO.File]::WriteAllText("$work\slow.sh", "#!/bin/sh`nsleep 0.4`nexit 1`n")
+    git -C "$work\Misure" config core.fsmonitor "$($work -replace '\\', '/')/slow.sh"
+    "repo $work\Misure`nrepo $work\Altro`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
+    Run @('--wait', '150', '--key', 'Ctrl+Tab', '--wait', '2200', '--key', 'Ctrl+Tab', '--wait', '3800', '--look', "$work\seen.txt") 'there and back' 0 1.8 { [IO.File]::WriteAllText("$work\Misure\src\mentre.h", "x`n") }
+    Check 'what has changed while one was elsewhere is seen, though nothing moves' ([IO.File]::ReadAllText("$work\seen.txt") -match '"2 file cambiati"') # (it is not asked from outside: that would wake it)
+    if ($failed) { Get-Content "$work\seen.txt" | Select-String 'cambiat' }
+    Check 'it ends well' ($code -eq 0)
 } elseif ($Round -eq 'terminal') {
     "repo $work\Misure`nchat $([guid]::NewGuid()) Prova del titolo`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
     function Typed { if (Test-Path "$work\config\typed.txt") { [IO.File]::ReadAllText("$work\config\typed.txt") } else { '' } }

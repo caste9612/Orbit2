@@ -9,7 +9,8 @@
     { "numero": "0.5.0", "commit": "2bfb996", "cosa": "Le chat si spostano, si rinominano, si riprendono", "stato": "approvata", "schermata": "sposta-chat" },
     { "numero": "0.6.1", "commit": "8d7d375", "cosa": "Il testo dei terminali, file e immagini dati alla chat", "stato": "da-provare", "schermata": "terminale-testo" },
     { "numero": "0.7.0", "commit": "a3f4e3c", "cosa": "Cercare nei file, crearli, rinominarli, eliminarli", "stato": "da-provare", "schermata": "cerca-testo" },
-    { "numero": "0.7.1", "commit": "78d32da", "cosa": "Il branch una volta sola, nell'explorer", "stato": "da-provare", "schermata": "aspetta" }
+    { "numero": "0.7.1", "commit": "78d32da", "cosa": "Il branch una volta sola, nell'explorer", "stato": "da-provare", "schermata": "aspetta" },
+    { "numero": "0.8.0", "commit": "d69fb23", "cosa": "Le impostazioni, il testo di file e appunti, l'icona", "stato": "da-provare", "schermata": "impostazioni-file" }
   ],
   "parti": [
     {
@@ -54,6 +55,10 @@
           "cosa": "In cima, chat per chat, i file che sta scrivendo o ha scritto per l'ultima richiesta. Anche quelli scritti da un comando, anche dopo un commit.",
           "schermate": [], "prove": ["e2e again", "test_talk"],
           "filo": [ { "scena": "aspetta", "ritaglio": ["touched"], "gesto": "Chi tocca che cosa" }, { "scena": "sei", "ritaglio": ["touched"], "gesto": "Con pi\u00f9 chat" } ] },
+        { "id": "exp-molti", "nome": "Quando sono tanti", "da": "0.8.1", "stato": "da-provare",
+          "cosa": "Prendono al massimo met\u00e0 dell'explorer: gli altri con un clic su \u00abe altri 4\u00bb. \u00abscrive\u00bb \u00e8 solo sul file che Claude ha in mano adesso. Due file con lo stesso nome hanno accanto la cartella.",
+          "schermate": ["toccati"], "prove": ["e2e returns"],
+          "filo": [ { "scena": "tanti", "misura": "900x560", "ritaglio": ["touched"], "gesto": "Tanti file, poco posto" }, { "scena": "tanti", "misura": "1200x900", "ritaglio": ["touched"], "gesto": "Pi\u00f9 posto, pi\u00f9 file" } ] },
         { "id": "exp-righe", "nome": "Quante righe, +12 \u22124", "da": "0.2.0", "stato": "approvata",
           "cosa": "Accanto a ogni file, e il totale in fondo. Sotto il nome di una chat contano da quando le hai fatto la richiesta.",
           "schermate": [], "prove": ["e2e again", "test_git_news", "test_days"],
@@ -103,6 +108,14 @@
           "cosa": "Verdi quelle nuove, un segno rosso dove ne sono state tolte. A destra, dove sono nel file.",
           "schermate": [], "prove": ["test_git_news"],
           "filo": [ { "scena": "file", "misura": "1500x860", "ritaglio": ["editor_text"], "taglio": [0, 0.08, 1, 0.42], "gesto": "Rispetto all'ultimo commit" } ] },
+        { "id": "file-modifiche", "nome": "Da una modifica all'altra", "da": "0.8.1", "stato": "da-provare",
+          "cosa": "F7 va alla prossima modifica del file, Maiusc+F7 a quella prima; o le due frecce in fondo. Da \u00abToccati adesso\u00bb il file si apre gi\u00e0 sulla prima.",
+          "comandi": ["k_change_next", "k_change_before"], "schermate": ["file-modifiche"], "prove": [],
+          "filo": [ { "scena": "file", "misura": "1500x860", "azioni": "--click @editor_text:300:80 --key F7 --key F7", "ritaglio": ["beside"], "gesto": "F7, F7" } ] },
+        { "id": "file-immagini", "nome": "Le immagini", "da": "0.8.1", "stato": "da-provare",
+          "cosa": "Un'immagine si guarda l\u00ec, con le sue misure in fondo: la rotella la ingrandisce, si trascina. Se un programma la rif\u00e0, si vede quella nuova.",
+          "schermate": ["immagine"], "prove": ["e2e pictures"],
+          "filo": [ { "scena": "immagine", "misura": "1500x860", "azioni": "--frames 6", "ritaglio": ["beside"], "gesto": "Clic nell'explorer" } ] },
         { "id": "file-salva", "nome": "Si salva da s\u00e9", "da": "0.3.0", "stato": "approvata",
           "cosa": "Con Ctrl+S, o appena vai altrove: un'altra scheda, una chat, un altro programma.",
           "comandi": ["k_save"], "schermate": [], "prove": ["e2e writes"],
@@ -111,6 +124,12 @@
           "cosa": "Non si copre mai niente: chiede quale tenere, e intanto il tuo resta da parte.",
           "schermate": ["file-scontro"], "prove": ["e2e writes"],
           "filo": [ { "scena": "scontro", "misura": "1500x860", "ritaglio": ["beside"], "taglio": [0, 0, 1, 0.3], "gesto": "Due versioni" } ] },
+        { "id": "file-rientro", "nome": "Rientra da solo", "da": "0.8.1", "stato": "da-provare",
+          "cosa": "Invio dopo una parentesi, i due punti o un tag va pi\u00f9 in l\u00e0; la parentesi che chiude torna indietro. Di quanto, lo dice il file. Negli appunti un elenco continua, e Invio su una voce vuota lo chiude.",
+          "decisione": "\u00abCos\u00ec \u00e8 inusabile\u00bb: \u00e8 lo stesso editor di Stilo",
+          "schermate": ["rientro", "rientro-elenco"], "prove": ["e2e indents"],
+          "filo": [ { "scena": "file", "misura": "1500x860", "azioni": "--click @editor_text:300:80 --key End --key Enter --type prova( --key Enter --type uno, --key Enter --type )", "ritaglio": ["beside"], "taglio": [0, 0, 1, 0.5], "gesto": "\u00abprova(\u00bb, Invio, \u00abuno,\u00bb, Invio, \u00ab)\u00bb" },
+                    { "scena": "appunti", "misura": "1500x860", "azioni": "--key Ctrl+End --key Backspace --key Enter --type tre", "ritaglio": ["beside"], "taglio": [0, 0.3, 1, 0.75], "gesto": "Un elenco continua" } ] },
         { "id": "file-cerca", "nome": "Cercare in un file", "da": "0.7.0", "stato": "da-provare",
           "cosa": "Nel file aperto e negli appunti: va al primo punto dopo il cursore. Invio il prossimo, Maiusc+Invio quello prima, Esc e scrivi da l\u00ec.",
           "decisione": "\u00abCtrl+F cerca solo nei file\u00bb: non nelle chat",
@@ -224,7 +243,7 @@
       "id": "aspetta", "nome": "Chi ti aspetta", "colore": "#d583b0", "zona": ["asks"],
       "funzioni": [
         { "id": "att-targa", "nome": "Chi lavora, chi ti aspetta", "da": "0.1.0", "stato": "approvata",
-          "cosa": "Tre barrette chi lavora, una targa ambra chi ha bisogno di te. Sulla chat, sulla scheda, nel titolo della finestra.",
+          "cosa": "Tre barrette chi lavora, una targa ambra chi ha bisogno di te. Sulla chat, sulla scheda, nel titolo della finestra; se sei in un altro programma, si accende anche il pulsante sulla barra di Windows.",
           "decisione": "L'ambra vuol dire una cosa sola: ti aspetta",
           "schermate": [], "prove": ["e2e waits", "test_claude_files"],
           "filo": [ { "scena": "aspetta", "ritaglio": ["chat_header#1"], "gesto": "Sulla chat" }, { "scena": "aspetta", "ritaglio": ["repo_tab#0", "repo_tab#2"], "gesto": "Sulle schede" } ] },
@@ -271,7 +290,7 @@
           "cosa": "Un posto solo: il testo dei terminali, e quello di file e appunti. Si apre sulla pagina di dove sei.",
           "comandi": ["k_settings"], "schermate": ["impostazioni-file", "impostazioni-basse"], "prove": ["test_session"], "codice": ["src/lettering.*"],
           "filo": [
-            { "scena": "file", "azioni": "--click 1031,18", "ritaglio": ["menu"], "gesto": "\u00abAltro\u00bb" },
+            { "scena": "file", "azioni": "--click 1031,18", "ritaglio": ["popup"], "gesto": "\u00abAltro\u00bb" },
             { "scena": "file", "azioni": "--click 500,300 --key Ctrl+Comma", "ritaglio": ["dialog"], "gesto": "\u00abImpostazioni\u2026\u00bb, o Ctrl+," }
           ] },
         { "id": "asp-caratteri", "nome": "Il testo di file e appunti", "da": "0.8.0", "stato": "da-provare",

@@ -29,6 +29,7 @@
     @{ Name = 'cerca'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--click', '215,57', '--type', 'tema') }
     @{ Name = 'cerca-testo'; Args = @('--scene', 'file', '--size', '1200x700', '--key', 'Ctrl+Shift+F', '--type', 'tema') } # inside the files, and lit in the one that is open
     @{ Name = 'cerca-testo-2x'; Args = @('--scene', 'file', '--size', '2400x1400', '--scale', '2', '--key', 'Ctrl+Shift+F', '--type', 'tema', '--click', '180,528', '--mouse', '1200,1000') } # the lines of one are closed
+    @{ Name = 'toccati'; Args = @('--scene', 'tanti', '--size', '900x560') }          # half of the room is for the tree; a name that two files have; what was asked after is not about them
     @{ Name = 'nome-file'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--click', '90,450', '--key', 'F2') } # what comes before the extension is chosen
     @{ Name = 'nome-doppio'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--click', '90,450', '--key', 'F2', '--type', 'main', '--key', 'Enter') }
     @{ Name = 'nuovo-file'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--right-click', '60,330', '--click', '100,368', '--type', 'colori.h') }
@@ -44,6 +45,10 @@
     @{ Name = 'file-cerca'; Args = @('--scene', 'file', '--size', '1200x700', '--click', '500,300', '--key', 'Ctrl+F', '--type', 'tema', '--key', 'Enter') }
     @{ Name = 'file-cerca-stretto'; Args = @('--scene', 'file', '--size', '640x500', '--click', '200,300', '--key', 'Ctrl+F', '--type', 'niente') }
     @{ Name = 'appunti-cerca'; Args = @('--scene', 'appunti', '--size', '1200x700', '--key', 'Ctrl+F', '--type', 'barra') }
+    @{ Name = 'rientro'; Args = @('--scene', 'file', '--size', '1200x700', '--click', '700,158', '--key', 'End', '--key', 'Enter', '--type', 'prova(', '--key', 'Enter', '--type', 'uno,', '--key', 'Enter', '--type', ')') } # it goes in and comes back by itself
+    @{ Name = 'rientro-elenco'; Args = @('--scene', 'appunti', '--size', '1200x700', '--click', '600,477', '--key', 'End', '--key', 'Enter', '--type', 'una voce molto lunga, che va a capo e resta sotto il suo testo invece di tornare al margine', '--key', 'Enter', '--type', 'figlia', '--key', 'Tab', '--key', 'Enter', '--type', 'altra figlia') } # a list goes on, and its rows hang under their text
+    @{ Name = 'file-modifiche'; Args = @('--scene', 'file', '--size', '1200x700', '--click', '700,158', '--key', 'F7', '--key', 'F7') } # from one change to the next
+    @{ Name = 'immagine'; Args = @('--scene', 'immagine', '--size', '1200x700', '--frames', '6') }    # a file that is not a text, and is looked at
     @{ Name = 'file-contrasto'; Args = @('--scene', 'file', '--size', '1200x700', '--contrast', 'desert') }
     @{ Name = 'file-scontro'; Args = @('--scene', 'scontro', '--size', '1200x700') }   # changed here and by another program
     @{ Name = 'tutte'; Args = @('--scene', 'tutte', '--size', '1500x860') }           # every chat of every repository, who waits first

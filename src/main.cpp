@@ -38,6 +38,7 @@ struct State {
     u32 close_repo = k_none;
     u32 focus = k_none; // the chat to give the keyboard to
     u32 typing_in = k_none; // the one that had it in the last frame
+    u32 waiting = 0; // chats that wait for the user, in the last frame
     f32 turned = 0;     // the wheel, with Ctrl, and less than a notch
     enum class Ask : u8 { None, CloseChat, CloseRepo, Quit, Paste } ask = Ask::None;
     bool ask_opens = false;
@@ -78,6 +79,8 @@ constexpr ui::Command k_all = {"&Tutte le chat", ui::Icon::List, {Key::A, Mod_Ct
 constexpr ui::Command k_days = {"&Giorni", ui::Icon::Clock, {Key::G, Mod_Ctrl | Mod_Shift}};
 constexpr ui::Command k_beside = {"A&ppunti e file", ui::Icon::Note, {Key::E, Mod_Ctrl | Mod_Shift}};
 constexpr ui::Command k_find = {"&Cerca nel file", ui::Icon::Search, {Key::F, Mod_Ctrl}}; // or in the notes: whichever is in front
+constexpr ui::Command k_change_next = {.label = "Alle righe cambiate &dopo", .icon = ui::Icon::ArrowDown, .keys = {Key::F7}, .repeats = true}; // in a file
+constexpr ui::Command k_change_before = {.label = "Alle righe cambiate p&rima", .icon = ui::Icon::ArrowUp, .keys = {Key::F7, Mod_Shift}, .repeats = true};
 constexpr ui::Command k_search = {"Cerca nei &file", ui::Icon::Search, {Key::F, Mod_Ctrl | Mod_Shift}};
 constexpr ui::Command k_settings = {"I&mpostazioni\xE2\x80\xA6", ui::Icon::Adjust, {Key::Comma, Mod_Ctrl}};
 constexpr ui::Command k_send = {"&Manda alla chat", ui::Icon::ArrowRight, {Key::Enter, Mod_Ctrl}}; // while one is in the notes
@@ -491,7 +494,11 @@ void commands() {
         if ((g.beside.in_notes || g.beside.in_file) && ui::command(k_save)) sheet_save(r->sheets, sheet_now(r->sheets));
         Sheet* sheet = sheet_now(r->sheets);
         const bool text = !r->days && sheet->there && sheet->text.state == edit::DocState::Ready && !sheet->text.loading;
-        if (text && (((g.beside.in_notes || g.beside.in_file) && ui::command(k_find)) || g.beside.find)) find_open(&sheet->text);
+        const bool elsewhere = g.typing_in == k_none && !g.beside.in_notes && !g.beside.in_file; // in the tree, where it was opened: they are for the one in front
+        if (text && (((g.beside.in_notes || g.beside.in_file || elsewhere) && ui::command(k_find)) || g.beside.find)) find_open(&sheet->text);
+        const bool in_file = text && sheet->path[0] && (g.beside.in_file || elsewhere);
+        if ((in_file && ui::command(k_change_next)) || (text && g.beside.change > 0)) sheet_next_change(sheet, true);
+        if ((in_file && ui::command(k_change_before)) || (text && g.beside.change < 0)) sheet_next_change(sheet, false);
         if (text && find_is_open() && (g.beside.in_notes || g.beside.in_file)) {
             if (ui::shortcut(Key::F3)) find_step(1);
             if (ui::shortcut(Key::F3, Mod_Shift)) find_step(-1);
@@ -961,7 +968,7 @@ void chat_footer(const Repo& r, const Chat& chat, const Talk* talk) {
     for (u32 i = 0; i < talk->count; ++i) {
         char inside[520];
         FileChange change;
-        if (!path_inside(r.folder, talk->files[i].path, inside, sizeof(inside)) || !files_change_since(r.files, talk->began, inside, &change)) continue;
+        if (!path_inside(r.folder, talk->files[i].path, inside, sizeof(inside)) || !files_change_since(r.files, talk->since, inside, &change)) continue;
         added += change.added;
         removed += change.removed;
     }
@@ -1252,6 +1259,10 @@ void resume(const PastChat& past) {
 void say_title() {
     u32 waiting = 0;
     for (const Chat& chat : g.model.chats) waiting += chat.used && chat_waits(chat) ? 1 : 0;
+    // One more: whoever is in another program sees it on the taskbar. (Not those of the last time, as it opens.)
+    if (g.title[0] && waiting > g.waiting) os::window_call_user(app::window(), true);
+    if (!waiting && g.waiting) os::window_call_user(app::window(), false);
+    g.waiting = waiting;
     char title[256];
     if (waiting == 1) format(title, sizeof(title), "Una chat ti aspetta - Orbit 2");
     else if (waiting) format(title, sizeof(title), "%u chat ti aspettano - Orbit 2", waiting);

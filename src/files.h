@@ -62,6 +62,7 @@ bool files_has(const Files* f, Str folder, Str name); // among what is known of 
 Str files_after(const Files* f, Str path); // the row one is on when that one goes: the next, or the one before
 bool files_take_reveal(Files* f, u32* row); // it is among the rows now: bring that one into view. Once
 void files_find(Files* f, Str words); // empty: the tree again
+bool files_has_twin(Files* f, Str name); // more than one file of the repository has that name: it does not say which. Known a moment after it is asked first
 
 // Where a path that a program has written is in the repository. False: outside of it.
 bool path_inside(Str repository, Str path, char* out, usize capacity);

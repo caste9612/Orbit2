@@ -101,6 +101,7 @@ void chat_question_heard(Model* m, Chat* chat); // it needs no answer
 bool chat_waits(const Chat& chat); // for the user
 Sheets* repo_sheets(Model* m, Repo* r);  // made, if they were not there
 void repo_show_file(Model* m, Repo* r, Str path, i32 line, bool stays, Stretch piece = {}); // beside the chats: sheet_open
+void repo_show_change(Model* m, Repo* r, Str path); // the same, at the first line that has changed
 void repo_sizes_forget(Repo* r);         // shared as they come
 
 inline Chat& chat_at(Model* m, u32 repo, u32 place) { return m->chats[m->repos[repo].chats[place]]; }
