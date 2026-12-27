@@ -49,6 +49,9 @@ struct Sheets {
     u32 first_tab = 0; // of the files, the first there is room for
     bool in_view = false;
     bool take_focus = false; // the keyboard goes to the one on the screen
+    Str insert;              // for the notes, in this frame: beside() takes it
+    bool would_take = false;        // a file is being dragged over the notes
+    bool insert_at_pointer = false; // the caret goes there first, and the text at the next frame
     bool changed = false;    // others are open, or another is in front: for who keeps the session
     char wanted[520] = "";   // a file to open at the start of the next frame, when nothing draws the sheets any more
     i32 wanted_line = -1;

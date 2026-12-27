@@ -7,6 +7,13 @@
 using namespace celere;
 using namespace orbit;
 
+TEST(a_file_of_the_repository_is_named_as_claude_wants) {
+    char text[64];
+    CHECK(path_as_mention("src/tema.cpp", text, sizeof(text)) == 14 && str_eq(text, "@src/tema.cpp "));
+    CHECK(path_as_mention("con uno spazio.txt", text, sizeof(text)) && str_eq(text, "@\"con uno spazio.txt\" "));
+    CHECK(path_as_mention("un nome che qui dentro non ci sta tutto, e allora non ci va proprio.txt", text, sizeof(text)) == 0); // half a name is another file
+}
+
 TEST(paste_paths_are_words_of_a_command_line) {
     char out[400];
     const Str plain[] = {"C:\\esempio\\src\\main.cpp", "D:\\due.txt"};
@@ -44,10 +51,10 @@ TEST(paste_a_picture_has_its_file_and_the_old_ones_go) {
     const os::ClipboardImage picture = {pixels, 2, 2, 8};
     const os::DirList before = os::dir_list(folder, scratch.arena);
     CHECK(before.ok && before.count == 2);
-    const i64 later = before.entries[0].modified + 8 * 24 * 3600;
+    const i64 later = before.entries[0].modified + 31 * 24 * 3600;
     CHECK(picture_keep(folder, picture, later, path, sizeof(path)));
     CHECK(os::path_kind(path) == os::PathKind::File);
-    CHECK(os::path_kind(old) == os::PathKind::None);   // more than a week
+    CHECK(os::path_kind(old) == os::PathKind::None);   // more than a month
     CHECK(os::path_kind(other) == os::PathKind::File); // not one of ours
     CHECK(!std::strchr(path, '/'));
 

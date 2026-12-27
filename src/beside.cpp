@@ -10,6 +10,7 @@ namespace orbit {
 namespace {
 
 constexpr f32 k_header = 34;
+constexpr f32 k_foot = 27;
 
 Str file_name(const Sheet& sheet) {
     usize from = std::strlen(sheet.path);
@@ -188,12 +189,25 @@ void begin_foot() {
     ui::Style foot;
     foot.dir = ui::Dir::Row;
     foot.w = ui::grow();
-    foot.h = ui::px(27);
+    foot.h = ui::px(k_foot);
     foot.pad = ui::Edges{12, 0, 5, 0};
     foot.gap = 8;
     foot.cross = ui::Align::Baseline;
     foot.bg = ui::theme().bg;
     ui::begin(foot, 0, "beside_footer");
+}
+
+// Between what is before the caret and what is after it, with one space on each side and not two.
+Str as_a_word(const edit::Document& d, Str text) {
+    Scratch scratch;
+    const u32 from = min_of(d.caret.at, d.caret.anchor), to = max_of(d.caret.at, d.caret.anchor);
+    const Str before = edit::buffer_range(d.buffer, from ? from - 1 : 0, from, scratch.arena);
+    const Str after = edit::buffer_range(d.buffer, to, min_of(to + 1, edit::buffer_len(d.buffer)), scratch.arena);
+    const auto blank = [](Str s) { return s.len && (s.ptr[0] == ' ' || s.ptr[0] == '\n' || s.ptr[0] == '\t'); };
+    if (text.len && text.ptr[text.len - 1] == ' ' && after.len && after.ptr[0] == ' ') --text.len;
+    if (!before.len || blank(before) || before.ptr[0] == '(') return text;
+    char* apart = static_cast<char*>(ui::frame_alloc(text.len + 2, 1));
+    return Str(apart, format(apart, text.len + 2, " %s", text));
 }
 
 bool selects(const Sheet& notes) { return notes.text.caret.at != notes.text.caret.anchor; }
@@ -239,6 +253,17 @@ Str beside_take(Repo* r, Arena* arena) {
     return piece_text(*d, piece_at(d, edit::buffer_line_of(d->buffer, d->caret.at)), arena);
 }
 
+bool beside_on_notes(const Repo& r) {
+    const Sheets* s = r.sheets;
+    if (!r.beside || !s || s->current || r.days || !s->items[0]->there || s->items[0]->text.state != edit::DocState::Ready || s->items[0]->text.loading) return false;
+    ui::push_id(ui::make_id(r.folder));
+    ui::Rect all = ui::last_rect(ui::make_id("beside"));
+    ui::pop_id();
+    all.y0 += k_header * ui::scale(); // on the text, and not on what is above and below it
+    all.y1 -= k_foot * ui::scale();
+    return gfx::rect_contains(all, ui::input().mouse_x, ui::input().mouse_y);
+}
+
 BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
     const ui::Theme& t = ui::theme();
     Sheets* s = r->sheets;
@@ -249,7 +274,7 @@ BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
     panel.h = ui::grow();
     panel.bg = t.well;
     panel.clip = true;
-    ui::begin(panel, 0, "beside");
+    ui::begin(panel, ui::make_id("beside"), "beside");
 
     ui::Style head;
     head.dir = ui::Dir::Row;
@@ -336,6 +361,15 @@ BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
             in.wrap = true;
             const Piece piece = piece_at(d, edit::buffer_line_of(d->buffer, d->caret.at));
             Scratch scratch;
+            if (s->insert.len && s->insert_at_pointer) {
+                in.caret_at_pointer = true;
+                s->insert_at_pointer = false;
+                app::request_frame();
+            } else if (s->insert.len) {
+                in.insert = as_a_word(*d, s->insert);
+                in.take_focus = true;
+                s->insert = {};
+            }
             something = selects(*sheet) || piece_text(*d, piece, scratch.arena).len;
             if (!selects(*sheet)) { // the lines that would go
                 in.block_from = piece.from;
@@ -353,6 +387,7 @@ BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
         in.take_focus = in.take_focus || found; // the keyboard goes back to the text, where one has come to
         const ui::EditorSignal signal = ui::editor(d, look, in);
         here = (signal.focused || looking || found) && ui::window_active();
+        out.paste_other = notes && signal.paste_other;
         if (signal.zoom != 0) out.larger = signal.zoom > 0 ? 1 : -1;
     }
     if (sheet->here && !here) sheet_left(s, sheet); // to a chat, to another program: it is saved, and they find it
@@ -408,6 +443,7 @@ BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
         ui::tooltip(notes ? "Cerca negli appunti (Ctrl F)" : "Cerca nel file (Ctrl F)");
     }
     ui::end();
+    if (s->would_take) takes_veil(repo_color(r->color));
     ui::end();
     ui::pop_id();
     return out;

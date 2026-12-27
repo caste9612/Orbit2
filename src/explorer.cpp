@@ -4,6 +4,7 @@
 #include "find.h"
 #include "found.h"
 #include "inside.h"
+#include "paste.h"
 #include "signs.h"
 #include "tree_work.h"
 
@@ -37,6 +38,7 @@ struct Throwing { // the question before a file goes to the bin
     char path[520] = "";
 };
 Throwing g_throwing;
+char g_taken[520] = "";
 
 Str name_in(Str path) {
     usize at = path.len;
@@ -149,11 +151,8 @@ void give_to_chat(Model* m, const Repo& r, Str path) { // named as Claude Code w
     if (!r.count) return;
     Chat& chat = m->chats[r.chats[r.current]];
     if (!chat.terminal || chat.ended) return;
-    const bool spaces = std::memchr(path.ptr, ' ', path.len) != nullptr;
-    const char* const mark = spaces ? "\"" : "";
     char text[600];
-    format(text, sizeof(text), "%s%s%s%s ", chat.claude ? "@" : "", mark, path, mark);
-    term::terminal_paste(chat.terminal, text);
+    if (path_as_mention(path, text, sizeof(text))) term::terminal_paste(chat.terminal, chat.claude ? text : text + 1); // (a shell has no use for the sign)
 }
 
 void menu_new(Model* m, Repo* r, Str in) {
@@ -482,6 +481,7 @@ void file_row(Model* m, Repo* r, const FileRow& f, bool found, bool tree_focused
     if (s.pressed) {
         files_choose(r->files, f.path);
         ui::set_focus(ui::make_id("tree"));
+        if (f.change != Change::Deleted) format(g_taken, sizeof(g_taken), "%s", f.path);
     }
     if (s.clicked && f.folder) {
         folder_toggle(r->files, f.path);
@@ -632,6 +632,13 @@ void explorer_take_keyboard() {
 }
 
 bool explorer_has_keyboard() { return g_has; }
+
+Str explorer_taken() {
+    if (!g_taken[0]) return {};
+    const Str path = ui::frame_str(g_taken);
+    g_taken[0] = 0;
+    return path;
+}
 
 void explorer_questions(Model* m) {
     if (!g_throwing.on) return;

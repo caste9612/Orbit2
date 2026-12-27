@@ -32,10 +32,14 @@ constexpr f32 k_header = 34; // of a chat, and of the explorer
 constexpr f32 k_with_files = 860; // a window narrower than this shows only the chats
 constexpr f32 k_least_beside = 320; // of the notes and of the chats: where there is no room for both, the notes are in front
 constexpr f32 k_least_files = 180;  // of the explorer: the first that gives way, or the chats would be the ones to go
-constexpr u32 k_none = ~0u;
+constexpr u32 k_none = ~0u, k_the_notes = k_none - 1; // in the place of a chat
 
 struct State {
     Model model;
+    struct { // what goes in the notes of a repository, when they are next on the screen
+        char folder[600] = "", text[8192] = "";
+        bool at_pointer = false;
+    } for_notes;
     // What was asked for in a frame is done at the start of the next, when nothing draws the terminals any more.
     u32 wake = k_none, close = k_none; // places in Model::chats
     u32 close_repo = k_none;
@@ -50,7 +54,8 @@ struct State {
     bool choose_folder = false;
     bool pwsh = false; // the shell is PowerShell
     // What is being taken somewhere else with the mouse: a chat onto another, the tab of a repository along the bar.
-    enum class Moves : u8 { None, Chat, Repo } moves = Moves::None;
+    enum class Moves : u8 { None, Chat, Repo, File } moves = Moves::None;
+    char file[520] = ""; // the one that is moved, from the repository
     u32 moved = 0;      // its place in Model::chats, or that of the repository
     f32 taken_x = 0, taken_y = 0;
     bool far = false;   // from where it was taken: it is not a click
@@ -256,6 +261,8 @@ void take(State::Moves what, u32 which) {
     g.onto = k_none;
 }
 
+void file_let_go();
+
 // At the start of a frame: it is still held, or it has been let go.
 void move_on() {
     if (g.moves == State::Moves::None) return;
@@ -274,17 +281,30 @@ void move_on() {
     if (g.far && g.onto != k_none) {
         u32 repo = 0, from = 0, to = 0;
         if (g.moves == State::Moves::Repo) repo_move(&g.model, g.moved, g.onto);
+        else if (g.moves == State::Moves::File) file_let_go();
         else if (find_place(g.moved, &repo, &from) && find_place(g.onto, &repo, &to)) chats_swap(&g.model, &g.model.repos[repo], from, to);
     }
     g.moves = State::Moves::None;
 }
 
+void take_file(Str path) {
+    if (!path.len) return;
+    take(State::Moves::File, k_none);
+    format(g.file, sizeof(g.file), "%s", path);
+}
+
 bool is_moving(State::Moves what, u32 which) { return g.moves == what && g.far && g.moved == which; }
 bool would_take(State::Moves what, u32 which, ui::Rect place) { // it is over that place
-    const f32 x = ui::input().mouse_x, y = ui::input().mouse_y;
-    if (g.moves != what || !g.far || g.moved == which || x < place.x0 || x >= place.x1 || y < place.y0 || y >= place.y1) return false;
+    if (g.moves != what || !g.far || g.moved == which || !gfx::rect_contains(place, ui::input().mouse_x, ui::input().mouse_y)) return false;
     g.onto = which;
     return true;
+}
+
+Str name_moved() {
+    if (g.moves == State::Moves::Repo) return g.model.repos[g.moved].name;
+    if (g.moves == State::Moves::Chat) return chat_name(g.model.chats[g.moved]);
+    const char* const last = std::strrchr(g.file, '/');
+    return last ? last + 1 : g.file;
 }
 
 // The name of what is moved, beside the pointer.
@@ -303,7 +323,7 @@ void moving_name() {
     plate.border_color = t.popup_border;
     plate.radius = t.radius;
     ui::begin(plate, 0, "moving_name");
-    const Str name = g.moves == State::Moves::Repo ? Str(g.model.repos[g.moved].name) : chat_name(g.model.chats[g.moved]);
+    const Str name = name_moved();
     usize fits = min_of<usize>(name.len, 40);
     while (fits < name.len && fits && (static_cast<u8>(name.ptr[fits]) & 0xC0) == 0x80) --fits; // not in the middle of a letter
     char text[60];
@@ -396,25 +416,27 @@ void turn_days(Repo* r) {
 
 // ---- what is not a text ----
 
-// Where some files are, written in a chat; what to do with them the user says.
-void give_paths(u32 slot, const Str* paths, u32 count) {
+void give_text(u32 slot, Str text) {
     Chat& chat = g.model.chats[slot];
-    if (!chat.used || !chat.terminal || chat.ended) return;
+    if (!text.len || !chat.used || !chat.terminal || chat.ended) return;
     if (chat.claude && chat.doing == Doing::Asking) {
         ui::toast("La chat ti sta chiedendo qualcosa: prima rispondi", ui::TagKind::Warn);
         return;
     }
+    if (app::option("--scene")) term::terminal_feed(chat.terminal, text); // no program is there to write it
+    else if (!term::terminal_paste(chat.terminal, text)) return;
+    ui::terminal_show_end(&chat.view);
+    g.focus = slot;
+    app::request_frame();
+}
+
+// Where some files are, written in a chat; what to do with them the user says.
+void give_paths(u32 slot, const Str* paths, u32 count) {
     usize room = 1;
     for (u32 i = 0; i < count; ++i) room += paths[i].len * 2 + 4;
     Scratch scratch;
     char* text = static_cast<char*>(arena_push(scratch.arena, room, 1));
-    const usize length = paths_as_text(paths, count, !chat.claude && g.pwsh, text, room);
-    if (!length) return;
-    if (app::option("--scene")) term::terminal_feed(chat.terminal, Str(text, length)); // no program is there to write it
-    else if (!term::terminal_paste(chat.terminal, Str(text, length))) return;
-    ui::terminal_show_end(&chat.view);
-    g.focus = slot;
-    app::request_frame();
+    give_text(slot, Str(text, paths_as_text(paths, count, !g.model.chats[slot].claude && g.pwsh, text, room)));
 }
 
 void paste_other(u32 slot) {
@@ -425,7 +447,44 @@ void paste_other(u32 slot) {
     else paste_picture(slot);
 }
 
-// A folder is opened, wherever it falls. A file is for the chat it falls on, or for the one in front.
+// In the notes one prepares what a chat will read: a file is named there as the chat would find it, from the repository.
+void note_paths(const char* folder, const Str* paths, u32 count, bool at_pointer) {
+    usize at = 0;
+    for (u32 i = 0; i < count; ++i) {
+        char inside[600];
+        char* const text = g.for_notes.text + at;
+        const usize room = sizeof(g.for_notes.text) - at;
+        at += path_inside(folder, paths[i], inside, sizeof(inside)) ? path_as_mention(inside, text, room) : paths_as_text(&paths[i], 1, false, text, room);
+    }
+    g.for_notes.text[at] = 0;
+    format(g.for_notes.folder, sizeof(g.for_notes.folder), "%s", folder);
+    g.for_notes.at_pointer = at_pointer;
+    app::request_frame();
+}
+
+void paste_in_notes(const Repo& r) {
+    if (app::unattended()) return; // the clipboard is of who is at the machine
+    Scratch scratch;
+    Str* paths = nullptr;
+    if (const u32 count = os::clipboard_files(scratch.arena, &paths)) note_paths(r.folder, paths, count, false);
+    else if (paste_picture(k_none)) format(g.for_notes.folder, sizeof(g.for_notes.folder), "%s", r.folder);
+}
+
+// A file of the tree, dragged on a chat or on the notes.
+void file_let_go() {
+    const Repo* r = current_repo();
+    if (!r) return;
+    char text[600];
+    if (g.onto == k_the_notes) {
+        format(text, sizeof(text), "%s/%s", r->folder, g.file);
+        const Str path = text;
+        note_paths(r->folder, &path, 1, true);
+    } else if (path_as_mention(g.file, text, sizeof(text))) {
+        give_text(g.onto, g.model.chats[g.onto].claude ? text : text + 1); // (a shell has no use for the sign)
+    }
+}
+
+// A folder is opened, wherever it falls. A file is for the notes or for the chat it falls on, or for the one in front.
 void take_dropped(const Str* paths, u32 count) {
     Scratch scratch;
     Str* files = push_array<Str>(scratch.arena, count);
@@ -436,7 +495,9 @@ void take_dropped(const Str* paths, u32 count) {
         if (os::path_kind(path) == os::PathKind::File) files[file_count++] = paths[i];
     }
     const Repo* r = g.model.all ? nullptr : current_repo();
-    if (file_count && r && r->count) {
+    if (file_count && r && beside_on_notes(*r)) {
+        note_paths(r->folder, files, file_count, true);
+    } else if (file_count && r && r->count) {
         u32 slot = r->chats[r->current];
         for (u32 i = 0; i < r->count && !r->one; ++i) {
             ui::push_id(r->chats[i] + 1);
@@ -445,7 +506,7 @@ void take_dropped(const Str* paths, u32 count) {
         }
         give_paths(slot, files, file_count);
     } else if (file_count) {
-        ui::toast("Un file si lascia su una chat");
+        ui::toast("Un file si lascia su una chat, o sugli appunti");
     }
     for (u32 i = 0; i < count; ++i) {
         bool is_file = false;
@@ -476,7 +537,8 @@ void do_what_was_asked() {
     }
     if (const app::DroppedFiles dropped = app::dropped_files(); dropped.count) take_dropped(dropped.paths, dropped.count);
     if (Str path; paste_ready(&place, &path)) {
-        if (path.len) give_paths(place, &path, 1);
+        if (path.len && place == k_none) note_paths(g.for_notes.folder, &path, 1, false);
+        else if (path.len) give_paths(place, &path, 1);
         else ui::toast("L'immagine non si salva", ui::TagKind::Warn);
     }
     const app::Arguments given = app::arguments();
@@ -1157,15 +1219,16 @@ void show_chat(Repo* r, u32 place, Room room) {
         border.border_color = waits ? t.accent : repo_color(r->color);
         ui::box(border, 0, "lit_border");
     }
-    if (!r->one) {
-        const bool onto = would_take(State::Moves::Chat, slot, ui::last_rect(id)), moving = is_moving(State::Moves::Chat, slot);
-        if (onto || moving) { // where it would go, in the color of the repository; what is taken is left faint
+    const bool reads = chat.terminal && !chat.ended && would_take(State::Moves::File, slot, ui::last_rect(id));
+    if (reads || !r->one) {
+        const bool onto = reads || would_take(State::Moves::Chat, slot, ui::last_rect(id)), moving = is_moving(State::Moves::Chat, slot);
+        if (onto) {
+            takes_veil(repo_color(r->color));
+        } else if (moving) { // what is taken is left faint
             ui::Style veil;
             veil.floating = true;
             veil.w = veil.h = ui::pct(100);
-            veil.bg = onto ? gfx::fade(repo_color(r->color), 0.22f) : gfx::fade(t.well, 0.6f);
-            veil.border = onto ? 1.5f : 0;
-            veil.border_color = repo_color(r->color);
+            veil.bg = gfx::fade(t.well, 0.6f);
             ui::box(veil, 0, "veil");
         }
     }
@@ -1449,6 +1512,7 @@ void frame(void*) {
             const f32 most = room.width - 1 - k_least_beside * (r->beside && r->sheets ? 2.0f : 1.0f);
             const f32 its = max_of(min_of(g.model.explorer, most), k_least_files);
             explorer(&g.model, its);
+            take_file(explorer_taken());
             if (const Drag* drag = border_line(border, true, its, 0); drag && drag->moved != 0) {
                 g.model.explorer = clamp(drag->before + drag->moved, k_least_files, 520.0f);
                 g.model.changed = true;
@@ -1463,7 +1527,15 @@ void frame(void*) {
             const f32 all = room.width;
             wide = both ? clamp(all * r->share, k_least_beside, all - k_least_beside) : all;
             const i32 to = chat_for_notes(*r);
+            const bool for_them = g.for_notes.text[0] && !r->sheets->current && !r->days && str_eq(g.for_notes.folder, r->folder);
+            r->sheets->insert = for_them ? Str(g.for_notes.text) : Str();
+            r->sheets->insert_at_pointer = for_them && g.for_notes.at_pointer;
+            r->sheets->would_take = g.moves == State::Moves::File && g.far && beside_on_notes(*r);
+            if (r->sheets->would_take) g.onto = k_the_notes;
             g.beside = beside(r, wide, to >= 0 ? chat_name(g.model.chats[r->chats[to]]) : Str(), g.model.editor);
+            g.for_notes.at_pointer = r->sheets->insert_at_pointer;
+            if (for_them && !r->sheets->insert.len) g.for_notes.text[0] = 0; // it is in them
+            if (g.beside.paste_other) paste_in_notes(*r);
             if (g.beside.larger) text_larger(g.beside.larger, true);
             if (g.beside.send) send_notes(r);
             if (g.beside.close) turn_beside(r);

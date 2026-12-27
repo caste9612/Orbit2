@@ -116,8 +116,8 @@ F2 in un terminale che non è di Claude resta a PowerShell, che lo usa.
 | Il carattere | «Impostazioni…» nel menu, o Ctrl+virgola: quelli a larghezza fissa che ci sono su questo PC, ognuno scritto com'è; si vede subito anche nei terminali dietro |
 | Tornare in fondo | «In fondo», quando si è saliti a leggere; o Ctrl+Maiusc+Fine (Ctrl+Maiusc+Home: la prima riga) |
 | Che cosa ci gira | Il terminale prende il nome del programma («ninja»), dopo mezzo secondo che c'è, e lo lascia quando finisce; il nome dato dall'utente vince. Chiuderlo, o chiudere Orbit, lo fermerebbe: lo chiede e lo dice |
-| Incollare un'immagine | Va in un file (`%LOCALAPPDATA%\orbit2\pictures`, dopo una settimana si cancella) e alla chat arriva dov'è: l'Invio lo dà l'utente |
-| Incollare o trascinare file | Alla chat arrivano i percorsi, tra virgolette se serve. Un file trascinato va alla chat su cui cade; una cartella si apre come repository |
+| Incollare un'immagine | Va in un file (`%LOCALAPPDATA%\orbit2\pictures`, dopo un mese si cancella) e alla chat, o agli appunti, arriva dov'è: l'Invio lo dà l'utente |
+| Incollare o trascinare file | Alla chat arrivano i percorsi, tra virgolette se serve. Un file trascinato, da Windows o dall'albero, va alla chat o agli appunti su cui cade; una cartella di Windows si apre come repository. Un file del repository ha il nome che vuole Claude Code: `@src/tema.cpp` |
 
 **Niente ricerca nei terminali**, scelta dell'utente (27 dicembre): «Ctrl+F cerca solo nei file, nelle chat non serve la ricerca». C'era
 nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
@@ -174,6 +174,7 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 | Il nome del programma che gira in un terminale | 0.100.0 (`term::terminal_running`). Vale anche per una chat: quale comando sta eseguendo l'agente. Serve al passo 6 |
 | Chiuso un menu o una finestrella, o cliccata una barra, ciò che si scriveva andava perso | corretto nella 0.101.1: la tastiera torna a chi l'aveva |
 | Una prova in sottofondo leggeva gli appunti di chi lavora, e glieli cambiava | corretto nella 0.101.2: ne ha di suoi |
+| Un file lasciato sugli appunti, un'immagine incollata lì | 0.102.0: `EditorInput::insert`, `EditorSignal::paste_other` |
 | Il conto delle schede quando non ci stanno tutte, ora anche di Stilo | 0.97.0: `ui::tabs_fit` |
 | Le virgolette dentro un argomento (`\"`) non sono lette | lasciato così: cambierebbe le applicazioni già installate |
 

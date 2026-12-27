@@ -103,6 +103,16 @@ void orbit_sign(f32 height, ui::Color color) {
 
 ui::Color repo_color(u32 which) { return gfx::hex(light_ground() ? k_on_light[which % CELERE_ARRAY_COUNT(k_on_light)] : k_on_dark[which % CELERE_ARRAY_COUNT(k_on_dark)]); }
 
+void takes_veil(ui::Color color) {
+    ui::Style veil;
+    veil.floating = true;
+    veil.w = veil.h = ui::pct(100);
+    veil.bg = gfx::fade(color, 0.22f);
+    veil.border = 1.5f;
+    veil.border_color = color;
+    ui::box(veil, 0, "veil");
+}
+
 bool clicked_twice(u64 id) {
     static u64 before = 0;
     static f64 when = -1;

@@ -43,6 +43,9 @@
     @{ Name = 'appunti-2x'; Args = @('--scene', 'appunti', '--size', '2400x1400', '--scale', '2') }
     @{ Name = 'appunti-selezione'; Args = @('--scene', 'appunti', '--size', '1200x700', '--key', 'Shift+End') } # only what is selected
     @{ Name = 'appunti-stretti'; Args = @('--scene', 'appunti', '--size', '600x500') } # no room for both: the chats are behind
+    @{ Name = 'appunti-lasciato'; Args = @('--scene', 'appunti', '--size', '1200x700', '--mouse', '600,477', '--drop', 'app.cmake', '--frames', '6') } # a file dropped on the notes: its name, where the pointer is
+    @{ Name = 'trascina-chat'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--hold', '100,379,900,500') } # a file of the tree, half way to a chat
+    @{ Name = 'trascina-appunti'; Args = @('--scene', 'appunti', '--size', '1200x700', '--drag', '100,379,560,357', '--hold', '100,427,520,477') } # one is in the notes, another half way
     @{ Name = 'file'; Args = @('--scene', 'file', '--size', '1500x860') }
     @{ Name = 'file-tre-colonne'; Args = @('--scene', 'file', '--size', '870x560') } # the explorer gives way, and the chats are still there
     @{ Name = 'file-cerca'; Args = @('--scene', 'file', '--size', '1200x700', '--click', '500,300', '--key', 'Ctrl+F', '--type', 'tema', '--key', 'Enter') }

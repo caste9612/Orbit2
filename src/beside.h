@@ -12,12 +12,15 @@ struct BesideSignal {
     bool close = false; // the panel
     bool find = false;  // a text is looked for in the one in front
     bool in_notes = false, in_file = false; // the keyboard is there
+    bool paste_other = false; // in the notes, files or a picture
     i32 change = 0; // to the next lines that have changed (1), or to those before (-1)
     i32 larger = 0; // the text, by so much: the wheel was turned with Ctrl
 };
 // Of the repository in view; `to`: the name of the chat the notes go to, empty if there is none that can take them; `text`: of
 // the files, and one larger that of the notes.
 BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text);
+// Whether the pointer is on the notes, and they can be written in: what is dropped there is for them.
+bool beside_on_notes(const Repo& r);
 // What goes to the chat: what is selected in the notes, or the piece the caret is in. Empty: there is nothing.
 Str beside_take(Repo* r, Arena* arena);
 

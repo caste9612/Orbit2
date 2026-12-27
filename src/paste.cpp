@@ -6,7 +6,7 @@
 namespace orbit {
 namespace {
 
-constexpr i64 k_kept_for = 7 * 24 * 3600;
+constexpr i64 k_kept_for = 30 * 24 * 3600; // the notes name them too, and a prompt may wait
 constexpr const char k_begins[] = "immagine-"; // only what is called so is deleted
 
 struct Picture {
@@ -45,6 +45,12 @@ usize paths_as_text(const Str* paths, u32 count, bool powershell, char* out, usi
     }
     if (at < capacity) out[at] = 0;
     return at;
+}
+
+usize path_as_mention(Str path, char* out, usize capacity) {
+    const char* const quote = std::memchr(path.ptr, ' ', path.len) ? "\"" : "";
+    if (path.len + 5 > capacity) return 0; // all of it, or nothing
+    return format(out, capacity, "@%s%s%s ", quote, path, quote);
 }
 
 bool picture_keep(const char* folder, const os::ClipboardImage& picture, i64 now, char* path, usize capacity) {
