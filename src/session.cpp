@@ -1,0 +1,74 @@
+#include "session.h"
+
+#include "celere/core/arena.h"
+#include "celere/core/parse.h"
+#include "claude_files.h"
+
+namespace orbit {
+namespace {
+
+bool take_word(Str* line, Str word) { // "chat ..." -> "...", for the word "chat"
+    if (line->len < word.len || !str_eq(Str(line->ptr, word.len), word)) return false;
+    if (line->len > word.len && line->ptr[word.len] != ' ') return false;
+    const usize taken = min_of(word.len + 1, line->len);
+    *line = Str(line->ptr + taken, line->len - taken);
+    return true;
+}
+
+} // namespace
+
+Str session_write(const SavedSession& s, Arena* arena) {
+    constexpr usize k_line = 640;
+    usize room = 64;
+    for (u32 r = 0; r < s.count; ++r) room += k_line * 2 + s.repos[r].count * k_line;
+    char* out = static_cast<char*>(arena_push(arena, room, 1));
+    usize at = 0;
+    for (u32 r = 0; r < s.count; ++r) {
+        const SavedRepo& repo = s.repos[r];
+        at += format(out + at, room - at, "repo %s\n", repo.folder);
+        for (u32 c = 0; c < repo.count; ++c) {
+            const SavedChat& chat = repo.chats[c];
+            if (chat.claude) at += format(out + at, room - at, "chat %s %s\n", chat.session, chat.name);
+            else at += format(out + at, room - at, "shell\n");
+        }
+        if (repo.current) at += format(out + at, room - at, "current %u\n", repo.current);
+    }
+    at += format(out + at, room - at, "front %u\n", s.current);
+    return Str(out, at);
+}
+
+void session_read(Str text, SavedSession* out) {
+    new (out) SavedSession(); // in its place: it is too large to go by the stack
+    SavedRepo* repo = nullptr;
+    for (Str line; next_line(&text, &line);) {
+        if (line.len && line.ptr[line.len - 1] == '\r') --line.len;
+        i64 number = 0;
+        if (take_word(&line, "repo")) {
+            repo = nullptr;
+            if (!line.len || line.len >= sizeof(repo->folder) || out->count == k_most_repos) continue;
+            repo = &out->repos[out->count++];
+            format(repo->folder, sizeof(repo->folder), "%s", line);
+        } else if (take_word(&line, "front")) {
+            if (parse_i64(line, &number) && number > 0) out->current = static_cast<u32>(min_of<i64>(number, k_most_repos));
+        } else if (!repo) {
+            continue;
+        } else if (take_word(&line, "chat")) {
+            const Str id(line.ptr, min_of<usize>(line.len, 36));
+            if (!is_session_id(id) || repo->count == k_most_in_repo) continue;
+            SavedChat& chat = repo->chats[repo->count++];
+            format(chat.session, sizeof(chat.session), "%s", id);
+            usize length = line.len > 37 ? min_of(line.len - 37, sizeof(chat.name) - 1) : 0;
+            while (length && line.len > 37 + length && (static_cast<u8>(line.ptr[37 + length]) & 0xC0) == 0x80) --length; // not in the middle of a letter
+            if (length) format(chat.name, sizeof(chat.name), "%s", Str(line.ptr + 37, length));
+        } else if (take_word(&line, "shell")) {
+            if (repo->count < k_most_in_repo) repo->chats[repo->count++].claude = false;
+        } else if (take_word(&line, "current")) {
+            if (parse_i64(line, &number) && number > 0) repo->current = static_cast<u32>(min_of<i64>(number, k_most_in_repo));
+        }
+    }
+    if (out->current >= out->count) out->current = 0;
+    for (u32 r = 0; r < out->count; ++r)
+        if (out->repos[r].current >= out->repos[r].count) out->repos[r].current = 0;
+}
+
+} // namespace orbit

@@ -1,0 +1,41 @@
+#pragma once
+// What Claude Code writes on disk about its chats, as far as Orbit reads it. Plain computations on texts and
+// names: nothing here opens a file.
+//
+// For every chat that is running there is <config>/sessions/<process id>.json, kept up to date by Claude Code: which
+// conversation it holds and what it is doing. (Next to it there may be a .key file: it is not ours to read.)
+// The conversation itself is <config>/projects/<folder>/<conversation>.jsonl.
+
+#include "celere/core/base.h"
+
+namespace orbit {
+using namespace celere;
+
+enum class Doing : u8 {
+    Unknown, // nothing has been said yet
+    Resting, // its turn is over
+    Working,
+    Asking,  // it is in the middle of a turn, and waits for an answer
+};
+
+struct ClaudeNote {
+    char session[40] = ""; // the conversation: it changes when the user clears it or goes to another
+    Doing doing = Doing::Unknown;
+};
+bool claude_note_read(Str json, ClaudeNote* out); // false: not such a file, or one half written
+
+// The text of a name of the outermost object of a JSON text, as it is written there: without its quotes, its
+// escapes left as they are. False: it is not there, or is not a text.
+bool json_text(Str json, Str name, Str* value);
+
+// The folder that the conversations of a repository are in: its path, with a dash for all that is not a letter or a
+// digit. False: too long, and then Claude Code gives it a name of another kind.
+bool claude_folder_name(Str repository, char* out, usize capacity);
+
+// What a chat calls itself in the title of its terminal, without the sign that turns in front of it. Empty when it
+// says only what program it is.
+Str title_name(Str title);
+
+bool is_session_id(Str text); // 8-4-4-4-12 hexadecimal digits: what may go in a command line
+
+} // namespace orbit

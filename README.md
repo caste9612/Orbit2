@@ -1,6 +1,7 @@
 # Orbit 2
 
-Un'applicazione per Windows costruita su Celere, che questo repository tiene dentro di sé nella
+I repository a cui si lavora e, in ognuno, le chat di Claude Code affiancate: chi lavora, chi ti aspetta. È
+un'applicazione per Windows costruita su Celere, che questo repository tiene dentro di sé nella
 cartella `celere` (un sottomodulo git, fermo su una versione precisa).
 
 ```powershell

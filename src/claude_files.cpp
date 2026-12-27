@@ -1,0 +1,99 @@
+#include "claude_files.h"
+
+namespace orbit {
+namespace {
+
+bool is_digit(char c) { return c >= '0' && c <= '9'; }
+bool is_letter(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'); }
+bool is_blank(char c) { return c == ' ' || c == '\t' || c == '\n' || c == '\r'; }
+
+// From the quote at `at` to the one that ends the text; the end of `json` if there is none.
+usize text_end(Str json, usize at) {
+    for (++at; at < json.len && json.ptr[at] != '"'; ++at)
+        if (json.ptr[at] == '\\') ++at;
+    return min_of(at, json.len);
+}
+
+} // namespace
+
+bool json_text(Str json, Str name, Str* value) {
+    i32 depth = 0;
+    for (usize at = 0; at < json.len; ++at) {
+        const char c = json.ptr[at];
+        if (c == '{' || c == '[') ++depth;
+        else if (c == '}' || c == ']') --depth;
+        else if (c == '"') {
+            const usize end = text_end(json, at);
+            if (end >= json.len) return false;
+            const Str found(json.ptr + at + 1, end - at - 1);
+            at = end;
+            if (depth != 1 || !str_eq(found, name)) continue;
+            usize next = end + 1;
+            while (next < json.len && is_blank(json.ptr[next])) ++next;
+            if (next >= json.len || json.ptr[next] != ':') continue; // a value that happens to be that word
+            for (++next; next < json.len && is_blank(json.ptr[next]);) ++next;
+            if (next >= json.len || json.ptr[next] != '"') return false;
+            const usize close = text_end(json, next);
+            if (close >= json.len) return false;
+            *value = Str(json.ptr + next + 1, close - next - 1);
+            return true;
+        }
+    }
+    return false;
+}
+
+bool is_session_id(Str text) {
+    if (text.len != 36) return false;
+    for (usize i = 0; i < text.len; ++i) {
+        const char c = text.ptr[i];
+        if (i == 8 || i == 13 || i == 18 || i == 23) {
+            if (c != '-') return false;
+        } else if (!is_digit(c) && !(c >= 'a' && c <= 'f') && !(c >= 'A' && c <= 'F')) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool claude_note_read(Str json, ClaudeNote* out) {
+    Str session, status;
+    if (!json_text(json, "sessionId", &session) || !is_session_id(session)) return false;
+    *out = ClaudeNote{};
+    format(out->session, sizeof(out->session), "%s", session);
+    if (!json_text(json, "status", &status) || !status.len) return true;
+    // "shell": its turn is over and a command it has started goes on; when that ends, so does the rest.
+    if (str_eq(status, "busy") || str_eq(status, "shell")) out->doing = Doing::Working;
+    else if (str_eq(status, "idle")) out->doing = Doing::Resting;
+    else out->doing = Doing::Asking; // whatever else it stops for, it is for the user to look
+    return true;
+}
+
+bool claude_folder_name(Str repository, char* out, usize capacity) {
+    if (!repository.len || repository.len > 200 || repository.len >= capacity) return false;
+    for (usize i = 0; i < repository.len; ++i) {
+        const char c = repository.ptr[i];
+        if (static_cast<u8>(c) >= 0x80) return false; // counted by characters there, by bytes here
+        out[i] = is_letter(c) || is_digit(c) ? c : '-';
+    }
+    out[repository.len] = 0;
+    return true;
+}
+
+Str title_name(Str title) {
+    // The sign is one character that is no letter of any language (a star, dots that turn) and a space.
+    usize at = 0;
+    while (at < title.len && title.ptr[at] == ' ') ++at;
+    if (at < title.len && (static_cast<u8>(title.ptr[at]) == 0xE2 || static_cast<u8>(title.ptr[at]) == 0xC2)) { // U+2000 to U+2FFF, and the dot in the middle
+        usize next = at + 1;
+        while (next < title.len && (static_cast<u8>(title.ptr[next]) & 0xC0) == 0x80) ++next;
+        if (next < title.len && title.ptr[next] == ' ') at = next;
+    }
+    while (at < title.len && title.ptr[at] == ' ') ++at;
+    Str name(title.ptr + at, title.len - at);
+    while (name.len && name.ptr[name.len - 1] == ' ') --name.len;
+    if (str_eq(name, "Claude Code") || str_eq(name, "claude") || str_eq(name, "Claude")) return {};
+    if (name.len > 4 && str_eq(Str(name.ptr + name.len - 4, 4), ".exe")) return {}; // the path of the program, before it has said anything
+    return name;
+}
+
+} // namespace orbit

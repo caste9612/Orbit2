@@ -16,7 +16,13 @@ set(APP_ID      "Celere.orbit2")
 # Source files, relative to this folder. Files that need a specific instruction set go in
 # APP_AVX2_SOURCES: they are compiled with /arch:AVX2 and must only be reached after a run-time
 # check (docs/prestazioni.md).
-set(APP_SOURCES main.cpp)
+set(APP_SOURCES
+    src/main.cpp
+    src/chats.cpp
+    src/claude_files.cpp
+    src/layout.cpp
+    src/scene.cpp
+    src/session.cpp)
 set(APP_AVX2_SOURCES)
 set(APP_AVX512_SOURCES) # the same for AVX-512 (/arch:AVX512): reached only where cpu_info().avx512 says so
 # Compute shaders for the graphics card (Direct3D 11, any card): "file.hlsl:entry" for each

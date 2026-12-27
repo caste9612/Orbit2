@@ -1,0 +1,14 @@
+@{ Scenes = @(
+    @{ Name = 'lavora'; Args = @('--scene', 'lavora', '--size', '1200x700') }
+    @{ Name = 'aspetta'; Args = @('--scene', 'aspetta', '--size', '1200x700') }        # who needs the user: a full plate, in amber
+    @{ Name = 'aspetta-2x'; Args = @('--scene', 'aspetta', '--size', '2400x1400', '--scale', '2') }
+    @{ Name = 'sei-chat'; Args = @('--scene', 'sei', '--size', '1500x860') }
+    @{ Name = 'una-chat'; Args = @('--scene', 'una', '--size', '1500x860') }           # one at a time, the others by name
+    @{ Name = 'stretta'; Args = @('--scene', 'sei', '--size', '700x500') }
+    @{ Name = 'chiudere'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--click', '1186,51') } # one that works: it asks
+    @{ Name = 'menu'; Args = @('--scene', 'sei', '--size', '1500x860', '--click', '1331,18') }
+    @{ Name = 'menu-repository'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--right-click', '200,18') }
+    @{ Name = 'repository-vuoto'; Args = @('--scene', 'vuoto', '--size', '1200x700') }
+    @{ Name = 'prima-volta'; Args = @('--scene', 'niente', '--size', '1200x700') }
+    @{ Name = 'contrasto'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--contrast', 'desert') }
+) }

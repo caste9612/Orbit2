@@ -1,5 +1,10 @@
 # Orbit 2
 
+**I repository a cui si lavora e, in ognuno, le chat di Claude Code affiancate**, con accanto ciò che
+stanno facendo. Rifà da zero, su Celere, l'Orbit che l'utente usa tutti i giorni (repository `Orbit`, Tauri e
+Svelte): quello resta com'è finché questo non lo può sostituire. **A che punto è e che cosa resta è in
+[`PIANO.md`](PIANO.md)**: si legge per primo e si aggiorna quando un passo cambia stato.
+
 Applicazione costruita su **Celere**. Il framework sta dentro questo repository, nella cartella
 `celere`: è un sottomodulo git, fermo sulla versione 0.85.0. Qui c'è solo l'applicazione; del
 framework non è copiato nulla, e si passa a una sua versione più nuova quando lo si decide
@@ -52,20 +57,35 @@ Dalla cartella dell'applicazione:
 
 Non aprire la finestra visibile per verificare qualcosa: si guarda uno screenshot.
 
+## Regole di questo progetto, in più di quelle del framework
+
+- **Si va a passi.** A ogni passo l'utente lo prova e dice che cosa cambiare; le domande si fanno a scelta multipla.
+- **Le novità di aspetto si mostrano con poche figure ferme**, su forme già note, senza niente che chieda una
+  legenda. La base sono le sei figure della tavola 32 (fuori dal repository, in `Celere/design`).
+- **Mai avviare `claude` in una prova:** consuma. C'è `tests/fake-claude.ps1`, con una `CLAUDE_CONFIG_DIR` fatta apposta.
+- **Le chat aperte sono lavoro dell'utente.** `preview` chiude la finestra aperta prima, e con lei le chat che
+  ci girano dentro: non si rilancia senza chiederlo, se sono accese.
+- **Dei file di Claude si legge solo ciò che serve:** `sessions/<processo>.json` e se una conversazione esiste. I file
+  `.key` accanto e le credenziali non si aprono mai.
+- **L'ambra vuol dire una cosa sola: ti aspetta.** Ciò che va da sé è grigio.
+
 ## Dove sta cosa
 
 ```
-app.cmake            che cos'è l'applicazione: nome, titolo, versione, icona, file sorgente
-main.cpp             l'interfaccia; i calcoli vanno in file loro, elencati in app.cmake
-CMakeLists.txt       dov'è il framework e quale versione serve; i test dell'applicazione
-celere.ps1           i comandi del framework, per questa applicazione
-check.psd1           (facoltativo) un allarme sulla memoria da ferma: @{ PrivateMB = 20 }
-tests/               (quando servono) test dei calcoli; tests/golden: schermate approvate e scenes.psd1
-build/               ciò che la build produce: non va nel repository
+app.cmake              che cos'è l'applicazione: nome, titolo, versione, icona, file sorgente
+src/main.cpp           l'interfaccia: la barra con i repository, le chat, le domande
+src/chats.*            i repository aperti e le loro chat: avvio, stato, ripresa, ciò che si salva
+src/claude_files.*     che cosa si legge dei file di Claude Code (solo testo: si prova senza finestra)
+src/layout.*           quante chat per riga
+src/session.*          ciò che era aperto, come testo
+src/scene.*            stati inventati, per le fotografie
+tests/                 i test; e2e.ps1, il giro intero con il finto Claude; golden, le schermate approvate
 ```
+
+Ciò che era aperto sta in `%LOCALAPPDATA%\orbit2\session.txt`.
 
 ## Una modifica è finita quando
 
-- `./celere.ps1 check` passa;
+- `./celere.ps1 check` e `./tests/e2e.ps1` passano;
 - ciò che riguarda l'aspetto è stato controllato su uno screenshot e rispetta lo stile del framework;
 - il lavoro è in un commit.
