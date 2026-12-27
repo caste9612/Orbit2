@@ -4,7 +4,7 @@ project(orbit2 LANGUAGES CXX RC)
 # The framework: where it is, and the version this application was written against. (The same
 # path is in CMakePresets.json and in celere.ps1: scripts/new-app.ps1 -Relink writes all three.)
 include("celere/cmake/celere.cmake")
-celere_requires(0.102)
+celere_requires(0.103)
 
 # The application: app.cmake says what it is (name, title, version, icon, source files).
 celere_add_app(.)

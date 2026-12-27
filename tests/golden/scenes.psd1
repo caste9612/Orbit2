@@ -4,6 +4,7 @@
     @{ Name = 'aspetta-2x'; Args = @('--scene', 'aspetta', '--size', '2400x1400', '--scale', '2') }
     @{ Name = 'sei-chat'; Args = @('--scene', 'sei', '--size', '1500x860') }
     @{ Name = 'una-chat'; Args = @('--scene', 'una', '--size', '1500x860') }           # one at a time, the others by name
+    @{ Name = 'disponi'; Args = @('--scene', 'sei', '--size', '1500x860', '--click', '1077,18') } # how the chats stand: a drawing for each way
     @{ Name = 'stretta'; Args = @('--scene', 'sei', '--size', '700x500') }
     @{ Name = 'chiudere'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--click', '783,57') } # one that works: it asks
     @{ Name = 'sei-piena'; Args = @('--scene', 'sei', '--size', '1500x860', '--key', 'Ctrl+Shift+N') } # a seventh one: it says why not
@@ -22,7 +23,7 @@
     @{ Name = 'terminale-chiudi'; Args = @('--scene', 'gira', '--size', '1200x700', '--click', '1184,57') } # and that would stop: it asks
     @{ Name = 'terminale-grande'; Args = @('--scene', 'lungo', '--size', '1200x700', '--mouse', '500,300', '--wheel', 'Ctrl+4') }
     @{ Name = 'terminale-incolla'; Args = @('--scene', 'lungo', '--size', '1200x700', '--mouse', '900,300', '--drop', 'C:\Windows\Web\Wallpaper\Windows\img0.jpg') } # a picture let go on a chat: where it is
-    @{ Name = 'terminale-testo'; Args = @('--scene', 'lungo', '--size', '1200x700', '--click', '1031,18', '--click', '980,223', '--key', 'Down') } # the third of the fonts, seen at once
+    @{ Name = 'terminale-testo'; Args = @('--scene', 'lungo', '--size', '1200x700', '--key', 'Ctrl+Comma', '--key', 'Down') } # the third of the fonts, seen at once
     @{ Name = 'impostazioni-file'; Args = @('--scene', 'file', '--size', '1200x700', '--click', '500,300', '--key', 'Ctrl+Comma', '--key', 'Down', '--key', 'Ctrl+Plus') } # from a file: its page is in front
     @{ Name = 'impostazioni-basse'; Args = @('--scene', 'file', '--size', '900x420', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab') }
     @{ Name = 'file-grande'; Args = @('--scene', 'file', '--size', '1200x700', '--mouse', '500,300', '--wheel', 'Ctrl+4') }
@@ -48,6 +49,8 @@
     @{ Name = 'trascina-chat'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--hold', '100,379,900,500') } # a file of the tree, half way to a chat
     @{ Name = 'trascina-appunti'; Args = @('--scene', 'appunti', '--size', '1200x700', '--drag', '100,379,560,357', '--hold', '100,427,520,477') } # one is in the notes, another half way
     @{ Name = 'file'; Args = @('--scene', 'file', '--size', '1500x860') }
+    @{ Name = 'file-affiancate'; Args = @('--scene', 'file', '--size', '1500x860', '--key', 'Ctrl+Shift+L') } # all beside, and the file gives them room
+    @{ Name = 'codice'; Args = @('--scene', 'file', '--size', '1500x860', '--key', 'F11') } # one chat: the text has the room, and its colours are seen
     @{ Name = 'file-tre-colonne'; Args = @('--scene', 'file', '--size', '870x560') } # the explorer gives way, and the chats are still there
     @{ Name = 'file-cerca'; Args = @('--scene', 'file', '--size', '1200x700', '--click', '500,300', '--key', 'Ctrl+F', '--type', 'tema', '--key', 'Enter') }
     @{ Name = 'file-cerca-stretto'; Args = @('--scene', 'file', '--size', '640x500', '--click', '200,300', '--key', 'Ctrl+F', '--type', 'niente') }

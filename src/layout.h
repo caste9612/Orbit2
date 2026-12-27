@@ -13,7 +13,9 @@ struct Arrangement {
     u32 columns = 1;
     u32 in_column[k_most_columns] = {1}; // the first ones have fewer: a chat alone is the large one, on the left
 };
-Arrangement arrange(u32 count, f32 width, f32 height); // logical pixels
+constexpr u32 k_beside_all = k_most_columns; // a column for each, however many they come to be
+// `columns`: as many as the user wants; 0: as many as read best in that room (logical pixels).
+Arrangement arrange(u32 count, f32 width, f32 height, u32 columns = 0);
 
 // The chat that is beside the one at `place`: `across` is -1 for the one on its left and 1 on its right, `down` -1 for above and
 // 1 for below. Among those of another column, the one at the same height; `tall` is how each column is shared among its chats.

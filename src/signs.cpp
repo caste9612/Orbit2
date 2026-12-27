@@ -101,6 +101,25 @@ void orbit_sign(f32 height, ui::Color color) {
     ui::canvas(place, paint_sign, kept, 0, "orbit_sign");
 }
 
+// Those of Visual Studio 2026, dark and light, as its own themes have them.
+ui::CodeColors code_colors() {
+    const auto c = [](u32 rgb) { return gfx::hex(rgb); };
+    ui::CodeColors code;
+    if (ui::theme().contrast) return code; // the few colours the user has chosen in Windows: by tone and weight
+    const bool light = light_ground();
+    code.keyword = c(light ? 0x0000FF : 0x569CD6);
+    code.comment = c(light ? 0x008000 : 0x57A64A);
+    code.string = c(light ? 0xA31515 : 0xD69D85);
+    code.number = c(light ? 0x000000 : 0xB5CEA8);
+    code.type = c(light ? 0x2B91AF : 0x4EC9B0);
+    code.name = c(light ? 0x74531F : 0xDCDCAA);
+    code.attribute = c(light ? 0xE50000 : 0x9CDCFE);
+    code.flow = c(light ? 0x8F08C4 : 0xD8A0DF);
+    code.directive = c(light ? 0x808080 : 0x9B9B9B);
+    code.local = c(light ? 0x1F377F : 0x9CDCFE);
+    return code;
+}
+
 ui::Color repo_color(u32 which) { return gfx::hex(light_ground() ? k_on_light[which % CELERE_ARRAY_COUNT(k_on_light)] : k_on_dark[which % CELERE_ARRAY_COUNT(k_on_dark)]); }
 
 void takes_veil(ui::Color color) {

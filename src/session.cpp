@@ -34,6 +34,7 @@ Str session_write(const SavedSession& s, Arena* arena) {
         const SavedRepo& repo = s.repos[r];
         at += format(out + at, room - at, "repo %s\n", repo.folder);
         if (repo.color) at += format(out + at, room - at, "color %u\n", repo.color);
+        if (repo.columns) at += format(out + at, room - at, "columns %u\n", repo.columns);
         const u32* const sizes[2] = {repo.wide, repo.tall};
         for (u32 k = 0; k < 2 && repo.wide[0]; ++k) {
             at += format(out + at, room - at, k ? "tall" : "wide");
@@ -111,6 +112,8 @@ void session_read(Str text, SavedSession* out) {
             if (repo->count) repo->chats[repo->count - 1].heard = heard;
         } else if (take_word(&line, "color")) {
             if (parse_i64(line, &number) && number > 0) repo->color = static_cast<u32>(min_of<i64>(number, 1000));
+        } else if (take_word(&line, "columns")) {
+            if (parse_i64(line, &number) && number > 0) repo->columns = static_cast<u32>(min_of<i64>(number, k_most_in_repo));
         } else if (const bool wide = take_word(&line, "wide"); wide || take_word(&line, "tall")) {
             f64 sizes[k_most_in_repo];
             if (!parse_list(line, ' ', sizes, k_most_in_repo)) continue;

@@ -23,6 +23,7 @@ TEST(session_comes_back_as_it_was) {
     format(s->editor.family, sizeof(s->editor.family), "Consolas");
     format(s->lettering.family, sizeof(s->lettering.family), "JetBrains Mono");
     s->repos[1].color = 5;
+    s->repos[1].columns = 6;
     for (u32 i = 0; i < k_most_in_repo; ++i) s->repos[1].wide[i] = 1000 + i, s->repos[1].tall[i] = 900 + i;
     s->repos[1].count = 3;
     s->repos[1].current = 2;
@@ -43,6 +44,7 @@ TEST(session_comes_back_as_it_was) {
     CHECK(back->count == 2 && back->current == 1 && back->explorer == 300);
     CHECK(back->lettering.size == 17 && str_eq(back->lettering.family, "JetBrains Mono"));
     CHECK(back->editor.size == 11 && str_eq(back->editor.family, "Consolas"));
+    CHECK(back->repos[1].columns == 6 && back->repos[0].columns == 0);
     CHECK(back->repos[1].color == 5 && back->repos[1].wide[5] == 1005 && back->repos[1].tall[0] == 900 && back->repos[0].wide[0] == 0 && back->repos[0].color == 0);
     CHECK(str_eq(back->repos[0].folder, s->repos[0].folder) && back->repos[0].count == 0);
     CHECK(str_eq(back->repos[1].folder, s->repos[1].folder) && back->repos[1].count == 3 && back->repos[1].current == 2);

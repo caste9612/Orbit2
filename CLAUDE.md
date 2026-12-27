@@ -108,6 +108,7 @@ src/clock.*            che ora è, e come si dice; nelle fotografie sta ferma
 src/sheets.*           i fogli di un repository: aprire, salvare, seguire chi altro li scrive, le righe cambiate
 src/notes.*            quale pezzo degli appunti va alla chat (solo testo)
 src/signs.*            i segni, uguali dappertutto: colori, targa, chi lavora, tipo di file
+src/arranging.*        il disegno in alto e la scelta di come stanno le chat di un repository
 src/layout.*           quante colonne di chat, quante in ognuna, e quale sta accanto a quale
 src/session.*          ciò che era aperto, come testo
 src/scene.*            stati inventati, per le fotografie

@@ -13,6 +13,8 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | Gli appunti | Uno per repository, salvati fuori dalla sua cartella |
 | Dove stanno appunti e file (tavola 36, 27 dicembre) | **In colonna**, tra l'explorer e le chat, alti quanto la finestra |
 | «Manda alla chat» | Lo scrive nel prompt; **l'Invio lo dà l'utente** |
+| Come stanno le chat (28 dicembre) | «Non posso neanche affiancare le chat in colonna»: lo dice l'utente, per ogni repository: affiancate, su più colonne, una sopra l'altra, o secondo lo spazio (com'era). Affiancandole, appunti e file fanno posto |
+| I colori del codice (tavola 38, 28 dicembre) | **Quelli di Visual Studio 2026**, letti dai suoi temi, scuro e chiaro. Offerti e non scelti: i colori dell'explorer, due tinte |
 | I file | Si modificano: Ctrl+S salva, e si salvano da sé quando la tastiera va altrove, come nelle IDE di JetBrains |
 | L'editor rientra da solo (27 dicembre) | «Serve l'indentazione, così è inusabile»: Invio va più in là dopo ciò che apre un blocco, una parentesi che chiude torna indietro, il passo è quello del file; negli appunti un elenco continua. È l'editor del framework, lo stesso di Stilo |
 | L'explorer (tavola 33, 27 dicembre) | **A colori e vivo**: un segno colorato per tipo di file, righe aggiunte e tolte accanto al nome e, in cima, chat per chat, i file che stanno toccando adesso |

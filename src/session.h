@@ -56,6 +56,7 @@ struct SavedRepo {
     u32 count = 0;
     u32 current = 0;
     bool one = false;
+    u32 columns = 0; // 0: as they come
     u32 color = 0;
     u32 wide[k_most_in_repo] = {}, tall[k_most_in_repo] = {}; // zero: as they come
     u32 beside = 0;      // 0: never opened

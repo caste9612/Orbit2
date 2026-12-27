@@ -5,6 +5,7 @@
 //     orbit2 --claude <command>   another program in place of claude (tests/fake-claude.ps1)
 //     orbit2 --scene <name>       an invented state, for a picture (scene.cpp)
 
+#include "arranging.h"
 #include "beside.h"
 #include "chats.h"
 #include "explorer.h"
@@ -31,6 +32,7 @@ constexpr f32 k_bar = 38;    // the title bar, with the repositories in it
 constexpr f32 k_header = 34; // of a chat, and of the explorer
 constexpr f32 k_chat_pad = 14; // its name, what was asked, its terminal and its foot begin in the same place
 constexpr f32 k_with_files = 860; // a window narrower than this shows only the chats
+constexpr f32 k_well_wide = 460; // for a chat
 constexpr f32 k_least_beside = 320; // of the notes and of the chats: where there is no room for both, the notes are in front
 constexpr f32 k_least_files = 180;  // of the explorer: the first that gives way, or the chats would be the ones to go
 constexpr u32 k_none = ~0u, k_the_notes = k_none - 1; // in the place of a chat
@@ -76,6 +78,7 @@ constexpr ui::Command k_new_chat = {"Nuova &chat", ui::Icon::Add, {Key::N, Mod_C
 constexpr ui::Command k_new_shell = {.label = "Nuovo &terminale", .icon = ui::Icon::Terminal, .keys = {Key::T, Mod_Ctrl | Mod_Shift}};
 constexpr ui::Command k_open = {"&Apri una cartella\xE2\x80\xA6", ui::Icon::Folder, {Key::O, Mod_Ctrl | Mod_Shift}};
 constexpr ui::Command k_one = {.label = "&Una chat alla volta", .icon = ui::Icon::Fit, .keys = {Key::F11}};
+constexpr ui::Command k_arrange = {.label = "&Disponi le chat", .icon = ui::Icon::Grid, .keys = {Key::L, Mod_Ctrl | Mod_Shift}};
 constexpr ui::Command k_next = {.label = "Repository &successivo", .icon = ui::Icon::ArrowRight, .keys = {Key::Tab, Mod_Ctrl}};
 constexpr ui::Command k_previous = {.label = "Repository &precedente", .icon = ui::Icon::ArrowLeft, .keys = {Key::Tab, Mod_Ctrl | Mod_Shift}};
 constexpr ui::Command k_resume = {"&Riprendi una chat\xE2\x80\xA6", ui::Icon::Refresh, {Key::R, Mod_Ctrl | Mod_Shift}};
@@ -98,7 +101,7 @@ constexpr ui::Command k_settings = {"I&mpostazioni\xE2\x80\xA6", ui::Icon::Adjus
 constexpr ui::Command k_send = {"&Manda alla chat", ui::Icon::ArrowRight, {Key::Enter, Mod_Ctrl}}; // while one is in the notes
 constexpr ui::Command k_save = {"&Salva", ui::Icon::Save, {Key::S, Mod_Ctrl}};                       // in a file, or in the notes
 // What the terminals leave to the application.
-constexpr ui::Keys k_kept[] = {k_all.keys, k_days.keys, k_beside.keys, k_new_chat.keys, k_new_shell.keys, k_open.keys, k_one.keys, k_next.keys, k_previous.keys, {Key::F12, 0}, {Key::F12, Mod_Ctrl},
+constexpr ui::Keys k_kept[] = {k_all.keys, k_days.keys, k_beside.keys, k_new_chat.keys, k_new_shell.keys, k_open.keys, k_one.keys, k_arrange.keys, k_next.keys, k_previous.keys, {Key::F12, 0}, {Key::F12, Mod_Ctrl},
                               k_resume.keys, k_waiting.keys, k_to_left.keys, k_to_right.keys, k_to_above.keys, k_to_below.keys,
                               {Key::Num1, Mod_Ctrl}, {Key::Num2, Mod_Ctrl}, {Key::Num3, Mod_Ctrl}, {Key::Num4, Mod_Ctrl}, {Key::Num5, Mod_Ctrl}, {Key::Num6, Mod_Ctrl}, {Key::Num7, Mod_Ctrl}, {Key::Num8, Mod_Ctrl}, {Key::Num9, Mod_Ctrl},
                               {Key::Plus, Mod_Ctrl}, {Key::Minus, Mod_Ctrl}, {Key::Num0, Mod_Ctrl},
@@ -132,7 +135,7 @@ Room window_room() {
 // is beside it, and nothing jumps.
 Arrangement arrangement_of(const Repo& r) {
     const f32 window = window_room().width, free = window >= k_with_files ? window - 258 : window;
-    return arrange(r.count, r.beside ? free * 0.5f : free, window_room().height - k_bar);
+    return arrange(r.count, r.beside ? free * 0.5f : free, window_room().height - k_bar, r.columns);
 }
 
 void leave_terminals() { // none of them has the keyboard any more
@@ -576,6 +579,7 @@ void commands() {
         app::request_frame();
     }
     if (ui::command(k_one, {.enabled = r && !g.model.all && r->count > 1, .checked = r && r->one}) && r) r->one = !r->one;
+    if (ui::command(k_arrange, {.enabled = r && !g.model.all && r->count > 1}) && r) arrange_next(&g.model, r);
     if (ui::command(k_all, {.enabled = r != nullptr, .checked = g.model.all}) && r) turn_all();
     if (g.model.all) r = nullptr; // what follows is of a repository that is in view
     const bool in_git = r && r->files && files_in_git(r->files);
@@ -782,8 +786,9 @@ void top_bar() {
     if (g.model.count) ui::icon_button(ui::Icon::Add, k_open);
     ui::spacer();
     if (g.model.count) {
-        if (width >= 580.0f + names) ui::button(k_beside, ui::ButtonKind::Ghost);
-        if (width >= 470.0f + names) ui::button(k_new_chat, ui::ButtonKind::Ghost);
+        if (Repo* r = current_repo(); r && !g.model.all && r->count > 1 && width >= 400.0f + names) arrange_button(&g.model, r, r->one ? Arrangement{} : arrangement_of(*r));
+        if (width >= 610.0f + names) ui::button(k_beside, ui::ButtonKind::Ghost);
+        if (width >= 500.0f + names) ui::button(k_new_chat, ui::ButtonKind::Ghost);
         if (ui::begin_menu("A&ltro")) {
             ui::menu_item(k_new_chat);
             ui::menu_item(k_new_shell);
@@ -792,6 +797,7 @@ void top_bar() {
             ui::menu_item(k_days);
             ui::menu_item(k_search_name);
             ui::menu_item(k_search);
+            ui::menu_item(k_arrange);
             ui::menu_item(k_one);
             ui::menu_item(k_settings);
             ui::menu_separator();
@@ -1560,6 +1566,7 @@ void frame(void*) {
         g.beside = {};
         if (with_beside) {
             const f32 all = room.width;
+            if (r->arranged && both) r->share = min_of(r->share, max_of(k_least_beside, all - k_well_wide * static_cast<f32>(arrangement_of(*r).columns)) / all);
             wide = both ? clamp(all * r->share, k_least_beside, all - k_least_beside) : all;
             const i32 to = chat_for_notes(*r);
             const bool for_them = g.for_notes.text[0] && !r->sheets->current && !r->days && str_eq(g.for_notes.folder, r->folder);
@@ -1581,6 +1588,7 @@ void frame(void*) {
                 }
             room.width -= wide;
         }
+        r->arranged = false;
         if (both || !with_beside) {
             if (!r->count) empty_page("Nessuna chat in questo repository", k_new_chat, &k_resume);
             else show_repo(r, room);

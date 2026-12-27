@@ -55,6 +55,8 @@ struct Repo {
     u32 count = 0;
     u32 current = 0;     // the one the keyboard was in last
     bool one = false;    // only the current one is shown, as large as the window
+    u32 columns = 0;     // the chats go in, as the user wants: layout.h; 0: as it comes
+    bool arranged = false; // just now: what is beside the chats gives them the room they need
     u32 color = 0;       // which of k_colors
     f32 wide[k_most_in_repo] = {}; // how the window is shared among the columns, and a column among its chats; 0: as it comes
     f32 tall[k_most_in_repo] = {};

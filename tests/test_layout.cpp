@@ -36,6 +36,9 @@ TEST(every_chat_has_a_place_and_no_column_is_empty) {
                 CHECK(places == count);
             }
     CHECK(arrange(0, 1000, 800).columns == 1);
+    // As the user wants them, however little room there is.
+    CHECK(is(arrange(2, 480, 860, k_beside_all), 1, 1) && is(arrange(3, 480, 860, k_beside_all), 1, 1, 1));
+    CHECK(is(arrange(2, 1640, 800, 1), 2) && is(arrange(4, 3800, 400, 2), 2, 2) && is(arrange(1, 1640, 800, 2), 1));
 }
 
 TEST(one_goes_from_a_chat_to_the_one_beside_it) {

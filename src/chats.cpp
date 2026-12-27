@@ -267,6 +267,7 @@ void collect(const Model& m, SavedSession* s) {
         to.current = repo.current;
         to.color = repo.color;
         to.one = repo.one;
+        to.columns = repo.columns;
         for (u32 i = 0; i < k_most_in_repo && repo.wide[0] > 0; ++i) {
             to.wide[i] = static_cast<u32>(repo.wide[i] * 1000.0f);
             to.tall[i] = static_cast<u32>(repo.tall[i] * 1000.0f);
@@ -393,6 +394,7 @@ void model_init(Model* m, const char* saved_in) {
         }
         m->repos[at].color = from.color;
         m->repos[at].one = from.one && m->repos[at].count > 1;
+        m->repos[at].columns = from.columns;
         for (u32 i = 0; i < k_most_in_repo && from.wide[0] && from.tall[0]; ++i) {
             m->repos[at].wide[i] = static_cast<f32>(from.wide[i]) / 1000.0f;
             m->repos[at].tall[i] = static_cast<f32>(from.tall[i]) / 1000.0f;

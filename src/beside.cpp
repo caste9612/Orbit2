@@ -349,6 +349,7 @@ BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
         look.font = lettering_font(text);
         look.font_medium = lettering_heavier(text);
         look.size = static_cast<f32>(text.size + (notes ? 1 : 0));
+        look.code = code_colors();
         look.line = static_cast<f32>(static_cast<i32>(look.size * 1.6f + 0.01f));
         ui::EditorInput in;
         if (!s->wanted[0]) { // else it is for the one that is about to be in front

@@ -5,12 +5,12 @@
 #
 # In debug, where the assertions are: a text given a number it does not use shows only there.
 #
-#     ./tests/e2e.ps1 [-Config release] [-Round again|days|files|helpers|indents|names|pictures|returns|shells|terminal|waits|writes]
-param([string]$Config = 'debug', [ValidateSet('', 'again', 'days', 'files', 'helpers', 'indents', 'names', 'pictures', 'returns', 'shells', 'terminal', 'waits', 'writes')][string]$Round = '')
+#     ./tests/e2e.ps1 [-Config release] [-Round again|arranges|days|files|helpers|indents|names|pictures|returns|shells|terminal|waits|writes]
+param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'days', 'files', 'helpers', 'indents', 'names', 'pictures', 'returns', 'shells', 'terminal', 'waits', 'writes')][string]$Round = '')
 $ErrorActionPreference = 'Stop'
 if (-not $Round) {
     $me = $PSCommandPath
-    $rounds = 'again', 'days', 'files', 'helpers', 'indents', 'names', 'pictures', 'returns', 'shells', 'terminal', 'waits', 'writes'
+    $rounds = 'again', 'arranges', 'days', 'files', 'helpers', 'indents', 'names', 'pictures', 'returns', 'shells', 'terminal', 'waits', 'writes'
     $results = $rounds | ForEach-Object -ThrottleLimit 10 -Parallel {
         $said = & (Get-Process -Id $PID).Path -NoProfile -File $using:me -Config $using:Config -Round $_ 2>&1 | Out-String
         [pscustomobject]@{ Round = $_; Said = $said; Code = $LASTEXITCODE }
@@ -260,6 +260,23 @@ if ($Round -eq 'again') {
     Run @('--wait', '150', '--key', 'Ctrl+Tab', '--wait', '2200', '--key', 'Ctrl+Tab', '--wait', '3800', '--look', "$work\seen.txt") 'there and back' 0 1.8 { [IO.File]::WriteAllText("$work\Misure\src\mentre.h", "x`n") }
     Check 'what has changed while one was elsewhere is seen, though nothing moves' ([IO.File]::ReadAllText("$work\seen.txt") -match '"2 file cambiati"') # (it is not asked from outside: that would wake it)
     if ($failed) { Get-Content "$work\seen.txt" | Select-String 'cambiat' }
+    Check 'it ends well' ($code -eq 0)
+} elseif ($Round -eq 'arranges') {
+    # The notes are open, and there is room for one column: two terminals stand one above the other, until one says how they are to be.
+    $saved = "$work\data\session.txt"
+    "repo $work\Misure`nshell`nshell`nbeside 500 open`nfront 0`n" | Set-Content -NoNewline $saved
+    function Places { @([IO.File]::ReadAllLines("$work\seen.txt") | Where-Object { $_ -match '^\s*cell[ #].*\[(-?\d+),(-?\d+) (\d+)x(\d+)\]' } | ForEach-Object { , @([int]$Matches[1], [int]$Matches[2], [int]$Matches[3]) }) }
+    Run @('--wait', '1500', '--look', "$work\seen.txt") 'as they come'
+    $at = Places
+    Check 'in little room they are one above the other' ($at.Count -eq 2 -and $at[0][0] -eq $at[1][0] -and $at[0][1] -lt $at[1][1])
+    Run @('--wait', '900', '--key', 'Ctrl+Shift+L', '--wait', '900') 'beside'
+    Check 'one beside the other: it is kept' ([IO.File]::ReadAllText($saved) -match '(?m)^columns 6')
+    Run @('--wait', '1500', '--look', "$work\seen.txt") 'the next time'
+    $at = Places
+    Check 'and they are, the next time' ($at.Count -eq 2 -and $at[0][1] -eq $at[1][1] -and $at[0][0] -lt $at[1][0])
+    if ($failed) { [IO.File]::ReadAllLines("$work\seen.txt") | Select-Object -First 90 }
+    Run @('--wait', '900', '--key', 'Ctrl+Shift+L', '--wait', '300', '--key', 'Ctrl+Shift+L', '--wait', '900') 'as before'
+    Check 'then above, then as they come' ([IO.File]::ReadAllText($saved) -notmatch '(?m)^columns')
     Check 'it ends well' ($code -eq 0)
 } elseif ($Round -eq 'shells') {
     # A shell is known by what it runs, and is not closed on it without a question; Ctrl+C stops that, and then there is none.

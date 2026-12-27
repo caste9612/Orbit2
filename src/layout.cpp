@@ -18,11 +18,12 @@ Arrangement in_columns(u32 count, u32 columns) {
 
 } // namespace
 
-Arrangement arrange(u32 count, f32 width, f32 height) {
+Arrangement arrange(u32 count, f32 width, f32 height, u32 columns_wanted) {
     constexpr f32 k_wide = 460, k_tall = 240; // below these a chat is hard to read
     constexpr f32 k_shape = 1.3f;             // the width for a height that reads best
     constexpr f32 k_uneven = 0.2f;            // columns with as many each are easier to take in
     count = clamp(count, 1u, k_most_columns);
+    if (columns_wanted) return in_columns(count, min_of(columns_wanted, count));
     Arrangement best;
     f32 best_worth = -1, best_away = 0;
     for (u32 columns = 1; columns <= count; ++columns) {
