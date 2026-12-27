@@ -35,7 +35,7 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | 5a | Le chat: spostarle, rinominarle, riprenderne una vecchia, passare dall'una all'altra dalla tastiera, saltare a chi ti aspetta | ☑ «Per ora vanno bene così, poi ci ritorniamo» (27 dicembre) |
 | 5b | Il terminale: carattere e dimensione, scorrere, incollare immagini e file | ◐ fatto (0.6.1), da provare con l'utente |
 | 5c | Explorer e file: cercare dentro i file, Ctrl+F in un file, creare, rinominare ed eliminare dall'albero; il rientro da solo, da una modifica all'altra (F7), le immagini | ◐ fatto (0.8.3), da provare con l'utente |
-| 5d | Aspetto e impostazioni: una finestra di impostazioni, il testo di file e appunti, l'icona di Orbit 2 (tavola 37) | ◐ fatto (0.8.0), da provare con l'utente |
+| 5d | Aspetto e impostazioni: una finestra di impostazioni, il testo di file e appunti, l'icona di Orbit 2 (tavola 37) | ◐ fatto (0.8.4), da provare con l'utente |
 | 6 | La vista a messaggi | ☐ |
 | 7 | Git: modifiche, commit, storia | ☐ |
 

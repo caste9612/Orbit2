@@ -50,7 +50,7 @@
       "id": "explorer", "nome": "Explorer", "colore": "#8fb85f", "zona": ["explorer"],
       "funzioni": [
         { "id": "exp-albero", "nome": "I file, a colori e vivi", "da": "0.2.0", "stato": "approvata",
-          "cosa": "Un segno per tipo di file. Verde ci\u00f2 che \u00e8 nuovo, rosso ci\u00f2 che \u00e8 tolto. Si aggiorna da solo quando qualcosa cambia.",
+          "cosa": "Un segno per tipo di file. Verde ci\u00f2 che \u00e8 nuovo, rosso ci\u00f2 che \u00e8 tolto. Si aggiorna da solo quando qualcosa cambia. Il file aperto davanti \u00e8 in grassetto (dalla 0.8.4).",
           "decisione": "Tavola 33: \u00abA colori e vivo\u00bb",
           "schermate": ["aspetta"], "prove": ["e2e again", "test_git_news"], "codice": ["src/explorer.*", "src/files.*", "src/git_news.*", "src/signs.*"],
           "filo": [ { "scena": "aspetta", "ritaglio": ["tree"], "gesto": "Le cartelle" }, { "scena": "aspetta", "ritaglio": ["explorer"], "gesto": "Tutto il pannello" } ] },
@@ -156,7 +156,7 @@
           "comandi": ["k_new_chat", "k_new_shell"], "schermate": ["repository-vuoto", "menu"], "prove": ["e2e again"],
           "filo": [ { "scena": "vuoto", "ritaglio": ["empty"], "margine": -150, "gesto": "Un repository senza chat" }, { "scena": "aspetta", "azioni": "--click @menu", "ritaglio": ["popup"], "margine": 14, "gesto": "Il menu \u00abAltro\u00bb" } ] },
         { "id": "chat-una", "nome": "Una alla volta", "da": "0.1.0", "stato": "approvata",
-          "cosa": "A tutta larghezza, le altre come schede. Orbit ricorda la scelta per ogni repository (dalla 0.5.0).",
+          "cosa": "A tutta larghezza, le altre come schede: quella davanti ha il nome intero (dalla 0.8.4). Orbit ricorda la scelta per ogni repository (dalla 0.5.0).",
           "comandi": ["k_one"], "schermate": ["una-chat"], "prove": ["test_session"],
           "filo": [ { "scena": "aspetta", "ritaglio": ["chats"], "gesto": "Affiancate" }, { "scena": "aspetta", "azioni": "--key F11", "ritaglio": ["chat#0"], "gesto": "F11" } ] },
         { "id": "chat-riapre", "nome": "Riprendono quando riapri", "da": "0.1.0", "stato": "approvata",
@@ -194,7 +194,7 @@
             { "scena": "aspetta", "azioni": "--right-click @chat_header#0:40 --key R", "ritaglio": ["chat_header#0"], "taglio": [0, 0, 0.62, 1], "gesto": "Scrivi" },
             { "scena": "aspetta", "azioni": "--right-click @chat_header#0:40 --key R --type Colori --key Enter", "ritaglio": ["chat_header#0"], "taglio": [0, 0, 0.62, 1], "gesto": "Invio" } ] },
         { "id": "chat-riprendi", "nome": "Riprenderne una vecchia", "da": "0.5.0", "stato": "approvata",
-          "cosa": "Le conversazioni passate di questo repository, con la ricerca. Dice quali sono aperte in un altro programma.",
+          "cosa": "Le conversazioni passate di questo repository, con la ricerca. Dice quali sono aperte in un altro programma. Si lascia con Esc, con la croce o con un clic fuori (dalla 0.8.4).",
           "comandi": ["k_resume"], "schermate": ["riprendi", "riprendi-cerca"], "prove": ["e2e names", "test_talk"], "codice": ["src/resume.*"],
           "filo": [
             { "scena": "aspetta", "azioni": "--key Ctrl+Shift+R", "ritaglio": ["dialog"], "taglio": [0, 0, 1, 0.72], "gesto": "Ctrl+Maiusc+R" },
@@ -298,7 +298,7 @@
           "schermate": [], "prove": ["e2e waits", "e2e names"],
           "filo": [ { "scena": "tutte", "misura": "1500x860", "ritaglio": ["chat_row#0"], "gesto": "\u00abOrologio con i secondi, Ledge: Li faccio lampeggiare\u2026\u00bb" } ] },
         { "id": "asp-impostazioni", "nome": "Le impostazioni", "da": "0.8.0", "stato": "da-provare",
-          "cosa": "Un posto solo: il testo dei terminali, e quello di file e appunti. Si apre sulla pagina di dove sei.",
+          "cosa": "Un posto solo: il testo dei terminali, e quello di file e appunti. Si apre sulla pagina di dove sei; vale subito, e si lascia con Esc, con la croce o con un clic fuori.",
           "comandi": ["k_settings"], "schermate": ["impostazioni-file", "impostazioni-basse"], "prove": ["test_session"], "codice": ["src/lettering.*"],
           "filo": [
             { "scena": "file", "azioni": "--click 1031,18", "ritaglio": ["popup"], "gesto": "\u00abAltro\u00bb" },

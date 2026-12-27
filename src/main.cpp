@@ -771,7 +771,7 @@ void chat_menu(Repo* r, u32 place) {
 void chat_tabs(Repo* r, f32 width) {
     const ui::Theme& t = ui::theme();
     const f32 k = ui::scale(), least = min_of(48.0f, std::floor(width / static_cast<f32>(r->count))); // they are six at most: all are there
-    f32 wants[k_most_in_repo];
+    f32 wants[k_most_in_repo] = {};
     bool in_words = true; // "ti aspetta": where there is no room for all of them the names come first, and a mark says it
     for (f32 all = width + 1; all > width;) {
         all = 0;
