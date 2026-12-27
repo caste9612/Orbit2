@@ -8,7 +8,8 @@
     { "numero": "0.4.0", "commit": "885fb7a", "cosa": "La domanda in evidenza, tutte le chat, i giorni", "stato": "approvata", "schermata": "tutte" },
     { "numero": "0.5.0", "commit": "2bfb996", "cosa": "Le chat si spostano, si rinominano, si riprendono", "stato": "approvata", "schermata": "sposta-chat" },
     { "numero": "0.6.1", "commit": "8d7d375", "cosa": "Il testo dei terminali, file e immagini dati alla chat", "stato": "da-provare", "schermata": "terminale-testo" },
-    { "numero": "0.7.0", "commit": "a3f4e3c", "cosa": "Cercare nei file, crearli, rinominarli, eliminarli", "stato": "da-provare", "schermata": "cerca-testo" }
+    { "numero": "0.7.0", "commit": "a3f4e3c", "cosa": "Cercare nei file, crearli, rinominarli, eliminarli", "stato": "da-provare", "schermata": "cerca-testo" },
+    { "numero": "0.7.1", "commit": "78d32da", "cosa": "Il branch una volta sola, nell'explorer", "stato": "da-provare", "schermata": "aspetta" }
   ],
   "parti": [
     {
