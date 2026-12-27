@@ -50,6 +50,7 @@ Dalla cartella dell'applicazione:
 ./celere.ps1 access tree                   # ciò che il programma che gira mostra a un lettore di schermo; do ... lo pilota
 ./mappa/mappa.ps1                          # la mappa: tutte le funzioni con i loro scatti, in build\mappa\index.html (-Show la apre, -Check guarda solo che non manchi niente)
 ./celere.ps1 golden                        # le schermate sono uguali a quelle approvate (-Update per approvare)
+python tests/random/hands.py               # sei mani a caso per un minuto e mezzo, con il controllore della memoria: dopo `build asan`, quando il nucleo è cambiato
 ./celere.ps1 preview                       # mostra l'applicazione a chi è alla macchina, senza prendere la tastiera
 ./celere.ps1 package                       # la cartella da consegnare e lo .zip
 ./celere.ps1 live                          # quale framework è in uso (live <cartella>: una copia di lavoro; live off: quello registrato)
