@@ -106,7 +106,7 @@ constexpr const char* k_talk_choice = R"({"type":"user","message":{"content":"Fa
 {"type":"assistant","timestamp":"2026-12-27T11:57:00.000Z","message":{"content":[{"type":"tool_use","id":"q","name":"AskUserQuestion","input":{"questions":[{"question":"Quale segno per l'icona?","options":[{"label":"La penna"},{"label":"Il cursore"},{"label":"Una esse"}]}]}}]}}
 )";
 constexpr const char* k_talk_permission = R"({"type":"user","message":{"content":"Prepara l'installer della 0.5."}}
-{"type":"assistant","timestamp":"2026-12-27T11:59:50.000Z","message":{"content":[{"type":"tool_use","id":"q","name":"Bash","input":{"command":"x","description":"Firma l'installer"}}]}}
+{"type":"assistant","timestamp":"2026-12-27T11:59:50.000Z","message":{"content":[{"type":"tool_use","id":"q","name":"Write","input":{"file_path":"C:\\esempio\\Stilo\\installer\\firma.ps1"}}]}}
 )";
 constexpr const char* k_talk_done = R"({"type":"user","message":{"content":"La ricerca deve trovare anche nei file aperti e non salvati."}}
 {"type":"assistant","message":{"content":[{"type":"tool_use","id":"a","name":"Edit","input":{"file_path":"C:/esempio/Stilo/src/ricerca.cpp"}},{"type":"tool_use","id":"b","name":"Edit","input":{"file_path":"C:/esempio/Stilo/src/editor.cpp"}}]}}
@@ -222,10 +222,11 @@ void scene_make(Model* m, Str name) {
     constexpr const char* k_fonts[] = {"Cascadia Code", "Cascadia Mono", "Consolas", "Courier New", "Lucida Console"}; // of every Windows 11
     lettering_invent(k_fonts, CELERE_ARRAY_COUNT(k_fonts));
     m->all = all;
-    if (all) { // one of the last time, that nobody has looked at
-        Chat& asleep = add_chat(m, 0, "Porta il parser su due thread", Doing::Unknown);
+    for (u32 i = 0; i < 2 && all; ++i) { // of the last time, that nobody has looked at: one had asked something
+        Chat& asleep = add_chat(m, i * 2, i ? "Caratteri dell'editor" : "Porta il parser su due thread", Doing::Unknown);
         term::terminal_destroy(asleep.terminal);
         asleep.terminal = nullptr;
+        if (i) format(asleep.asks, sizeof(asleep.asks), "Tengo nella lista anche quelli a larghezza variabile?");
     }
     if (notes || file || days) {
         m->repos[1].beside = true;

@@ -3,6 +3,7 @@
 #include "disk.h"
 
 #include "celere/core/parse.h"
+#include "celere/core/profile.h"
 #include "clock.h"
 #include "git_log.h"
 
@@ -223,6 +224,7 @@ void all_old(Files* f) {
 }
 
 void take_changes(Files* f) {
+    CELERE_ZONE("files.changes");
     Scratch scratch;
     os::TreeChanges changes;
     if (!f->watch || !os::tree_changed(f->watch, scratch.arena, &changes)) return;
@@ -296,6 +298,7 @@ void git_finished(Files* f, bool in_git) {
 }
 
 void update_git(Files* f) {
+    CELERE_ZONE("files.git");
     if (f->step == Step::None) {
         if (!f->git_old) return;
         const f64 wait = f->git_due - ui::now();
@@ -582,6 +585,7 @@ void files_close(Files* f) {
 }
 
 void files_update(Files* f) {
+    CELERE_ZONE("files.all");
     if (!f->invented) {
         if (!f->in_view) {
             f->in_view = true;
@@ -601,7 +605,10 @@ void files_update(Files* f) {
         update_turns(f);
         update_names(f);
     }
-    if (f->rows_old) make_rows(f);
+    if (f->rows_old) {
+        CELERE_ZONE("files.rows");
+        make_rows(f);
+    }
     if (f->invented) return;
     f64 next = 0;
     for (const Lit& l : f->lit)

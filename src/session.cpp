@@ -15,7 +15,8 @@ bool take_word(Str* line, Str word) { // "chat ..." -> "...", for the word "chat
     return true;
 }
 
-void name_into(Str name, char (&out)[128]) {
+template <usize N>
+void name_into(Str name, char (&out)[N]) {
     usize length = min_of(name.len, sizeof(out) - 1);
     while (length && name.len > length && (static_cast<u8>(name.ptr[length]) & 0xC0) == 0x80) --length; // not in the middle of a letter
     format(out, sizeof(out), "%s", Str(name.ptr, length));
@@ -45,6 +46,7 @@ Str session_write(const SavedSession& s, Arena* arena) {
             else at += format(out + at, room - at, "shell\n");
             if (chat.own[0]) at += format(out + at, room - at, "named %s\n", chat.own);
             if (chat.heard) at += format(out + at, room - at, "heard %08x\n", chat.heard);
+            if (chat.asks[0]) at += format(out + at, room - at, "asks %s\n", chat.asks);
         }
         if (repo.current) at += format(out + at, room - at, "current %u\n", repo.current);
         if (repo.one) at += format(out + at, room - at, "one\n");
@@ -94,6 +96,8 @@ void session_read(Str text, SavedSession* out) {
             if (line.len > 37) name_into(Str(line.ptr + 37, line.len - 37), chat.name);
         } else if (take_word(&line, "named")) {
             if (repo->count) name_into(line, repo->chats[repo->count - 1].own);
+        } else if (take_word(&line, "asks")) {
+            if (repo->count) name_into(line, repo->chats[repo->count - 1].asks);
         } else if (take_word(&line, "one")) {
             repo->one = true;
         } else if (take_word(&line, "shell")) {

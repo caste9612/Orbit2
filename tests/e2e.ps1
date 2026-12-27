@@ -99,6 +99,15 @@ if ($Round -eq 'again') {
     $process = (Notes)[0].BaseName
     Check 'its program ended with the window' (-not (Get-Process -Id $process -ErrorAction SilentlyContinue))
 
+    # The next time one begins in another repository: the chat is asleep, and still waits for an answer. Nothing is started to know it.
+    Check 'its question is kept' ("$session" -match "chat $id Prova del titolo asks Lo aggiungo anche alle prove\?")
+    "repo $work\Altro`n$([IO.File]::ReadAllText("$work\data\session.txt"))" | Set-Content -NoNewline "$work\data\session.txt"
+    $began = @(Notes).Count
+    Run @('--wait', '700', '--key', 'Ctrl+Shift+A', '--wait', '1900') 'one that is asleep' 1.2
+    Check 'one that is asleep still waits' ($titles[-1] -match 'ti aspetta' -and $tree -match 'Ti aspettano' -and $tree -match 'Prova del titolo, Misure: Lo aggiungo anche alle prove\?' -and @(Notes).Count -eq $began)
+    if ($failed) { $tree }
+    $session -join "`n" | Set-Content "$work\data\session.txt"
+
     # What the chat has done is still there after a commit; the question needs no answer: its x.
     Run @('--wait', '4600', '--click', '1184,90', '--wait', '700') 'the second run' 4.2 2.8 { git -C "$work\Misure" @git add -A; git -C "$work\Misure" @git commit -q -m 'Di nuovo' }
     Check 'after a commit there are no changes' ($tree -match 'Niente di cambiato')
@@ -162,8 +171,9 @@ if ($Round -eq 'again') {
     if ($failed) { $tree }
     Check 'it ends well' ($code -eq 0)
     $session = [IO.File]::ReadAllText("$work\data\session.txt")
-    $line = 'chat \S{36} [^\n]*\n'
-    Check 'the name is the one the user gave, in the place where that chat was put, and the old one comes after' ($session -match "repo [^\n]*Misure\n(wide[^\n]*\n|tall[^\n]*\n)*$line${line}named I turni\nchat $old ")
+    $asks = '(asks [^\n]*\n)?'
+    $line = "chat \S{36} [^\n]*\n$asks"
+    Check 'the name is the one the user gave, in the place where that chat was put, and the old one comes after' ($session -match "repo [^\n]*Misure\n(wide[^\n]*\n|tall[^\n]*\n)*${line}chat \S{36} [^\n]*\nnamed I turni\n${asks}chat $old ")
     Check 'the Esc that leaves it where it was is not given to the chat, where it would stop the work' (-not (Test-Path "$work\config\typed.txt"))
     Check 'the old conversation is resumed, not begun' ([bool](Notes | Where-Object { (Get-Content $_ -Raw | ConvertFrom-Json).sessionId -eq $old }))
     Check 'the arrows went to the chat beside, and back' ($session -match "chat $old [^#]*current 1\n")

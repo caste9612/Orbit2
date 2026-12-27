@@ -69,7 +69,7 @@ E la fine del turno, letta nella conversazione:
 
 | L'ultimo turno finisce | Orbit mostra |
 |---|---|
-| con una domanda, nelle ultime parole | la domanda in cima alla chat, al posto della richiesta; ti aspetta finché non rispondi, o con la × («Non serve rispondere») |
+| con una domanda, nelle ultime parole | la domanda in cima alla chat, al posto della richiesta; ti aspetta finché non rispondi, o con la × («Non serve rispondere»). Anche dopo aver chiuso Orbit, quando la chat dorme: la domanda è tenuta con lei, e per saperla non parte niente |
 | con una scelta aperta nel terminale | la domanda e, nella lista, le scelte |
 | chiedendo un permesso | ti aspetta: «Chiede il permesso: …», con le parole che Claude ha dato a ciò che vuole fare |
 | senza domande | ha finito, e la prima frase di ciò che ha detto (o il riassunto che Claude Code scrive quando si sta via) |

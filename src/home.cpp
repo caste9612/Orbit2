@@ -10,21 +10,24 @@ enum class Group : u8 { Waits, Works, Done, Asleep, Count };
 constexpr const char* k_group_names[] = {"Ti aspettano", "Lavorano", "Hanno finito", "Riprendono quando le guardi"};
 
 Group group_of(const Chat& chat) {
+    if (chat_waits(chat)) return Group::Waits; // also one that is asleep, if it had asked something
     if (!chat.terminal || chat.ended) return Group::Asleep;
-    return chat_waits(chat) ? Group::Waits : chat_works(chat) ? Group::Works : Group::Done;
+    return chat_works(chat) ? Group::Works : Group::Done;
 }
 
 // What there is to know of it, in a line.
-Str come_to(const Chat& chat, const Talk& talk, Group group) {
+Str come_to(const Repo& r, const Chat& chat, const Talk& talk, Group group) {
     if (const Str question = chat_question(chat); question.len) return question;
+    char inside[sizeof(talk.wants)];
+    const Str wants = path_inside(r.folder, talk.wants, inside, sizeof(inside)) ? ui::frame_str(inside) : Str(talk.wants); // a file: the row says already of which repository
     if (group == Group::Waits && chat.doing == Doing::Asking) {
         char text[260];
-        format(text, sizeof(text), talk.wants[0] ? "Chiede il permesso: %s" : "Chiede qualcosa%s", talk.wants);
+        format(text, sizeof(text), wants.len ? "Chiede il permesso: %s" : "Chiede qualcosa%s", wants);
         return ui::frame_str(text);
     }
     if (talk.stopped) return "Interrotta a met\xC3\xA0";
     if (group != Group::Works && talk.recap[0]) return talk.recap;
-    return talk.said[0] ? Str(talk.said) : talk.wants[0] ? Str(talk.wants) : Str();
+    return talk.said[0] ? Str(talk.said) : wants;
 }
 
 u64 g_rows[k_most_chats]; // of this frame, from the top: the arrows go from one to the next
@@ -49,7 +52,7 @@ void one_chat(const Repo& r, const Chat& chat, Group group, f32 width, bool* go)
     row.bg = gfx::mix(t.surface, t.control, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
     row.ring = f.visible ? ui::Ring::Inside : ui::Ring::None;
     ui::begin(row, id, "chat_row");
-    const Str name = chat_name(chat), line = come_to(chat, talk, group);
+    const Str name = chat_name(chat), line = come_to(r, chat, talk, group);
     char spoken[700]; // the row is one thing: who reads the screen hears all of it
     format(spoken, sizeof(spoken), "%s, %s%s%s", name, r.name, line.len ? ": " : "", line);
     ui::access_describe(AccessRole::ListItem, ui::frame_str(spoken));

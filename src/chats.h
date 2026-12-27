@@ -32,6 +32,7 @@ struct Chat {
     Doing doing = Doing::Unknown;
     bool unseen = false; // its turn ended, and nobody has looked at it since
     u32 heard = 0;       // the question that needs no answer, as the user has said: question_key
+    char asks[400] = ""; // what chat_question last answered: kept, for when it is asleep
 
     // A shell: the program it is running. One that only passes by, as those that make the prompt, is not told.
     char running[64] = "", passing[64] = ""; // the one that is told, and the one there is

@@ -761,7 +761,7 @@ void chat_menu(Repo* r, u32 place) {
         if (ui::menu_item(ui::Icon::ArrowLeft, "Sposta &indietro", {}, {.enabled = place > 0}) && place > 0) swap(slot, r->chats[place - 1]);
         if (ui::menu_item(ui::Icon::ArrowRight, "Sposta &avanti", {}, {.enabled = place + 1 < r->count}) && place + 1 < r->count) swap(slot, r->chats[place + 1]);
     }
-    if (const Talk* talk = chat_talk(g.model.chats[slot]); talk && !talk->chooses && chat_question(g.model.chats[slot]).len)
+    if (const Talk* talk = chat_talk(g.model.chats[slot]); (!talk || !talk->chooses) && chat_question(g.model.chats[slot]).len)
         if (ui::menu_item(ui::Icon::Check, "&Non serve rispondere")) chat_question_heard(&g.model, &g.model.chats[slot]);
     ui::menu_separator();
     if (ui::menu_item(ui::Icon::Close, "&Chiudi")) close_chat(slot);
@@ -1364,12 +1364,16 @@ void resume(const PastChat& past) {
 }
 
 void say_title() {
-    u32 waiting = 0;
-    for (const Chat& chat : g.model.chats) waiting += chat.used && chat_waits(chat) ? 1 : 0;
+    u32 waiting = 0, awake = 0;
+    for (const Chat& chat : g.model.chats) {
+        if (!chat.used || !chat_waits(chat)) continue;
+        ++waiting;
+        awake += chat.terminal ? 1 : 0;
+    }
     // One more: whoever is in another program sees it on the taskbar. (Not those of the last time, as it opens.)
-    if (g.title[0] && waiting > g.waiting) os::window_call_user(app::window(), true);
-    if (!waiting && g.waiting) os::window_call_user(app::window(), false);
-    g.waiting = waiting;
+    if (g.title[0] && awake > g.waiting) os::window_call_user(app::window(), true);
+    if (!awake && g.waiting) os::window_call_user(app::window(), false);
+    g.waiting = awake;
     char title[256];
     if (waiting == 1) format(title, sizeof(title), "Una chat ti aspetta - Orbit 2");
     else if (waiting) format(title, sizeof(title), "%u chat ti aspettano - Orbit 2", waiting);

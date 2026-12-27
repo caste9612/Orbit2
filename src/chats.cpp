@@ -64,6 +64,7 @@ struct Conversation {
     bool watch_tried = false; // there may be no room for another: not asked at every frame
     JobHandle reading;
     bool asked = false, going = false;
+    bool known = false; // it has been read
     u64 at = 0;       // from here on the job's, while it is going
     Helper helper[k_most_helpers];
     u32 helper_count = 0;
@@ -182,6 +183,7 @@ void conversation_update(Conversation* c, bool follow) {
     }
     if (c->going && job_done(c->reading)) {
         c->going = false;
+        c->known = true;
         c->talk = c->next;
     }
     if (c->asked && !c->going) {
@@ -244,6 +246,7 @@ void take_note(Model* m, Chat* chat) {
     if (!str_eq(chat->session, note.session)) { // cleared, or another one resumed from inside
         format(chat->session, sizeof(chat->session), "%s", note.session);
         conversation_end(chat);
+        chat->asks[0] = 0;
         m->changed = true;
     }
 }
@@ -286,6 +289,7 @@ void collect(const Model& m, SavedSession* s) {
             format(kept.name, sizeof(kept.name), "%s", chat.name);
             format(kept.own, sizeof(kept.own), "%s", chat.own);
             kept.heard = chat.heard;
+            format(kept.asks, sizeof(kept.asks), "%s", chat.asks);
         }
     }
     s->current = m.current;
@@ -341,6 +345,15 @@ i32 repo_add(Model* m, Str folder) {
     return static_cast<i32>(m->count++);
 }
 
+// What it asks, for when it will be asleep. (Not a choice: that ends with its program.)
+void keep_question(Model* m, Chat* chat) {
+    if (!chat->terminal || chat->ended || !chat->conversation->known) return;
+    const Str asks = chat->conversation->talk.chooses ? Str() : chat_question(*chat);
+    if (str_eq(chat->asks, asks)) return;
+    format(chat->asks, sizeof(chat->asks), "%s", asks);
+    m->changed = true;
+}
+
 } // namespace
 
 void model_init(Model* m, const char* saved_in) {
@@ -376,6 +389,7 @@ void model_init(Model* m, const char* saved_in) {
             format(chat.name, sizeof(chat.name), "%s", from.chats[c].name);
             format(chat.own, sizeof(chat.own), "%s", from.chats[c].own);
             chat.heard = from.chats[c].heard;
+            format(chat.asks, sizeof(chat.asks), "%s", from.chats[c].asks);
         }
         m->repos[at].color = from.color;
         m->repos[at].one = from.one && m->repos[at].count > 1;
@@ -439,6 +453,7 @@ void model_update(Model* m) {
             if (!chat.conversation) continue;
             const bool goes_on = !chat.ended && (chat.doing != Doing::Resting || !chat.conversation->talk.ended);
             conversation_update(chat.conversation, r == m->current || goes_on);
+            keep_question(m, &chat);
         }
         if (r != m->current) {
             if (repo.files) files_leave(repo.files);
@@ -622,24 +637,28 @@ void repo_move(Model* m, u32 from, u32 to) {
 const Talk* chat_talk(const Chat& chat) { return chat.conversation ? &chat.conversation->talk : nullptr; }
 
 Str chat_question(const Chat& chat) {
+    if (chat.ended) return {};
+    if (!chat.conversation || !chat.conversation->known) return chat.asks; // asleep, or only just awake: as it was left
     const Talk* talk = chat_talk(chat);
-    if (!talk || !chat.terminal || chat.ended || !talk->question[0]) return {};
+    if (!chat.terminal || !talk->question[0]) return {};
     if (talk->chooses) return chat.doing != Doing::Resting ? Str(talk->question) : Str(); // (left open by a program that ended: the terminal has it no more)
     return talk->ended && chat.doing != Doing::Working && question_key(talk->question) != chat.heard ? Str(talk->question) : Str();
 }
 
 void chat_question_heard(Model* m, Chat* chat) {
     chat->heard = question_key(chat_question(*chat));
+    chat->asks[0] = 0;
     chat->unseen = false;
     m->changed = true;
     app::request_frame();
 }
 
-bool chat_waits(const Chat& c) { return c.terminal && !c.ended && (c.doing == Doing::Asking || c.unseen || chat_question(c).len); }
+bool chat_waits(const Chat& c) { return !c.ended && (chat_question(c).len || (c.terminal && (c.doing == Doing::Asking || c.unseen))); }
 
 void chat_talk_invent(Chat* chat, Str lines) {
     if (!g_conversations.base) g_conversations = arena_create(CELERE_MB(16));
     chat->conversation = push_new<Conversation>(&g_conversations);
+    chat->conversation->known = true;
     for (Str line; next_line(&lines, &line);) talk_line(&chat->conversation->talk, line);
 }
 
