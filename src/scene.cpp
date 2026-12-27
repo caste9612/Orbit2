@@ -165,7 +165,15 @@ void scene_make(Model* m, Str name) {
     add_chat(m, 2, "Ricerca nei file", Doing::Resting);
     const bool all = str_eq(name, "tutte"), days = str_eq(name, "giorni"), notes = str_eq(name, "appunti"), picture = str_eq(name, "immagine"),
                file = str_eq(name, "file") || str_eq(name, "scontro") || picture, many = str_eq(name, "tanti");
-    if (many) {
+    if (str_eq(name, "molte")) { // more repositories than there is room for
+        constexpr const char* k_more[] = {"microscopio.net", "Banco", "Tavolo luminoso", "dotfiles", "Compressore", "un-progetto-dal-nome-che-non-finisce-mai", "Appunti", "Sito"};
+        for (const char* more : k_more) {
+            m->repos[m->count].color = m->count;
+            add_repo(m, more);
+        }
+        add_chat(m, 4, "Misure", Doing::Resting, true);
+        add_chat(m, 1, "Tema chiaro", Doing::Working);
+    } else if (many) {
         add_chat(m, 1, "Tema chiaro", Doing::Resting);
         add_chat(m, 1, "Orologio con i secondi", Doing::Working);
     } else if (str_eq(name, "lavora") || notes || file || days) {

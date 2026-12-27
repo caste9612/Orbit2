@@ -5,6 +5,7 @@
 #include "clock.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 
 namespace orbit {
@@ -15,10 +16,12 @@ constexpr f32 k_row = 46;
 
 struct Past {
     char folder[900] = "", sessions[700] = ""; // those that are read
+    char wanted[900] = "";                     // the folder asked for while another one was being read
     JobHandle reading;
     bool going = false, ready = false;
-    PastChat next[k_most_past]; // the job's, while it is going
-    u32 next_count = 0;
+    std::atomic<bool> stop = false; // nobody waits for it any more
+    PastChat next[k_most_past]; // the job's, while it is going...
+    std::atomic<u32> next_count = 0; // ...but for the first ones, which are finished
     PastChat chats[k_most_past]; // the last one first
     u32 count = 0;
     char words[128] = "";
@@ -27,29 +30,33 @@ struct Past {
 };
 Past g;
 
-// The names are written again and again as a conversation goes on: they are in its last part, however long it is.
+// The names are written again and again as a conversation goes on: they are in its last part, however long it is. If they are
+// not (the last thing it did was to read something very long) a larger part is read.
 void read_last_part(const char* path, PastChat* chat) {
-    constexpr u64 k_part = CELERE_KB(96);
     os::FileIn file = os::file_in_open(path);
     if (!file.handle) return;
-    Scratch scratch;
-    const u64 from = file.size > k_part ? file.size - k_part : 0;
-    const usize size = static_cast<usize>(file.size - from);
-    char* text = static_cast<char*>(arena_push(scratch.arena, max_of<usize>(size, 1), 1));
-    if (os::file_in_read(&file, from, text, size)) {
+    for (u64 part = CELERE_KB(96);; part *= 16) {
+        Scratch scratch;
+        const u64 from = file.size > part ? file.size - part : 0;
+        const usize size = static_cast<usize>(file.size - from);
+        char* text = static_cast<char*>(arena_push(scratch.arena, max_of<usize>(size, 1), 1));
+        if (!os::file_in_read(&file, from, text, size)) break;
         Str rest(text, size), line;
         if (from) next_line(&rest, &line); // half a line
         while (next_line(&rest, &line)) past_line(chat, line);
+        if (chat->title[0] || chat->asked[0] || !from || part > CELERE_MB(8)) break;
     }
     os::file_in_close(&file);
 }
 
 // Another Claude Code may be in one of them: in a terminal, in another Orbit. Each says it in a file with the number of its
 // process, which stays there when the process ends badly.
-void find_open_ones() {
+constexpr u32 k_most_open = 64;
+u32 find_open_ones(char (*sessions)[40]) {
     Scratch scratch;
+    u32 count = 0;
     const os::DirList list = os::dir_list(g.sessions, scratch.arena);
-    for (u32 i = 0; i < list.count; ++i) {
+    for (u32 i = 0; i < list.count && count < k_most_open; ++i) {
         const Str name = list.entries[i].name;
         i64 process = 0;
         if (name.len < 6 || !str_eq(Str(name.ptr + name.len - 5, 5), ".json") || parse_i64(Str(name.ptr, name.len - 5), &process) != name.len - 5) continue;
@@ -58,33 +65,47 @@ void find_open_ones() {
         Str text;
         ClaudeNote note;
         if (!os::file_read(path, scratch.arena, &text) || !claude_note_read(text, &note)) continue;
-        for (u32 c = 0; c < g.next_count; ++c) {
-            if (!str_eq(g.next[c].session, note.session)) continue;
-            os::ProcessWatch watch = os::process_watch(static_cast<u32>(process));
-            os::ProcessUse use;
-            g.next[c].elsewhere = g.next[c].elsewhere || (os::process_use(watch, &use) && use.running);
-            os::process_unwatch(&watch);
-        }
+        os::ProcessWatch watch = os::process_watch(static_cast<u32>(process));
+        os::ProcessUse use;
+        if (os::process_use(watch, &use) && use.running) format(sessions[count++], 40, "%s", note.session);
+        os::process_unwatch(&watch);
     }
+    return count;
 }
 
+// The last ones first, a few at a time: each few are shown as soon as they are read. A file that nobody has opened since the
+// computer was started is first read by who guards it, and then hundreds of them take seconds.
 void read_past(void*) {
     Scratch scratch;
-    g.next_count = 0;
+    char open[k_most_open][40];
+    const u32 open_count = find_open_ones(open);
     const os::DirList list = os::dir_list(g.folder, scratch.arena);
     std::sort(list.entries, list.entries + list.count, [](const os::DirEntry& a, const os::DirEntry& b) { return a.modified > b.modified; });
-    for (u32 i = 0; i < list.count && g.next_count < k_most_past; ++i) {
-        const os::DirEntry& e = list.entries[i];
-        if (e.is_dir || e.name.len != 42 || !str_eq(Str(e.name.ptr + 36, 6), ".jsonl") || !is_session_id(Str(e.name.ptr, 36))) continue;
-        PastChat* chat = new (&g.next[g.next_count]) PastChat();
-        format(chat->session, sizeof(chat->session), "%s", Str(e.name.ptr, 36));
-        chat->when = e.modified;
-        char path[1000];
-        format(path, sizeof(path), "%s/%s", g.folder, e.name);
-        read_last_part(path, chat);
-        if (chat->title[0] || chat->asked[0]) ++g.next_count; // else nothing was ever said there
+    u32 count = 0, few = 16;
+    for (u32 at = 0; at < list.count && count < k_most_past && !g.stop; few = 48) {
+        const u32 first = count;
+        for (; at < list.count && count < min_of(first + few, k_most_past); ++at) {
+            const os::DirEntry& e = list.entries[at];
+            if (e.is_dir || e.name.len != 42 || !str_eq(Str(e.name.ptr + 36, 6), ".jsonl") || !is_session_id(Str(e.name.ptr, 36))) continue;
+            PastChat* chat = new (&g.next[count++]) PastChat();
+            format(chat->session, sizeof(chat->session), "%s", Str(e.name.ptr, 36));
+            chat->when = e.modified;
+            for (u32 i = 0; i < open_count; ++i) chat->elsewhere = chat->elsewhere || str_eq(open[i], chat->session);
+        }
+        parallel_for(count - first, 2, [first](u32 begin, u32 end, u32) {
+            for (u32 i = first + begin; i < first + end; ++i) {
+                char path[1000];
+                format(path, sizeof(path), "%s/%s.jsonl", g.folder, g.next[i].session);
+                read_last_part(path, &g.next[i]);
+            }
+        });
+        u32 kept = first;
+        for (u32 i = first; i < count; ++i)
+            if (g.next[i].title[0] || g.next[i].asked[0]) g.next[kept++] = g.next[i]; // else nothing was ever said there
+        count = kept;
+        g.next_count = count;
+        app::request_frame();
     }
-    find_open_ones();
 }
 
 bool is_open(const Model& m, const char* session) {
@@ -156,6 +177,16 @@ bool one_past(const PastChat& chat, bool lit) {
     return s.clicked;
 }
 
+void begin_reading() {
+    format(g.folder, sizeof(g.folder), "%s", g.wanted);
+    g.wanted[0] = 0;
+    g.next_count = 0;
+    g.stop = false;
+    g.ready = g.ready || !g.folder[0];
+    g.going = g.folder[0] != 0;
+    if (g.going) g.reading = job_start(read_past, nullptr);
+}
+
 } // namespace
 
 void resume_ask(const Model& m, u32 repo) {
@@ -163,29 +194,31 @@ void resume_ask(const Model& m, u32 repo) {
     g.words[0] = 0;
     g.at = 0;
     app::request_frame();
-    if (g.going || g.invented) return;
+    if (g.invented) return;
     char name[256], folder[900] = "";
     if (claude_folder_name(m.repos[repo].folder, name, sizeof(name))) format(folder, sizeof(folder), "%s/projects/%s", m.config, name);
-    if (!str_eq(folder, g.folder)) {
+    const bool other = !str_eq(folder, g.folder);
+    if (other) {
         g.count = 0;
         g.ready = false;
     }
-    format(g.folder, sizeof(g.folder), "%s", folder);
-    format(g.sessions, sizeof(g.sessions), "%s/sessions", m.config);
-    if (!folder[0]) {
-        g.ready = true;
-        return;
-    }
-    g.going = true;
-    g.reading = job_start(read_past, nullptr);
+    if (g.going && !other && !g.stop) return;
+    if (!g.sessions[0]) format(g.sessions, sizeof(g.sessions), "%s/sessions", m.config); // (always the same: the job may be reading it)
+    format(g.wanted, sizeof(g.wanted), "%s", folder);
+    if (g.going) g.stop = true; // it begins when that one has ended
+    else begin_reading();
 }
 
 bool resume_dialog(const Model& m, f32 height, PastChat* out) {
-    if (g.going && job_done(g.reading)) {
-        g.going = false;
-        g.ready = true;
-        g.count = g.next_count;
-        std::memcpy(static_cast<void*>(g.chats), g.next, sizeof(PastChat) * g.count);
+    if (g.going) {
+        const bool done = job_done(g.reading);
+        if (!g.stop && (done || !g.ready)) { // (a list that was read before stays as it is until the new one is whole)
+            g.count = g.next_count;
+            std::memcpy(static_cast<void*>(g.chats), g.next, sizeof(PastChat) * g.count);
+        }
+        g.going = !done;
+        if (done && g.stop) begin_reading();
+        else g.ready = g.ready || done;
     }
     if (g.opens) ui::open_dialog("resume");
     if (!ui::begin_dialog("resume", "Riprendi una chat", {.width = 620, .can_leave = true})) {
@@ -242,6 +275,7 @@ bool resume_dialog(const Model& m, f32 height, PastChat* out) {
 }
 
 void resume_close() {
+    g.stop = true;
     if (g.going) job_wait(g.reading);
     g.going = false;
 }

@@ -100,7 +100,7 @@ nome hanno accanto la cartella; al massimo metà dell'explorer, gli altri con un
 | Spostare una chat | Si prende dal nome e si lascia su un'altra: si scambiano il posto. Lo stesso con le schede, quando se ne vede una alla volta; o col tasto destro sul nome. Esc lascia tutto com'era |
 | Spostare un repository | Si trascina la sua scheda, o tasto destro |
 | Rinominare | Due clic sul nome, F2 dalla chat, o tasto destro. Il nome dell'utente vince su quello che la chat si dà; cancellandolo torna quello |
-| Riprendere una conversazione vecchia | Ctrl+Maiusc+R: quelle di questo repository, dall'ultima, con una ricerca nel nome e nell'ultima richiesta. Quelle già aperte qui non ci sono; quelle aperte in un altro programma lo dicono |
+| Riprendere una conversazione vecchia | Ctrl+Maiusc+R: quelle di questo repository, dall'ultima, con una ricerca nel nome e nell'ultima richiesta. Quelle già aperte qui non ci sono; quelle aperte in un altro programma lo dicono. Compaiono man mano che si leggono, le ultime per prime: la prima volta dopo l'accensione l'antivirus guarda ogni file, e con centinaia di chat servono secondi |
 | Quando il suo programma finisce | Lo dice, e il cursore sparisce: Invio, o «Riprendi» in basso, e la conversazione va avanti; un terminale si riapre |
 | Dall'una all'altra | Alt e una freccia: quella che sta da quella parte. Dalla prima a sinistra, gli appunti; e da lì i file. Chi apre la ricerca e la chiude con Esc torna dov'era |
 | Da un repository all'altro | Ctrl+1…9, Ctrl+Tab |

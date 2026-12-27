@@ -26,8 +26,8 @@
       "id": "repository", "nome": "Repository", "colore": "#4fb6ac", "zona": ["repo_tab#0", "repo_tab#2"],
       "funzioni": [
         { "id": "repo-schede", "nome": "Una scheda per repository", "da": "0.1.0", "stato": "approvata",
-          "cosa": "Ogni repository ha il suo colore: nella scheda, nel nome, nel bordo di una sua chat che lavora.",
-          "comandi": ["k_next", "k_previous"], "schermate": ["lavora"], "prove": ["e2e waits", "test_session"],
+          "cosa": "Ogni repository ha il suo colore: nella scheda, nel nome, nel bordo di una sua chat che lavora. Se sono tante i nomi si dividono il posto; quello davanti resta intero.",
+          "comandi": ["k_next", "k_previous"], "schermate": ["lavora", "molte", "molte-strette"], "prove": ["e2e waits", "test_session"],
           "filo": [
             { "scena": "aspetta", "ritaglio": ["all_tab", "repo_tab#2"], "gesto": "In alto, sempre in vista" },
             { "scena": "aspetta", "azioni": "--key Ctrl+Tab", "ritaglio": ["all_tab", "repo_tab#2"], "gesto": "Ctrl+Tab" } ] },

@@ -63,6 +63,8 @@
     @{ Name = 'tutte-2x'; Args = @('--scene', 'tutte', '--size', '2400x1400', '--scale', '2') }
     @{ Name = 'tutte-strette'; Args = @('--scene', 'tutte', '--size', '700x500') }
     @{ Name = 'tutte-frecce'; Args = @('--scene', 'tutte', '--size', '1200x700', '--key', 'Down', '--key', 'Down') } # from one to the next with the arrows
+    @{ Name = 'molte'; Args = @('--scene', 'molte', '--size', '1300x400') }           # their names share the room, that in front has its own
+    @{ Name = 'molte-strette'; Args = @('--scene', 'molte', '--size', '1000x400') }   # not even the first letters are left: the colors
     @{ Name = 'giorni'; Args = @('--scene', 'giorni', '--size', '1500x860') }
     @{ Name = 'giorni-scelto'; Args = @('--scene', 'giorni', '--size', '1500x860', '--click', '420,200') } # the explorer has the files of that day only
 ) }

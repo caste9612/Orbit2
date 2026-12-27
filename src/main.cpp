@@ -621,7 +621,8 @@ void commands() {
 
 // The size of the window, in units. What is drawn depends on it (whether there is an explorer, how the chats are arranged),
 // and it is asked of the window: from the last frame it would be late by one, and a terminal would be told two sizes.
-void repo_tab(u32 index, bool in_words) { // or by its color only, but for the one in front
+// `room`: what its name may take, 0: its color only. `in_words`: that a chat waits, else only how many do.
+void repo_tab(u32 index, f32 room, bool in_words) {
     const ui::Theme& t = ui::theme();
     const Repo& r = g.model.repos[index];
     const bool chosen = index == g.model.current && !g.model.all;
@@ -665,8 +666,14 @@ void repo_tab(u32 index, bool in_words) { // or by its color only, but for the o
     ui::TextStyle name;
     name.color = is_moving(State::Moves::Repo, index) ? t.text_disabled : chosen ? t.text : t.text_muted;
     name.ellipsis = true;
-    if (in_words || chosen) ui::text(r.name, name);
-    if (waiting) waiting_plate(waiting, window_room().width >= 330.0f + 170.0f * static_cast<f32>(g.model.count)); // the name comes first
+    if (room > 0) {
+        ui::Style words;
+        words.w = ui::px(room);
+        ui::begin(words, 0, "name");
+        ui::text(r.name, name);
+        ui::end();
+    }
+    if (waiting) waiting_plate(waiting, in_words);
     else if (working) working_sign(t.text);
     ui::end();
     ui::tooltip(r.folder);
@@ -734,17 +741,30 @@ void top_bar() {
     orbit_sign(14, t.text_muted);
     ui::end();
     ui::divider();
-    // Where there is little room the names of the repositories come first: the menu has the rest too.
-    const f32 names = 170.0f * static_cast<f32>(g.model.count), width = window_room().width;
-    if (g.model.count) all_tab(width >= 640.0f + names);
-    f32 wanted = 320; // all the rest of the bar, at its shortest
+    // Where there is little room the names of the repositories come first: the menu has the rest too. (What each may come to take
+    // is counted, not what it takes now: a button must not go away because a chat has begun to work.)
+    f32 wants[k_most_repos] = {}, names = 0;
+    const f32 width = window_room().width;
+    f32 room = width - 320; // all the rest of the bar, at its shortest
     for (u32 i = 0; i < g.model.count; ++i) {
         const Repo& r = g.model.repos[i];
         bool news = false;
         for (u32 c = 0; c < r.count; ++c) news = news || chat_waits(g.model.chats[r.chats[c]]) || chat_works(g.model.chats[r.chats[c]]);
-        wanted += ui::measure_text(r.name).width / ui::scale() + (news ? 78.0f : 53.0f);
+        wants[i] = std::ceil(ui::measure_text(r.name).width / ui::scale());
+        names += wants[i] + 115;
+        room -= news ? 78.0f : 53.0f;
     }
-    for (u32 i = 0; i < g.model.count; ++i) repo_tab(i, wanted <= width);
+    // The names share the room there is: the longest are cut first, that in front is whole. Where not even the first letters are
+    // left there are none, but for that one: the colors say which is which.
+    const int front = g.model.all ? -1 : static_cast<int>(g.model.current);
+    const ui::TabsFit fit = ui::tabs_fit(wants, static_cast<int>(g.model.count), front, room, 22, 0, 0);
+    const bool named = fit.shown == static_cast<int>(g.model.count);
+    if (!named) room += 8.0f * static_cast<f32>(g.model.count - 1); // (what is between a folder and its name)
+    if (g.model.count) all_tab(width >= 640.0f + names);
+    for (u32 i = 0; i < g.model.count; ++i) {
+        const f32 most = static_cast<int>(i) == front ? (room < 24 ? 0 : room) : named ? fit.each : 0;
+        repo_tab(i, min_of(wants[i], most), width >= 330.0f + names);
+    }
     ui::Style gap;
     gap.w = ui::px(6);
     ui::box(gap);
