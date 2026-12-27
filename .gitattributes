@@ -1,0 +1,4 @@
+# Text files are stored and checked out with LF, whatever the machine's git settings say.
+* text=auto eol=lf
+*.ico binary
+*.png binary

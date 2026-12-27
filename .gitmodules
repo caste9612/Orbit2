@@ -1,0 +1,3 @@
+[submodule "celere"]
+	path = celere
+	url = https://github.com/caste9612/Celere.git

@@ -1,0 +1,51 @@
+# Everything that identifies this application, in one place. The build turns it into the name of
+# the executable, its icon, its version information (the Details tab in Explorer) and the
+# CELERE_APP_TITLE / CELERE_APP_VERSION constants that main.cpp can use.
+
+set(APP_NAME    "orbit2")       # name of the .exe and of the build target: lower case, no spaces
+set(APP_TITLE   "Orbit 2")    # window title and product name
+set(APP_VERSION "0.1.0")     # major.minor.patch
+set(APP_COMPANY "")
+set(APP_ICON    "${CELERE_ROOT}/assets/celere.ico")
+# The name the taskbar knows the application by, "Company.Product", never shown: its windows and its
+# shortcut are one thing also if the program moves to another folder. To be chosen before it is
+# given to anyone, and not changed after: a program pinned to the taskbar is found again by it.
+# Empty: the system goes by the path of the file.
+set(APP_ID      "Celere.orbit2")
+
+# Source files, relative to this folder. Files that need a specific instruction set go in
+# APP_AVX2_SOURCES: they are compiled with /arch:AVX2 and must only be reached after a run-time
+# check (docs/prestazioni.md).
+set(APP_SOURCES main.cpp)
+set(APP_AVX2_SOURCES)
+set(APP_AVX512_SOURCES) # the same for AVX-512 (/arch:AVX512): reached only where cpu_info().avx512 says so
+# Compute shaders for the graphics card (Direct3D 11, any card): "file.hlsl:entry" for each
+# entry point. The build compiles each into a header, <APP_NAME>_<entry>.h, holding the array
+# g_<APP_NAME>_<entry> to give to gfx::compute_create (docs/prestazioni.md).
+set(APP_COMPUTE_SHADERS)
+# The light runtime, for who wants a smaller program: ON, and the release build does without
+# what the C library prepares for the arguments of main, for its streams (printf, fopen) and for
+# the names of types (28 KB less). It is not for an application that uses the streams (the linker
+# says "already defined in libucrt"), and is never applied together with CUDA kernels. Left OFF,
+# the program is an ordinary one and may use all of the C and C++ library. See docs/applicazione.md.
+set(APP_LIGHT_RUNTIME OFF)
+# CUDA kernels (.cu): part of the build only where the CUDA Toolkit is installed. The code that
+# calls them goes inside #if CELERE_HAS_CUDA and always has a CPU path to fall back on.
+set(APP_CUDA_SOURCES)
+# The installer: ON, and the build also makes <APP_NAME>-setup.exe, the program that installs
+# this one for one user, with no rights asked, and takes it away again; ./celere.ps1 installer
+# then puts the application inside it and tries it out (docs/applicazione.md). What it offers
+# beyond the program, the menu and the entry that uninstalls it:
+#   APP_DESCRIPTION  a few words after the version: "un editor di testo per note e codice"
+#   APP_FILE_TYPES   the kinds of file the program opens, to be offered for in "Open with": .txt .md
+#   APP_OPEN_WITH    ON for a program that opens any file: "Apri con <title>" on every file
+# (A program that is given a file finds it in app::arguments.)
+set(APP_SETUP OFF)
+set(APP_DESCRIPTION "")
+set(APP_FILE_TYPES)
+set(APP_OPEN_WITH OFF)
+# Files of its own that go next to the program, in the package and in the installer: names of
+# files the application's build puts next to the executable (a library, say). Usually none.
+set(APP_FILES)
+# The web panel, an experiment (docs/web.md): ON for an application with a web page in its window.
+set(APP_WEB OFF)
