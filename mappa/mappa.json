@@ -6,7 +6,8 @@
     { "numero": "0.2.0", "commit": "ccd473c", "cosa": "L'explorer a colori, il terminale \u00aba filo\u00bb", "stato": "approvata" },
     { "numero": "0.3.0", "commit": "9e17410", "cosa": "Appunti e file, in colonna", "stato": "approvata", "schermata": "file" },
     { "numero": "0.4.0", "commit": "885fb7a", "cosa": "La domanda in evidenza, tutte le chat, i giorni", "stato": "approvata", "schermata": "tutte" },
-    { "numero": "0.5.0", "commit": "2bfb996", "cosa": "Le chat si spostano, si rinominano, si riprendono", "stato": "approvata", "schermata": "sposta-chat" }
+    { "numero": "0.5.0", "commit": "2bfb996", "cosa": "Le chat si spostano, si rinominano, si riprendono", "stato": "approvata", "schermata": "sposta-chat" },
+    { "numero": "0.6.1", "commit": "8d7d375", "cosa": "Il testo dei terminali, file e immagini dati alla chat", "stato": "da-provare", "schermata": "terminale-testo" }
   ],
   "parti": [
     {
@@ -183,7 +184,7 @@
           "cosa": "Un file nominato nel testo: un clic lo apre alla sua riga e lo accende nell'explorer.",
           "schermate": ["file-nel-testo"], "prove": ["e2e again"],
           "filo": [ { "scena": "aspetta", "azioni": "--mouse @terminal#0:150:131", "ritaglio": ["chat#0"], "taglio": [0, 0.1, 1, 0.42], "gesto": "Ci passi sopra" } ] },
-        { "id": "term-carattere", "nome": "Carattere e dimensione", "da": "0.6.0", "stato": "da-provare",
+        { "id": "term-carattere", "nome": "Carattere e dimensione", "da": "0.6.1", "stato": "da-provare",
           "cosa": "Ctrl+rotella ingrandisce, Ctrl+0 torna com'era. Il carattere si sceglie dal menu, e si vede subito.",
           "comandi": ["k_text"], "schermate": ["terminale-grande", "terminale-testo"], "prove": ["e2e terminal", "test_session"], "codice": ["src/lettering.*"],
           "filo": [
@@ -191,14 +192,14 @@
             { "scena": "lungo", "azioni": "--mouse @terminal#1:200:200 --wheel Ctrl+4", "ritaglio": ["chat#1"], "taglio": [0, 0, 1, 0.55], "gesto": "Ctrl+rotella" },
             { "scena": "lungo", "azioni": "--click 1031,18 --click 980,179 --key Down", "ritaglio": ["dialog"], "gesto": "\u00abTesto dei terminali\u2026\u00bb" }
           ] },
-        { "id": "term-incolla", "nome": "Incollare immagini e file", "da": "0.6.0", "stato": "da-provare",
+        { "id": "term-incolla", "nome": "Incollare immagini e file", "da": "0.6.1", "stato": "da-provare",
           "cosa": "Una schermata negli appunti, un file copiato o trascinato: alla chat arriva dov'\u00e8, e Invio lo dai tu.",
           "schermate": ["terminale-incolla"], "prove": ["e2e terminal", "test_paste"], "codice": ["src/paste.*"],
           "filo": [
             { "scena": "lungo", "ritaglio": ["chat#1"], "taglio": [0, 0.1, 1, 0.6], "gesto": "Trascini un'immagine sulla chat" },
             { "scena": "lungo", "azioni": "--mouse @terminal#1:200:200 --drop C:\\Windows\\Web\\Wallpaper\\Windows\\img0.jpg", "ritaglio": ["chat#1"], "taglio": [0, 0.1, 1, 0.6], "gesto": "La lasci" }
           ] },
-        { "id": "term-scorri", "nome": "Scorrere", "da": "0.6.0", "stato": "da-provare",
+        { "id": "term-scorri", "nome": "Scorrere", "da": "0.6.1", "stato": "da-provare",
           "cosa": "Se sei salito a leggere, \u00abIn fondo\u00bb ti riporta gi\u00f9. Ctrl+Maiusc+Home e Fine: la prima riga e l'ultima.",
           "schermate": ["terminale-su"], "prove": [],
           "filo": [
