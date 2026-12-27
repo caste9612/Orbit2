@@ -123,7 +123,7 @@ void trouble(Sheets* s, Sheet* sheet) {
     strip.dir = ui::Dir::Row;
     strip.w = ui::grow();
     strip.h = ui::px(k_header);
-    strip.pad = ui::Edges{14, 0, 8, 0};
+    strip.pad = ui::Edges{12, 0, 8, 0}; // as the tabs over it, and the foot
     strip.gap = 8;
     strip.cross = ui::Align::Baseline;
     strip.bg = gfx::mix(t.surface, t.control, 0.6f);

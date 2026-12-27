@@ -29,6 +29,7 @@ namespace {
 
 constexpr f32 k_bar = 38;    // the title bar, with the repositories in it
 constexpr f32 k_header = 34; // of a chat, and of the explorer
+constexpr f32 k_chat_pad = 14; // its name, what was asked, its terminal and its foot begin in the same place
 constexpr f32 k_with_files = 860; // a window narrower than this shows only the chats
 constexpr f32 k_least_beside = 320; // of the notes and of the chats: where there is no room for both, the notes are in front
 constexpr f32 k_least_files = 180;  // of the explorer: the first that gives way, or the chats would be the ones to go
@@ -875,7 +876,7 @@ void chat_tabs(Repo* r, f32 width) {
         for (u32 i = 0; i < r->count; ++i) {
             const Chat& chat = g.model.chats[r->chats[i]];
             const f32 beside = chat.ended ? 8 + ui::measure_text("finita", ui::status_style()).width / k : chat_waits(chat) ? (in_words ? 70.0f : 15.0f) : chat_works(chat) ? 24.0f : chat.claude ? 0.0f : 22.0f;
-            wants[i] = std::ceil(clamp(ui::measure_text(chat_name(chat)).width / k, g.renaming == r->chats[i] ? 200.0f : 30.0f, 260.0f) + beside) + 25;
+            wants[i] = std::ceil(clamp(ui::measure_text(chat_name(chat)).width / k, g.renaming == r->chats[i] ? 200.0f : 30.0f, 260.0f) + beside) + k_chat_pad * 2 + 1;
             all += wants[i];
         }
         if (!in_words) break;
@@ -896,7 +897,7 @@ void chat_tabs(Repo* r, f32 width) {
         tab.w = ui::px(room);
         tab.h = ui::grow();
         tab.clip = true;
-        tab.pad = ui::pad(12, 0);
+        tab.pad = ui::pad(k_chat_pad, 0);
         tab.gap = 8;
         tab.cross = ui::Align::Baseline;
         tab.bg = i == r->current ? t.well : gfx::fade(t.control, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
@@ -1019,7 +1020,7 @@ void chat_terminal(Repo* r, u32 place) {
     look.font = lettering_font(g.model.lettering);
     look.size = static_cast<f32>(g.model.lettering.size);
     look.line_height = 1.33f;
-    look.pad = 14;
+    look.pad = k_chat_pad;
     look.cursor = term::CursorShape::Bar;
     look.copy_on_select = true; // and the right button pastes
     look.pastes_other = true;
@@ -1080,7 +1081,7 @@ void asked_last(const Talk& talk) {
     ui::Style strip;
     strip.w = ui::grow();
     strip.h = ui::px(k_header);
-    strip.pad = ui::pad(14, 0);
+    strip.pad = ui::pad(k_chat_pad, 0);
     strip.main = ui::Align::Center;
     strip.bg = gfx::mix(t.surface, t.control, 0.6f);
     const u64 id = ui::make_id("asked");
@@ -1103,7 +1104,7 @@ void asks_now(Chat* chat, Str question) {
     strip.dir = ui::Dir::Row;
     strip.w = ui::grow();
     strip.h = ui::px(k_header);
-    strip.pad = ui::Edges{14, 0, 3, 0};
+    strip.pad = ui::Edges{k_chat_pad, 0, 3, 0};
     strip.gap = 8;
     strip.cross = ui::Align::Baseline;
     strip.bg = gfx::mix(t.surface, t.accent, 0.2f);
@@ -1142,7 +1143,7 @@ void chat_footer(const Repo& r, const Chat& chat, const Talk* talk) {
     foot.dir = ui::Dir::Row;
     foot.w = ui::grow();
     foot.h = ui::px(27);
-    foot.pad = ui::pad(12, 0);
+    foot.pad = ui::pad(k_chat_pad, 0);
     foot.gap = 7;
     foot.cross = ui::Align::Baseline;
     foot.bg = ui::theme().bg;
@@ -1169,7 +1170,7 @@ void show_chat(Repo* r, u32 place, Room room) {
     head.dir = ui::Dir::Row;
     head.w = ui::grow();
     head.h = ui::px(k_header);
-    head.pad = ui::Edges{r->one ? 0.0f : 12.0f, 0, 3, 0};
+    head.pad = ui::Edges{r->one ? 0.0f : k_chat_pad, 0, 3, 0};
     head.gap = r->one ? 0.0f : 8.0f;
     head.cross = ui::Align::Baseline;
     head.bg = t.surface;
