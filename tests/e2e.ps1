@@ -1,21 +1,21 @@
 # The whole round, with a stand-in for Claude (tests/fake-claude.ps1): a chat is opened, works, ends its turn; the
 # program closes and opens again, and the same conversation is resumed. In a window in the background: nothing appears.
 #
-# Five rounds that do not need each other, at the same time, each in a folder of its own (build/e2e/<round>).
+# Six rounds that do not need each other, at the same time, each in a folder of its own (build/e2e/<round>).
 #
 # In debug, where the assertions are: a text given a number it does not use shows only there.
 #
-#     ./tests/e2e.ps1 [-Config release] [-Round again|days|names|waits|writes]
-param([string]$Config = 'debug', [ValidateSet('', 'again', 'days', 'names', 'waits', 'writes')][string]$Round = '')
+#     ./tests/e2e.ps1 [-Config release] [-Round again|days|names|terminal|waits|writes]
+param([string]$Config = 'debug', [ValidateSet('', 'again', 'days', 'names', 'terminal', 'waits', 'writes')][string]$Round = '')
 $ErrorActionPreference = 'Stop'
 if (-not $Round) {
     $me = $PSCommandPath
-    $results = 'again', 'days', 'names', 'waits', 'writes' | ForEach-Object -ThrottleLimit 5 -Parallel {
+    $results = 'again', 'days', 'names', 'terminal', 'waits', 'writes' | ForEach-Object -ThrottleLimit 6 -Parallel {
         $said = & (Get-Process -Id $PID).Path -NoProfile -File $using:me -Config $using:Config -Round $_ 2>&1 | Out-String
         [pscustomobject]@{ Round = $_; Said = $said; Code = $LASTEXITCODE }
     }
     foreach ($r in $results | Sort-Object Round) { "---- $($r.Round)"; $r.Said.TrimEnd() }
-    if (@($results).Count -ne 5 -or ($results | Where-Object Code -ne 0)) { 'failed'; exit 1 }
+    if (@($results).Count -ne 6 -or ($results | Where-Object Code -ne 0)) { 'failed'; exit 1 }
     'all passed'
     exit 0
 }
@@ -150,6 +150,24 @@ if ($Round -eq 'again') {
     Check 'the arrows went to the chat beside, and back' ($session -match "chat $old [^#]*current 1\n")
     Check 'the repository went after the other one' ($session -match '(?s)repo [^\n]*Altro\n.*repo [^\n]*Misure\n')
     if ($failed) { "old: $old"; $session }
+} elseif ($Round -eq 'terminal') {
+    "repo $work\Misure`nchat $([guid]::NewGuid()) Prova del titolo`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
+    function Typed { if (Test-Path "$work\config\typed.txt") { [IO.File]::ReadAllText("$work\config\typed.txt") } else { '' } }
+    $chat = '700,400'
+    # What is looked for is not for the program, nor are the keys of who looks.
+    Run @('--wait', '3000', '--click', $chat, '--wait', '200', '--key', 'Ctrl+F', '--type', 'fin', '--wait', '100', '--key', 'Enter', '--key', 'Ctrl+Plus', '--key', 'Ctrl+Plus', '--wait', '1400', '--key', 'Escape', '--wait', '200', '--type', 'x', '--wait', '900') 'one looks for a text' 3.7 -lookFor '\d di \d'
+    Check 'a text is found in the terminal' ($tree -match '1 di 2') # "finto claude", "fine del turno": from the last one up
+    Check 'and the program has only what is written after' ((Typed) -ceq 'x')
+    Check 'the size of the text is kept' ([IO.File]::ReadAllText("$work\data\session.txt") -match '(?m)^text 16$')
+
+    # A file that falls on a chat is written there; a folder is opened.
+    $null = New-Item -ItemType Directory -Force "$work\Con uno spazio"
+    [IO.File]::WriteAllText("$work\Con uno spazio\nota.txt", 'x')
+    Run @('--wait', '3000', '--click', $chat, '--drop', "$work\Con uno spazio\nota.txt", '--wait', '400', '--drop', "$work\Misure\src\misure.cpp", '--wait', '400', '--drop', "$work\Altro", '--wait', '900') 'files fall on a chat'
+    $wanted = "x`"$work\Con uno spazio\nota.txt`" $work\Misure\src\misure.cpp "
+    Check 'the files that fall on a chat are written there, without an Enter' ((Typed) -ceq $wanted)
+    if ((Typed) -cne $wanted) { "typed: '$(Typed)'"; "wanted: '$wanted'" }
+    Check 'and a folder is a repository' ([IO.File]::ReadAllText("$work\data\session.txt") -match '(?m)^repo .*Altro$')
 } elseif ($Round -eq 'writes') {
     $file = "$work\Misure\src\misure.cpp"
     $chat = [guid]::NewGuid()

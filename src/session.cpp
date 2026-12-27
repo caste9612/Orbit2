@@ -25,7 +25,7 @@ void name_into(Str name, char (&out)[128]) {
 
 Str session_write(const SavedSession& s, Arena* arena) {
     constexpr usize k_line = 800;
-    usize room = 64;
+    usize room = 256;
     for (u32 r = 0; r < s.count; ++r) room += k_line * 2 + (s.repos[r].count + s.repos[r].file_count) * k_line;
     char* out = static_cast<char*>(arena_push(arena, room, 1));
     usize at = 0;
@@ -54,6 +54,8 @@ Str session_write(const SavedSession& s, Arena* arena) {
     }
     at += format(out + at, room - at, "front %u\n", s.current);
     if (s.explorer) at += format(out + at, room - at, "explorer %u\n", s.explorer);
+    if (s.lettering.size != k_text_size) at += format(out + at, room - at, "text %u\n", s.lettering.size);
+    if (s.lettering.family[0]) at += format(out + at, room - at, "font %s\n", s.lettering.family);
     return Str(out, at);
 }
 
@@ -72,6 +74,10 @@ void session_read(Str text, SavedSession* out) {
             if (parse_i64(line, &number) && number > 0) out->current = static_cast<u32>(min_of<i64>(number, k_most_repos));
         } else if (take_word(&line, "explorer")) {
             if (parse_i64(line, &number) && number > 0) out->explorer = static_cast<u32>(min_of<i64>(number, 4000));
+        } else if (take_word(&line, "text")) {
+            if (parse_i64(line, &number)) out->lettering.size = static_cast<u32>(clamp<i64>(number, k_smallest_text, k_largest_text));
+        } else if (take_word(&line, "font")) {
+            if (line.len < sizeof(out->lettering.family)) format(out->lettering.family, sizeof(out->lettering.family), "%s", line);
         } else if (!repo) {
             continue;
         } else if (take_word(&line, "chat")) {

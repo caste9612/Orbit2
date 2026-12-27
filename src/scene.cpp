@@ -23,6 +23,19 @@ constexpr const char* k_prompt = "\x1b[38;5;244m\xE2\x94\x80\xE2\x94\x80\xE2\x94
 constexpr const char* k_shell = "\x1b[?25l\x1b[H\x1b[2J\x1b[34mLedge\x1b[0m \x1b[35mmain\x1b[0m \x1b[32m\xE2\x9D\xAF\x1b[0m git log --oneline -3\r\n\x1b[33m9f31c2a\x1b[0m Volume: una riga per dispositivo\r\n"
                                 "\x1b[33m51d07be\x1b[0m Due monitor, una barra ciascuno\r\n\x1b[33mc80e914\x1b[0m Orologio con la data\r\n\x1b[34mLedge\x1b[0m \x1b[35mmain\x1b[0m \x1b[32m\xE2\x9D\xAF\x1b[0m \x1b[?25h";
 
+// A shell in which there has been a lot to read.
+void feed_long(term::Terminal* t) {
+    constexpr const char* k_files[] = {"barra", "orologio", "volume", "monitor", "impostazioni", "tema", "tema_chiaro", "pannelli/volume", "pannelli/orologio"};
+    term::terminal_feed(t, "\x1b[?25l\x1b[H\x1b[2J\x1b[34mLedge\x1b[0m \x1b[35mmain\x1b[0m \x1b[32m\xE2\x9D\xAF\x1b[0m ./celere.ps1 build release -Test\r\n");
+    for (u32 i = 0; i < 126; ++i) {
+        char line[200];
+        const usize length = format(line, sizeof(line), "\x1b[90m[%u/126]\x1b[0m Building CXX object %s.cpp.obj\r\n", i + 1, k_files[i % CELERE_ARRAY_COUNT(k_files)]);
+        term::terminal_feed(t, Str(line, length));
+        if (i % 40 == 17) term::terminal_feed(t, "\x1b[33msrc/tema.cpp(12): warning: la variabile 'tema' non \xC3\xA8 usata\x1b[0m\r\n");
+    }
+    term::terminal_feed(t, "\r\n\x1b[32m48 test passati\x1b[0m in 2,1 s\r\n\x1b[34mLedge\x1b[0m \x1b[35mmain\x1b[0m \x1b[32m\xE2\x9D\xAF\x1b[0m \x1b[?25h");
+}
+
 void add_repo(Model* m, const char* name) {
     Repo& r = m->repos[m->count++];
     format(r.folder, sizeof(r.folder), "C:/esempio/%s", name);
@@ -134,6 +147,11 @@ void scene_make(Model* m, Str name) {
         term::terminal_feed(shell.terminal, k_shell);
         chat_talk_invent(&add_chat(m, 2, "Icona", Doing::Asking), k_talk_choice);
         chat_talk_invent(&add_chat(m, 2, "Installer", Doing::Asking), k_talk_permission);
+    } else if (str_eq(name, "lungo")) {
+        Chat& shell = add_chat(m, 1, "", Doing::Unknown);
+        shell.claude = false;
+        feed_long(shell.terminal);
+        add_chat(m, 1, "Tema chiaro", Doing::Working);
     } else { // "sei", "una"
         add_chat(m, 1, "Tema chiaro", Doing::Resting, true);
         add_chat(m, 1, "Orologio con i secondi", Doing::Working);
@@ -159,6 +177,8 @@ void scene_make(Model* m, Str name) {
         past[i].elsewhere = i == 1;
     }
     resume_invent(past, 5);
+    constexpr const char* k_fonts[] = {"Cascadia Code", "Cascadia Mono", "Consolas", "Courier New", "Lucida Console"}; // of every Windows 11
+    lettering_invent(k_fonts, CELERE_ARRAY_COUNT(k_fonts));
     m->all = all;
     if (all) { // one of the last time, that nobody has looked at
         Chat& asleep = add_chat(m, 0, "Porta il parser su due thread", Doing::Unknown);
@@ -181,8 +201,9 @@ void scene_make(Model* m, Str name) {
     }
     chat_talk_invent(&chat_at(m, 0, 0), k_talk_terminal);
     chat_talk_invent(&chat_at(m, 2, 0), k_talk_done);
-    for (u32 i = 0; i < 2; ++i) {
+    for (u32 i = 0; i < min_of(m->repos[1].count, 2u); ++i) {
         Chat& chat = chat_at(m, 1, i);
+        if (!chat.claude) continue;
         chat_talk_invent(&chat, chat.unseen ? i ? k_talk_clock_asks : k_talk_asks : i ? k_talk_clock : k_talk_theme);
     }
 }

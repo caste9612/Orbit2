@@ -30,7 +30,7 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | 4 | L'osservabilità, com'è nella tavola 32: la domanda in evidenza, tutte le chat in una lista, un giorno e l'albero dice che cosa è cambiato | ☑ «Va bene così» (27 dicembre) |
 | 5 | **Il nucleo, limato con l'utente** finché è una base solida: «iterare sul nuovo nucleo dell'app per affinare il tutto». Quattro parti, scelte tutte da lui e in quest'ordine: | ◐ |
 | 5a | Le chat: spostarle, rinominarle, riprenderne una vecchia, passare dall'una all'altra dalla tastiera, saltare a chi ti aspetta | ◐ fatto (0.5.0), da provare con l'utente |
-| 5b | Il terminale: cercare nel testo, carattere e dimensione, scorrere, incollare immagini e file | ◐ cominciato dal framework |
+| 5b | Il terminale: cercare nel testo, carattere e dimensione, scorrere, incollare immagini e file | ◐ fatto (0.6.0), da provare con l'utente. Da scegliere con lui: che cosa fa Ctrl+F in una chat a tutto schermo |
 | 5c | Explorer e file: cercare dentro i file, Ctrl+F in un file, creare, rinominare ed eliminare dall'albero | ☐ |
 | 5d | Aspetto e impostazioni: una pagina di impostazioni, la dimensione dei caratteri, l'icona di Orbit 2 (prima su una tavola) | ☐ |
 | 6 | La vista a messaggi | ☐ |
@@ -99,6 +99,18 @@ dedotto da ciò che si vede, non da un documento.
 
 F2 in un terminale che non è di Claude resta a PowerShell, che lo usa.
 
+## Il terminale
+
+| Che cosa | Come |
+|---|---|
+| Cercare | Ctrl+F. Comincia dall'ultimo punto, che è ciò che è appena successo, e Invio sale; Maiusc+Invio scende, e così F3 e Maiusc+F3. Esc ridà la tastiera al programma. Se qualcosa è selezionato si cerca quello |
+| Dove si cerca | In ciò che il terminale tiene, anche le righe di prima. **Una chat di Claude a tutto schermo non lascia righe al terminale**: lì Ctrl+F resta suo |
+| Ingrandire | Ctrl e la rotella, Ctrl+Più, Ctrl+Meno, Ctrl+0; da 9 a 32, uguale per tutti i terminali |
+| Il carattere | «Testo dei terminali…» nel menu: quelli a larghezza fissa che ci sono su questo PC, ognuno scritto com'è; si vede subito anche nei terminali dietro |
+| Tornare in fondo | «In fondo», quando si è saliti a leggere; o Ctrl+Maiusc+Fine (Ctrl+Maiusc+Home: la prima riga) |
+| Incollare un'immagine | Va in un file (`%LOCALAPPDATA%\orbit2\pictures`, dopo una settimana si cancella) e alla chat arriva dov'è: l'Invio lo dà l'utente |
+| Incollare o trascinare file | Alla chat arrivano i percorsi, tra virgolette se serve. Un file trascinato va alla chat su cui cade; una cartella si apre come repository |
+
 ## Appunti e file
 
 | Che cosa | Come |
@@ -124,6 +136,8 @@ F2 in un terminale che non è di Claude resta a PowerShell, che lo usa.
 | L'editor di Stilo, che serve a due programmi | 0.90.0: `ui::editor`, `edit::Document` |
 | Il Ctrl+Invio che manda gli appunti, tenuto giù, diventava l'Invio nella chat | corretto nella 0.90.0 |
 | Vedere, e tenere fermo in una schermata, un trascinamento a metà | 0.91.0: `--hold` |
+| Cercare in un terminale, sapere quali file sono negli appunti e dove cadono quelli trascinati, i caratteri a larghezza fissa | 0.92.0 |
+| «Riprendi una chat» chiudeva Orbit, solo in release: un errore del compilatore di Visual Studio | aggirato nella 0.92.0 (`celere/docs/scoperte.md`) |
 | Le virgolette dentro un argomento (`\"`) non sono lette | lasciato così: cambierebbe le applicazioni già installate |
 
 ## Limiti di oggi

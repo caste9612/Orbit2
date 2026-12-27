@@ -16,6 +16,11 @@
     @{ Name = 'riprendi'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--key', 'Ctrl+Shift+R') }
     @{ Name = 'riprendi-cerca'; Args = @('--scene', 'aspetta', '--size', '520x460', '--key', 'Ctrl+Shift+R', '--type', 'barra', '--key', 'Down') }
     @{ Name = 'file-nel-testo'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--mouse', '409,238') } # under the pointer: a click opens it
+    @{ Name = 'terminale-cerca'; Args = @('--scene', 'lungo', '--size', '1200x700', '--click', '500,300', '--key', 'Ctrl+F', '--type', 'orologio', '--key', 'Enter', '--key', 'Enter', '--key', 'Enter', '--key', 'Enter', '--key', 'Enter', '--key', 'Enter') }
+    @{ Name = 'terminale-cerca-stretta'; Args = @('--scene', 'sei', '--size', '700x500', '--click', '300,300', '--key', 'Ctrl+F', '--type', 'chiaro') } # no room to say how many
+    @{ Name = 'terminale-su'; Args = @('--scene', 'lungo', '--size', '1200x700', '--mouse', '500,300', '--wheel', '12') } # one reads what was before: the way back
+    @{ Name = 'terminale-grande'; Args = @('--scene', 'lungo', '--size', '1200x700', '--mouse', '500,300', '--wheel', 'Ctrl+4') }
+    @{ Name = 'terminale-testo'; Args = @('--scene', 'lungo', '--size', '1200x700', '--click', '1031,18', '--click', '980,201', '--key', 'Down') } # the third of the fonts, seen at once
     @{ Name = 'repository-vuoto'; Args = @('--scene', 'vuoto', '--size', '1200x700') }
     @{ Name = 'prima-volta'; Args = @('--scene', 'niente', '--size', '1200x700') }
     @{ Name = 'contrasto'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--contrast', 'desert') }

@@ -8,8 +8,10 @@
 #include "beside.h"
 #include "chats.h"
 #include "explorer.h"
+#include "find.h"
 #include "home.h"
 #include "layout.h"
+#include "paste.h"
 #include "resume.h"
 #include "scene.h"
 #include "signs.h"
@@ -34,7 +36,7 @@ struct State {
     u32 close_repo = k_none;
     u32 focus = k_none; // the chat to give the keyboard to
     u32 typing_in = k_none; // the one that had it in the last frame
-    u32 pasting = k_none;
+    f32 turned = 0;     // the wheel, with Ctrl, and less than a notch
     enum class Ask : u8 { None, CloseChat, CloseRepo, Quit, Paste } ask = Ask::None;
     bool ask_opens = false;
     u32 ask_about = k_none;
@@ -73,12 +75,15 @@ constexpr ui::Command k_to_below = {.label = "Alla chat di sotto", .keys = {Key:
 constexpr ui::Command k_all = {"&Tutte le chat", ui::Icon::List, {Key::A, Mod_Ctrl | Mod_Shift}};
 constexpr ui::Command k_days = {"&Giorni", ui::Icon::Clock, {Key::G, Mod_Ctrl | Mod_Shift}};
 constexpr ui::Command k_beside = {"A&ppunti e file", ui::Icon::Note, {Key::E, Mod_Ctrl | Mod_Shift}};
+constexpr ui::Command k_find = {"Cerca nel ter&minale", ui::Icon::Search, {Key::F, Mod_Ctrl}};
+constexpr ui::Command k_text = {"Testo &dei terminali\xE2\x80\xA6", ui::Icon::Adjust};
 constexpr ui::Command k_send = {"&Manda alla chat", ui::Icon::ArrowRight, {Key::Enter, Mod_Ctrl}}; // while one is in the notes
 constexpr ui::Command k_save = {"&Salva", ui::Icon::Save, {Key::S, Mod_Ctrl}};                       // in a file, or in the notes
 // What the terminals leave to the application.
 constexpr ui::Keys k_kept[] = {k_all.keys, k_days.keys, k_beside.keys, k_new_chat.keys, k_new_shell.keys, k_open.keys, k_one.keys, k_next.keys, k_previous.keys, {Key::F12, 0}, {Key::F12, Mod_Ctrl},
                               k_resume.keys, k_waiting.keys, k_to_left.keys, k_to_right.keys, k_to_above.keys, k_to_below.keys,
                               {Key::Num1, Mod_Ctrl}, {Key::Num2, Mod_Ctrl}, {Key::Num3, Mod_Ctrl}, {Key::Num4, Mod_Ctrl}, {Key::Num5, Mod_Ctrl}, {Key::Num6, Mod_Ctrl}, {Key::Num7, Mod_Ctrl}, {Key::Num8, Mod_Ctrl}, {Key::Num9, Mod_Ctrl},
+                              {Key::Plus, Mod_Ctrl}, {Key::Minus, Mod_Ctrl}, {Key::Num0, Mod_Ctrl},
                               k_rename.keys}; // the last: a shell has its own use for it
 
 Repo* current_repo() { return g.model.count ? &g.model.repos[g.model.current] : nullptr; }
@@ -363,10 +368,69 @@ void turn_days(Repo* r) {
     r->days = true;
 }
 
+// ---- what is not a text ----
+
+// Where some files are, written in a chat; what to do with them the user says.
+void give_paths(u32 slot, const Str* paths, u32 count) {
+    Chat& chat = g.model.chats[slot];
+    if (!chat.used || !chat.terminal || chat.ended) return;
+    if (chat.claude && chat.doing == Doing::Asking) {
+        ui::toast("La chat ti sta chiedendo qualcosa: prima rispondi", ui::TagKind::Warn);
+        return;
+    }
+    usize room = 1;
+    for (u32 i = 0; i < count; ++i) room += paths[i].len * 2 + 4;
+    Scratch scratch;
+    char* text = static_cast<char*>(arena_push(scratch.arena, room, 1));
+    const usize length = paths_as_text(paths, count, !chat.claude && g.pwsh, text, room);
+    if (!length || !term::terminal_paste(chat.terminal, Str(text, length))) return;
+    ui::terminal_show_end(&chat.view);
+    g.focus = slot;
+    app::request_frame();
+}
+
+void paste_other(u32 slot) {
+    if (app::unattended()) return; // the clipboard is of who is at the machine
+    Scratch scratch;
+    Str* paths = nullptr;
+    if (const u32 count = os::clipboard_files(scratch.arena, &paths)) give_paths(slot, paths, count);
+    else paste_picture(slot);
+}
+
+// A folder is opened, wherever it falls. A file is for the chat it falls on, or for the one in front.
+void take_dropped(const Str* paths, u32 count) {
+    Scratch scratch;
+    Str* files = push_array<Str>(scratch.arena, count);
+    u32 file_count = 0;
+    for (u32 i = 0; i < count; ++i) {
+        char path[1400];
+        format(path, sizeof(path), "%s", paths[i]);
+        if (os::path_kind(path) == os::PathKind::File) files[file_count++] = paths[i];
+    }
+    const Repo* r = g.model.all ? nullptr : current_repo();
+    if (file_count && r && r->count) {
+        u32 slot = r->chats[r->current];
+        for (u32 i = 0; i < r->count && !r->one; ++i) {
+            ui::push_id(r->chats[i] + 1);
+            if (gfx::rect_contains(ui::last_rect(ui::make_id("chat")), ui::input().mouse_x, ui::input().mouse_y)) slot = r->chats[i];
+            ui::pop_id();
+        }
+        give_paths(slot, files, file_count);
+    } else if (file_count) {
+        ui::toast("Un file si lascia su una chat");
+    }
+    for (u32 i = 0; i < count; ++i) {
+        bool is_file = false;
+        for (u32 f = 0; f < file_count; ++f) is_file = is_file || files[f].ptr == paths[i].ptr;
+        if (!is_file) add_folder(paths[i]);
+    }
+}
+
 void do_what_was_asked() {
     u32 repo = 0, place = 0;
     if (g.wake != k_none && find_place(g.wake, &repo, &place)) chat_wake(&g.model, repo, place);
     if (g.close != k_none && find_place(g.close, &repo, &place)) {
+        if (find_in(g.close)) find_close();
         chat_close(&g.model, repo, place);
         const Repo& r = g.model.repos[repo];
         if (repo == g.model.current && r.count) g.focus = r.chats[r.current];
@@ -383,8 +447,11 @@ void do_what_was_asked() {
         char folder[600];
         if (app::choose_folder(folder, sizeof(folder), "Il repository da aprire")) add_folder(folder);
     }
-    const app::DroppedFiles dropped = app::dropped_files();
-    for (u32 i = 0; i < dropped.count; ++i) add_folder(dropped.paths[i]);
+    if (const app::DroppedFiles dropped = app::dropped_files(); dropped.count) take_dropped(dropped.paths, dropped.count);
+    if (Str path; paste_ready(&place, &path)) {
+        if (path.len) give_paths(place, &path, 1);
+        else ui::toast("L'immagine non si salva", ui::TagKind::Warn);
+    }
     const app::Arguments given = app::arguments();
     for (u32 i = 0; i < given.count; ++i) add_folder(given.items[i]);
     // Those of the last time start when they are looked at: not all of them at once, for nobody.
@@ -394,6 +461,9 @@ void do_what_was_asked() {
             if (!chat.terminal && !chat.problem && (!r->one || i == r->current)) chat_wake(&g.model, g.model.current, i);
         }
 }
+
+Str term_selected(const Chat& chat, Arena* arena) { return ui::terminal_selected(chat.terminal, chat.view, arena); }
+void text_larger(i32 by) { g.model.changed |= lettering_zoom(&g.model.lettering, by); }
 
 void commands() {
     Repo* r = current_repo();
@@ -423,6 +493,24 @@ void commands() {
         const bool writing = g.beside.in_notes || g.beside.in_file; // (there they are of who writes)
         if (!writing && ui::command(k_to_above)) go_beside(r, 0, -1);
         if (!writing && ui::command(k_to_below)) go_beside(r, 0, 1);
+    }
+    const bool in_terminals = r && r->count && !g.beside.in_notes && !g.beside.in_file;
+    const u32 here = in_terminals ? r->chats[r->current] : k_none;
+    // A program with the whole screen has only what is in view, and a search of its own: that key is its.
+    const bool has_lines = in_terminals && g.model.chats[here].terminal && !g.model.chats[here].view.alternate;
+    if (ui::command(k_find, {.enabled = has_lines}) && has_lines) {
+        Scratch scratch;
+        find_ask(here, term_selected(g.model.chats[here], scratch.arena));
+    }
+    if (has_lines && find_in(here)) {
+        if (ui::shortcut(k_find_next.key, k_find_next.mods)) find_step(-1);
+        if (ui::shortcut(k_find_before.key, k_find_before.mods)) find_step(1);
+    }
+    if (ui::command(k_text)) lettering_ask();
+    if (in_terminals) {
+        if (ui::shortcut(Key::Plus, Mod_Ctrl)) text_larger(1);
+        if (ui::shortcut(Key::Minus, Mod_Ctrl)) text_larger(-1);
+        if (ui::shortcut(Key::Num0, Mod_Ctrl)) text_larger(0);
     }
     const u32 count = g.model.count;
     for (u32 i = 0; i < min_of(count, 9u); ++i)
@@ -567,6 +655,8 @@ void top_bar() {
             ui::menu_item(k_beside);
             ui::menu_item(k_days);
             ui::menu_item(k_one);
+            ui::menu_item(k_find);
+            ui::menu_item(k_text);
             ui::menu_separator();
             ui::menu_item(k_all);
             ui::menu_item(k_waiting);
@@ -732,17 +822,47 @@ void open_link(Repo* repo, const ui::TerminalSignal& signal) {
     opening.job = job_start([](void*) { opening.is_file ? os::shell_show(opening.what) : os::shell_open(opening.what); }, nullptr);
 }
 
+// One has gone up to read: the way back, over the last line.
+void to_the_end(u32 slot) {
+    const ui::Theme& t = ui::theme();
+    ui::Style plate;
+    plate.floating = true;
+    plate.anchor_x = plate.pivot_x = plate.anchor_y = plate.pivot_y = 1;
+    plate.offset_x = -18;
+    plate.offset_y = -10;
+    plate.bg = t.popup;
+    plate.border = 1;
+    plate.border_color = t.popup_border;
+    plate.pad = ui::pad(1, 1);
+    ui::begin(plate, 0, "to_the_end");
+    if (ui::button(ui::Icon::ArrowDown, "In fondo", ui::ButtonKind::Ghost)) {
+        ui::terminal_show_end(&g.model.chats[slot].view);
+        g.focus = slot;
+        app::request_frame();
+    }
+    ui::tooltip("Ctrl Maiusc Fine");
+    ui::end();
+}
+
 void chat_terminal(Repo* r, u32 place) {
     const u32 slot = r->chats[place];
     Chat& chat = g.model.chats[slot];
+    ui::Keys kept[CELERE_ARRAY_COUNT(k_kept) + 3];
+    u32 kept_count = 0;
+    for (const ui::Keys& keys : k_kept)
+        if (chat.claude || &keys != &k_kept[CELERE_ARRAY_COUNT(k_kept) - 1]) kept[kept_count++] = keys;
+    if (!chat.view.alternate) kept[kept_count++] = k_find.keys;
+    if (find_in(slot)) kept[kept_count++] = k_find_next, kept[kept_count++] = k_find_before;
     ui::TerminalDesc look;
-    look.size = 14;
+    look.font = lettering_font(g.model.lettering);
+    look.size = static_cast<f32>(g.model.lettering.size);
     look.line_height = 1.33f;
     look.pad = 14;
     look.cursor = term::CursorShape::Bar;
     look.copy_on_select = true; // and the right button pastes
-    look.kept = k_kept;
-    look.kept_count = CELERE_ARRAY_COUNT(k_kept) - (chat.claude ? 0 : 1);
+    look.pastes_other = true;
+    look.kept = kept;
+    look.kept_count = kept_count;
     look.name = ui::frame_str(chat_name(chat));
     look.user = r;
     look.is_file = [](void* user, Str word) {
@@ -754,11 +874,31 @@ void chat_terminal(Repo* r, u32 place) {
         look.ctrl_v_pastes = !g.pwsh; // PowerShell pastes better than anybody can do for it
         if (g.pwsh) look.shift_enter = ui::k_shift_enter_as_a_key;
     }
+    const u64 id = ui::make_id("##terminal");
     if (g.focus == slot) {
-        ui::set_focus(ui::make_id("##terminal"));
+        ui::set_focus(id);
         g.focus = k_none;
     }
+    const ui::Input& in = ui::input();
+    if ((in.mods & Mod_Ctrl) && in.wheel != 0 && gfx::rect_contains(ui::last_rect(id), in.mouse_x, in.mouse_y)) {
+        g.turned += in.wheel; // a touchpad gives it in pieces
+        if (const i32 notches = static_cast<i32>(g.turned)) {
+            text_larger(notches);
+            g.turned -= static_cast<f32>(notches);
+        }
+    }
+    ui::Style place_of_it;
+    place_of_it.w = place_of_it.h = ui::grow();
+    ui::begin(place_of_it, 0, "with_strips");
+    if (find_in(slot) && chat.view.alternate) { // a program has taken the whole screen: there are no lines to look in
+        find_close();
+        g.focus = slot;
+    }
+    find_look(slot, chat.terminal, &chat.view, &look, repo_color(r->color));
     const ui::TerminalSignal signal = ui::terminal("##terminal", chat.terminal, &chat.view, look);
+    if (find_strip(slot, gfx::rect_w(ui::last_rect(id)) / ui::scale())) g.focus = slot;
+    if (!chat.view.following && !chat.view.alternate) to_the_end(slot);
+    ui::end();
     if (signal.focused) g.typing_in = slot;
     if (signal.focused && ui::window_active()) {
         chat.unseen = false;
@@ -769,6 +909,7 @@ void chat_terminal(Repo* r, u32 place) {
     }
     if (signal.link.len) open_link(r, signal);
     if (signal.paste_asks) ask(State::Ask::Paste, slot);
+    if (signal.paste_other) paste_other(slot);
     Scratch scratch;
     Str copied;
     if (term::terminal_take_copied(chat.terminal, scratch.arena, &copied) && !app::unattended()) ui::clipboard_set(copied);
@@ -1160,11 +1301,15 @@ void init(void*) {
     char path[700] = "";
     if (const char* folder = app::option("--data")) {
         os::dir_create(folder);
+        format(path, sizeof(path), "%s/pictures", folder);
+        paste_init(path);
         format(path, sizeof(path), "%s/session.txt", folder);
     } else if (!app::unattended()) {
         Scratch scratch;
         format(path, sizeof(path), "%s/orbit2", os::user_data_dir(scratch.arena));
         os::dir_create(path);
+        format(path, sizeof(path), "%s/orbit2/pictures", os::user_data_dir(scratch.arena));
+        paste_init(path);
         format(path, sizeof(path), "%s/orbit2/session.txt", os::user_data_dir(scratch.arena));
     }
     model_init(&g.model, path[0] ? path : nullptr);
@@ -1237,6 +1382,7 @@ void frame(void*) {
     ui::end();
     questions();
     if (PastChat past; resume_dialog(g.model, window_room().height, &past)) resume(past);
+    if (lettering_dialog(&g.model.lettering, window_room().height)) g.model.changed = true;
     say_title();
 }
 
@@ -1250,6 +1396,8 @@ void session_ending(void*) { model_save_now(&g.model); }
 
 void shutdown(void*) {
     resume_close();
+    lettering_close();
+    paste_close();
     model_save_now(&g.model);
     model_close(&g.model);
 }

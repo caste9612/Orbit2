@@ -71,6 +71,7 @@ struct Model {
     char saved_in[700] = "";     // the file the session is kept in; empty: nowhere
     char notes_in[700] = "";     // the folder of the notes; empty: nowhere
     f32 explorer = 258;          // logical pixels
+    Lettering lettering;         // of all the terminals
     bool starts_programs = true; // false: nobody is at the window, and no program is started for nobody
     bool changed = false;        // the session is not as it was written last
 };
