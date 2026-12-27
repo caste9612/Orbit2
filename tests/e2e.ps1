@@ -5,12 +5,12 @@
 #
 # In debug, where the assertions are: a text given a number it does not use shows only there.
 #
-#     ./tests/e2e.ps1 [-Config release] [-Round again|days|files|helpers|indents|names|pictures|returns|terminal|waits|writes]
-param([string]$Config = 'debug', [ValidateSet('', 'again', 'days', 'files', 'helpers', 'indents', 'names', 'pictures', 'returns', 'terminal', 'waits', 'writes')][string]$Round = '')
+#     ./tests/e2e.ps1 [-Config release] [-Round again|days|files|helpers|indents|names|pictures|returns|shells|terminal|waits|writes]
+param([string]$Config = 'debug', [ValidateSet('', 'again', 'days', 'files', 'helpers', 'indents', 'names', 'pictures', 'returns', 'shells', 'terminal', 'waits', 'writes')][string]$Round = '')
 $ErrorActionPreference = 'Stop'
 if (-not $Round) {
     $me = $PSCommandPath
-    $rounds = 'again', 'days', 'files', 'helpers', 'indents', 'names', 'pictures', 'returns', 'terminal', 'waits', 'writes'
+    $rounds = 'again', 'days', 'files', 'helpers', 'indents', 'names', 'pictures', 'returns', 'shells', 'terminal', 'waits', 'writes'
     $results = $rounds | ForEach-Object -ThrottleLimit 10 -Parallel {
         $said = & (Get-Process -Id $PID).Path -NoProfile -File $using:me -Config $using:Config -Round $_ 2>&1 | Out-String
         [pscustomobject]@{ Round = $_; Said = $said; Code = $LASTEXITCODE }
@@ -238,6 +238,20 @@ if ($Round -eq 'again') {
     Check 'what has changed while one was elsewhere is seen, though nothing moves' ([IO.File]::ReadAllText("$work\seen.txt") -match '"2 file cambiati"') # (it is not asked from outside: that would wake it)
     if ($failed) { Get-Content "$work\seen.txt" | Select-String 'cambiat' }
     Check 'it ends well' ($code -eq 0)
+} elseif ($Round -eq 'shells') {
+    # A shell is known by what it runs, and is not closed on it without a question; Ctrl+C stops that, and then there is none.
+    "repo $work\Misure`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
+    $close = '1184,56'
+    $runs = @('--wait', '600', '--key', 'Ctrl+Shift+T', '--wait', '5000', '--type', 'ping -n 60 127.0.0.1', '--key', 'Enter', '--wait', '2000')
+    Run ($runs + @('--click', $close, '--wait', '1500')) 'a shell runs something' 7 -lookFor 'sta girando: si ferma'
+    Check 'closing it asks, and says what would stop' ($tree -match 'Chiudere il terminale' -and $tree -match '(?i)ping sta girando: si ferma')
+    Check 'and it has the name of that' ($tree -match '(?i)text "ping"')
+    "repo $work\Misure`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
+    Run ($runs + @('--click', $close, '--wait', '400', '--key', 'Escape', '--wait', '300', '--key', 'Ctrl+C', '--wait', '2500')) 'what it runs is stopped' 9.5 -lookFor 'text "Terminale"'
+    Check 'stopped with Ctrl+C it is a terminal again' ($tree -match 'text "Terminale"')
+    "repo $work\Misure`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
+    Run @('--wait', '600', '--key', 'Ctrl+Shift+T', '--wait', '5000', '--click', $close, '--wait', '900') 'one that runs nothing closes'
+    Check 'and at its prompt it closes at once' ([IO.File]::ReadAllText("$work\data\session.txt") -notmatch '(?m)^shell')
 } elseif ($Round -eq 'terminal') {
     "repo $work\Misure`nchat $([guid]::NewGuid()) Prova del titolo`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
     function Typed { if (Test-Path "$work\config\typed.txt") { [IO.File]::ReadAllText("$work\config\typed.txt") } else { '' } }

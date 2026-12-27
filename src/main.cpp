@@ -45,6 +45,7 @@ struct State {
     enum class Ask : u8 { None, CloseChat, CloseRepo, Quit, Paste } ask = Ask::None;
     bool ask_opens = false;
     u32 ask_about = k_none;
+    char running[64] = ""; // the program the question is about
     bool choose_folder = false;
     bool pwsh = false; // the shell is PowerShell
     // What is being taken somewhere else with the mouse: a chat onto another, the tab of a repository along the bar.
@@ -723,7 +724,7 @@ void chat_state(const Chat& chat, bool in_words, ui::Color color) {
 }
 
 void close_chat(u32 slot) {
-    if (chat_works(g.model.chats[slot])) {
+    if (chat_works(g.model.chats[slot]) || chat_runs(g.model.chats[slot], g.running, sizeof(g.running))) {
         ask(State::Ask::CloseChat, slot);
         return;
     }
@@ -777,7 +778,7 @@ void chat_tabs(Repo* r, f32 width) {
         all = 0;
         for (u32 i = 0; i < r->count; ++i) {
             const Chat& chat = g.model.chats[r->chats[i]];
-            const f32 beside = chat.ended ? 8 + ui::measure_text("finita", ui::status_style()).width / k : chat_waits(chat) ? (in_words ? 70.0f : 15.0f) : chat_works(chat) ? 24.0f : 0.0f;
+            const f32 beside = chat.ended ? 8 + ui::measure_text("finita", ui::status_style()).width / k : chat_waits(chat) ? (in_words ? 70.0f : 15.0f) : chat_works(chat) ? 24.0f : chat.claude ? 0.0f : 22.0f;
             wants[i] = std::ceil(clamp(ui::measure_text(chat_name(chat)).width / k, g.renaming == r->chats[i] ? 200.0f : 30.0f, 260.0f) + beside) + 25;
             all += wants[i];
         }
@@ -811,6 +812,7 @@ void chat_tabs(Repo* r, f32 width) {
         ui::TextStyle name;
         name.ellipsis = true;
         name.color = is_moving(State::Moves::Chat, r->chats[i]) ? t.text_disabled : i == r->current ? t.text : t.text_muted;
+        if (!chat.claude) shell_sign();
         if (!name_field(r->chats[i], true)) ui::text(chat_name(chat), name);
         const bool cut = room < (i == r->current ? whole : wants[i]);
         if (chat_waits(chat) && !in_words) {
@@ -1087,6 +1089,7 @@ void show_chat(Repo* r, u32 place, Room room) {
         name.font = t.font_medium;
         name.size = 13.5f;
         name.color = r->count == 1 || place == r->current ? t.text : t.text_muted;
+        if (!chat.claude) shell_sign();
         if (!name_field(slot, false)) ui::text(chat_name(chat), name);
         chat_state(chat, true, repo_color(r->color));
     }
@@ -1282,13 +1285,31 @@ u32 how_many_work() {
     return working;
 }
 
+u32 how_many_run() { // the shells with a program in them; `g.running` is the last
+    u32 running = 0;
+    char name[sizeof(g.running)];
+    for (const Chat& chat : g.model.chats) {
+        if (!chat.used || !chat_runs(chat, name, sizeof(name))) continue;
+        format(g.running, sizeof(g.running), "%s", name);
+        ++running;
+    }
+    return running;
+}
+
 void questions() {
     if (g.ask == State::Ask::None) return;
     ui::ConfirmDesc d;
     d.cancel = "Annulla";
-    char title[200];
+    char title[200], message[300];
     switch (g.ask) {
     case State::Ask::CloseChat:
+        if (!g.model.chats[g.ask_about].claude) {
+            format(title, sizeof(title), "Chiudere il terminale?");
+            format(message, sizeof(message), "%s sta girando: si ferma.", g.running);
+            d.message = message;
+            d.yes = "Chiudi";
+            break;
+        }
         format(title, sizeof(title), "Chiudere la chat?");
         d.message = "Claude sta lavorando: si ferma a met\xC3\xA0. La conversazione resta, e si pu\xC3\xB2 riprendere.";
         d.yes = "Chiudi";
@@ -1299,6 +1320,13 @@ void questions() {
         d.yes = "Togli";
         break;
     case State::Ask::Quit:
+        if (!how_many_work()) {
+            if (g.ask_about <= 1) format(title, sizeof(title), "%s sta girando in un terminale", g.running);
+            else format(title, sizeof(title), "%u terminali hanno un programma che gira", g.ask_about);
+            d.message = g.ask_about <= 1 ? "Chiudendo Orbit si ferma." : "Chiudendo Orbit si fermano.";
+            d.yes = "Chiudi Orbit";
+            break;
+        }
         if (how_many_work() == 1) format(title, sizeof(title), "Una chat sta lavorando");
         else format(title, sizeof(title), "%u chat stanno lavorando", how_many_work());
         d.message = "Chiudendo Orbit si fermano a met\xC3\xA0. Le conversazioni restano, e riprendono alla prossima apertura.";
@@ -1320,6 +1348,10 @@ void questions() {
         if (g.ask == State::Ask::CloseRepo) g.close_repo = g.ask_about;
         if (g.ask == State::Ask::Quit) app::quit();
         if (g.ask == State::Ask::Paste && g.model.chats[g.ask_about].terminal) term::terminal_paste(g.model.chats[g.ask_about].terminal, ui::clipboard_get());
+    } else if (g.ask == State::Ask::CloseChat) {
+        g.focus = g.ask_about; // it goes on, and one was writing there: not on the cross that was pressed
+    } else if (const Repo* r = current_repo(); g.ask == State::Ask::CloseRepo && r && r->count) {
+        g.focus = r->chats[r->current];
     }
     g.ask = State::Ask::None;
     app::request_frame();
@@ -1454,8 +1486,9 @@ void frame(void*) {
 }
 
 bool can_close(void*) {
-    if (!how_many_work() || g.ask == State::Ask::Quit) return !how_many_work();
-    ask(State::Ask::Quit, 0);
+    const u32 running = how_many_run();
+    if (!how_many_work() && !running) return true;
+    if (g.ask != State::Ask::Quit) ask(State::Ask::Quit, running);
     return false;
 }
 

@@ -3,6 +3,7 @@
 #include "celere/core/parse.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cstdlib>
 #include <random>
 
@@ -190,6 +191,35 @@ void conversation_update(Conversation* c, bool follow) {
     }
 }
 
+// ---- what a shell is running
+
+std::atomic<bool> g_wrote[k_most_chats]; // the terminal of that place has written since it was looked at
+
+void look_at_shell(Chat* chat, std::atomic<bool>* wrote) {
+    constexpr f64 k_often = 0.3, k_a_while = 0.6, k_seldom = 1.0; // seconds
+    const f64 now = ui::now();
+    const bool news = wrote->load() || !str_eq(chat->running, chat->passing);
+    if (const f64 wait = chat->looked_at + (news ? k_often : k_seldom) - now; wait > 0 && chat->looked_at > 0) {
+        if (news) ui::request_frame_in(static_cast<f32>(wait) + 0.01f);
+        return; // (one that is not in view tells of its first news only: it is looked at when there is a frame for something else)
+    }
+    chat->looked_at = now;
+    wrote->store(false);
+    char name[sizeof(chat->passing)];
+    term::terminal_running(chat->terminal, name, sizeof(name));
+    if (!str_eq(name, chat->passing)) {
+        format(chat->passing, sizeof(chat->passing), "%s", name);
+        chat->passing_since = now;
+    }
+    if (str_eq(chat->running, chat->passing)) return;
+    if (now - chat->passing_since >= k_a_while) {
+        format(chat->running, sizeof(chat->running), "%s", chat->passing);
+        app::request_frame();
+    } else {
+        ui::request_frame_in(static_cast<f32>(k_often) + 0.01f);
+    }
+}
+
 void forget_program(Chat* chat) {
     conversation_end(chat);
     os::watch_end(chat->watch);
@@ -199,6 +229,8 @@ void forget_program(Chat* chat) {
     chat->watch = 0;
     chat->read_asked = chat->read_going = false;
     chat->ended = chat->unseen = false;
+    chat->running[0] = chat->passing[0] = 0;
+    chat->looked_at = 0;
     chat->doing = Doing::Unknown;
     chat->view = ui::TerminalState{};
 }
@@ -372,7 +404,10 @@ void model_update(Model* m) {
         if (!chat.ended && term::terminal_ended(chat.terminal, &chat.exit_code)) {
             chat.ended = true;
             chat.unseen = false;
+            chat.running[0] = chat.passing[0] = 0;
+            app::request_frame();
         }
+        if (!chat.claude && !chat.ended && m->starts_programs) look_at_shell(&chat, &g_wrote[&chat - m->chats]);
         char title[256];
         if (term::terminal_take_title(chat.terminal, title, sizeof(title)) && chat.claude) {
             const Str name = title_name(title); // (that of a shell is a path, and says nothing)
@@ -381,6 +416,7 @@ void model_update(Model* m) {
                 while (fits < name.len && fits && (static_cast<u8>(name.ptr[fits]) & 0xC0) == 0x80) --fits; // not in the middle of a letter
                 format(chat.name, sizeof(chat.name), "%s", Str(name.ptr, fits));
                 m->changed = true;
+                app::request_frame();
             }
         }
         if (chat.watch && os::watch_changed(chat.watch)) chat.read_asked = true;
@@ -491,7 +527,11 @@ void chat_wake(Model* m, u32 repo, u32 place) {
     desc.command = line;
     desc.folder = r.folder;
     desc.environment = k_environment;
-    desc.wake = [](void*) { app::request_frame(); };
+    desc.wake = [](void* wrote) { // one frame: what moves more than the lines of a terminal asks for the other by itself
+        static_cast<std::atomic<bool>*>(wrote)->store(true);
+        app::request_repaint();
+    };
+    desc.user = &g_wrote[&chat - m->chats];
     if (chat.claude) chat.terminal = term::terminal_create(desc);
     for (usize i = 0; !chat.claude && !chat.terminal && i < CELERE_ARRAY_COUNT(k_shells); ++i) {
         desc.command = k_shells[i].line;
@@ -515,6 +555,11 @@ void chat_close(Model* m, u32 repo, u32 place) {
     if (r.count < 2) r.one = false;
     repo_sizes_forget(&r);
     m->changed = true;
+}
+
+bool chat_runs(const Chat& chat, char* name, usize capacity) {
+    name[0] = 0;
+    return chat.terminal && !chat.claude && !chat.ended && term::terminal_running(chat.terminal, name, capacity);
 }
 
 bool chat_resume(Model* m, u32 repo, Str session, Str name, u32* its_repo, u32* its_place) {

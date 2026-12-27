@@ -131,6 +131,8 @@ void waiting_plate(u32 how_many, bool in_words) {
     ui::end();
 }
 
+void shell_sign() { ui::icon(ui::Icon::Terminal, ui::theme().text_muted, 14); }
+
 void working_sign(ui::Color lit) { // four times a second, and not at every frame of the screen
     Working* w = static_cast<Working*>(ui::frame_alloc(sizeof(Working), alignof(Working)));
     *w = {app::capturing() ? 0 : static_cast<u32>(static_cast<u64>(ui::now() * 4.0) % 3), lit};

@@ -33,6 +33,10 @@ struct Chat {
     bool unseen = false; // its turn ended, and nobody has looked at it since
     u32 heard = 0;       // the question that needs no answer, as the user has said: question_key
 
+    // A shell: the program it is running. One that only passes by, as those that make the prompt, is not told.
+    char running[64] = "", passing[64] = ""; // the one that is told, and the one there is
+    f64 passing_since = 0, looked_at = 0;
+
     // The file Claude Code keeps about it, read by a job each time it changes.
     char file[800] = "";
     u32 watch = 0;
@@ -92,7 +96,8 @@ bool chat_resume(Model* m, u32 repo, Str session, Str name, u32* its_repo, u32* 
 void chat_rename(Model* m, Chat* chat, Str name); // empty: as it calls itself
 void chats_swap(Model* m, Repo* r, u32 a, u32 b); // places
 void repo_move(Model* m, u32 from, u32 to);
-inline Str chat_name(const Chat& c) { return c.own[0] ? Str(c.own) : c.name[0] ? Str(c.name) : c.claude ? Str("Nuova chat") : Str("Terminale"); }
+inline Str chat_name(const Chat& c) { return c.own[0] ? Str(c.own) : c.name[0] ? Str(c.name) : c.claude ? Str("Nuova chat") : c.running[0] ? Str(c.running) : Str("Terminale"); }
+bool chat_runs(const Chat& chat, char* name, usize capacity); // a shell with a program in it, at this moment: closing it ends that
 const Talk* chat_talk(const Chat& chat); // what it was asked last, and the files it has written since; null: not known
 void chat_talk_invent(Chat* chat, Str lines); // for a picture
 // What the chat asks and nobody has answered: a question its last words end with, or a choice that is open. Empty: nothing.
