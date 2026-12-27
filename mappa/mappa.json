@@ -6,7 +6,8 @@
     { "numero": "0.2.0", "commit": "ccd473c", "cosa": "L'explorer a colori, il terminale \u00aba filo\u00bb", "stato": "approvata" },
     { "numero": "0.3.0", "commit": "9e17410", "cosa": "Appunti e file, in colonna", "stato": "approvata", "schermata": "file" },
     { "numero": "0.4.0", "commit": "885fb7a", "cosa": "La domanda in evidenza, tutte le chat, i giorni", "stato": "approvata", "schermata": "tutte" },
-    { "numero": "0.5.0", "commit": "2bfb996", "cosa": "Le chat si spostano, si rinominano, si riprendono", "stato": "da-provare", "schermata": "sposta-chat" }
+    { "numero": "0.5.0", "commit": "2bfb996", "cosa": "Le chat si spostano, si rinominano, si riprendono", "stato": "da-provare", "schermata": "sposta-chat" },
+    { "numero": "0.6.0", "commit": "f85038a", "cosa": "Nel terminale si cerca, si ingrandisce, si incollano file e immagini", "stato": "da-provare", "schermata": "terminale-cerca" }
   ],
   "parti": [
     {
@@ -187,9 +188,9 @@
           "cosa": "Ctrl+F. Comincia dall'ultimo punto e Invio sale. Non nelle chat di Claude a tutto schermo: l\u00ec le righe le ha lui.",
           "comandi": ["k_find"], "schermate": ["terminale-cerca", "terminale-cerca-stretta"], "prove": ["e2e terminal"], "codice": ["src/find.*"],
           "filo": [
-            { "scena": "lungo", "azioni": "--click @terminal#0:200:200 --key Ctrl+F", "ritaglio": ["chat#0"], "taglio": [0, 0, 1, 0.6], "gesto": "Ctrl+F" },
-            { "scena": "lungo", "azioni": "--click @terminal#0:200:200 --key Ctrl+F --type orologio", "ritaglio": ["chat#0"], "gesto": "Scrivi" },
-            { "scena": "lungo", "azioni": "--click @terminal#0:200:200 --key Ctrl+F --type orologio --key Enter --key Enter --key Enter --key Enter --key Enter --key Enter", "ritaglio": ["chat#0"], "gesto": "Invio, e sali" }
+            { "scena": "lungo", "misura": "1200x460", "azioni": "--click @terminal#0:200:200 --key Ctrl+F", "ritaglio": ["chat#0"], "gesto": "Ctrl+F" },
+            { "scena": "lungo", "misura": "1200x460", "azioni": "--click @terminal#0:200:200 --key Ctrl+F --type orologio", "ritaglio": ["chat#0"], "gesto": "Scrivi" },
+            { "scena": "lungo", "misura": "1200x460", "azioni": "--click @terminal#0:200:200 --key Ctrl+F --type orologio --key Enter --key Enter --key Enter --key Enter --key Enter --key Enter", "ritaglio": ["chat#0"], "gesto": "Invio, e sali" }
           ] },
         { "id": "term-carattere", "nome": "Carattere e dimensione", "da": "0.6.0", "stato": "da-provare",
           "cosa": "Ctrl+rotella ingrandisce, Ctrl+0 torna com'era. Il carattere si sceglie dal menu, e si vede subito.",
@@ -201,13 +202,17 @@
           ] },
         { "id": "term-incolla", "nome": "Incollare immagini e file", "da": "0.6.0", "stato": "da-provare",
           "cosa": "Una schermata negli appunti, un file copiato o trascinato: alla chat arriva dov'\u00e8, e Invio lo dai tu.",
-          "schermate": [], "prove": ["e2e terminal", "test_paste"], "codice": ["src/paste.*"] },
+          "schermate": ["terminale-incolla"], "prove": ["e2e terminal", "test_paste"], "codice": ["src/paste.*"],
+          "filo": [
+            { "scena": "lungo", "ritaglio": ["chat#1"], "taglio": [0, 0.1, 1, 0.6], "gesto": "Trascini un'immagine sulla chat" },
+            { "scena": "lungo", "azioni": "--mouse @terminal#1:200:200 --drop C:\\Windows\\Web\\Wallpaper\\Windows\\img0.jpg", "ritaglio": ["chat#1"], "taglio": [0, 0.1, 1, 0.6], "gesto": "La lasci" }
+          ] },
         { "id": "term-scorri", "nome": "Scorrere", "da": "0.6.0", "stato": "da-provare",
           "cosa": "Se sei salito a leggere, \u00abIn fondo\u00bb ti riporta gi\u00f9. Ctrl+Maiusc+Home e Fine: la prima riga e l'ultima.",
           "schermate": ["terminale-su"], "prove": [],
           "filo": [
-            { "scena": "lungo", "ritaglio": ["chat#0"], "taglio": [0, 0.45, 1, 1], "gesto": "In fondo" },
-            { "scena": "lungo", "azioni": "--mouse @terminal#0:200:200 --wheel 12", "ritaglio": ["chat#0"], "taglio": [0, 0.45, 1, 1], "gesto": "Sali con la rotella" }
+            { "scena": "lungo", "azioni": "--mouse @terminal#0:200:200 --wheel 12", "ritaglio": ["chat#0"], "taglio": [0, 0.45, 1, 1], "gesto": "Sali con la rotella" },
+            { "scena": "lungo", "ritaglio": ["chat#0"], "taglio": [0, 0.45, 1, 1], "gesto": "Clic su \u00abIn fondo\u00bb" }
           ] }
       ]
     },

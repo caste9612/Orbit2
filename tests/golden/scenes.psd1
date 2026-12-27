@@ -20,6 +20,7 @@
     @{ Name = 'terminale-cerca-stretta'; Args = @('--scene', 'sei', '--size', '700x500', '--click', '300,300', '--key', 'Ctrl+F', '--type', 'chiaro') } # no room to say how many
     @{ Name = 'terminale-su'; Args = @('--scene', 'lungo', '--size', '1200x700', '--mouse', '500,300', '--wheel', '12') } # one reads what was before: the way back
     @{ Name = 'terminale-grande'; Args = @('--scene', 'lungo', '--size', '1200x700', '--mouse', '500,300', '--wheel', 'Ctrl+4') }
+    @{ Name = 'terminale-incolla'; Args = @('--scene', 'lungo', '--size', '1200x700', '--mouse', '900,300', '--drop', 'C:\Windows\Web\Wallpaper\Windows\img0.jpg') } # a picture let go on a chat: where it is
     @{ Name = 'terminale-testo'; Args = @('--scene', 'lungo', '--size', '1200x700', '--click', '1031,18', '--click', '980,201', '--key', 'Down') } # the third of the fonts, seen at once
     @{ Name = 'repository-vuoto'; Args = @('--scene', 'vuoto', '--size', '1200x700') }
     @{ Name = 'prima-volta'; Args = @('--scene', 'niente', '--size', '1200x700') }

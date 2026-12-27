@@ -383,7 +383,9 @@ void give_paths(u32 slot, const Str* paths, u32 count) {
     Scratch scratch;
     char* text = static_cast<char*>(arena_push(scratch.arena, room, 1));
     const usize length = paths_as_text(paths, count, !chat.claude && g.pwsh, text, room);
-    if (!length || !term::terminal_paste(chat.terminal, Str(text, length))) return;
+    if (!length) return;
+    if (app::option("--scene")) term::terminal_feed(chat.terminal, Str(text, length)); // no program is there to write it
+    else if (!term::terminal_paste(chat.terminal, Str(text, length))) return;
     ui::terminal_show_end(&chat.view);
     g.focus = slot;
     app::request_frame();
