@@ -6,6 +6,10 @@
 namespace orbit {
 
 void explorer(Model* m); // of the repository in view, as wide as Model::explorer
+void explorer_questions(Model* m); // whether to throw a file away: after everything else
+void explorer_search(const Repo& r); // a text in all the files: with what is selected in the file one is in, if it is in one line
+void file_menu(Model* m, Repo* r, Str path); // of the file declared just before
+void folder_arrow(bool open);
 // In the Explorer of Windows: never opened, since opening a program starts it.
 void show_outside(const Repo& r, Str path);
 

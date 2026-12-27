@@ -1,5 +1,7 @@
 #include "scene.h"
 
+#include "inside.h"
+
 #include "clock.h"
 #include "resume.h"
 
@@ -117,6 +119,19 @@ constexpr const char* k_code = "#include \"tema.h\"\n\nTema tema_scelto(const Im
                                "static Tema tema_scuro() {\n    Tema t;\n    t.fondo = 0x18181A;\n    t.testo = 0xDCDCE0;\n    return t;\n}\n";
 constexpr const char* k_hunks = "@@ -3,0 +4,3 @@\n@@ -9 +12 @@\n@@ -16,2 +18,0 @@\n";
 
+constexpr const char* k_inside = "docs/temi.md:1:3:# Tema chiaro e tema scuro\n"
+                                 "docs/temi.md:5:6:Ogni tema \xC3\xA8 una Tema, e si sceglie dalle impostazioni.\n"
+                                 "src/impostazioni.cpp:18:5:    tema = Scelta::Scuro;\n"
+                                 "src/impostazioni.cpp:44:9:        tema_applica(tema_scelto(i));\n"
+                                 "src/tema.cpp:1:11:#include \"tema.h\"\n"
+                                 "src/tema.cpp:3:1:Tema tema_scelto(const Impostazioni& i) {\n"
+                                 "src/tema.cpp:4:11:    if (i.tema == Scelta::Chiaro) {\n"
+                                 "src/tema.cpp:5:16:        return tema_chiaro();\n"
+                                 "src/tema.cpp:7:12:    return tema_scuro();\n"
+                                 "src/tema.cpp:11:6:void tema_applica(const Tema& t) {\n"
+                                 "src/tema.cpp:16:8:static Tema tema_scuro() {\n"
+                                 "src/tema_chiaro.h:4:1:Tema tema_chiaro();\n";
+
 } // namespace
 
 void scene_make(Model* m, Str name) {
@@ -177,6 +192,7 @@ void scene_make(Model* m, Str name) {
         past[i].elsewhere = i == 1;
     }
     resume_invent(past, 5);
+    inside_invent(k_inside);
     constexpr const char* k_fonts[] = {"Cascadia Code", "Cascadia Mono", "Consolas", "Courier New", "Lucida Console"}; // of every Windows 11
     lettering_invent(k_fonts, CELERE_ARRAY_COUNT(k_fonts));
     m->all = all;

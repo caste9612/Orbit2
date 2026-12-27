@@ -8,12 +8,15 @@
 #include "beside.h"
 #include "chats.h"
 #include "explorer.h"
+#include "find.h"
 #include "home.h"
+#include "inside.h"
 #include "layout.h"
 #include "paste.h"
 #include "resume.h"
 #include "scene.h"
 #include "signs.h"
+#include "tree_work.h"
 
 #include "celere/core/parse.h"
 
@@ -74,6 +77,8 @@ constexpr ui::Command k_to_below = {.label = "Alla chat di sotto", .keys = {Key:
 constexpr ui::Command k_all = {"&Tutte le chat", ui::Icon::List, {Key::A, Mod_Ctrl | Mod_Shift}};
 constexpr ui::Command k_days = {"&Giorni", ui::Icon::Clock, {Key::G, Mod_Ctrl | Mod_Shift}};
 constexpr ui::Command k_beside = {"A&ppunti e file", ui::Icon::Note, {Key::E, Mod_Ctrl | Mod_Shift}};
+constexpr ui::Command k_find = {"&Cerca nel file", ui::Icon::Search, {Key::F, Mod_Ctrl}}; // or in the notes: whichever is in front
+constexpr ui::Command k_search = {"Cerca nei &file", ui::Icon::Search, {Key::F, Mod_Ctrl | Mod_Shift}};
 constexpr ui::Command k_text = {"Testo &dei terminali\xE2\x80\xA6", ui::Icon::Adjust};
 constexpr ui::Command k_send = {"&Manda alla chat", ui::Icon::ArrowRight, {Key::Enter, Mod_Ctrl}}; // while one is in the notes
 constexpr ui::Command k_save = {"&Salva", ui::Icon::Save, {Key::S, Mod_Ctrl}};                       // in a file, or in the notes
@@ -480,9 +485,17 @@ void commands() {
     const bool in_git = r && r->files && files_in_git(r->files);
     if (ui::command(k_beside, {.enabled = r != nullptr, .checked = r && r->beside}) && r) turn_beside(r);
     if (ui::command(k_days, {.enabled = in_git, .checked = r && r->beside && r->days}) && r) turn_days(r);
+    if (ui::command(k_search, {.enabled = in_git && window_room().width >= k_with_files}) && r) explorer_search(*r);
     if (r && r->beside && r->sheets) { // their keys are of the programs in the terminals, when one is there
         if (g.beside.in_notes && ui::command(k_send)) send_notes(r);
         if ((g.beside.in_notes || g.beside.in_file) && ui::command(k_save)) sheet_save(r->sheets, sheet_now(r->sheets));
+        Sheet* sheet = sheet_now(r->sheets);
+        const bool text = !r->days && sheet->there && sheet->text.state == edit::DocState::Ready && !sheet->text.loading;
+        if (text && (((g.beside.in_notes || g.beside.in_file) && ui::command(k_find)) || g.beside.find)) find_open(&sheet->text);
+        if (text && find_is_open() && (g.beside.in_notes || g.beside.in_file)) {
+            if (ui::shortcut(Key::F3)) find_step(1);
+            if (ui::shortcut(Key::F3, Mod_Shift)) find_step(-1);
+        }
     }
     if (r && r->count) {
         if (const u32 now = r->chats[r->current]; ui::command(k_rename, {.enabled = g.typing_in == now})) rename(now);
@@ -641,6 +654,7 @@ void top_bar() {
             ui::menu_item(k_resume);
             ui::menu_item(k_beside);
             ui::menu_item(k_days);
+            ui::menu_item(k_search);
             ui::menu_item(k_one);
             ui::menu_item(k_text);
             ui::menu_separator();
@@ -1293,6 +1307,7 @@ void init(void*) {
 void frame(void*) {
     move_on();
     do_what_was_asked();
+    disk_update(&g.model);
     model_update(&g.model);
     commands();
     ui::Style root;
@@ -1320,6 +1335,7 @@ void frame(void*) {
         room.height -= k_bar;
         const u64 border = ui::make_id("explorer_border");
         const bool with_files = room.width >= k_with_files;
+        if (!with_files) find_light({});
         if (with_files) { // in a narrow window the chats come first
             explorer(&g.model);
             if (const Drag* drag = border_line(border, true, g.model.explorer, 0)) {
@@ -1355,6 +1371,7 @@ void frame(void*) {
     moving_name();
     ui::end();
     questions();
+    explorer_questions(&g.model);
     if (PastChat past; resume_dialog(g.model, window_room().height, &past)) resume(past);
     if (lettering_dialog(&g.model.lettering, window_room().height)) g.model.changed = true;
     say_title();
@@ -1371,6 +1388,9 @@ void session_ending(void*) { model_save_now(&g.model); }
 void shutdown(void*) {
     resume_close();
     lettering_close();
+    find_close();
+    inside_close();
+    disk_close();
     paste_close();
     model_save_now(&g.model);
     model_close(&g.model);

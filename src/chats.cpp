@@ -552,8 +552,8 @@ Sheets* repo_sheets(Model* m, Repo* r) {
     return r->sheets;
 }
 
-void repo_show_file(Model* m, Repo* r, Str path, i32 line, bool stays) {
-    sheet_open(repo_sheets(m, r), path, line, stays);
+void repo_show_file(Model* m, Repo* r, Str path, i32 line, bool stays, Stretch piece) {
+    sheet_open(repo_sheets(m, r), path, line, stays, piece);
     if (!r->beside) m->changed = true;
     r->beside = true;
     r->days = false;

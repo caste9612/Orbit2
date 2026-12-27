@@ -1,6 +1,6 @@
 {
   "nome": "Orbit 2",
-  "adesso": "Explorer e file: cercare dentro i file, Ctrl+F in un file, creare, rinominare, eliminare.",
+  "adesso": "Explorer e file: tutto scritto, da provare. Poi: aspetto e impostazioni.",
   "versioni": [
     { "numero": "0.1.0", "commit": "9be0712", "cosa": "Repository e chat affiancate", "stato": "approvata" },
     { "numero": "0.2.0", "commit": "ccd473c", "cosa": "L'explorer a colori, il terminale \u00aba filo\u00bb", "stato": "approvata" },
@@ -61,15 +61,21 @@
           "schermate": ["cerca"], "prove": [],
           "filo": [ { "scena": "aspetta", "azioni": "--click @explorer_header:215 --type tema", "ritaglio": ["explorer"], "taglio": [0, 0, 1, 0.42], "gesto": "La lente, poi \u00abtema\u00bb" } ] },
         { "id": "exp-menu", "nome": "Il menu di un file", "da": "0.2.0", "stato": "approvata",
-          "cosa": "Aprirlo, mandarne il nome alla chat, copiarne il percorso, mostrarlo in Windows.",
+          "cosa": "Aprirlo, mandarne il nome alla chat, crearne un altro, rinominarlo, eliminarlo, copiarne il percorso.",
           "schermate": ["menu-file"], "prove": [],
           "filo": [ { "scena": "aspetta", "azioni": "--right-click @file_row#5:90", "ritaglio": ["file_row#4", "popup"], "margine": 10, "gesto": "Tasto destro" } ] },
         { "id": "exp-giorno", "nome": "I file di un giorno", "da": "0.4.0", "stato": "approvata",
           "cosa": "Scelto un giorno, l'albero mostra solo ci\u00f2 che \u00e8 cambiato quel giorno.",
           "schermate": ["giorni-scelto"], "prove": ["e2e days", "test_days"],
           "filo": [ { "scena": "giorni", "misura": "1500x860", "azioni": "--click @day#1", "ritaglio": ["explorer", "beside"], "taglio": [0, 0, 1, 0.6], "gesto": "Clic su \u00abIeri\u00bb" } ] },
-        { "id": "exp-dentro", "nome": "Cercare dentro i file", "stato": "da-fare", "cosa": "Una parola in tutto il repository, con le righe trovate." },
-        { "id": "exp-crea", "nome": "Creare, rinominare, eliminare", "stato": "da-fare", "cosa": "File e cartelle, dall'albero." }
+        { "id": "exp-dentro", "nome": "Cercare dentro i file", "da": "0.7.0", "stato": "da-provare",
+          "cosa": "Una parola in tutto il repository, con le righe trovate. Le frecce le scorrono e il file accanto le segue.",
+          "comandi": ["k_search"], "schermate": ["cerca-testo", "cerca-testo-2x"], "prove": ["e2e files", "test_inside"], "codice": ["src/inside.*", "src/found.*", "src/git_start.*"],
+          "filo": [ { "scena": "file", "misura": "1200x700", "azioni": "--key Ctrl+Shift+F --type tema", "ritaglio": ["explorer"], "taglio": [0, 0, 1, 0.68], "gesto": "Ctrl+Maiusc+F, poi \u00abtema\u00bb" }, { "scena": "file", "misura": "1200x700", "azioni": "--key Ctrl+Shift+F --type tema", "ritaglio": ["beside"], "taglio": [0, 0, 1, 0.68], "gesto": "Accese anche nel file aperto" } ] },
+        { "id": "exp-crea", "nome": "Creare, rinominare, eliminare", "da": "0.7.0", "stato": "da-provare",
+          "cosa": "File e cartelle, dall'albero. Una scheda aperta segue il suo file; ci\u00f2 che elimini va nel Cestino.",
+          "schermate": ["nome-file", "nome-doppio", "nuovo-file", "elimina-file", "menu-albero"], "prove": ["e2e files", "test_disk"], "codice": ["src/disk.*", "src/tree_work.*"],
+          "filo": [ { "scena": "aspetta", "azioni": "--right-click @file_row#3:60 --click @menu_item#1:80 --type colori.h", "ritaglio": ["file_row#3", "file_row#7"], "gesto": "Tasto destro, \u00abNuovo file\u00bb" }, { "scena": "aspetta", "azioni": "--click @file_row#8:90 --key F2", "ritaglio": ["file_row#6", "file_row#10"], "gesto": "F2" }, { "scena": "aspetta", "azioni": "--click @file_row#8:90 --key F2 --type main", "ritaglio": ["file_row#6", "file_row#10"], "gesto": "Un nome che c'\u00e8 gi\u00e0" }, { "scena": "aspetta", "azioni": "--click @file_row#8:90 --key Delete", "ritaglio": ["dialog"], "gesto": "Canc" } ] }
       ]
     },
     {
@@ -103,7 +109,11 @@
           "cosa": "Non si copre mai niente: chiede quale tenere, e intanto il tuo resta da parte.",
           "schermate": ["file-scontro"], "prove": ["e2e writes"],
           "filo": [ { "scena": "scontro", "misura": "1500x860", "ritaglio": ["beside"], "taglio": [0, 0, 1, 0.3], "gesto": "Due versioni" } ] },
-        { "id": "file-cerca", "nome": "Cercare in un file", "stato": "da-fare", "cosa": "Ctrl+F nel file aperto e negli appunti." }
+        { "id": "file-cerca", "nome": "Cercare in un file", "da": "0.7.0", "stato": "da-provare",
+          "cosa": "Nel file aperto e negli appunti: va al primo punto dopo il cursore. Invio il prossimo, Maiusc+Invio quello prima, Esc e scrivi da l\u00ec.",
+          "decisione": "\u00abCtrl+F cerca solo nei file\u00bb: non nelle chat",
+          "comandi": ["k_find"], "schermate": ["file-cerca", "file-cerca-stretto", "appunti-cerca"], "prove": ["e2e files", "e2e terminal"], "codice": ["src/find.*"],
+          "filo": [ { "scena": "file", "misura": "1500x860", "azioni": "--click @editor_text:300:200 --key Ctrl+F --type tema --key Enter", "ritaglio": ["beside"], "taglio": [0, 0, 1, 0.5], "gesto": "Ctrl+F, \u00abtema\u00bb, Invio" }, { "scena": "appunti", "misura": "1500x860", "azioni": "--key Ctrl+F --type barra", "ritaglio": ["beside"], "taglio": [0, 0, 1, 0.45], "gesto": "Negli appunti" } ] }
       ]
     },
     {
@@ -190,7 +200,7 @@
           "filo": [
             { "scena": "lungo", "ritaglio": ["chat#1"], "taglio": [0, 0, 1, 0.55], "gesto": "Com'\u00e8" },
             { "scena": "lungo", "azioni": "--mouse @terminal#1:200:200 --wheel Ctrl+4", "ritaglio": ["chat#1"], "taglio": [0, 0, 1, 0.55], "gesto": "Ctrl+rotella" },
-            { "scena": "lungo", "azioni": "--click 1031,18 --click 980,179 --key Down", "ritaglio": ["dialog"], "gesto": "\u00abTesto dei terminali\u2026\u00bb" }
+            { "scena": "lungo", "azioni": "--click 1031,18 --click 980,201 --key Down", "ritaglio": ["dialog"], "gesto": "\u00abTesto dei terminali\u2026\u00bb" }
           ] },
         { "id": "term-incolla", "nome": "Incollare immagini e file", "da": "0.6.1", "stato": "da-provare",
           "cosa": "Una schermata negli appunti, un file copiato o trascinato: alla chat arriva dov'\u00e8, e Invio lo dai tu.",

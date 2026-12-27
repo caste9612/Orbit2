@@ -5,6 +5,7 @@
 
 #include "celere/celere.h"
 #include "days.h"
+#include "git_start.h"
 
 namespace orbit {
 
@@ -17,6 +18,7 @@ struct FileRow {
     u32 depth = 0;
     bool folder = false, open = false;
     bool title = false; // of the files of a day: where those under it are
+    bool fresh = false; // there is nothing yet: its name is being written
     bool ignored = false;
     bool changed_below = false; // of a folder: something in it is not as in the last commit
     Change change = Change::None;
@@ -35,6 +37,7 @@ const GitNews& files_news(const Files* f);
 bool files_in_git(const Files* f);
 bool files_reading(const Files* f); // nothing to show yet
 bool file_lit(const Files* f, Str path);
+u32 files_written(const Files* f); // another number when a file of the repository has changed
 
 // A day at a time. The commits are asked to git while somebody wants them: at every frame, that is.
 const Day* files_days(Files* f, u32* count); // the last one first; the first is today, with what is not committed yet. Null: not read yet
@@ -51,11 +54,14 @@ void folders_close(Files* f); // all of them
 Str files_chosen(const Files* f);
 void files_choose(Files* f, Str path);
 void files_reveal(Files* f, Str path);  // opens the folders it is in, and chooses it
+void files_moved(Files* f, Str from, Str to); // that file or folder has another name: what was open in it stays open
+// A row for what is about to be made in that folder, which opens. `none`: it is taken away.
+void files_ask_name(Files* f, Str folder, bool is_folder);
+void files_ask_none(Files* f);
+bool files_has(const Files* f, Str folder, Str name); // among what is known of a folder that is open
+Str files_after(const Files* f, Str path); // the row one is on when that one goes: the next, or the one before
 bool files_take_reveal(Files* f, u32* row); // it is among the rows now: bring that one into view. Once
 void files_find(Files* f, Str words); // empty: the tree again
-
-// git in a folder, without a window; what it writes wakes the application (os::command_lines). Null: it did not start.
-os::Command* git_start(const char* folder, const char* arguments);
 
 // Where a path that a program has written is in the repository. False: outside of it.
 bool path_inside(Str repository, Str path, char* out, usize capacity);

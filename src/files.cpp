@@ -128,6 +128,9 @@ struct Files {
     char chosen[520] = "";
     bool reveal = false;
     Lit lit[24];
+    u32 written = 0;
+    bool asks_name = false, asks_folder = false; // a row whose name is being written
+    char asks_in[520] = "";
 
     // the search
     char words[128] = "";
@@ -209,6 +212,7 @@ void light(Files* f, Str path, f64 until) {
 void all_old(Files* f) {
     for (u32 i = 0; i < f->folder_count; ++i) f->folders[i]->old = true;
     f->git_old = f->names_old = true;
+    ++f->written;
 }
 
 void take_changes(Files* f) {
@@ -229,6 +233,7 @@ void take_changes(Files* f) {
         if (git_ignores(f->news, path)) continue; // what a build writes says nothing of the repository
         if (changes.items[i].names) f->names_old = true;
         f->git_old = true;
+        ++f->written;
         light(f, path, ui::now() + k_lit);
     }
 }
@@ -439,6 +444,12 @@ void describe(const Files* f, FileRow* row) {
 }
 
 void add_folder(const Files* f, Rows* rows, Arena* arena, const Folder& d, u32 depth) {
+    if (f->asks_name && str_eq(f->asks_in, d.path)) { // the first of its folder: under the name of where it goes
+        FileRow* row = add_row(rows, arena);
+        row->fresh = true;
+        row->folder = f->asks_folder;
+        row->depth = depth;
+    }
     // The files that are gone, where they would be: git knows them, the disk does not.
     Scratch scratch;
     Str* gone = push_array<Str>(scratch.arena, max_of(f->news.count, 1u));
@@ -528,15 +539,6 @@ void make_rows(Files* f) {
 
 } // namespace
 
-os::Command* git_start(const char* folder, const char* arguments) {
-    char line[1000];
-    format(line, sizeof(line), "git.exe --no-optional-locks -c core.quotePath=false %s", arguments);
-    os::CommandStart start;
-    start.folder = folder;
-    start.wake = [](void*) { app::request_frame(); };
-    return os::command_start(line, start);
-}
-
 Files* files_open(const char* repository) {
     Files* f = arena_new_root<Files>(CELERE_MB(16));
     format(f->repository, sizeof(f->repository), "%s", repository);
@@ -604,6 +606,8 @@ bool file_lit(const Files* f, Str path) {
         if (l.until > 0 && (f->invented || l.until > ui::now()) && str_eq(l.path, path)) return git_find(f->news, path) != nullptr;
     return false;
 }
+
+u32 files_written(const Files* f) { return f->written; }
 
 const Day* files_days(Files* f, u32* count) {
     if (!f->invented && !str_eq(f->log.last, f->news.last)) app::request_frame(); // git is asked at the next one
@@ -683,6 +687,79 @@ void files_reveal(Files* f, Str path) {
     for (usize i = 0; i < path.len; ++i)
         if (path.ptr[i] == '/') folder_open(f, Str(path.ptr, i));
     f->reveal = f->rows_old = true;
+}
+
+void files_moved(Files* f, Str from, Str to) {
+    const auto under = [from](Str path) { return begins(path, from) && (path.len == from.len || path.ptr[from.len] == '/'); };
+    for (u32 i = 1; i < f->folder_count; ++i) {
+        Folder& d = *f->folders[i];
+        if (!under(d.path)) continue;
+        if (!d.open || d.reading) { // it is read again if it is opened again
+            d.open = false;
+            continue;
+        }
+        char path[520];
+        format(path, sizeof(path), "%s%s", to, d.path + from.len);
+        if (folder_at(f, path)) continue;
+        format(d.path, sizeof(d.path), "%s", path);
+        format(d.whole, sizeof(d.whole), "%s/%s", f->repository, path);
+        d.old = true;
+    }
+    if (under(f->chosen)) {
+        char path[520];
+        format(path, sizeof(path), "%s%s", to, f->chosen + from.len);
+        files_choose(f, path);
+    }
+    if (Folder* d = folder_at(f, folder_of(to))) d->old = true; // without waiting for Windows to say so
+    f->names_old = f->git_old = f->rows_old = true;
+}
+
+void files_ask_name(Files* f, Str folder, bool is_folder) {
+    if (folder.len >= sizeof(f->asks_in)) return;
+    files_find(f, "");
+    files_show_day(f, 0);
+    for (usize i = 0; i <= folder.len; ++i)
+        if (i == folder.len || folder.ptr[i] == '/') {
+            const Str part(folder.ptr, i);
+            const Folder* there = folder_at(f, part);
+            Folder* opened = there && there->open ? nullptr : folder_open(f, part);
+            if (opened) opened->old = true;
+        }
+    format(f->asks_in, sizeof(f->asks_in), "%s", folder);
+    f->asks_name = f->rows_old = true;
+    f->asks_folder = is_folder;
+}
+
+void files_ask_none(Files* f) {
+    f->rows_old = f->rows_old || f->asks_name;
+    f->asks_name = false;
+}
+
+bool files_has(const Files* f, Str folder, Str name) {
+    const Folder* d = folder_at(f, folder);
+    if (!d) return false;
+    const auto lower = [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; };
+    for (u32 i = 0; i < d->count; ++i) {
+        const Str other = d->entries[i].name;
+        usize same = 0;
+        while (other.len == name.len && same < name.len && lower(other.ptr[same]) == lower(name.ptr[same])) ++same;
+        if (other.len == name.len && same == name.len) return true;
+    }
+    return false;
+}
+
+Str files_after(const Files* f, Str path) {
+    u32 at = 0;
+    while (at < f->row_count && !str_eq(f->rows[at].path, path)) ++at;
+    const auto stays = [&](u32 i) {
+        const FileRow& row = f->rows[i];
+        return !row.title && !row.fresh && !(begins(row.path, path) && (row.path.len == path.len || row.path.ptr[path.len] == '/'));
+    };
+    for (u32 i = at; i < f->row_count; ++i)
+        if (stays(i)) return f->rows[i].path;
+    for (u32 i = min_of(at, f->row_count); i-- > 0;)
+        if (stays(i)) return f->rows[i].path;
+    return {};
 }
 
 bool files_take_reveal(Files* f, u32* row) {

@@ -19,11 +19,18 @@
     @{ Name = 'terminale-su'; Args = @('--scene', 'lungo', '--size', '1200x700', '--mouse', '500,300', '--wheel', '12') } # one reads what was before: the way back
     @{ Name = 'terminale-grande'; Args = @('--scene', 'lungo', '--size', '1200x700', '--mouse', '500,300', '--wheel', 'Ctrl+4') }
     @{ Name = 'terminale-incolla'; Args = @('--scene', 'lungo', '--size', '1200x700', '--mouse', '900,300', '--drop', 'C:\Windows\Web\Wallpaper\Windows\img0.jpg') } # a picture let go on a chat: where it is
-    @{ Name = 'terminale-testo'; Args = @('--scene', 'lungo', '--size', '1200x700', '--click', '1031,18', '--click', '980,179', '--key', 'Down') } # the third of the fonts, seen at once
+    @{ Name = 'terminale-testo'; Args = @('--scene', 'lungo', '--size', '1200x700', '--click', '1031,18', '--click', '980,201', '--key', 'Down') } # the third of the fonts, seen at once
     @{ Name = 'repository-vuoto'; Args = @('--scene', 'vuoto', '--size', '1200x700') }
     @{ Name = 'prima-volta'; Args = @('--scene', 'niente', '--size', '1200x700') }
     @{ Name = 'contrasto'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--contrast', 'desert') }
     @{ Name = 'cerca'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--click', '215,57', '--type', 'tema') }
+    @{ Name = 'cerca-testo'; Args = @('--scene', 'file', '--size', '1200x700', '--key', 'Ctrl+Shift+F', '--type', 'tema') } # inside the files, and lit in the one that is open
+    @{ Name = 'cerca-testo-2x'; Args = @('--scene', 'file', '--size', '2400x1400', '--scale', '2', '--key', 'Ctrl+Shift+F', '--type', 'tema', '--click', '180,528', '--mouse', '1200,1000') } # the lines of one are closed
+    @{ Name = 'nome-file'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--click', '90,450', '--key', 'F2') } # what comes before the extension is chosen
+    @{ Name = 'nome-doppio'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--click', '90,450', '--key', 'F2', '--type', 'main', '--key', 'Enter') }
+    @{ Name = 'nuovo-file'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--right-click', '60,330', '--click', '100,368', '--type', 'colori.h') }
+    @{ Name = 'elimina-file'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--click', '90,450', '--key', 'Delete') }
+    @{ Name = 'menu-albero'; Args = @('--scene', 'aspetta', '--size', '1200x800', '--right-click', '90,740') } # where there are no files
     @{ Name = 'menu-file'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--right-click', '100,379') }
     @{ Name = 'bordi'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--drag', '802,300,700,300', '--drag', '1000,371,1000,470', '--drag', '261,400,320,400') } # moved by hand
     @{ Name = 'appunti'; Args = @('--scene', 'appunti', '--size', '1500x860') }       # the piece that would go, on a ground of the repository's color
@@ -31,6 +38,9 @@
     @{ Name = 'appunti-selezione'; Args = @('--scene', 'appunti', '--size', '1200x700', '--key', 'Shift+End') } # only what is selected
     @{ Name = 'appunti-stretti'; Args = @('--scene', 'appunti', '--size', '600x500') } # no room for both: the chats are behind
     @{ Name = 'file'; Args = @('--scene', 'file', '--size', '1500x860') }
+    @{ Name = 'file-cerca'; Args = @('--scene', 'file', '--size', '1200x700', '--click', '500,300', '--key', 'Ctrl+F', '--type', 'tema', '--key', 'Enter') }
+    @{ Name = 'file-cerca-stretto'; Args = @('--scene', 'file', '--size', '640x500', '--click', '200,300', '--key', 'Ctrl+F', '--type', 'niente') }
+    @{ Name = 'appunti-cerca'; Args = @('--scene', 'appunti', '--size', '1200x700', '--key', 'Ctrl+F', '--type', 'barra') }
     @{ Name = 'file-contrasto'; Args = @('--scene', 'file', '--size', '1200x700', '--contrast', 'desert') }
     @{ Name = 'file-scontro'; Args = @('--scene', 'scontro', '--size', '1200x700') }   # changed here and by another program
     @{ Name = 'tutte'; Args = @('--scene', 'tutte', '--size', '1500x860') }           # every chat of every repository, who waits first

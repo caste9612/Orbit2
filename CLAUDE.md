@@ -89,7 +89,13 @@ src/home.*             tutte le chat in una lista, prima chi aspetta
 src/resume.*           le conversazioni vecchie di un repository, per riprenderne una
 src/lettering.*        il carattere dei terminali e la sua grandezza
 src/paste.*            ciò che si incolla e non è testo: file, immagini
-src/files.*            i file di un repository: cartelle, git, ciò che si accende, la ricerca
+src/files.*            i file di un repository: cartelle, git, ciò che si accende, la ricerca per nome
+src/tree_work.*        ciò che si chiede dall'albero: un file nuovo, un altro nome, il Cestino; le schede aperte lo seguono
+src/disk.*             lo stesso, sul disco: non copre mai niente (si prova senza finestra)
+src/inside.*           la ricerca dentro i file: git grep, e ciò che risponde (si prova senza finestra)
+src/found.*            ciò che ha trovato, nel pannello dell'explorer
+src/find.*             la ricerca nel file aperto e negli appunti
+src/git_start.*        git, avviato in una cartella
 src/git_news.*         ciò che dice git, letto (solo testo)
 src/days.*             che cosa è cambiato, giorno per giorno: la storia di git, letta (solo testo)
 src/git_log.*          i commit, chiesti a git quando l'ultimo è un altro

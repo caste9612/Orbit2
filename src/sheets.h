@@ -11,6 +11,10 @@ namespace orbit {
 
 constexpr u32 k_most_sheets = 8; // of a repository, the notes being the first: each has a file watched
 
+struct Stretch { // of a line: bytes
+    u32 from = 0, to = 0;
+};
+
 struct Sheet {
     edit::Document text;
     bool there = false;     // its text has been asked for: only when it is looked at
@@ -18,9 +22,11 @@ struct Sheet {
     bool passing = false;   // opened to have a look: the next one takes its place, unless something is written in it
     bool closing = false;   // it goes when it is saved
     bool here = false;      // the keyboard was in it, in the last frame
+    bool held = false;      // its file is being moved, or thrown away: nothing is written meanwhile
     bool new_file = false;  // it is not in the last commit: every line is new, and none is marked
     const char* problem = nullptr; // it could not be saved
-    i32 go_to = -1;         // a line to go to, once it has been read
+    i32 go_to = -1;         // a line to go to, once it has been read...
+    Stretch go_piece;         // ...and what is chosen in it
     u64 seen = 0, tried = 0; // the revisions of the text: the last one seen, and the last one saved without being asked
     f64 edited = 0;          // when it was changed last
     os::Command* diff = nullptr;
@@ -41,6 +47,7 @@ struct Sheets {
     bool changed = false;    // others are open, or another is in front: for who keeps the session
     char wanted[520] = "";   // a file to open at the start of the next frame, when nothing draws the sheets any more
     i32 wanted_line = -1;
+    Stretch wanted_piece;
     bool wanted_stays = false;
 };
 
@@ -54,11 +61,19 @@ void sheets_save_now(Sheets* s);                         // the program ends: it
 inline Sheet* sheet_now(const Sheets* s) { return s->items[s->current]; }
 void sheet_show(Sheets* s, u32 which);
 // A file of the repository; `line`, from 0, to go to it, or -1. `stays`: false, it is only to have a look.
-void sheet_open(Sheets* s, Str path, i32 line, bool stays);
+void sheet_open(Sheets* s, Str path, i32 line, bool stays, Stretch piece = {});
 void sheet_close(Sheets* s, u32 which);                  // not the notes
 void sheet_save(Sheets* s, Sheet* sheet);                // asked for: also over what others have written
 void sheet_left(Sheets* s, Sheet* sheet);                // the keyboard has gone elsewhere
 bool sheet_unsaved(const Sheet& sheet);
+
+// The file at that path, or those in that folder, are about to move: they are saved, and then held. To be asked again at the
+// next frame while it answers Waits; No: there is one that cannot be saved without the user. Then one of the three.
+enum class Hold : u8 { Yes, Waits, No };
+Hold sheets_hold(Sheets* s, Str path);
+void sheets_moved(Sheets* s, Str from, Str to); // they go on there
+void sheets_gone(Sheets* s, Str path);          // they close
+void sheets_release(Sheets* s);                 // nothing has happened
 
 void sheets_invent(Sheets* s, Str notes, Str path, Str text, Str hunks); // for a picture
 

@@ -31,7 +31,7 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | 5 | **Il nucleo, limato con l'utente** finché è una base solida: «iterare sul nuovo nucleo dell'app per affinare il tutto». Quattro parti, scelte tutte da lui e in quest'ordine: | ◐ |
 | 5a | Le chat: spostarle, rinominarle, riprenderne una vecchia, passare dall'una all'altra dalla tastiera, saltare a chi ti aspetta | ☑ «Per ora vanno bene così, poi ci ritorniamo» (27 dicembre) |
 | 5b | Il terminale: carattere e dimensione, scorrere, incollare immagini e file | ◐ fatto (0.6.1), da provare con l'utente |
-| 5c | Explorer e file: cercare dentro i file, Ctrl+F in un file, creare, rinominare ed eliminare dall'albero | ☐ |
+| 5c | Explorer e file: cercare dentro i file, Ctrl+F in un file, creare, rinominare ed eliminare dall'albero | ◐ fatto (0.7.0), da provare con l'utente |
 | 5d | Aspetto e impostazioni: una pagina di impostazioni, la dimensione dei caratteri, l'icona di Orbit 2 (prima su una tavola) | ☐ |
 | 6 | La vista a messaggi | ☐ |
 | 7 | Git: modifiche, commit, storia | ☐ |
@@ -112,6 +112,19 @@ F2 in un terminale che non è di Claude resta a PowerShell, che lo usa.
 **Niente ricerca nei terminali**, scelta dell'utente (27 dicembre): «Ctrl+F cerca solo nei file, nelle chat non serve la ricerca». C'era
 nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 
+## Explorer e file
+
+| Che cosa | Come |
+|---|---|
+| Cercare dentro i file | Ctrl+Maiusc+F, o la lente e «Testo»: lo fa `git grep`, che lascia fuori ciò che dice `.gitignore`. Ciò che è selezionato nel file è già la parola da cercare |
+| Scorrere ciò che si è trovato | Le frecce: il file accanto si apre su ogni punto. Invio ci va a scrivere; un clic sul nome di un file ne chiude le righe |
+| Se intanto una chat scrive | Si cerca di nuovo, al più ogni due secondi; l'elenco cambia quando la risposta è intera |
+| Cercare nel file aperto, o negli appunti | Ctrl+F, o la lente in fondo. In un terminale quel tasto resta del programma |
+| Un file o una cartella nuovi | Tasto destro su una cartella, su un file (nella sua cartella) o sotto l'ultima riga (nel repository). Il nome si scrive nell'albero; di un file nuovo si apre la scheda |
+| Rinominare | F2: è già scelto ciò che viene prima dell'estensione. Se il nome c'è già lo dice accanto, e non si copre niente |
+| Eliminare | Canc: chiede, e poi va nel Cestino |
+| Le schede aperte su ciò che si sposta | Si salvano prima, e seguono il file. Se una ha modifiche che non si possono salvare (l'ha scritta anche un altro), non si sposta niente |
+
 ## Appunti e file
 
 | Che cosa | Come |
@@ -139,6 +152,8 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 | Vedere, e tenere fermo in una schermata, un trascinamento a metà | 0.91.0: `--hold` |
 | Sapere quali file sono negli appunti e dove cadono quelli trascinati, i caratteri a larghezza fissa | 0.92.0 |
 | «Riprendi una chat» chiudeva Orbit, solo in release: un errore del compilatore di Visual Studio | aggirato nella 0.92.0 (`celere/docs/scoperte.md`) |
+| Il colore di ciò che si cerca in un testo; un campo con selezionata solo una parte del nome | 0.93.0 |
+| L'Invio che apriva un file dall'albero si scriveva anche in quello che c'era davanti | corretto nella 0.93.0: un tasto è di chi aveva la tastiera |
 | Le virgolette dentro un argomento (`\"`) non sono lette | lasciato così: cambierebbe le applicazioni già installate |
 
 ## Limiti di oggi
@@ -150,4 +165,4 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 - Le righe +/− sono quelle che git conta nel file: se due chat toccano lo stesso, le vedono tutte e due.
 - Chiudendo Orbit le chat si fermano; riaprendolo riprendono la conversazione, quando il loro repository è davanti.
 - Sette file aperti per repository, oltre agli appunti; il prossimo prende il posto di quello aperto da più tempo.
-- In un file non c'è ancora la ricerca (Ctrl+F).
+- La ricerca nei file non entra nei sottomoduli, e si ferma a duemila righe.

@@ -8,6 +8,7 @@ namespace orbit {
 struct BesideSignal {
     bool send = false;  // what is chosen in the notes goes to the chat: beside_take
     bool close = false; // the panel
+    bool find = false;  // a text is looked for in the one in front
     bool in_notes = false, in_file = false; // the keyboard is there
 };
 // Of the repository in view; `to`: the name of the chat the notes go to, empty if there is none that can take them.

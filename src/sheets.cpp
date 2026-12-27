@@ -66,7 +66,7 @@ void wake(Sheets* s, Sheet* sheet) {
 
 void save(Sheet* sheet, bool careful) {
     Document* d = &sheet->text;
-    if (d->saving || !d->path[0]) return;
+    if (d->saving || !d->path[0] || sheet->held) return;
     sheet->problem = nullptr;
     sheet->tried = d->buffer.revision;
     document_save(d, careful);
@@ -188,11 +188,15 @@ void update(Sheets* s, Sheet* sheet, const Files* files) {
     }
     if (d->saving && job_done(d->save_job)) saved(sheet);
     if (!ready(*sheet)) return;
-    if (!d->watch && d->path[0] && !d->saving) watch(sheet);
+    if (!d->watch && d->path[0] && !d->saving && !sheet->held) watch(sheet);
     document_follow(d);
     if (d->draft[0] && !d->refreshing && !buffer_modified(d->buffer)) document_drop_draft(d); // what is on the disk was taken
     if (sheet->go_to >= 0) {
         ui::editor_go_to_line(d, static_cast<u32>(sheet->go_to));
+        if (sheet->go_piece.to > sheet->go_piece.from) { // (the line may be another by now)
+            const u32 end = buffer_line_end(d->buffer, buffer_line_of(d->buffer, d->caret.at)), start = d->caret.at;
+            ui::editor_select(d, min_of(start + sheet->go_piece.from, end), min_of(start + sheet->go_piece.to, end));
+        }
         sheet->go_to = -1;
     }
     if (d->buffer.revision != sheet->seen) {
@@ -203,14 +207,14 @@ void update(Sheets* s, Sheet* sheet, const Files* files) {
             s->changed = true;
         }
     }
-    if (buffer_modified(d->buffer) && d->on_disk == OnDisk::Same && !d->saving && !d->refreshing && sheet->tried != d->buffer.revision) {
+    if (buffer_modified(d->buffer) && d->on_disk == OnDisk::Same && !d->saving && !d->refreshing && !sheet->held && sheet->tried != d->buffer.revision) {
         // (Left while an earlier save was still going on: what came after it does not wait.)
         const f64 rest = !sheet->here ? 0 : sheet->path[0] ? k_file_rest : k_notes_rest, left = sheet->edited + rest - ui::now();
         if (left <= 0) save(sheet, true);
         else ui::request_frame_in(static_cast<f32>(left) + 0.01f);
     }
     hear_git(sheet);
-    ask_git(s, sheet, files);
+    if (!sheet->held) ask_git(s, sheet, files);
 }
 
 Sheet* add(Sheets* s) {
@@ -241,6 +245,7 @@ void open_wanted(Sheets* s) {
     sheet->closing = false;
     if (s->wanted_stays) sheet->passing = false;
     if (s->wanted_line >= 0) sheet->go_to = s->wanted_line;
+    sheet->go_piece = s->wanted_piece;
     s->wanted[0] = 0;
     s->changed = true;
     sheet_show(s, at);
@@ -329,11 +334,12 @@ void sheet_show(Sheets* s, u32 which) {
     app::request_frame();
 }
 
-void sheet_open(Sheets* s, Str path, i32 line, bool stays) {
+void sheet_open(Sheets* s, Str path, i32 line, bool stays, Stretch piece) {
     if (!path.len || path.len >= sizeof(s->wanted)) return;
     format(s->wanted, sizeof(s->wanted), "%s", path);
     s->wanted_line = line;
     s->wanted_stays = stays;
+    s->wanted_piece = piece;
     app::request_frame();
 }
 
@@ -349,6 +355,67 @@ void sheet_close(Sheets* s, u32 which) {
 
 void sheet_save(Sheets*, Sheet* sheet) {
     if (ready(*sheet) && (edit::document_modified(sheet->text) || sheet->problem)) save(sheet, false);
+}
+
+namespace {
+bool is_at(const Sheet& sheet, Str path) { // that file, or one in that folder
+    const Str own = sheet.path;
+    return path.len && own.len >= path.len && std::memcmp(own.ptr, path.ptr, path.len) == 0 && (own.len == path.len || own.ptr[path.len] == '/');
+}
+} // namespace
+
+Hold sheets_hold(Sheets* s, Str path) {
+    Hold answer = Hold::Yes;
+    for (u32 i = 1; i < s->count; ++i) {
+        Sheet* sheet = s->items[i];
+        if (!sheet->there || !is_at(*sheet, path)) continue;
+        Document* d = &sheet->text;
+        if (sheet_unsaved(*sheet) && !d->saving && !d->refreshing) {
+            if (d->on_disk != OnDisk::Same || sheet->problem) return Hold::No;
+            save(sheet, true);
+        }
+        if (d->saving || d->loading || d->refreshing) answer = Hold::Waits;
+    }
+    if (answer != Hold::Yes) return answer;
+    for (u32 i = 1; i < s->count; ++i) {
+        Sheet* sheet = s->items[i];
+        if (!is_at(*sheet, path)) continue;
+        sheet->held = true;
+        if (!sheet->there) continue;
+        os::watch_end(sheet->text.watch); // a folder that is looked at does not move
+        sheet->text.watch = 0;
+    }
+    return Hold::Yes;
+}
+
+void sheets_moved(Sheets* s, Str from, Str to) {
+    for (u32 i = 1; i < s->count; ++i) {
+        Sheet* sheet = s->items[i];
+        if (!sheet->held || !is_at(*sheet, from)) continue;
+        char path[520], whole[1200];
+        format(path, sizeof(path), "%s%s", to, sheet->path + from.len);
+        format(sheet->path, sizeof(sheet->path), "%s", path);
+        if (!sheet->there) continue;
+        whole_path(*s, *sheet, whole);
+        document_set_path(&sheet->text, whole);
+        sheet->diff_of = 0; // asked again to git, under this name
+    }
+    s->changed = true;
+    sheets_release(s);
+}
+
+void sheets_gone(Sheets* s, Str path) {
+    for (u32 i = s->count; i-- > 1;) {
+        Sheet* sheet = s->items[i];
+        if (!sheet->held || !is_at(*sheet, path)) continue;
+        if (sheet->there && buffer_modified(sheet->text.buffer)) continue; // written in the moment it took: it stays, and says that the file is gone
+        take_away(s, i);
+    }
+    sheets_release(s);
+}
+
+void sheets_release(Sheets* s) {
+    for (u32 i = 1; i < s->count; ++i) s->items[i]->held = false;
 }
 
 void sheets_invent(Sheets* s, Str notes, Str path, Str text, Str hunks) {

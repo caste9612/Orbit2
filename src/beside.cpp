@@ -2,6 +2,7 @@
 
 #include "days_page.h"
 #include "explorer.h"
+#include "find.h"
 #include "notes.h"
 #include "signs.h"
 
@@ -157,7 +158,7 @@ void begin_foot() {
     foot.dir = ui::Dir::Row;
     foot.w = ui::grow();
     foot.h = ui::px(27);
-    foot.pad = ui::Edges{12, 0, 12, 0};
+    foot.pad = ui::Edges{12, 0, 5, 0};
     foot.gap = 8;
     foot.cross = ui::Align::Center;
     foot.bg = ui::theme().bg;
@@ -252,6 +253,7 @@ BesideSignal beside(Repo* r, f32 width, Str to) {
     bool here = false, something = false;
     if (!sheet->there || d->loading || d->state != edit::DocState::Ready) {
         no_text(*r, *sheet);
+        if (sheet->there && d->state == edit::DocState::Failed) s->take_focus = false;
     } else {
         ui::EditorLook look;
         look.font_medium = medium();
@@ -259,8 +261,10 @@ BesideSignal beside(Repo* r, f32 width, Str to) {
         look.line = notes ? 24.0f : 22.0f;
         look.zoom = g_zoom;
         ui::EditorInput in;
-        in.take_focus = s->take_focus;
-        s->take_focus = false;
+        if (!s->wanted[0]) { // else it is for the one that is about to be in front
+            in.take_focus = s->take_focus;
+            s->take_focus = false;
+        }
         if (notes) {
             look.numbers = look.current_line = false;
             look.hint = "Prepara qui i prompt. Una riga vuota li divide, un titolo con # li tiene insieme.";
@@ -277,8 +281,12 @@ BesideSignal beside(Repo* r, f32 width, Str to) {
             look.marked = added_color();
             look.cut = removed_color();
         }
+        find_look(d, &look, &in, repo_color(r->color));
+        bool found = false;
+        const bool looking = find_strip(d, width, &found);
+        in.take_focus = in.take_focus || found; // the keyboard goes back to the text, where one has come to
         const ui::EditorSignal signal = ui::editor(d, look, in);
-        here = signal.focused && ui::window_active();
+        here = (signal.focused || looking || found) && ui::window_active();
         if (signal.zoom != 0) {
             g_zoom = clamp(g_zoom + (signal.zoom > 0 ? 0.1f : -0.1f), 0.6f, 2.5f);
             app::request_frame();
@@ -316,6 +324,8 @@ BesideSignal beside(Repo* r, f32 width, Str to) {
             ui::text(ui::frame_str(number), ui::status_style());
         }
     }
+    out.find = ui::icon_button(ui::Icon::Search, "find_in_it");
+    ui::tooltip(notes ? "Cerca negli appunti (Ctrl F)" : "Cerca nel file (Ctrl F)");
     ui::end();
     ui::end();
     ui::pop_id();

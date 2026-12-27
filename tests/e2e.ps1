@@ -1,21 +1,21 @@
 # The whole round, with a stand-in for Claude (tests/fake-claude.ps1): a chat is opened, works, ends its turn; the
 # program closes and opens again, and the same conversation is resumed. In a window in the background: nothing appears.
 #
-# Six rounds that do not need each other, at the same time, each in a folder of its own (build/e2e/<round>).
+# Seven rounds that do not need each other, at the same time, each in a folder of its own (build/e2e/<round>).
 #
 # In debug, where the assertions are: a text given a number it does not use shows only there.
 #
-#     ./tests/e2e.ps1 [-Config release] [-Round again|days|names|terminal|waits|writes]
-param([string]$Config = 'debug', [ValidateSet('', 'again', 'days', 'names', 'terminal', 'waits', 'writes')][string]$Round = '')
+#     ./tests/e2e.ps1 [-Config release] [-Round again|days|files|names|terminal|waits|writes]
+param([string]$Config = 'debug', [ValidateSet('', 'again', 'days', 'files', 'names', 'terminal', 'waits', 'writes')][string]$Round = '')
 $ErrorActionPreference = 'Stop'
 if (-not $Round) {
     $me = $PSCommandPath
-    $results = 'again', 'days', 'names', 'terminal', 'waits', 'writes' | ForEach-Object -ThrottleLimit 6 -Parallel {
+    $results = 'again', 'days', 'files', 'names', 'terminal', 'waits', 'writes' | ForEach-Object -ThrottleLimit 7 -Parallel {
         $said = & (Get-Process -Id $PID).Path -NoProfile -File $using:me -Config $using:Config -Round $_ 2>&1 | Out-String
         [pscustomobject]@{ Round = $_; Said = $said; Code = $LASTEXITCODE }
     }
     foreach ($r in $results | Sort-Object Round) { "---- $($r.Round)"; $r.Said.TrimEnd() }
-    if (@($results).Count -ne 6 -or ($results | Where-Object Code -ne 0)) { 'failed'; exit 1 }
+    if (@($results).Count -ne 7 -or ($results | Where-Object Code -ne 0)) { 'failed'; exit 1 }
     'all passed'
     exit 0
 }
@@ -150,6 +150,49 @@ if ($Round -eq 'again') {
     Check 'the arrows went to the chat beside, and back' ($session -match "chat $old [^#]*current 1\n")
     Check 'the repository went after the other one' ($session -match '(?s)repo [^\n]*Altro\n.*repo [^\n]*Misure\n')
     if ($failed) { "old: $old"; $session }
+} elseif ($Round -eq 'files') {
+    # From the tree: without a chat, which would write files of its own. The rows: build, src, and what is in src.
+    "repo $work\Misure`nbeside 500 open`nfile src/misure.cpp`nsheet 1`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
+    $src = '60,136'; $first = '307,91'
+    Run @('--wait', '1500', '--right-click', $src, '--wait', '200', '--click', '100,173', '--wait', '500', '--type', 'nuovo.txt', '--key', 'Enter', '--wait', '900', '--type', 'ciao', '--wait', '300', '--click', '60,500', '--wait', '900') 'a new file' 3.4 -lookFor 'nuovo\.txt'
+    Check 'a file is made in the folder, and one writes in it' ((Test-Path "$work\Misure\src\nuovo.txt") -and [IO.File]::ReadAllText("$work\Misure\src\nuovo.txt") -ceq 'ciao')
+    Check 'it is in the tree, and open' ($tree -match 'listitem "nuovo\.txt" \[[^\]]*selected' -and $tree -match 'tabs "nuovo\.txt"')
+    if ($failed) { $tree }
+
+    # The file that is open has another name, with something in it that was not saved yet.
+    Run @('--wait', '1500', '--click', $src, '--wait', '600', '--click', '450,57', '--wait', '300', '--click', $first, '--type', 'Z', '--click', '90,160', '--wait', '300', '--key', 'F2', '--type', 'altra', '--key', 'Enter', '--wait', '1200') 'another name' 4.2
+    $names = (Get-ChildItem "$work\Misure\src" | ForEach-Object Name) -join ' '
+    Check 'the file has another name, and what was being written' ($names -ceq 'altra.cpp nuovo.txt' -and [IO.File]::ReadAllText("$work\Misure\src\altra.cpp") -ceq "Za`nB`nc`nd`n")
+    Check 'the sheet that was open has gone with it' ($tree -match 'tabs "altra\.cpp"' -and $tree -notmatch 'tabs "misure\.cpp"')
+    Check 'also the next time' ([IO.File]::ReadAllText("$work\data\session.txt") -match '(?m)^file src/altra\.cpp' -and [IO.File]::ReadAllText("$work\data\session.txt") -notmatch 'misure\.cpp')
+    if ($failed) { "in src: $names"; Get-Content "$work\data\session.txt"; $tree }
+
+    # Looked for inside the files; what is chosen there is chosen in the file. Another program writes the same word meanwhile.
+    Run @('--wait', '1500', '--key', 'Ctrl+Shift+F', '--wait', '200', '--type', 'ciao', '--wait', '4000', '--key', 'Down', '--wait', '300', '--key', 'Down', '--key', 'Down', '--key', 'Enter', '--wait', '900', '--type', 'salve', '--wait', '300', '--click', '60,600', '--key', 'Escape', '--wait', '900') 'inside the files' 4.8 3 { [IO.File]::WriteAllText("$work\Misure\uno.txt", "uno`n    e ciao a te`n") } '2 in 2 file'
+    Check 'a text is found in the files, also in one that is written meanwhile' ($tree -match '2 in 2 file' -and $tree -match 'listitem "e ciao a te"')
+    Check 'and one goes there, on the very words' ([IO.File]::ReadAllText("$work\Misure\uno.txt") -ceq "uno`n    e salve a te`n" -and [IO.File]::ReadAllText("$work\Misure\src\nuovo.txt") -ceq 'ciao')
+    if ($failed) { $tree; [IO.File]::ReadAllText("$work\Misure\uno.txt") }
+
+    # In the file: the words are found, and what is written afterwards takes their place.
+    Run @('--wait', '1500', '--click', '307,91', '--wait', '200', '--key', 'Ctrl+F', '--type', 'salve', '--wait', '900', '--key', 'Escape', '--wait', '200', '--type', 'buongiorno', '--click', '60,600', '--wait', '900') 'in the file' 2.9
+    Check 'a text is found in the file' ([IO.File]::ReadAllText("$work\Misure\uno.txt") -ceq "uno`n    e buongiorno a te`n")
+    if ($failed) { $tree; [IO.File]::ReadAllText("$work\Misure\uno.txt") }
+
+    # Opened from the tree with an Enter: which is not written, neither in it nor in the one that was there before.
+    Run @('--wait', '1500', '--click', $src, '--wait', '600', '--click', '90,160', '--wait', '300', '--key', 'Down', '--key', 'Down', '--key', 'Enter', '--wait', '700', '--type', 'E', '--wait', '200', '--click', '60,600', '--wait', '900') 'an Enter in the tree'
+    Check 'an Enter in the tree opens a file, and is not written in one' ([IO.File]::ReadAllText("$work\Misure\src\nuovo.txt") -ceq 'Eciao' -and [IO.File]::ReadAllText("$work\Misure\src\altra.cpp") -ceq "Za`nB`nc`nd`n" -and [IO.File]::ReadAllText("$work\Misure\uno.txt") -ceq "uno`n    e buongiorno a te`n")
+
+    # Thrown away: the bin has it, and it is taken out of there again.
+    Run @('--wait', '1500', '--click', $src, '--wait', '600', '--click', '90,208', '--wait', '300', '--key', 'Delete', '--wait', '400', '--key', 'Enter', '--wait', '1500') 'a file is thrown away'
+    Check 'a file goes, and the others stay' (-not (Test-Path "$work\Misure\src\nuovo.txt") -and (Test-Path "$work\Misure\src\altra.cpp"))
+    $bin = (New-Object -ComObject Shell.Application).NameSpace(10)
+    $ours = @($bin.Items() | Where-Object { $_.ExtendedProperty('System.Recycle.DeletedFrom') -eq "$work\Misure\src" })
+    Check 'it is in the bin' ($ours.Count -eq 1 -and $ours[0].Name -match '^nuovo')
+    foreach ($item in $ours) { # only what this round has put there: the file, and the note the bin keeps of it
+        $note = Join-Path (Split-Path $item.Path) ((Split-Path $item.Path -Leaf) -replace '^\$R', '$I')
+        Remove-Item -LiteralPath $item.Path, $note -Force
+    }
+    Check 'and its sheet has closed' ([IO.File]::ReadAllText("$work\data\session.txt") -notmatch 'nuovo\.txt')
 } elseif ($Round -eq 'terminal') {
     "repo $work\Misure`nchat $([guid]::NewGuid()) Prova del titolo`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
     function Typed { if (Test-Path "$work\config\typed.txt") { [IO.File]::ReadAllText("$work\config\typed.txt") } else { '' } }
@@ -157,6 +200,9 @@ if ($Round -eq 'again') {
     # Larger and smaller: keys of the application, that the program does not see.
     Run @('--wait', '3000', '--click', $chat, '--wait', '200', '--key', 'Ctrl+Plus', '--wheel', 'Ctrl+1', '--wait', '200', '--type', 'x', '--wait', '900') 'the text is enlarged'
     Check 'the program has only what is written' ((Typed) -ceq 'x')
+    Run @('--wait', '3000', '--click', $chat, '--wait', '200', '--key', 'Ctrl+F', '--type', 'y', '--wait', '900') 'a key of the program'
+    Check 'Ctrl+F in a terminal is of the program' ((Typed) -ceq "x$([char]6)y")
+    [IO.File]::WriteAllText("$work\config\typed.txt", 'x')
     Check 'the size of the text is kept' ([IO.File]::ReadAllText("$work\data\session.txt") -match '(?m)^text 16$')
 
     # A file that falls on a chat is written there; a folder is opened.

@@ -1,7 +1,11 @@
 #include "explorer.h"
 
 #include "clock.h"
+#include "find.h"
+#include "found.h"
+#include "inside.h"
 #include "signs.h"
+#include "tree_work.h"
 
 namespace orbit {
 namespace {
@@ -10,7 +14,81 @@ constexpr f32 k_row = 24;
 constexpr f32 k_step = 16; // for each folder one is in
 
 char g_words[128] = "";
-bool g_searching = false;
+bool g_searching = false, g_search_opens = false;
+int g_where = 0; // 0: among the names; 1: inside the files
+
+// The name of a file that is being written in its row: of a new one, or another for one that is there.
+struct Naming {
+    bool on = false, opens = false; // `opens`: until its row is there
+    bool seen = false;              // in this frame
+    bool folder = false;
+    char repository[600] = "";
+    char path[520] = ""; // of what changes its name; empty: something new...
+    char in[520] = "";   // ...in this folder. For both, where it is
+    char text[260] = "";
+};
+Naming g_naming;
+
+struct Throwing { // the question before a file goes to the bin
+    bool on = false, opens = false, folder = false;
+    char repository[600] = "";
+    char path[520] = "";
+};
+Throwing g_throwing;
+
+Str name_in(Str path) {
+    usize at = path.len;
+    while (at && path.ptr[at - 1] != '/') --at;
+    return Str(path.ptr + at, path.len - at);
+}
+Str folder_in(Str path) {
+    const usize name = name_in(path).len;
+    return Str(path.ptr, path.len > name ? path.len - name - 1 : 0);
+}
+
+void stop_naming(Model* m) {
+    for (u32 i = 0; i < m->count; ++i)
+        if (m->repos[i].files && str_eq(m->repos[i].folder, g_naming.repository)) files_ask_none(m->repos[i].files);
+    g_naming.on = false;
+    app::request_frame();
+}
+
+void start_naming(Model* m, Repo* r, Str path, Str in, bool folder) {
+    if (g_naming.on) stop_naming(m);
+    if (path.len >= sizeof(g_naming.path) || in.len >= sizeof(g_naming.in)) return;
+    g_naming.on = g_naming.opens = true;
+    g_naming.folder = folder;
+    format(g_naming.repository, sizeof(g_naming.repository), "%s", r->folder);
+    format(g_naming.path, sizeof(g_naming.path), "%s", path);
+    format(g_naming.in, sizeof(g_naming.in), "%s", in);
+    format(g_naming.text, sizeof(g_naming.text), "%s", name_in(path));
+    if (!path.len) { // it is made in the tree, wherever one was
+        g_searching = false;
+        g_words[0] = 0;
+        files_ask_name(r->files, in, folder);
+        return;
+    }
+    const FileRow* rows = nullptr;
+    const u32 count = files_rows(r->files, &rows);
+    for (u32 i = 0; i < count; ++i)
+        if (str_eq(rows[i].path, path)) return;
+    g_searching = false; // it was asked elsewhere: its row is made to be there
+    g_words[0] = 0;
+    files_reveal(r->files, path);
+}
+
+void throw_away(const Repo& r, Str path, bool folder) {
+    if (path.len >= sizeof(g_throwing.path)) return;
+    g_throwing.on = g_throwing.opens = true;
+    g_throwing.folder = folder;
+    format(g_throwing.repository, sizeof(g_throwing.repository), "%s", r.folder);
+    format(g_throwing.path, sizeof(g_throwing.path), "%s", path);
+    app::request_frame();
+}
+
+bool is_named(const Repo& r, const FileRow& f) {
+    return g_naming.on && !f.title && str_eq(g_naming.repository, r.folder) && (f.fresh ? !g_naming.path[0] : g_naming.path[0] && str_eq(g_naming.path, f.path));
+}
 
 const char* change_name(Change c) {
     switch (c) {
@@ -82,12 +160,21 @@ void give_to_chat(Model* m, const Repo& r, Str path) { // named as Claude Code w
     term::terminal_paste(chat.terminal, text);
 }
 
+void menu_new(Model* m, Repo* r, Str in) {
+    if (ui::menu_item(ui::Icon::File, "Nuovo &file")) start_naming(m, r, {}, in, false);
+    if (ui::menu_item(ui::Icon::Folder, "Nuova carte&lla")) start_naming(m, r, {}, in, true);
+}
+
 void menu_of(Model* m, Repo* repo, Str path, bool folder, bool gone = false) {
     const Repo& r = *repo;
     if (!ui::begin_context_menu("menu")) return;
     const bool there = r.count && m->chats[r.chats[r.current]].terminal;
     if (!folder && ui::menu_item(ui::Icon::Edit, "&Apri", {}, {.enabled = !gone})) repo_show_file(m, repo, path, -1, true);
     if (ui::menu_item(ui::Icon::ArrowRight, "&Manda alla chat", {}, {.enabled = there})) give_to_chat(m, r, path);
+    ui::menu_separator();
+    menu_new(m, repo, folder ? path : folder_in(path));
+    if (ui::menu_item(ui::Icon::Edit, "Ri&nomina", "F2", {.enabled = !gone})) start_naming(m, repo, path, folder_in(path), folder);
+    if (ui::menu_item(ui::Icon::Delete, "&Elimina", "Canc", {.enabled = !gone})) throw_away(r, path, folder);
     ui::menu_separator();
     if (ui::menu_item(ui::Icon::Copy, "&Copia il percorso")) copy_path(r, path, true);
     if (ui::menu_item("Copia il percorso nel &repository")) copy_path(r, path, false);
@@ -192,6 +279,35 @@ void touched_now(Model* m, Repo* r, ui::Color color) {
     ui::separator();
 }
 
+// Where one looks: the one that is chosen has the color of the repository under it, as at the top of the window.
+bool where_tab(Str label, bool chosen, ui::Color color) {
+    const ui::Theme& t = ui::theme();
+    const u64 id = ui::make_id(label);
+    const ui::Signal s = ui::interact(id);
+    const ui::Focus f = ui::focusable(id);
+    ui::Style tab;
+    tab.h = ui::grow();
+    tab.main = ui::Align::Center;
+    tab.ring = f.visible ? ui::Ring::Inside : ui::Ring::None;
+    ui::begin(tab, id, "where_tab");
+    ui::access_describe(AccessRole::Tab, label, {}, static_cast<u16>(chosen ? Access_Selected : 0));
+    ui::TextStyle words;
+    if (chosen) words.font = t.font_medium;
+    words.color = chosen ? t.text : gfx::mix(t.text_muted, t.text, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
+    ui::text(label, words);
+    if (chosen) {
+        ui::Style line;
+        line.floating = true;
+        line.anchor_y = line.pivot_y = 1;
+        line.w = ui::pct(100);
+        line.h = ui::px(2);
+        line.bg = color;
+        ui::box(line, 0, "chosen");
+    }
+    ui::end();
+    return s.clicked || (f.focused && ui::key_struck(Key::Enter));
+}
+
 // ---- the files -------------------------------------------------------------------------------------------------
 
 void paint_guides(void* user, gfx::DrawList* list, ui::Rect r) {
@@ -232,16 +348,63 @@ void folder_title(const FileRow& f) { // where the files under it are: it opens 
     ui::end();
 }
 
+// The field in the row. True when the writing has ended by a key: the keyboard goes back to the tree.
+bool name_field(Model* m, Repo* r, bool is_new) {
+    g_naming.seen = true;
+    const u64 id = ui::make_id("##name");
+    if (g_naming.opens) { // the part before the extension is what one changes
+        const Str name = g_naming.text;
+        usize stem = name.len;
+        while (stem && name.ptr[stem - 1] != '.') --stem;
+        ui::field_focus(id, 0, static_cast<u32>(g_naming.folder || stem < 2 ? name.len : stem - 1));
+    }
+    ui::Style place;
+    place.w = ui::grow();
+    ui::begin(place, 0, "name_field");
+    ui::text_field("##name", g_naming.text, sizeof(g_naming.text), g_naming.folder ? "Nome della cartella" : "Nome del file");
+    ui::access_describe(AccessRole::Edit, "Nome", Str(g_naming.text));
+    const Key ended = ui::field_ended();
+    ui::end();
+    Str name = g_naming.text;
+    while (name.len && name.ptr[name.len - 1] == ' ') --name.len;
+    const Str was = name_in(g_naming.path);
+    const bool same = !is_new && str_eq(name, was);
+    const auto lower = [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; };
+    bool letters = name.len == was.len; // only capitals have changed: it is that very file
+    for (usize i = 0; i < name.len && letters; ++i) letters = lower(name.ptr[i]) == lower(was.ptr[i]);
+    const char* problem = !name.len || same ? nullptr : name_problem(name);
+    if (!problem && name.len && !letters && files_has(r->files, g_naming.in, name)) problem = "c'\xC3\xA8 gi\xC3\xA0";
+    if (problem) {
+        ui::TextStyle words = ui::status_style();
+        words.color = ui::theme().error;
+        ui::text(problem, words);
+    }
+    const bool left = !g_naming.opens && ui::focus() != id;
+    g_naming.opens = false;
+    if (ended == Key::Unknown && !left) return false;
+    if (ended == Key::Enter && problem) { // it is to be put right
+        ui::set_focus(id);
+        return false;
+    }
+    if (ended != Key::Escape && name.len && !same && !problem) {
+        char path[800];
+        format(path, sizeof(path), "%s%s%s", g_naming.in, g_naming.in[0] ? "/" : "", name);
+        disk_ask(*r, !is_new ? DiskWork::Rename : g_naming.folder ? DiskWork::NewFolder : DiskWork::NewFile, g_naming.path, path);
+    }
+    stop_naming(m);
+    return ended != Key::Unknown;
+}
+
 void file_row(Model* m, Repo* r, const FileRow& f, bool found, bool tree_focused) {
     if (f.title) {
         folder_title(f);
         return;
     }
     const ui::Theme& t = ui::theme();
-    ui::push_id(ui::make_id(f.path));
+    ui::push_id(ui::make_id(f.fresh ? Str("/") : f.path));
     const u64 id = ui::make_id("row");
     const ui::Signal s = ui::interact(id);
-    const bool chosen = str_eq(files_chosen(r->files), f.path), lit = !f.folder && file_lit(r->files, f.path);
+    const bool named = is_named(*r, f), chosen = !f.fresh && str_eq(files_chosen(r->files), f.path), lit = !f.folder && file_lit(r->files, f.path);
     ui::Style row;
     row.dir = ui::Dir::Row;
     row.w = ui::grow();
@@ -264,13 +427,20 @@ void file_row(Model* m, Repo* r, const FileRow& f, bool found, bool tree_focused
     }
     if (lit) lit_line();
     if (!found) {
-        ui::Style arrow;
-        arrow.w = arrow.h = ui::px(12);
-        if (f.folder) ui::canvas(arrow, f.open ? paint_arrow<true> : paint_arrow<false>, nullptr, 0, "arrow");
-        else ui::box(arrow);
+        ui::Style none;
+        none.w = none.h = ui::px(12);
+        if (f.folder) folder_arrow(f.open);
+        else ui::box(none);
     }
     if (f.folder) ui::icon(f.open ? ui::Icon::FolderOpen : ui::Icon::Folder, gfx::fade(t.text_muted, f.ignored ? 0.5f : 1.0f));
-    else file_sign(f.name, f.ignored);
+    else file_sign(named ? Str(g_naming.text) : f.name, f.ignored);
+    if (named) {
+        const bool back = name_field(m, r, f.fresh);
+        ui::end();
+        ui::pop_id();
+        if (back) ui::set_focus(ui::make_id("tree"));
+        return;
+    }
     ui::TextStyle name;
     name.ellipsis = true;
     name.color = name_color(f);
@@ -315,7 +485,10 @@ void keys(Model* m, Repo* r, const FileRow* rows, u32 count) {
     if (ui::key_pressed(Key::End)) to = count - 1;
     if (at < count) {
         const FileRow& f = rows[at];
-        if (f.folder && ((ui::key_struck(Key::Right) && !f.open) || (ui::key_struck(Key::Left) && f.open) || ui::key_struck(Key::Enter))) folder_toggle(r->files, f.path);
+        const bool there = f.change != Change::Deleted && !f.fresh;
+        if (there && ui::key_struck(Key::F2)) start_naming(m, r, f.path, folder_in(f.path), f.folder);
+        else if (there && ui::key_struck(Key::Delete)) throw_away(*r, f.path, f.folder);
+        else if (f.folder && ((ui::key_struck(Key::Right) && !f.open) || (ui::key_struck(Key::Left) && f.open) || ui::key_struck(Key::Enter))) folder_toggle(r->files, f.path);
         else if (!f.folder && f.change != Change::Deleted && ui::key_struck(Key::Enter)) {
             repo_show_file(m, r, f.path, -1, true);
             r->sheets->take_focus = true;
@@ -327,29 +500,46 @@ void keys(Model* m, Repo* r, const FileRow* rows, u32 count) {
                     break;
                 }
     }
+    if (to == at) return; // (also when what is chosen is not among the rows)
     to = min_of(to, count - 1);
+    if (rows[to].fresh) return;
     if (rows[to].title) to = down || !to ? to + 1 : to - 1; // (there is always a file under a title)
-    if (at == to || (at == count && to == count)) return;
+    if (at == to) return;
     files_choose(r->files, rows[to].path);
     ui::scroll_to("files", static_cast<f64>(to) * k_row, static_cast<f64>(to + 1) * k_row);
 }
 
-void tree(Model* m, Repo* r) {
+void tree(Model* m, Repo* r, bool enter, bool down) { // `enter`, `down`: struck in the field of the search
     const FileRow* rows = nullptr;
     const u32 count = files_rows(r->files, &rows);
     const u64 id = ui::make_id("tree");
     const ui::Focus focus = ui::focusable(id);
     ui::Style all;
     all.w = all.h = ui::grow();
+    const f32 high = gfx::rect_h(ui::interact(id).rect) / ui::scale();
     ui::begin(all, id, "tree");
     ui::access_describe(AccessRole::List, "File");
-    if (focus.focused && count) keys(m, r, rows, count);
+    if (count && (enter || down) && g_words[0]) {
+        files_choose(r->files, rows[0].path);
+        if (down) ui::set_focus(id);
+        else if (rows[0].change != Change::Deleted) {
+            repo_show_file(m, r, rows[0].path, -1, true);
+            r->sheets->take_focus = true;
+        }
+    } else if (focus.focused && count) {
+        keys(m, r, rows, count);
+    }
     u32 wanted = 0;
     if (files_take_reveal(r->files, &wanted)) ui::scroll_to("files", static_cast<f64>(wanted) * k_row - 60, static_cast<f64>(wanted + 1) * k_row + 60);
+    if (g_naming.on && g_naming.opens)
+        for (u32 i = 0; i < count; ++i)
+            if (is_named(*r, rows[i])) ui::scroll_to("files", static_cast<f64>(i) * k_row, static_cast<f64>(i + 1) * k_row);
+    g_naming.seen = false;
     ui::begin_scroll("files", {.w = ui::grow(), .h = ui::grow()});
     const ui::ListClip clip = ui::begin_list_clip(count, k_row);
     for (u32 i = clip.first; i < clip.last; ++i) file_row(m, r, rows[i], g_searching && g_words[0], focus.visible);
     ui::end_list_clip(clip);
+    if (g_naming.on && !g_naming.opens && !g_naming.seen) stop_naming(m); // it has gone out of view, or is not there any more
     if (!count && !files_reading(r->files)) {
         ui::Style none;
         none.pad = ui::Edges{14, 8, 14, 0};
@@ -357,11 +547,69 @@ void tree(Model* m, Repo* r) {
         small_text(g_searching && g_words[0] ? files_in_git(r->files) ? "Nessun file con questo nome" : "Si cerca solo in un repository git" : "La cartella \xC3\xA8 vuota");
         ui::end();
     }
+    if (!g_searching && !files_day(r->files)) { // what is free under the last row, and there is always some: the menu of the repository itself
+        const u64 under = ui::make_id("under");
+        ui::interact(under);
+        ui::Style free;
+        free.w = ui::grow();
+        free.h = ui::px(max_of(high - static_cast<f32>(count) * k_row, k_row));
+        ui::box(free, under, "under");
+        if (ui::begin_context_menu("menu")) {
+            menu_new(m, r, {});
+            ui::menu_separator();
+            if (ui::menu_item(ui::Icon::Folder, "Mostra in Win&dows")) show_outside(*r, "");
+            ui::end_menu();
+        }
+    }
     ui::end_scroll();
     ui::end();
 }
 
 } // namespace
+
+void folder_arrow(bool open) {
+    ui::Style arrow;
+    arrow.w = arrow.h = ui::px(12);
+    ui::canvas(arrow, open ? paint_arrow<true> : paint_arrow<false>, nullptr, 0, "arrow");
+}
+
+void file_menu(Model* m, Repo* r, Str path) { menu_of(m, r, path, false); }
+
+void explorer_search(const Repo& r) {
+    g_searching = g_search_opens = true;
+    g_where = 1;
+    app::request_frame();
+    const Sheet* sheet = r.beside && !r.days && r.sheets ? sheet_now(r.sheets) : nullptr;
+    if (!sheet || !sheet->there || sheet->text.state != edit::DocState::Ready) return;
+    const edit::Document& d = sheet->text;
+    const u32 from = min_of(d.caret.at, d.caret.anchor), to = max_of(d.caret.at, d.caret.anchor);
+    if (to - from < 2 || to - from >= sizeof(g_words) || edit::buffer_line_of(d.buffer, from) != edit::buffer_line_of(d.buffer, to)) return;
+    Scratch scratch;
+    format(g_words, sizeof(g_words), "%s", edit::buffer_range(d.buffer, from, to, scratch.arena));
+}
+
+void explorer_questions(Model* m) {
+    if (!g_throwing.on) return;
+    char message[700];
+    format(message, sizeof(message), "%s va nel Cestino%s.", g_throwing.path, g_throwing.folder ? ", con tutto ci\xC3\xB2 che contiene" : "");
+    ui::ConfirmDesc d;
+    d.title = g_throwing.folder ? "Eliminare la cartella?" : "Eliminare il file?";
+    d.message = message;
+    d.yes = "Elimina";
+    d.cancel = "Annulla";
+    if (g_throwing.opens) ui::open_dialog("throw_away");
+    g_throwing.opens = false;
+    const ui::Answer answer = ui::confirm("throw_away", d);
+    if (answer == ui::Answer::None) return;
+    g_throwing.on = false;
+    app::request_frame();
+    if (answer != ui::Answer::Yes) return;
+    for (u32 i = 0; i < m->count; ++i) {
+        Repo& r = m->repos[i];
+        if (!r.files || !str_eq(r.folder, g_throwing.repository)) continue;
+        if (disk_ask(r, DiskWork::Trash, g_throwing.path, {}) && str_eq(files_chosen(r.files), g_throwing.path)) files_choose(r.files, files_after(r.files, g_throwing.path));
+    }
+}
 
 void show_outside(const Repo& r, Str path) {
     static char what[1200];
@@ -375,6 +623,7 @@ void explorer(Model* m) {
     const ui::Theme& t = ui::theme();
     Repo* r = &m->repos[m->current];
     if (!r->files) return;
+    if (g_naming.on && !str_eq(g_naming.repository, r->folder)) stop_naming(m); // one has gone elsewhere
     const ui::Color color = repo_color(r->color);
     ui::push_id(ui::make_id(r->folder)); // each repository where it was left
     ui::Style panel;
@@ -391,10 +640,16 @@ void explorer(Model* m) {
     head.pad = ui::Edges{14, 0, 4, 0};
     head.cross = ui::Align::Center;
     ui::begin(head, 0, "explorer_header");
+    bool enter = false, down = false; // for the list
     if (g_searching) {
         const u64 field = ui::make_id("##find");
-        const bool leave = ui::focus() == field && ui::key_struck(Key::Escape); // asked first: the field takes it for itself
-        ui::text_field("##find", g_words, sizeof(g_words), "Cerca un file");
+        if (g_search_opens) ui::set_focus(field, true);
+        g_search_opens = false;
+        const bool in_list = ui::focus() == ui::make_id("tree") || ui::focus() == ui::make_id("found");
+        const bool leave = (ui::focus() == field || (in_list && !g_naming.on)) && ui::key_struck(Key::Escape); // asked first: the field takes it for itself
+        down = ui::focus() == field && ui::key_struck(Key::Down);
+        ui::text_field("##find", g_words, sizeof(g_words), g_where ? "Cerca nei file" : "Cerca un file");
+        enter = ui::field_ended() == Key::Enter;
         if (leave) {
             g_searching = false;
             g_words[0] = 0;
@@ -411,16 +666,39 @@ void explorer(Model* m) {
     if (ui::icon_button(g_searching ? ui::Icon::Close : ui::Icon::Search, "find")) {
         g_searching = !g_searching;
         g_words[0] = 0;
-        if (g_searching) ui::set_focus(ui::make_id("##find"));
+        g_search_opens = g_searching;
+        app::request_frame();
     }
-    ui::tooltip(g_searching ? "Torna ai file" : "Cerca un file per nome");
+    ui::tooltip(g_searching ? "Torna ai file" : "Cerca (Ctrl Maiusc F)");
     if (!g_searching) {
         if (ui::icon_button(ui::Icon::Collapse, "close_all")) folders_close(r->files);
         ui::tooltip("Chiude tutte le cartelle");
     }
     ui::end();
     ui::separator();
-    files_find(r->files, g_searching ? Str(g_words) : Str());
+    if (g_searching) {
+        ui::Style where;
+        where.dir = ui::Dir::Row;
+        where.w = ui::grow();
+        where.h = ui::px(34);
+        where.pad = ui::Edges{14, 0, 12, 0};
+        where.gap = 14;
+        where.cross = ui::Align::Center;
+        ui::begin(where, 0, "search_where");
+        constexpr const char* k_where[] = {"Nome", "Testo"};
+        for (int i = 0; i < 2; ++i)
+            if (where_tab(k_where[i], g_where == i, color)) {
+                g_where = i;
+                g_search_opens = true; // one goes on writing
+            }
+        ui::spacer();
+        if (g_where) ui::text(found_count(), ui::status_style());
+        ui::end();
+    }
+    const bool inside = g_searching && g_where;
+    files_find(r->files, g_searching && !g_where ? Str(g_words) : Str());
+    find_light(inside ? Str(g_words) : Str());
+    if (!inside) inside_stop();
 
     const Day* const day = files_day(r->files);
     if (!g_searching && day) { // only what that day has touched, and the way back
@@ -455,7 +733,8 @@ void explorer(Model* m) {
         ui::caption("File");
         ui::end();
     }
-    tree(m, r);
+    if (inside) found_list(m, r, g_words, enter, down);
+    else tree(m, r, enter, down);
 
     const GitNews& news = files_news(r->files);
     if (files_in_git(r->files)) {
