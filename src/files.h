@@ -43,6 +43,9 @@ void files_reveal(Files* f, Str path);  // opens the folders it is in, and choos
 bool files_take_reveal(Files* f, u32* row); // it is among the rows now: bring that one into view. Once
 void files_find(Files* f, Str words); // empty: the tree again
 
+// git in a folder, without a window; what it writes wakes the application (os::command_lines). Null: it did not start.
+os::Command* git_start(const char* folder, const char* arguments);
+
 // Where a path that a program has written is in the repository. False: outside of it.
 bool path_inside(Str repository, Str path, char* out, usize capacity);
 

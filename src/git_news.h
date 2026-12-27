@@ -38,6 +38,13 @@ void git_news_sort(GitNews* news);
 void git_numstat_line(GitNews* news, Str line, Str below);
 void git_news_total(GitNews* news);
 
+// Where a file differs from the last commit, from a line of `git diff -U0 HEAD -- file` that begins with "@@". False: another line.
+struct LineHunk {
+    u32 line = 0;               // from 0: the first of those that are new; if none is, the one the others were before
+    u32 added = 0, removed = 0; // lines
+};
+bool git_hunk(Str line, LineHunk* out);
+
 FileChange* git_find(const GitNews& news, Str path); // null: as in the last commit, or not known to git
 bool git_changed_below(const GitNews& news, Str folder); // some file in it, however deep
 bool git_ignores(const GitNews& news, Str path); // it, or a folder it is in

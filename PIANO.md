@@ -11,6 +11,9 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | Che cosa si osserva | I fatti (file, stato, commit), non l'elenco delle azioni che scorre |
 | La chat | Prima il terminale vero; poi una vista a messaggi, con un tasto per passare dall'una all'altra |
 | Gli appunti | Uno per repository, salvati fuori dalla sua cartella |
+| Dove stanno appunti e file (tavola 36, 27 dicembre) | **In colonna**, tra l'explorer e le chat, alti quanto la finestra |
+| «Manda alla chat» | Lo scrive nel prompt; **l'Invio lo dà l'utente** |
+| I file | Si modificano: Ctrl+S salva, e si salvano da sé quando la tastiera va altrove, come nelle IDE di JetBrains |
 | L'explorer (tavola 33, 27 dicembre) | **A colori e vivo**: un segno colorato per tipo di file, righe aggiunte e tolte accanto al nome e, in cima, chat per chat, i file che stanno toccando adesso |
 | Il terminale (tavola 35, 27 dicembre) | **A filo**: le chat si toccano, divise da una linea; in alto resta l'ultima richiesta, in basso branch e file toccati. Tre disegni prima erano «troppo anonimi», quattro presi dai terminali più belli in rete «troppo carichi» |
 | I gesti nel terminale | Selezionare copia, il tasto destro incolla; un file nominato si clicca e si accende nell'explorer; i bordi tra le chat si trascinano |
@@ -22,8 +25,8 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | | Passo | Stato |
 |---|---|---|
 | 1 | Repository e chat affiancate, nel terminale; chi lavora e chi ti aspetta; riprendono alla riapertura | ☑ |
-| 2 | L'explorer: ciò che una chat crea o cambia si accende, chat per chat; l'aspetto del terminale | ◐ fatto, da provare con l'utente |
-| 3 | L'editor: gli appunti per i prompt, con «Manda alla chat»; vedere un file con le righe cambiate | ☐ |
+| 2 | L'explorer: ciò che una chat crea o cambia si accende, chat per chat; l'aspetto del terminale | ☑ «Va bene così» (27 dicembre) |
+| 3 | L'editor: gli appunti per i prompt, con «Manda alla chat»; vedere un file con le righe cambiate | ◐ fatto, da provare con l'utente |
 | 4 | Tutte le chat in una lista, prima chi ti aspetta; riprendere una chat vecchia | ☐ |
 | 5 | Come cambia il repository: un giorno, e l'albero dice che cosa | ☐ |
 | 6 | La vista a messaggi | ☐ |
@@ -52,6 +55,18 @@ dedotto da ciò che si vede, non da un documento.
 | Nuovo, cambiato, eliminato; +12 −4 | `git status` e `git diff --numstat`, chiesti dopo un cambiamento, mai a orario |
 | Quale chat tocca quale file, e l'ultima richiesta | La conversazione che Claude Code scrive su disco (`projects/…/<chat>.jsonl`): solo l'ultimo turno, solo delle chat aperte nel repository davanti |
 
+## Appunti e file
+
+| Che cosa | Come |
+|---|---|
+| Che cosa si manda | Ciò che è selezionato; se no il pezzo in cui è il cursore, che si vede dal fondo colorato. Una riga vuota divide un pezzo dall'altro; sotto un titolo con `#` resta tutto insieme, e il titolo non parte |
+| A chi | Alla chat di Claude in cui si era, o alla prima che c'è. Se la chat ha una domanda aperta non si scrive: Orbit lo dice |
+| Quando si salva un file | Con Ctrl+S; andando a un'altra scheda, a una chat, a un altro programma, o chiudendo; dopo 15 secondi senza scrivere |
+| Quando si salvano gli appunti | Un secondo e mezzo dopo l'ultima lettera |
+| Se intanto l'ha scritto una chat | Salvando da sé non si copre mai: si chiede «Tieni il mio» o «Prendi quello». Finché non si sceglie, il testo resta da parte, anche chiudendo Orbit |
+| Righe cambiate | `git diff -U0 HEAD`: verdi quelle nuove o cambiate, un segno rosso dove ne sono state tolte |
+| Aprire un file | Un clic per guardarlo (il prossimo prende il suo posto), due per tenerlo, Invio dalla tastiera; anche da un nome nel terminale, alla sua riga |
+
 ## Che cosa chiede al framework
 
 | Che cosa | Dove |
@@ -61,7 +76,9 @@ dedotto da ciò che si vede, non da un documento.
 | Leggere JSON senza il pannello web | `core/json.h` |
 | Sorvegliare una cartella con le sottocartelle | `os::tree_watch` |
 | Icone: branch, cartella aperta, chiudi tutte, terminale | `ui::Icon` |
-| `ui::splitter` si prende solo da metà: ciò che viene dopo ne copre l'altra | da correggere là; qui la presa è dichiarata dopo le chat (`border_grab`) |
+| `ui::splitter` si prendeva solo da metà | 0.89.0: `ui::Style::handle`, usato qui da `border_line` |
+| L'editor di Stilo, che serve a due programmi | 0.90.0: `ui::editor`, `edit::Document` |
+| Il Ctrl+Invio che manda gli appunti, tenuto giù, diventava l'Invio nella chat | corretto nella 0.90.0 |
 | Le virgolette dentro un argomento (`\"`) non sono lette | lasciato così: cambierebbe le applicazioni già installate |
 
 ## Limiti di oggi
@@ -70,3 +87,5 @@ dedotto da ciò che si vede, non da un documento.
 - Un file scritto da un comando (`Bash`) o da un sotto-agente si accende nell'albero, ma non sotto il nome della chat.
 - Le righe +/− sono quelle che git conta nel file: se due chat toccano lo stesso, le vedono tutte e due.
 - Chiudendo Orbit le chat si fermano; riaprendolo riprendono la conversazione, quando il loro repository è davanti.
+- Sette file aperti per repository, oltre agli appunti; il prossimo prende il posto di quello aperto da più tempo.
+- In un file non c'è ancora la ricerca (Ctrl+F).

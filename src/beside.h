@@ -1,0 +1,18 @@
+#pragma once
+// The panel between the explorer and the chats: the notes of the repository, and the files that are open.
+
+#include "chats.h"
+
+namespace orbit {
+
+struct BesideSignal {
+    bool send = false;  // what is chosen in the notes goes to the chat: beside_take
+    bool close = false; // the panel
+    bool in_notes = false, in_file = false; // the keyboard is there
+};
+// Of the repository in view; `to`: the name of the chat the notes go to, empty if there is none that can take them.
+BesideSignal beside(Repo* r, f32 width, Str to);
+// What goes to the chat: what is selected in the notes, or the piece the caret is in. Empty: there is nothing.
+Str beside_take(Repo* r, Arena* arena);
+
+} // namespace orbit

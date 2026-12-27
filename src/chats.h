@@ -7,6 +7,7 @@
 #include "claude_files.h"
 #include "files.h"
 #include "session.h"
+#include "sheets.h"
 #include "talk.h"
 
 namespace orbit {
@@ -51,6 +52,9 @@ struct Repo {
     f32 wide[k_most_in_repo] = {}; // how the window is shared among the columns, and a column among its chats; 0: as it comes
     f32 tall[k_most_in_repo] = {};
     Files* files = nullptr; // from the first time it is looked at
+    Sheets* sheets = nullptr; // the notes and the files that are open, from the first time they are asked for
+    bool beside = false;      // they are shown, beside the chats...
+    f32 share = 0.5f;         // ...with this much of the room
 };
 
 struct Model {
@@ -61,6 +65,7 @@ struct Model {
     char claude[600] = "claude"; // the program a chat is, with the arguments it always has
     char config[600] = "";       // the folder of Claude Code: its own variable, or .claude in that of the user
     char saved_in[700] = "";     // the file the session is kept in; empty: nowhere
+    char notes_in[700] = "";     // the folder of the notes; empty: nowhere
     f32 explorer = 258;          // logical pixels
     bool starts_programs = true; // false: nobody is at the window, and no program is started for nobody
     bool changed = false;        // the session is not as it was written last
@@ -78,6 +83,8 @@ void chat_wake(Model* m, u32 repo, u32 place);    // starts one that is asleep o
 void chat_close(Model* m, u32 repo, u32 place);
 const Talk* chat_talk(const Chat& chat); // what it was asked last, and the files it has written since; null: not known
 void chat_talk_invent(Chat* chat, Str lines); // for a picture
+Sheets* repo_sheets(Model* m, Repo* r);  // made, if they were not there
+void repo_show_file(Model* m, Repo* r, Str path, i32 line, bool stays); // beside the chats: sheet_open
 void repo_sizes_forget(Repo* r);         // shared as they come
 
 inline Chat& chat_at(Model* m, u32 repo, u32 place) { return m->chats[m->repos[repo].chats[place]]; }

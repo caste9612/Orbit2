@@ -5,11 +5,14 @@
 //     orbit2 --claude <command>   another program in place of claude (tests/fake-claude.ps1)
 //     orbit2 --scene <name>       an invented state, for a picture (scene.cpp)
 
+#include "beside.h"
 #include "chats.h"
 #include "explorer.h"
 #include "layout.h"
 #include "scene.h"
 #include "signs.h"
+
+#include "celere/core/parse.h"
 
 using namespace celere;
 using namespace orbit;
@@ -19,6 +22,7 @@ namespace {
 constexpr f32 k_bar = 38;    // the title bar, with the repositories in it
 constexpr f32 k_header = 34; // of a chat, and of the explorer
 constexpr f32 k_with_files = 860; // a window narrower than this shows only the chats
+constexpr f32 k_least_beside = 320; // of the notes and of the chats: where there is no room for both, the notes are in front
 constexpr u32 k_none = ~0u;
 
 struct State {
@@ -33,6 +37,7 @@ struct State {
     u32 ask_about = k_none;
     bool choose_folder = false;
     bool pwsh = false; // the shell is PowerShell
+    BesideSignal beside; // of the frame before: which commands there are
     char title[256] = "";
 };
 State g;
@@ -43,8 +48,11 @@ constexpr ui::Command k_open = {"&Apri una cartella\xE2\x80\xA6", ui::Icon::Fold
 constexpr ui::Command k_one = {.label = "&Una chat alla volta", .icon = ui::Icon::Fit, .keys = {Key::F11}};
 constexpr ui::Command k_next = {.label = "Repository &successivo", .icon = ui::Icon::ArrowRight, .keys = {Key::Tab, Mod_Ctrl}};
 constexpr ui::Command k_previous = {.label = "Repository &precedente", .icon = ui::Icon::ArrowLeft, .keys = {Key::Tab, Mod_Ctrl | Mod_Shift}};
+constexpr ui::Command k_beside = {"A&ppunti e file", ui::Icon::Note, {Key::E, Mod_Ctrl | Mod_Shift}};
+constexpr ui::Command k_send = {"&Manda alla chat", ui::Icon::ArrowRight, {Key::Enter, Mod_Ctrl}}; // while one is in the notes
+constexpr ui::Command k_save = {"&Salva", ui::Icon::Save, {Key::S, Mod_Ctrl}};                       // in a file, or in the notes
 // What the terminals leave to the application.
-constexpr ui::Keys k_kept[] = {k_new_chat.keys, k_new_shell.keys, k_open.keys, k_one.keys, k_next.keys, k_previous.keys, {Key::F12, 0}, {Key::F12, Mod_Ctrl}};
+constexpr ui::Keys k_kept[] = {k_beside.keys, k_new_chat.keys, k_new_shell.keys, k_open.keys, k_one.keys, k_next.keys, k_previous.keys, {Key::F12, 0}, {Key::F12, Mod_Ctrl}};
 
 Repo* current_repo() { return g.model.count ? &g.model.repos[g.model.current] : nullptr; }
 
@@ -91,6 +99,49 @@ bool find_place(u32 chat, u32* repo, u32* place) {
     return false;
 }
 
+// The chat that the notes go to: the one the user was in last, or the first that can take them.
+i32 chat_for_notes(const Repo& r) {
+    const auto can = [&](u32 i) {
+        const Chat& chat = g.model.chats[r.chats[i]];
+        return chat.claude && chat.terminal && !chat.ended;
+    };
+    if (r.count && can(r.current)) return static_cast<i32>(r.current);
+    for (u32 i = 0; i < r.count; ++i)
+        if (can(i)) return static_cast<i32>(i);
+    return -1;
+}
+
+// Written where one types, as a text that is pasted: whether it goes is for the user, who gives the Enter.
+void send_notes(Repo* r) {
+    const i32 place = chat_for_notes(*r);
+    if (place < 0) return;
+    Chat& chat = g.model.chats[r->chats[place]];
+    if (chat.doing == Doing::Asking) { // a question is open, and there one does not type
+        ui::toast("La chat ti sta chiedendo qualcosa: prima rispondi", ui::TagKind::Warn);
+        return;
+    }
+    Scratch scratch;
+    const Str text = beside_take(r, scratch.arena);
+    if (!text.len || !term::terminal_paste(chat.terminal, text)) return;
+    r->current = static_cast<u32>(place);
+    g.focus = r->chats[place];
+    ui::spend_keys(); // the Enter of the command is not also one for the chat
+    app::request_frame();
+}
+
+// Not there: it comes, with the keyboard. There: it goes, and the keyboard with it to the chat.
+void turn_beside(Repo* r) {
+    r->beside = !r->beside;
+    repo_sheets(&g.model, r)->take_focus = r->beside;
+    if (!r->beside) {
+        if (sheet_now(r->sheets)->there) sheet_left(r->sheets, sheet_now(r->sheets));
+        g.beside = {};
+        if (r->count) g.focus = r->chats[r->current];
+    }
+    g.model.changed = true;
+    app::request_frame();
+}
+
 void do_what_was_asked() {
     u32 repo = 0, place = 0;
     if (g.wake != k_none && find_place(g.wake, &repo, &place)) chat_wake(&g.model, repo, place);
@@ -128,6 +179,11 @@ void commands() {
         app::request_frame();
     }
     if (ui::command(k_one, {.enabled = r && r->count > 1, .checked = r && r->one}) && r) r->one = !r->one;
+    if (ui::command(k_beside, {.enabled = r != nullptr, .checked = r && r->beside}) && r) turn_beside(r);
+    if (r && r->beside && r->sheets) { // their keys are of the programs in the terminals, when one is there
+        if (g.beside.in_notes && ui::command(k_send)) send_notes(r);
+        if ((g.beside.in_notes || g.beside.in_file) && ui::command(k_save)) sheet_save(r->sheets, sheet_now(r->sheets));
+    }
     const u32 count = g.model.count;
     if (ui::command(k_next, {.enabled = count > 1})) go_to_repo((g.model.current + 1) % count);
     if (ui::command(k_previous, {.enabled = count > 1})) go_to_repo((g.model.current + count - 1) % count);
@@ -240,10 +296,13 @@ void top_bar() {
     ui::spacer();
     if (g.model.count) {
         // Where there is little room the names of the repositories come first: the menu has it too.
-        if (window_room().width >= 420.0f + 170.0f * static_cast<f32>(g.model.count)) ui::button(k_new_chat, ui::ButtonKind::Ghost);
+        const f32 names = 170.0f * static_cast<f32>(g.model.count), width = window_room().width;
+        if (width >= 530.0f + names) ui::button(k_beside, ui::ButtonKind::Ghost);
+        if (width >= 420.0f + names) ui::button(k_new_chat, ui::ButtonKind::Ghost);
         if (ui::begin_menu("A&ltro")) {
             ui::menu_item(k_new_chat);
             ui::menu_item(k_new_shell);
+            ui::menu_item(k_beside);
             ui::menu_item(k_one);
             ui::menu_separator();
             ui::menu_item(k_open);
@@ -341,9 +400,18 @@ bool file_of(const Repo& r, Str word, char (&path)[1400]) {
 
 bool begins_with(Str text, Str with) { return text.len >= with.len && str_eq(Str(text.ptr, with.len), with); }
 
-// A link is what a program wrote. An address of the web is opened; a file is shown in the explorer, or in that of Windows
+i32 line_of(Str word) { // "src/main.cpp:41:7" is of line 40, from 0; -1: it does not say
+    usize at = 0;
+    while (at < word.len && !(word.ptr[at] == ':' && at + 1 < word.len && word.ptr[at + 1] >= '0' && word.ptr[at + 1] <= '9')) ++at;
+    i64 line = 0;
+    if (at < word.len) parse_i64(Str(word.ptr + at + 1, word.len - at - 1), &line);
+    return line > 0 && line < 0x7FFFFFFF ? static_cast<i32>(line - 1) : -1;
+}
+
+// A link is what a program wrote. An address of the web is opened; a file is shown beside the chats, or in the Explorer of Windows
 // if it is of another folder, and never opened, since opening a program starts it; anything else is left alone.
-void open_link(const Repo& r, const ui::TerminalSignal& signal) {
+void open_link(Repo* repo, const ui::TerminalSignal& signal) {
+    const Repo& r = *repo;
     static struct {
         char what[2048];
         bool is_file;
@@ -352,6 +420,7 @@ void open_link(const Repo& r, const ui::TerminalSignal& signal) {
     char path[1400], inside[600];
     if (signal.is_file && file_of(r, signal.link, path) && r.files && path_inside(r.folder, path, inside, sizeof(inside))) {
         files_reveal(r.files, inside);
+        repo_show_file(&g.model, repo, inside, line_of(signal.link), false);
         return;
     }
     if (app::unattended() || !job_done(opening.job) || signal.link.len >= sizeof(opening.what)) return;
@@ -400,7 +469,7 @@ void chat_terminal(Repo* r, u32 place) {
             g.model.changed = true;
         }
     }
-    if (signal.link.len) open_link(*r, signal);
+    if (signal.link.len) open_link(r, signal);
     if (signal.paste_asks) ask(State::Ask::Paste, slot);
     Scratch scratch;
     Str copied;
@@ -551,7 +620,7 @@ void show_chat(Repo* r, u32 place, Room room) {
 }
 
 // A line that can be dragged: true while it is, with what the two sizes were when it was taken and how far the pointer has
-// gone. What is taken is wider than the line, and is declared after what is beside it (border_grab): it has to be above that.
+// gone. What is taken is wider than the line, on both its sides.
 struct Drag {
     f32 from, before, after, moved;
 };
@@ -567,16 +636,16 @@ const Drag* border_line(u64 id, bool upright, f32 before, f32 after) {
     (upright ? line.w : line.h) = ui::px(1);
     (upright ? line.h : line.w) = ui::grow();
     line.bg = gfx::mix(t.border_soft, t.text_muted, ui::animate(id, 0, s.hovered || s.held ? 1.0f : 0.0f, 30.0f));
-    ui::box(line, 0, "border_line");
-    return s.held ? drag : nullptr;
-}
-void border_grab(u64 id, bool upright, f32 at) { // in the box it is declared in
+    line.handle = true;
+    ui::begin(line, 0, "border_line");
     ui::Style grab;
     grab.floating = true;
     (upright ? grab.w : grab.h) = ui::px(7);
     (upright ? grab.h : grab.w) = ui::pct(100);
-    (upright ? grab.offset_x : grab.offset_y) = at - 3;
+    (upright ? grab.offset_x : grab.offset_y) = -3;
     ui::box(grab, id, "border_grab");
+    ui::end();
+    return s.held ? drag : nullptr;
 }
 
 // Between two chats: how large the one before is and the one after, together as large as before.
@@ -597,8 +666,8 @@ void show_repo(Repo* r, Room room) {
     const f32 width = room.width, height = room.height;
     // The arrangement goes by the window, and not by how wide the explorer has been made: a border that is dragged moves what
     // is beside it, and nothing jumps.
-    const f32 window = window_room().width;
-    const Arrangement at = arrange(r->count, window >= k_with_files ? window - 258 : window, height);
+    const f32 window = window_room().width, free = window >= k_with_files ? window - 258 : window;
+    const Arrangement at = arrange(r->count, r->beside ? free * 0.5f : free, height);
     if (r->wide[0] <= 0) // as it comes: a chat alone in its column has a little more than those that share one
         for (u32 i = 0; i < k_most_in_repo; ++i) {
             r->tall[i] = 1;
@@ -633,10 +702,8 @@ void show_repo(Repo* r, Room room) {
             ui::pop_id(); // a chat is the same one wherever it is
             show_chat(r, place, {width * r->wide[c] / wide, height * r->tall[place] / tall});
             ui::push_id(c + 1);
-            if (i) border_grab(level, false, -1);
             ui::end();
         }
-        if (c) border_grab(upright, true, -1);
         ui::end();
         ui::pop_id();
     }
@@ -777,11 +844,30 @@ void frame(void*) {
                 g.model.explorer = clamp(drag->before + drag->moved, 180.0f, 520.0f);
                 g.model.changed = true;
             }
-            room.width -= g.model.explorer;
+            room.width -= g.model.explorer + 1;
         }
-        if (!r->count) empty_page("Nessuna chat in questo repository", k_new_chat);
-        else show_repo(r, room);
-        if (with_files) border_grab(border, true, g.model.explorer);
+        const u64 other = ui::make_id("beside_border");
+        const bool with_beside = r->beside && r->sheets, both = with_beside && room.width >= 2 * k_least_beside;
+        f32 wide = 0;
+        g.beside = {};
+        if (with_beside) {
+            const f32 all = room.width;
+            wide = both ? clamp(all * r->share, k_least_beside, all - k_least_beside) : all;
+            const i32 to = chat_for_notes(*r);
+            g.beside = beside(r, wide, to >= 0 ? chat_name(g.model.chats[r->chats[to]]) : Str());
+            if (g.beside.send) send_notes(r);
+            if (g.beside.close) turn_beside(r);
+            if (both)
+                if (const Drag* drag = border_line(other, true, wide, 0)) {
+                    r->share = clamp(drag->before + drag->moved, k_least_beside, all - k_least_beside) / all;
+                    g.model.changed = true;
+                }
+            room.width -= wide;
+        }
+        if (both || !with_beside) {
+            if (!r->count) empty_page("Nessuna chat in questo repository", k_new_chat);
+            else show_repo(r, room);
+        }
         ui::end();
     }
     ui::end();

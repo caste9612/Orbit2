@@ -25,6 +25,12 @@ TEST(session_comes_back_as_it_was) {
     for (u32 i = 0; i < 3; i += 2) format(s->repos[1].chats[i].session, sizeof(SavedChat::session), "%s", k_id);
     format(s->repos[1].chats[0].name, sizeof(SavedChat::name), "Pi\xC3\xB9 nomi, uno lungo");
     s->repos[1].chats[1].claude = false;
+    s->repos[1].beside = 420;
+    s->repos[1].beside_open = true;
+    s->repos[1].file_count = 2;
+    format(s->repos[1].files[0], sizeof(s->repos[1].files[0]), "src/con uno spazio.cpp");
+    format(s->repos[1].files[1], sizeof(s->repos[1].files[1]), "LEGGIMI.md");
+    s->repos[1].sheet = 2;
     session_read(session_write(*s, scratch.arena), back);
     CHECK(back->count == 2 && back->current == 1 && back->explorer == 300);
     CHECK(back->repos[1].color == 5 && back->repos[1].wide[5] == 1005 && back->repos[1].tall[0] == 900 && back->repos[0].wide[0] == 0 && back->repos[0].color == 0);
@@ -33,6 +39,8 @@ TEST(session_comes_back_as_it_was) {
     CHECK(back->repos[1].chats[0].claude && str_eq(back->repos[1].chats[0].name, s->repos[1].chats[0].name));
     CHECK(!back->repos[1].chats[1].claude);
     CHECK(str_eq(back->repos[1].chats[2].session, k_id) && !back->repos[1].chats[2].name[0]);
+    CHECK(back->repos[1].beside == 420 && back->repos[1].beside_open && back->repos[1].file_count == 2 && back->repos[1].sheet == 2 && !back->repos[0].beside);
+    CHECK(str_eq(back->repos[1].files[0], "src/con uno spazio.cpp") && str_eq(back->repos[1].files[1], "LEGGIMI.md"));
 }
 
 TEST(session_full_has_room) {
@@ -44,6 +52,9 @@ TEST(session_full_has_room) {
         std::memset(repo.folder, 'a', sizeof(repo.folder) - 1);
         repo.count = k_most_in_repo;
         repo.current = k_most_in_repo - 1;
+        repo.beside = 900;
+        repo.file_count = repo.sheet = k_most_files;
+        for (auto& file : repo.files) std::memset(file, 'c', sizeof(file) - 1);
         for (SavedChat& chat : repo.chats) {
             format(chat.session, sizeof(chat.session), "%s", k_id);
             std::memset(chat.name, 'b', sizeof(chat.name) - 1);
@@ -52,6 +63,7 @@ TEST(session_full_has_room) {
     session_read(session_write(*s, scratch.arena), back);
     CHECK(back->count == k_most_repos);
     CHECK(str_eq(back->repos[k_most_repos - 1].chats[k_most_in_repo - 1].name, s->repos[0].chats[0].name));
+    CHECK(str_eq(back->repos[k_most_repos - 1].files[k_most_files - 1], s->repos[0].files[0]) && back->repos[0].sheet == k_most_files);
 }
 
 TEST(session_touched_by_hand_does_no_harm) {

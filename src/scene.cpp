@@ -53,6 +53,13 @@ constexpr const char* k_talk_clock = R"({"type":"user","message":{"content":"Met
 {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"a"}]}}
 )";
 
+constexpr const char* k_notes = "# Tema chiaro\n\nAggiungi un tema chiaro alla barra.\nUsa gli stessi grigi di Stilo, e non toccare le icone.\n\nSi sceglie dalle impostazioni.\n\n"
+                                "# Due monitor\n\nLa barra deve comparire su tutti e due, ognuna con il suo volume.\n\n# Per dopo\n\n- orologio con i secondi\n- provare su un portatile\n";
+constexpr const char* k_code = "#include \"tema.h\"\n\nTema tema_scelto(const Impostazioni& i) {\n    if (i.tema == Scelta::Chiaro) {\n        return tema_chiaro();\n    }\n    return tema_scuro();\n}\n\n"
+                               "// I colori della barra, e di ci\xC3\xB2 che le sta sopra.\nvoid tema_applica(const Tema& t) {\n    barra_colora(t.fondo, t.testo);\n    if (t.contrasto) bordo_netto();\n}\n\n"
+                               "static Tema tema_scuro() {\n    Tema t;\n    t.fondo = 0x18181A;\n    t.testo = 0xDCDCE0;\n    return t;\n}\n";
+constexpr const char* k_hunks = "@@ -3,0 +4,3 @@\n@@ -9 +12 @@\n@@ -16,2 +18,0 @@\n";
+
 } // namespace
 
 void scene_make(Model* m, Str name) {
@@ -70,7 +77,8 @@ void scene_make(Model* m, Str name) {
     }
     add_chat(m, 0, "Terminale", Doing::Working);
     add_chat(m, 2, "Ricerca nei file", Doing::Resting);
-    if (str_eq(name, "lavora")) {
+    const bool notes = str_eq(name, "appunti"), file = str_eq(name, "file") || str_eq(name, "scontro");
+    if (str_eq(name, "lavora") || notes || file) {
         add_chat(m, 1, "Tema chiaro", Doing::Working);
         add_chat(m, 1, "Orologio con i secondi", Doing::Resting);
     } else if (str_eq(name, "aspetta")) {
@@ -93,6 +101,19 @@ void scene_make(Model* m, Str name) {
     }
     m->repos[1].files = files_open(m->repos[1].folder);
     files_invent(m->repos[1].files, k_paths, "docs\nsrc\n", k_status, k_lines, "src/tema_chiaro.cpp\n");
+    if (notes || file) {
+        m->repos[1].beside = true;
+        Sheets* sheets = repo_sheets(m, &m->repos[1]);
+        sheets_invent(sheets, k_notes, "src/tema.cpp", k_code, k_hunks);
+        sheets->current = file ? 1 : 0;
+        sheets->take_focus = notes;
+        edit::Document& notes_text = sheets->items[0]->text;
+        notes_text.caret.at = notes_text.caret.anchor = 60;
+        if (str_eq(name, "scontro")) { // written in here, and by another program
+            sheets->items[1]->text.on_disk = edit::OnDisk::Changed;
+            edit::buffer_unsaved(&sheets->items[1]->text.buffer);
+        }
+    }
     chat_talk_invent(&chat_at(m, 1, 0), k_talk_theme);
     chat_talk_invent(&chat_at(m, 1, 1), k_talk_clock);
 }

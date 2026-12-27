@@ -1,0 +1,65 @@
+#pragma once
+// What is written and read beside the chats: for each repository its notes, which are kept outside of it, and the files that
+// have been opened. They are saved by themselves, as soon as one goes elsewhere: a chat finds them as they are on the screen.
+// What another program has written meanwhile is never covered: the user chooses. Everything here is for the interface thread.
+
+#include "celere/celere.h"
+#include "celere/ui/editor.h"
+#include "files.h"
+
+namespace orbit {
+
+constexpr u32 k_most_sheets = 8; // of a repository, the notes being the first: each has a file watched
+
+struct Sheet {
+    edit::Document text;
+    bool there = false;     // its text has been asked for: only when it is looked at
+    char path[520] = "";    // from the repository, with '/'; empty: the notes
+    bool passing = false;   // opened to have a look: the next one takes its place, unless something is written in it
+    bool closing = false;   // it goes when it is saved
+    bool here = false;      // the keyboard was in it, in the last frame
+    bool new_file = false;  // it is not in the last commit: every line is new, and none is marked
+    const char* problem = nullptr; // it could not be saved
+    i32 go_to = -1;         // a line to go to, once it has been read
+    u64 seen = 0, tried = 0; // the revisions of the text: the last one seen, and the last one saved without being asked
+    f64 edited = 0;          // when it was changed last
+    os::Command* diff = nullptr;
+    u64 diff_of = 0;         // what was asked to git: a file, as it was
+    Arena hunks_arena;
+    LineHunk* hunks = nullptr;
+    u32 hunk_count = 0, hunk_room = 0;
+};
+
+struct Sheets {
+    Arena arena; // this, and the sheets
+    char repository[600] = "";
+    char kept_in[700] = "";  // the folder of the notes, of every repository; empty: they are not kept
+    Sheet* items[k_most_sheets] = {};
+    u32 count = 0, current = 0;
+    bool in_view = false;
+    bool take_focus = false; // the keyboard goes to the one on the screen
+    bool changed = false;    // others are open, or another is in front: for who keeps the session
+    char wanted[520] = "";   // a file to open at the start of the next frame, when nothing draws the sheets any more
+    i32 wanted_line = -1;
+    bool wanted_stays = false;
+};
+
+Sheets* sheets_make(const char* repository, const char* kept_in);
+void sheets_restore(Sheets* s, const char (*files)[520], u32 count, u32 current); // those of the last time: read when they are looked at
+void sheets_free(Sheets* s);                             // saved
+void sheets_update(Sheets* s, const Files* files, bool shown); // every frame, for the repository in view; `shown`: they are on the screen
+void sheets_leave(Sheets* s);                            // no longer in view: saved, and not watched
+void sheets_save_now(Sheets* s);                         // the program ends: it waits for the files
+
+inline Sheet* sheet_now(const Sheets* s) { return s->items[s->current]; }
+void sheet_show(Sheets* s, u32 which);
+// A file of the repository; `line`, from 0, to go to it, or -1. `stays`: false, it is only to have a look.
+void sheet_open(Sheets* s, Str path, i32 line, bool stays);
+void sheet_close(Sheets* s, u32 which);                  // not the notes
+void sheet_save(Sheets* s, Sheet* sheet);                // asked for: also over what others have written
+void sheet_left(Sheets* s, Sheet* sheet);                // the keyboard has gone elsewhere
+bool sheet_unsaved(const Sheet& sheet);
+
+void sheets_invent(Sheets* s, Str notes, Str path, Str text, Str hunks); // for a picture
+
+} // namespace orbit

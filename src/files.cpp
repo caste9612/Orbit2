@@ -215,15 +215,6 @@ void take_changes(Files* f) {
 
 // ---- git -------------------------------------------------------------------------------------------------
 
-os::Command* git(const Files* f, const char* arguments) {
-    char line[400];
-    format(line, sizeof(line), "git.exe --no-optional-locks -c core.quotePath=false %s", arguments);
-    os::CommandStart start;
-    start.folder = f->repository;
-    start.wake = [](void*) { app::request_frame(); };
-    return os::command_start(line, start);
-}
-
 // New files are not counted by git: here, and not the ones that are not texts or are very large.
 void count_new_lines(void* user) {
     Files* f = static_cast<Files*>(user);
@@ -285,7 +276,7 @@ void update_git(Files* f) {
         arena_reset(&f->next_arena);
         f->next = GitNews{};
         f->step = f->where_known ? Step::Status : Step::Where;
-        f->command = git(f, f->where_known ? "status --porcelain=v2 --branch --untracked-files=all --ignored=matching --no-renames" : "rev-parse --show-prefix");
+        f->command = git_start(f->repository, f->where_known ? "status --porcelain=v2 --branch --untracked-files=all --ignored=matching --no-renames" : "rev-parse --show-prefix");
         if (!f->command) git_finished(f, false);
         return;
     }
@@ -312,11 +303,11 @@ void update_git(Files* f) {
     if (f->step == Step::Where) {
         f->where_known = true;
         f->step = Step::Status;
-        f->command = git(f, "status --porcelain=v2 --branch --untracked-files=all --ignored=matching --no-renames");
+        f->command = git_start(f->repository, "status --porcelain=v2 --branch --untracked-files=all --ignored=matching --no-renames");
     } else if (f->step == Step::Status) {
         git_news_sort(&f->next);
         f->step = Step::Lines;
-        f->command = git(f, "diff --numstat --no-renames HEAD");
+        f->command = git_start(f->repository, "diff --numstat --no-renames HEAD");
     } else {
         f->step = Step::Count;
         f->counting = job_start(count_new_lines, f);
@@ -335,7 +326,7 @@ void update_names(Files* f) {
         arena_reset(&f->names_arena);
         f->names = nullptr;
         f->name_count = f->name_room = 0;
-        f->naming = git(f, "ls-files --cached --others --exclude-standard");
+        f->naming = git_start(f->repository, "ls-files --cached --others --exclude-standard");
         return;
     }
     if (!f->naming) return;
@@ -451,6 +442,15 @@ void make_rows(Files* f) {
 }
 
 } // namespace
+
+os::Command* git_start(const char* folder, const char* arguments) {
+    char line[1000];
+    format(line, sizeof(line), "git.exe --no-optional-locks -c core.quotePath=false %s", arguments);
+    os::CommandStart start;
+    start.folder = folder;
+    start.wake = [](void*) { app::request_frame(); };
+    return os::command_start(line, start);
+}
 
 Files* files_open(const char* repository) {
     Files* f = arena_new_root<Files>(CELERE_MB(16));

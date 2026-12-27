@@ -175,6 +175,16 @@ void collect(const Model& m, SavedSession* s) {
             to.wide[i] = static_cast<u32>(repo.wide[i] * 1000.0f);
             to.tall[i] = static_cast<u32>(repo.tall[i] * 1000.0f);
         }
+        if (repo.sheets) {
+            to.beside = static_cast<u32>(repo.share * 1000.0f);
+            to.beside_open = repo.beside;
+            for (u32 i = 1; i < repo.sheets->count; ++i) {
+                const Sheet& sheet = *repo.sheets->items[i];
+                if (sheet.passing || sheet.closing || to.file_count == k_most_files) continue; // one that is only looked at is not kept
+                format(to.files[to.file_count++], sizeof(to.files[0]), "%s", sheet.path);
+                if (i == repo.sheets->current) to.sheet = to.file_count;
+            }
+        }
         for (u32 c = 0; c < repo.count; ++c) {
             const Chat& chat = m.chats[repo.chats[c]];
             SavedChat& kept = to.chats[to.count++];
@@ -248,6 +258,10 @@ void model_init(Model* m, const char* saved_in) {
     std::free(own);
     if (!saved_in) return;
     format(m->saved_in, sizeof(m->saved_in), "%s", saved_in);
+    usize folder = std::strlen(saved_in);
+    while (folder && saved_in[folder - 1] != '/' && saved_in[folder - 1] != '\\') --folder;
+    format(m->notes_in, sizeof(m->notes_in), "%snotes", Str(saved_in, folder));
+    os::dir_create(m->notes_in);
     Scratch scratch;
     Str text;
     if (!os::file_read(saved_in, scratch.arena, &text)) return;
@@ -270,6 +284,13 @@ void model_init(Model* m, const char* saved_in) {
             m->repos[at].tall[i] = static_cast<f32>(from.tall[i]) / 1000.0f;
         }
         m->repos[at].current = min_of(from.current, max_of(m->repos[at].count, 1u) - 1);
+        if (from.beside) {
+            Repo& repo = m->repos[at];
+            Sheets* sheets = repo_sheets(m, &repo);
+            repo.beside = from.beside_open;
+            repo.share = static_cast<f32>(from.beside) / 1000.0f;
+            sheets_restore(sheets, from.files, from.file_count, from.sheet);
+        }
     }
     m->current = m->count ? min_of(s->current, m->count - 1) : 0;
     if (s->explorer) m->explorer = static_cast<f32>(s->explorer);
@@ -308,11 +329,17 @@ void model_update(Model* m) {
         Repo& repo = m->repos[r];
         if (r != m->current) {
             if (repo.files) files_leave(repo.files);
+            if (repo.sheets) sheets_leave(repo.sheets);
             for (u32 c = 0; c < repo.count && m->starts_programs; ++c) conversation_end(&m->chats[repo.chats[c]]);
             continue;
         }
         if (!repo.files) repo.files = files_open(repo.folder);
         files_update(repo.files);
+        if (repo.sheets) {
+            sheets_update(repo.sheets, repo.files, repo.beside);
+            m->changed = m->changed || repo.sheets->changed;
+            repo.sheets->changed = false;
+        }
         for (u32 c = 0; c < repo.count && m->starts_programs; ++c) {
             Chat& chat = m->chats[repo.chats[c]];
             if (chat.claude && chat.terminal && !chat.conversation) conversation_begin(*m, repo, &chat);
@@ -323,6 +350,8 @@ void model_update(Model* m) {
 }
 
 void model_save_now(Model* m) {
+    for (u32 r = 0; r < m->count; ++r)
+        if (m->repos[r].sheets) sheets_save_now(m->repos[r].sheets);
     job_wait(g_saving.job);
     save(m);
     job_wait(g_saving.job);
@@ -331,8 +360,10 @@ void model_save_now(Model* m) {
 void model_close(Model* m) {
     for (Chat& chat : m->chats)
         if (chat.used) forget_program(&chat);
-    for (u32 r = 0; r < m->count; ++r)
+    for (u32 r = 0; r < m->count; ++r) {
         if (m->repos[r].files) files_close(m->repos[r].files);
+        if (m->repos[r].sheets) sheets_free(m->repos[r].sheets);
+    }
     if (g_conversations.base) arena_destroy(&g_conversations);
     if (g_saving.arena.base) arena_destroy(&g_saving.arena);
 }
@@ -353,6 +384,7 @@ i32 repo_open(Model* m, Str folder) {
 void repo_close(Model* m, u32 repo) {
     while (m->repos[repo].count) chat_close(m, repo, m->repos[repo].count - 1);
     if (m->repos[repo].files) files_close(m->repos[repo].files);
+    if (m->repos[repo].sheets) sheets_free(m->repos[repo].sheets);
     for (u32 i = repo; i + 1 < m->count; ++i) m->repos[i] = m->repos[i + 1];
     --m->count;
     if (m->current > repo || m->current >= m->count) m->current = m->current ? m->current - 1 : 0;
@@ -420,6 +452,17 @@ void chat_talk_invent(Chat* chat, Str lines) {
     if (!g_conversations.base) g_conversations = arena_create(CELERE_MB(16));
     chat->conversation = push_new<Conversation>(&g_conversations);
     for (Str line; next_line(&lines, &line);) talk_line(&chat->conversation->talk, line);
+}
+
+Sheets* repo_sheets(Model* m, Repo* r) {
+    if (!r->sheets) r->sheets = sheets_make(r->folder, m->notes_in);
+    return r->sheets;
+}
+
+void repo_show_file(Model* m, Repo* r, Str path, i32 line, bool stays) {
+    sheet_open(repo_sheets(m, r), path, line, stays);
+    if (!r->beside) m->changed = true;
+    r->beside = true;
 }
 
 void repo_sizes_forget(Repo* r) {

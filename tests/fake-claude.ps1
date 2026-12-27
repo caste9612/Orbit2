@@ -44,4 +44,5 @@ if (Test-Path "$PWD/src") {
 Start-Sleep -Milliseconds 900
 Say 'idle'
 'fine del turno'
-while ($true) { Start-Sleep -Seconds 60 }
+# What is typed or pasted is kept, letter by letter: a test looks at whether an Enter has come with it.
+while ($true) { [IO.File]::AppendAllText("$config/typed.txt", [string][Console]::ReadKey($true).KeyChar) }

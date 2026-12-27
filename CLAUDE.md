@@ -68,6 +68,8 @@ Non aprire la finestra visibile per verificare qualcosa: si guarda uno screensho
 - **Dei file di Claude si legge solo ciò che serve:** `sessions/<processo>.json` e, delle chat aperte, l'ultimo turno
   della conversazione (che cosa è stato chiesto, quali file). Niente ne esce né si salva. I file `.key` accanto e le
   credenziali non si aprono mai.
+- **Un file dell'utente non si copre mai senza che lo dica:** ciò che si salva da sé passa per `document_save(d, true)`, e ciò che non
+  si può salvare va da parte (`settle` in `sheets.cpp`). `e2e.ps1` lo prova (`-Round writes`).
 - **L'ambra vuol dire una cosa sola: ti aspetta.** Una chat che lavora ha il colore del suo repository
   (`repo_color`), ciò che è nuovo il verde, ciò che è tolto il rosso: sono dati, non decorazione.
 - **Le misure si chiedono alla finestra** (`window_room`), non al fotogramma di prima: un terminale a cui si dicono due
@@ -84,6 +86,9 @@ src/talk.*             l'ultimo turno di una conversazione: la richiesta, i file
 src/files.*            i file di un repository: cartelle, git, ciò che si accende, la ricerca
 src/git_news.*         ciò che dice git, letto (solo testo)
 src/explorer.*         il pannello a sinistra
+src/beside.*           il pannello in mezzo: gli appunti e i file aperti
+src/sheets.*           i fogli di un repository: aprire, salvare, seguire chi altro li scrive, le righe cambiate
+src/notes.*            quale pezzo degli appunti va alla chat (solo testo)
 src/signs.*            i segni, uguali dappertutto: colori, targa, chi lavora, tipo di file
 src/layout.*           quante colonne di chat, e quante in ognuna
 src/session.*          ciò che era aperto, come testo
@@ -91,7 +96,7 @@ src/scene.*            stati inventati, per le fotografie
 tests/                 i test; e2e.ps1, il giro intero con il finto Claude (in debug, dove sono le asserzioni); golden, le schermate approvate
 ```
 
-Ciò che era aperto sta in `%LOCALAPPDATA%\orbit2\session.txt`.
+Ciò che era aperto sta in `%LOCALAPPDATA%\orbit2\session.txt`; gli appunti, e ciò che non si è potuto salvare, in `notes` lì accanto.
 
 ## Una modifica è finita quando
 

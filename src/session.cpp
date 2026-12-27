@@ -20,7 +20,7 @@ bool take_word(Str* line, Str word) { // "chat ..." -> "...", for the word "chat
 Str session_write(const SavedSession& s, Arena* arena) {
     constexpr usize k_line = 640;
     usize room = 64;
-    for (u32 r = 0; r < s.count; ++r) room += k_line * 2 + s.repos[r].count * k_line;
+    for (u32 r = 0; r < s.count; ++r) room += k_line * 2 + (s.repos[r].count + s.repos[r].file_count) * k_line;
     char* out = static_cast<char*>(arena_push(arena, room, 1));
     usize at = 0;
     for (u32 r = 0; r < s.count; ++r) {
@@ -39,6 +39,9 @@ Str session_write(const SavedSession& s, Arena* arena) {
             else at += format(out + at, room - at, "shell\n");
         }
         if (repo.current) at += format(out + at, room - at, "current %u\n", repo.current);
+        if (repo.beside) at += format(out + at, room - at, "beside %u%s\n", repo.beside, repo.beside_open ? " open" : "");
+        for (u32 f = 0; f < repo.file_count; ++f) at += format(out + at, room - at, "file %s\n", repo.files[f]);
+        if (repo.sheet) at += format(out + at, room - at, "sheet %u\n", repo.sheet);
     }
     at += format(out + at, room - at, "front %u\n", s.current);
     if (s.explorer) at += format(out + at, room - at, "explorer %u\n", s.explorer);
@@ -78,13 +81,24 @@ void session_read(Str text, SavedSession* out) {
             f64 sizes[k_most_in_repo];
             if (!parse_list(line, ' ', sizes, k_most_in_repo)) continue;
             for (u32 i = 0; i < k_most_in_repo; ++i) (wide ? repo->wide : repo->tall)[i] = static_cast<u32>(clamp(sizes[i], 50.0, 20000.0));
+        } else if (take_word(&line, "beside")) {
+            const usize length = parse_i64(line, &number);
+            if (!length || number <= 0) continue;
+            repo->beside = static_cast<u32>(clamp<i64>(number, 100, 900));
+            repo->beside_open = str_eq(Str(line.ptr + length, line.len - length), " open");
+        } else if (take_word(&line, "file")) {
+            if (line.len && line.len < sizeof(repo->files[0]) && repo->file_count < k_most_files) format(repo->files[repo->file_count++], sizeof(repo->files[0]), "%s", line);
+        } else if (take_word(&line, "sheet")) {
+            if (parse_i64(line, &number) && number > 0) repo->sheet = static_cast<u32>(min_of<i64>(number, k_most_files));
         } else if (take_word(&line, "current")) {
             if (parse_i64(line, &number) && number > 0) repo->current = static_cast<u32>(min_of<i64>(number, k_most_in_repo));
         }
     }
     if (out->current >= out->count) out->current = 0;
-    for (u32 r = 0; r < out->count; ++r)
+    for (u32 r = 0; r < out->count; ++r) {
         if (out->repos[r].current >= out->repos[r].count) out->repos[r].current = 0;
+        if (out->repos[r].sheet > out->repos[r].file_count) out->repos[r].sheet = 0;
+    }
 }
 
 } // namespace orbit

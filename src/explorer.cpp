@@ -70,14 +70,6 @@ void copy_path(const Repo& r, Str path, bool whole) {
     ui::clipboard_set(text);
 }
 
-void show_outside(const Repo& r, Str path) { // in the Explorer of Windows: never opened, since opening a program starts it
-    static char what[1200];
-    static JobHandle job;
-    if (app::unattended() || !job_done(job)) return;
-    format(what, sizeof(what), "%s/%s", r.folder, path);
-    job = job_start([](void*) { os::shell_show(what); }, nullptr);
-}
-
 void give_to_chat(Model* m, const Repo& r, Str path) { // named as Claude Code wants a file to be named
     if (!r.count) return;
     Chat& chat = m->chats[r.chats[r.current]];
@@ -89,9 +81,11 @@ void give_to_chat(Model* m, const Repo& r, Str path) { // named as Claude Code w
     term::terminal_paste(chat.terminal, text);
 }
 
-void menu_of(Model* m, const Repo& r, Str path, bool folder) {
+void menu_of(Model* m, Repo* repo, Str path, bool folder, bool gone = false) {
+    const Repo& r = *repo;
     if (!ui::begin_context_menu("menu")) return;
     const bool there = r.count && m->chats[r.chats[r.current]].terminal;
+    if (!folder && ui::menu_item(ui::Icon::Edit, "&Apri", {}, {.enabled = !gone})) repo_show_file(m, repo, path, -1, true);
     if (ui::menu_item(ui::Icon::ArrowRight, "&Manda alla chat", {}, {.enabled = there})) give_to_chat(m, r, path);
     ui::menu_separator();
     if (ui::menu_item(ui::Icon::Copy, "&Copia il percorso")) copy_path(r, path, true);
@@ -174,8 +168,11 @@ void touched_now(Model* m, Repo* r, ui::Color color) {
             else if (change) line_counts(change->added, change->removed);
             ui::end();
             ui::tooltip(path);
-            if (here) menu_of(m, *r, path, false);
-            if (s.clicked && here) files_reveal(r->files, path);
+            if (here) menu_of(m, r, path, false);
+            if (s.clicked && here) {
+                files_reveal(r->files, path);
+                repo_show_file(m, r, path, -1, false);
+            }
             ui::pop_id();
         }
         const u32 more = talk->count - min_of(talk->count, k_shown) + talk->others;
@@ -266,17 +263,26 @@ void file_row(Model* m, Repo* r, const FileRow& f, bool found, bool tree_focused
     }
     ui::end();
     if (found) ui::tooltip(f.path);
-    menu_of(m, *r, f.path, f.folder);
+    menu_of(m, r, f.path, f.folder, f.change == Change::Deleted);
     ui::pop_id();
     if (s.pressed) {
         files_choose(r->files, f.path);
         ui::set_focus(ui::make_id("tree"));
     }
-    if (s.clicked && f.folder) folder_toggle(r->files, f.path);
-    else if (s.clicked && found) files_reveal(r->files, f.path);
+    if (s.clicked && f.folder) {
+        folder_toggle(r->files, f.path);
+    } else if (s.clicked && f.change != Change::Deleted) { // once, to have a look; twice, it stays
+        static u64 before = 0;
+        static f64 when = 0;
+        const bool twice = before == id && ui::now() - when < 0.5;
+        before = id;
+        when = ui::now();
+        repo_show_file(m, r, f.path, -1, twice);
+        if (found && twice) files_reveal(r->files, f.path);
+    }
 }
 
-void keys(Repo* r, const FileRow* rows, u32 count) {
+void keys(Model* m, Repo* r, const FileRow* rows, u32 count) {
     u32 at = count;
     for (u32 i = 0; i < count && at == count; ++i)
         if (str_eq(rows[i].path, files_chosen(r->files))) at = i;
@@ -290,6 +296,10 @@ void keys(Repo* r, const FileRow* rows, u32 count) {
     if (at < count) {
         const FileRow& f = rows[at];
         if (f.folder && ((ui::key_struck(Key::Right) && !f.open) || (ui::key_struck(Key::Left) && f.open) || ui::key_struck(Key::Enter))) folder_toggle(r->files, f.path);
+        else if (!f.folder && f.change != Change::Deleted && ui::key_struck(Key::Enter)) {
+            repo_show_file(m, r, f.path, -1, true);
+            r->sheets->take_focus = true;
+        }
         else if (ui::key_pressed(Key::Left))
             for (u32 i = at; i; --i)
                 if (rows[i - 1].depth < f.depth) {
@@ -312,7 +322,7 @@ void tree(Model* m, Repo* r) {
     all.w = all.h = ui::grow();
     ui::begin(all, id, "tree");
     ui::access_describe(AccessRole::List, "File");
-    if (focus.focused && count) keys(r, rows, count);
+    if (focus.focused && count) keys(m, r, rows, count);
     u32 wanted = 0;
     if (files_take_reveal(r->files, &wanted)) ui::scroll_to("files", static_cast<f64>(wanted) * k_row - 60, static_cast<f64>(wanted + 1) * k_row + 60);
     ui::begin_scroll("files", {.w = ui::grow(), .h = ui::grow()});
@@ -331,6 +341,14 @@ void tree(Model* m, Repo* r) {
 }
 
 } // namespace
+
+void show_outside(const Repo& r, Str path) {
+    static char what[1200];
+    static JobHandle job;
+    if (app::unattended() || !job_done(job)) return;
+    format(what, sizeof(what), "%s/%s", r.folder, path);
+    job = job_start([](void*) { os::shell_show(what); }, nullptr);
+}
 
 void explorer(Model* m) {
     const ui::Theme& t = ui::theme();

@@ -138,6 +138,27 @@ void git_news_total(GitNews* news) {
     }
 }
 
+bool git_hunk(Str line, LineHunk* out) { // "@@ -12,3 +14,2 @@ what is around": a number alone is of one line
+    if (!begins(line, "@@ -")) return false;
+    i64 numbers[4] = {0, 1, 0, 1};
+    Str rest = from(line, 4);
+    for (u32 side = 0; side < 2; ++side) {
+        for (u32 k = 0; k < 2; ++k) {
+            if (k && (!rest.len || rest.ptr[0] != ',')) break;
+            if (k) rest = from(rest, 1);
+            const usize length = parse_i64(rest, &numbers[side * 2 + k]);
+            if (!length || numbers[side * 2 + k] < 0 || numbers[side * 2 + k] > 0x7FFFFFFF) return false;
+            rest = from(rest, length);
+        }
+        if (!begins(rest, side ? " @@" : " +")) return false;
+        rest = from(rest, 2);
+    }
+    out->removed = static_cast<u32>(numbers[1]);
+    out->added = static_cast<u32>(numbers[3]);
+    out->line = static_cast<u32>(out->added && numbers[2] ? numbers[2] - 1 : numbers[2]);
+    return true;
+}
+
 FileChange* git_find(const GitNews& news, Str path) {
     FileChange* const end = news.files + news.count;
     FileChange* const at = std::lower_bound(news.files, end, path, [](const FileChange& f, Str p) { return path_order(f.path, p) < 0; });

@@ -1,0 +1,371 @@
+#include "sheets.h"
+
+#include "celere/core/parse.h"
+
+namespace orbit {
+namespace {
+
+using namespace edit;
+
+constexpr f64 k_notes_rest = 1.5; // seconds after the last letter: notes are saved while one writes them...
+constexpr f64 k_file_rest = 15;   // ...and a file, which others read, when one stops for a while or goes elsewhere
+
+u64 key_of_path(Str text) { // the same for "C:\a" and "c:/A"
+    u64 key = k_hash_seed;
+    for (usize i = 0; i < text.len; ++i) {
+        const char c = text.ptr[i] == '\\' ? '/' : text.ptr[i] >= 'A' && text.ptr[i] <= 'Z' ? static_cast<char>(text.ptr[i] + 32) : text.ptr[i];
+        key = hash_mix(key ^ static_cast<u8>(c));
+    }
+    return key;
+}
+
+void whole_path(const Sheets& s, const Sheet& sheet, char (&out)[1200]) { format(out, sizeof(out), "%s/%s", s.repository, sheet.path); }
+
+// Where a text goes that could not be saved: its file has been written by others, or is gone. Opened again, it is there.
+bool draft_path(const Sheets& s, const Document& d, char (&out)[900]) {
+    if (!s.kept_in[0] || !d.path[0]) return false;
+    const u64 key = key_of_path(d.path);
+    format(out, sizeof(out), "%s/unsaved-%08x%08x.txt", s.kept_in, static_cast<u32>(key >> 32), static_cast<u32>(key));
+    return true;
+}
+
+bool ready(const Sheet& sheet) { return sheet.there && !sheet.text.loading && sheet.text.state == DocState::Ready; }
+
+void watch(Sheet* sheet) { document_watch(&sheet->text, app::window()); }
+
+// Its text is asked for.
+void wake(Sheets* s, Sheet* sheet) {
+    if (sheet->there) return;
+    sheet->there = true;
+    Document* d = &sheet->text;
+    document_init(d);
+    char path[1200], draft[900];
+    if (sheet->path[0]) {
+        whole_path(*s, *sheet, path);
+    } else {
+        usize from = std::strlen(s->repository);
+        while (from && s->repository[from - 1] != '/' && s->repository[from - 1] != '\\') --from;
+        const char* const name = s->repository[from] ? s->repository + from : "disco"; // ("C:\")
+        document_new(d, "Appunti.md");
+        if (!s->kept_in[0]) return;
+        format(path, sizeof(path), "%s/%s-%08x.md", s->kept_in, name, static_cast<u32>(key_of_path(s->repository)));
+        document_set_path(d, path);
+    }
+    format(d->path, sizeof(d->path), "%s", path);
+    if (draft_path(*s, *d, draft) && os::path_kind(draft) == os::PathKind::File) {
+        Scratch scratch;
+        Str bytes;
+        Draft head;
+        if (os::file_read(draft, scratch.arena, &bytes) && draft_from_bytes(bytes, &head)) {
+            document_load_draft(d, draft, head);
+            return;
+        }
+    }
+    if (sheet->path[0] || os::path_kind(path) == os::PathKind::File) document_load(d, path);
+}
+
+void save(Sheet* sheet, bool careful) {
+    Document* d = &sheet->text;
+    if (d->saving || !d->path[0]) return;
+    sheet->problem = nullptr;
+    sheet->tried = d->buffer.revision;
+    document_save(d, careful);
+}
+
+void saved(Sheet* sheet) {
+    Document* d = &sheet->text;
+    if (!document_saved(d) && !d->save_crossed) sheet->problem = "Non si riesce a salvare";
+    watch(sheet);
+}
+
+// Saved, if it can be, before what comes next. What cannot is put aside.
+void settle(Sheets* s, Sheet* sheet) {
+    Document* d = &sheet->text;
+    if (!sheet->there) return;
+    if (d->loading) {
+        job_wait(d->job);
+        document_loaded(d);
+    }
+    if (d->saving) {
+        job_wait(d->save_job);
+        document_saved(d);
+    }
+    if (d->state != DocState::Ready || !buffer_modified(d->buffer)) return;
+    if (d->on_disk == OnDisk::Same && d->path[0]) {
+        document_save(d, true);
+        job_wait(d->save_job);
+        document_saved(d);
+    }
+    char draft[900];
+    if (buffer_modified(d->buffer) && draft_path(*s, *d, draft)) document_write_draft(d, draft, 0, false);
+}
+
+void let_go(Sheet* sheet) {
+    if (sheet->diff) os::command_close(sheet->diff);
+    if (sheet->hunks_arena.base) arena_destroy(&sheet->hunks_arena);
+    if (sheet->there) document_destroy(&sheet->text);
+    *sheet = Sheet{};
+}
+
+void take_away(Sheets* s, u32 which) {
+    Sheet* const gone = s->items[which];
+    let_go(gone);
+    for (u32 i = which; i + 1 < s->count; ++i) s->items[i] = s->items[i + 1];
+    s->items[--s->count] = gone; // its memory is for the next one
+    if (s->current > which || s->current == s->count) --s->current;
+    s->changed = true;
+}
+
+// ---- the lines that are not as in the last commit ----
+
+void ask_git(Sheets* s, Sheet* sheet, const Files* files) {
+    const Document& d = sheet->text;
+    if (sheet->diff || !sheet->path[0] || !files || !files_in_git(files) || d.saving || d.refreshing || d.on_disk != OnDisk::Same || buffer_modified(d.buffer)) return;
+    const FileChange* change = git_find(files_news(files), sheet->path);
+    sheet->new_file = change && change->change == Change::New;
+    const u32 what[3] = {change ? static_cast<u32>(change->change) + 1 : 0, change ? change->added : 0, change ? change->removed : 0};
+    const u64 key = hash_bytes(what, sizeof(what), hash_mix(d.bytes_key)) | 1;
+    if (key == sheet->diff_of) return;
+    sheet->diff_of = key;
+    if (!change || sheet->new_file) {
+        document_clear_marks(&sheet->text);
+        return;
+    }
+    char arguments[700];
+    format(arguments, sizeof(arguments), "--literal-pathspecs diff -U0 --no-color --no-ext-diff --no-renames HEAD -- \"%s\"", sheet->path);
+    sheet->diff = git_start(s->repository, arguments);
+    if (!sheet->hunks_arena.base) sheet->hunks_arena = arena_create(CELERE_MB(16));
+    arena_reset(&sheet->hunks_arena);
+    sheet->hunks = nullptr;
+    sheet->hunk_count = sheet->hunk_room = 0;
+}
+
+void keep_hunk(Sheet* sheet, Str line) {
+    LineHunk hunk;
+    if (!git_hunk(line, &hunk)) return;
+    if (sheet->hunk_count == sheet->hunk_room) {
+        const u32 room = max_of(sheet->hunk_room * 2, 64u);
+        if (static_cast<u64>(room) * sizeof(LineHunk) > CELERE_MB(4)) return;
+        LineHunk* larger = push_array<LineHunk>(&sheet->hunks_arena, room);
+        if (sheet->hunk_count) std::memcpy(larger, sheet->hunks, sheet->hunk_count * sizeof(LineHunk));
+        sheet->hunks = larger;
+        sheet->hunk_room = room;
+    }
+    sheet->hunks[sheet->hunk_count++] = hunk;
+}
+
+void mark(Sheet* sheet) {
+    Document* d = &sheet->text;
+    document_clear_marks(d);
+    for (u32 i = 0; i < sheet->hunk_count; ++i) {
+        const LineHunk& h = sheet->hunks[i];
+        for (u32 k = 0; k < h.added && h.line + k < d->buffer.line_count; ++k) document_mark(d, h.line + k, Info_Marked);
+        if (!h.added) document_mark(d, min_of(h.line, d->buffer.line_count - 1), Info_Cut);
+    }
+}
+
+void hear_git(Sheet* sheet) {
+    if (!sheet->diff) return;
+    Scratch scratch;
+    Str* lines = nullptr;
+    const u32 count = os::command_lines(sheet->diff, scratch.arena, &lines);
+    for (u32 i = 0; i < count; ++i) keep_hunk(sheet, lines[i]);
+    i32 code = 0;
+    if (!os::command_ended(sheet->diff, &code)) return;
+    os::command_close(sheet->diff);
+    sheet->diff = nullptr;
+    if (buffer_modified(sheet->text.buffer)) sheet->diff_of = 0; // the lines are others by now: asked again when it is saved
+    else if (code == 0) mark(sheet);
+}
+
+void update(Sheets* s, Sheet* sheet, const Files* files) {
+    Document* d = &sheet->text;
+    if (d->loading && job_done(d->job)) {
+        document_loaded(d);
+        sheet->seen = d->buffer.revision;
+        if (d->state == DocState::Ready) watch(sheet);
+    }
+    if (d->saving && job_done(d->save_job)) saved(sheet);
+    if (!ready(*sheet)) return;
+    if (!d->watch && d->path[0] && !d->saving) watch(sheet);
+    document_follow(d);
+    if (d->draft[0] && !d->refreshing && !buffer_modified(d->buffer)) document_drop_draft(d); // what is on the disk was taken
+    if (sheet->go_to >= 0) {
+        ui::editor_go_to_line(d, static_cast<u32>(sheet->go_to));
+        sheet->go_to = -1;
+    }
+    if (d->buffer.revision != sheet->seen) {
+        sheet->seen = d->buffer.revision;
+        sheet->edited = ui::now();
+        if (buffer_modified(d->buffer) && sheet->passing) {
+            sheet->passing = false;
+            s->changed = true;
+        }
+    }
+    if (buffer_modified(d->buffer) && d->on_disk == OnDisk::Same && !d->saving && !d->refreshing && sheet->tried != d->buffer.revision) {
+        // (Left while an earlier save was still going on: what came after it does not wait.)
+        const f64 rest = !sheet->here ? 0 : sheet->path[0] ? k_file_rest : k_notes_rest, left = sheet->edited + rest - ui::now();
+        if (left <= 0) save(sheet, true);
+        else ui::request_frame_in(static_cast<f32>(left) + 0.01f);
+    }
+    hear_git(sheet);
+    ask_git(s, sheet, files);
+}
+
+Sheet* add(Sheets* s) {
+    if (!s->items[s->count]) s->items[s->count] = push_new<Sheet>(&s->arena);
+    return s->items[s->count++];
+}
+
+void open_wanted(Sheets* s) {
+    const Str path = s->wanted;
+    u32 at = 1;
+    while (at < s->count && !str_eq(s->items[at]->path, path)) ++at;
+    if (at == s->count) {
+        // In the place of the one opened to have a look; or, when there are too many, of the one that has been there longest.
+        u32 out = 0;
+        const auto idle = [&](u32 i) { return !s->items[i]->there || (!sheet_unsaved(*s->items[i]) && !s->items[i]->text.saving && !s->items[i]->text.loading); };
+        for (u32 i = 1; i < s->count && !out; ++i)
+            if (s->items[i]->passing && idle(i)) out = i;
+        for (u32 i = 1; i < s->count && !out && s->count == k_most_sheets; ++i)
+            if (idle(i)) out = i;
+        if (out) take_away(s, out);
+        if (s->count == k_most_sheets) return; // every one is being saved: at the next frame
+        at = s->count;
+        Sheet* sheet = add(s);
+        format(sheet->path, sizeof(sheet->path), "%s", path);
+        sheet->passing = true;
+    }
+    Sheet* sheet = s->items[at];
+    sheet->closing = false;
+    if (s->wanted_stays) sheet->passing = false;
+    if (s->wanted_line >= 0) sheet->go_to = s->wanted_line;
+    s->wanted[0] = 0;
+    s->changed = true;
+    sheet_show(s, at);
+}
+
+} // namespace
+
+Sheets* sheets_make(const char* repository, const char* kept_in) {
+    Sheets* s = arena_new_root<Sheets>(CELERE_MB(1));
+    format(s->repository, sizeof(s->repository), "%s", repository);
+    format(s->kept_in, sizeof(s->kept_in), "%s", kept_in);
+    add(s); // the notes
+    return s;
+}
+
+void sheets_restore(Sheets* s, const char (*files)[520], u32 count, u32 current) {
+    for (u32 i = 0; i < count && s->count < k_most_sheets; ++i) format(add(s)->path, sizeof(Sheet::path), "%s", files[i]);
+    s->current = current < s->count ? current : 0;
+}
+
+void sheets_free(Sheets* s) {
+    for (u32 i = 0; i < s->count; ++i) {
+        settle(s, s->items[i]);
+        let_go(s->items[i]);
+    }
+    Arena own = s->arena; // it is in there itself
+    arena_destroy(&own);
+}
+
+void sheets_update(Sheets* s, const Files* files, bool shown) {
+    s->in_view = true;
+    if (s->wanted[0]) open_wanted(s);
+    if (shown) wake(s, sheet_now(s));
+    for (u32 i = 0; i < s->count; ++i)
+        if (s->items[i]->there) update(s, s->items[i], files);
+    for (u32 i = s->count; i-- > 1;) {
+        Sheet* sheet = s->items[i];
+        if (!sheet->closing || sheet->text.saving || sheet->text.loading) continue;
+        settle(s, sheet); // (it has been saved, unless it could not be)
+        take_away(s, i);
+    }
+}
+
+bool sheet_unsaved(const Sheet& sheet) { return ready(sheet) && buffer_modified(sheet.text.buffer); }
+
+void sheet_left(Sheets*, Sheet* sheet) {
+    sheet->here = false;
+    if (sheet_unsaved(*sheet) && sheet->text.on_disk == OnDisk::Same) save(sheet, true);
+}
+
+void sheets_leave(Sheets* s) {
+    if (!s->in_view) return;
+    bool busy = false;
+    for (u32 i = 0; i < s->count; ++i) {
+        Sheet* sheet = s->items[i];
+        if (!sheet->there) continue;
+        Document* d = &sheet->text;
+        if (d->loading && job_done(d->job)) document_loaded(d);
+        if (d->saving && job_done(d->save_job)) saved(sheet);
+        if (sheet_unsaved(*sheet) && sheet->tried != d->buffer.revision) sheet_left(s, sheet);
+        if (sheet->diff) {
+            os::command_close(sheet->diff);
+            sheet->diff = nullptr;
+            sheet->diff_of = 0;
+        }
+        busy = busy || d->saving || d->loading; // (a finished job gives a frame)
+        if (d->saving || d->loading) continue;
+        os::watch_end(d->watch); // looked at again when it is back: document_watch says if it is another by then
+        d->watch = 0;
+    }
+    s->in_view = busy;
+}
+
+void sheets_save_now(Sheets* s) {
+    for (u32 i = 0; i < s->count; ++i) settle(s, s->items[i]);
+}
+
+void sheet_show(Sheets* s, u32 which) {
+    if (which >= s->count) return;
+    if (which != s->current) {
+        if (sheet_now(s)->there) sheet_left(s, sheet_now(s));
+        s->current = which;
+        s->changed = true;
+    }
+    wake(s, sheet_now(s));
+    app::request_frame();
+}
+
+void sheet_open(Sheets* s, Str path, i32 line, bool stays) {
+    if (!path.len || path.len >= sizeof(s->wanted)) return;
+    format(s->wanted, sizeof(s->wanted), "%s", path);
+    s->wanted_line = line;
+    s->wanted_stays = stays;
+    app::request_frame();
+}
+
+void sheet_close(Sheets* s, u32 which) {
+    if (!which || which >= s->count) return;
+    Sheet* sheet = s->items[which];
+    if (which == s->current) sheet_show(s, which + 1 < s->count ? which + 1 : which - 1);
+    else if (sheet->there) sheet_left(s, sheet);
+    sheet->closing = true;
+    s->changed = true;
+    app::request_frame();
+}
+
+void sheet_save(Sheets*, Sheet* sheet) {
+    if (ready(*sheet) && (edit::document_modified(sheet->text) || sheet->problem)) save(sheet, false);
+}
+
+void sheets_invent(Sheets* s, Str notes, Str path, Str text, Str hunks) {
+    Sheet* sheet = sheet_now(s);
+    wake(s, sheet);
+    document_set_text(&sheet->text, notes);
+    if (!path.len) return;
+    sheet = add(s);
+    format(sheet->path, sizeof(sheet->path), "%s", path);
+    sheet->there = true;
+    document_init(&sheet->text);
+    usize from = path.len;
+    while (from && path.ptr[from - 1] != '/') --from;
+    document_new(&sheet->text, sheet->path + from);
+    document_set_text(&sheet->text, text);
+    sheet->hunks_arena = arena_create(CELERE_KB(64));
+    for (Str line; next_line(&hunks, &line);) keep_hunk(sheet, line);
+    mark(sheet);
+}
+
+} // namespace orbit

@@ -8,10 +8,15 @@
 //     chat 5f0c...-... La tabella dei turni
 //     shell
 //     current 1
+//     beside 500 open
+//     file src/tema.cpp
+//     sheet 1
 //     front 0
 //
 // "color" is the one the repository is known by; "wide" and "tall", how the window is shared among the columns of its chats, and
 // each column among the chats in it: a thousand is an equal part. "current" is the place of the chat that was in front in its repository, "front" that of the repository. Counted from 0.
+// "beside" is the share of the room that notes and files have, in thousandths, and whether they are there; "file" one that is
+// open, "sheet" which is in front (0: the notes).
 
 #include "celere/core/base.h"
 
@@ -24,6 +29,7 @@ using namespace celere;
 
 constexpr u32 k_most_repos = 16;
 constexpr u32 k_most_in_repo = 6;
+constexpr u32 k_most_files = 7; // open beside the chats: with the notes, k_most_sheets
 
 struct SavedChat {
     bool claude = true;
@@ -37,6 +43,11 @@ struct SavedRepo {
     u32 current = 0;
     u32 color = 0;
     u32 wide[k_most_in_repo] = {}, tall[k_most_in_repo] = {}; // zero: as they come
+    u32 beside = 0;      // 0: never opened
+    bool beside_open = false;
+    char files[k_most_files][520] = {};
+    u32 file_count = 0;
+    u32 sheet = 0;
 };
 struct SavedSession {
     SavedRepo repos[k_most_repos];

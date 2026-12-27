@@ -73,3 +73,14 @@ TEST(git_lines_cut_short_do_no_harm) {
     GitNews twice = read("1 D. N... 1 0 0 a 0 a.txt\n? a.txt\n", scratch.arena);
     CHECK(twice.count == 1 && of(twice, "a.txt") == Change::Modified);
 }
+
+TEST(git_says_where_a_file_differs) {
+    LineHunk h;
+    CHECK(git_hunk("@@ -12,3 +14,2 @@ void f() {", &h) && h.line == 13 && h.added == 2 && h.removed == 3);
+    CHECK(git_hunk("@@ -9 +12 @@", &h) && h.line == 11 && h.added == 1 && h.removed == 1);
+    CHECK(git_hunk("@@ -0,0 +1,40 @@", &h) && h.line == 0 && h.added == 40 && h.removed == 0);
+    CHECK(git_hunk("@@ -16,2 +18,0 @@", &h) && h.line == 18 && h.added == 0 && h.removed == 2); // taken away after line 18, before what is now the 19th
+    CHECK(git_hunk("@@ -1,5 +0,0 @@", &h) && h.line == 0 && h.added == 0);
+    const char* const others[] = {"", "@@", "@@ -", "@@ -1", "@@ -1 +", "@@ -1 +2", "@@ -a +2 @@", "@@ -1,x +2 @@", "+@@ -1 +2 @@", "--- a/file", "@@ -99999999999 +1 @@"};
+    for (const char* other : others) CHECK(!git_hunk(other, &h));
+}
