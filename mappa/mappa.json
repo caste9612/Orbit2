@@ -23,7 +23,7 @@
     { "numero": "0.8.10", "commit": "4f3028b", "cosa": "Tante repository tengono il nome; le vecchie chat compaiono subito, e ci sono tutte", "stato": "da-provare", "schermata": "molte" },
     { "numero": "0.8.11", "commit": "14de863", "cosa": "Un tasto che non pu\u00f2 fare niente dice perch\u00e9", "stato": "da-provare", "schermata": "sei-piena" },
     { "numero": "0.8.12", "commit": "ba2c4c4", "cosa": "Nome, richiesta e testo di una chat allineati al pixel", "stato": "da-provare", "schermata": "aspetta" },
-    { "numero": "0.8.13", "commit": "81bf591", "cosa": "Le chat appena aperte stanno sotto \xabDa cominciare\xbb", "stato": "da-provare", "schermata": "tutte" }
+    { "numero": "0.8.13", "commit": "81bf591", "cosa": "Le chat appena aperte stanno sotto \u00abDa cominciare\u00bb", "stato": "da-provare", "schermata": "tutte" }
   ],
   "parti": [
     {
