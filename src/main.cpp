@@ -81,6 +81,7 @@ constexpr ui::Command k_beside = {"A&ppunti e file", ui::Icon::Note, {Key::E, Mo
 constexpr ui::Command k_find = {"&Cerca nel file", ui::Icon::Search, {Key::F, Mod_Ctrl}}; // or in the notes: whichever is in front
 constexpr ui::Command k_change_next = {.label = "Alle righe cambiate &dopo", .icon = ui::Icon::ArrowDown, .keys = {Key::F7}, .repeats = true}; // in a file
 constexpr ui::Command k_change_before = {.label = "Alle righe cambiate p&rima", .icon = ui::Icon::ArrowUp, .keys = {Key::F7, Mod_Shift}, .repeats = true};
+constexpr ui::Command k_close = {"Chiudi il fi&le", ui::Icon::Close, k_close_file};
 constexpr ui::Command k_search = {"Cerca nei &file", ui::Icon::Search, {Key::F, Mod_Ctrl | Mod_Shift}};
 constexpr ui::Command k_settings = {"I&mpostazioni\xE2\x80\xA6", ui::Icon::Adjust, {Key::Comma, Mod_Ctrl}};
 constexpr ui::Command k_send = {"&Manda alla chat", ui::Icon::ArrowRight, {Key::Enter, Mod_Ctrl}}; // while one is in the notes
@@ -511,6 +512,11 @@ void commands() {
         const bool text = !r->days && sheet->there && sheet->text.state == edit::DocState::Ready && !sheet->text.loading;
         const bool elsewhere = g.typing_in == k_none && !g.beside.in_notes && !g.beside.in_file; // in the tree, where it was opened: they are for the one in front
         if (text && (((g.beside.in_notes || g.beside.in_file || elsewhere) && ui::command(k_find)) || g.beside.find)) find_open(&sheet->text);
+        if (!r->days && sheet->path[0] && (g.beside.in_file || elsewhere) && ui::command(k_close)) {
+            sheet_close(r->sheets, r->sheets->current);
+            r->sheets->take_focus = true;
+            sheet = sheet_now(r->sheets);
+        }
         const bool in_file = text && sheet->path[0] && (g.beside.in_file || elsewhere);
         if ((in_file && ui::command(k_change_next)) || (text && g.beside.change > 0)) sheet_next_change(sheet, true);
         if ((in_file && ui::command(k_change_before)) || (text && g.beside.change < 0)) sheet_next_change(sheet, false);
@@ -706,7 +712,7 @@ void top_bar() {
 // ---- the chats -----------------------------------------------------------------------------------------
 
 void chat_state(const Chat& chat, bool in_words, ui::Color color) {
-    if (chat.ended) ui::text("finita", ui::status_style());
+    if (chat.ended) ui::text(chat.claude ? "finita" : "finito", ui::status_style());
     else if (chat_waits(chat)) waiting_plate(1);
     else if (chat_works(chat)) {
         working_sign(color);
@@ -855,8 +861,8 @@ void open_link(Repo* repo, const ui::TerminalSignal& signal) {
     opening.job = job_start([](void*) { opening.is_file ? os::shell_show(opening.what) : os::shell_open(opening.what); }, nullptr);
 }
 
-// One has gone up to read: the way back, over the last line.
-void to_the_end(u32 slot) {
+// Over the last line of a terminal, on the right: what there is to do about it.
+bool plate_button(const char* kind, ui::Icon icon, Str words, Str keys) {
     const ui::Theme& t = ui::theme();
     ui::Style plate;
     plate.floating = true;
@@ -867,14 +873,25 @@ void to_the_end(u32 slot) {
     plate.border = 1;
     plate.border_color = t.popup_border;
     plate.pad = ui::pad(1, 1);
-    ui::begin(plate, 0, "to_the_end");
-    if (ui::button(ui::Icon::ArrowDown, "In fondo", ui::ButtonKind::Ghost)) {
-        ui::terminal_show_end(&g.model.chats[slot].view);
-        g.focus = slot;
-        app::request_frame();
-    }
-    ui::tooltip("Ctrl Maiusc Fine");
+    ui::begin(plate, 0, kind);
+    const bool clicked = ui::button(icon, words, ui::ButtonKind::Ghost);
+    ui::tooltip(keys);
     ui::end();
+    return clicked;
+}
+
+// One has gone up to read: the way back.
+void to_the_end(u32 slot) {
+    if (!plate_button("to_the_end", ui::Icon::ArrowDown, "In fondo", "Ctrl Maiusc Fine")) return;
+    ui::terminal_show_end(&g.model.chats[slot].view);
+    g.focus = slot;
+    app::request_frame();
+}
+
+void wake(u32 slot) {
+    g.wake = slot;
+    g.focus = slot;
+    app::request_frame();
 }
 
 void chat_terminal(Repo* r, u32 place) {
@@ -914,11 +931,14 @@ void chat_terminal(Repo* r, u32 place) {
             g.turned -= static_cast<f32>(notches);
         }
     }
+    const bool again = chat.ended && ui::focus() == id && ui::window_active() && ui::key_struck(Key::Enter);
     ui::Style place_of_it;
     place_of_it.w = place_of_it.h = ui::grow();
     ui::begin(place_of_it, 0, "with_plate");
     const ui::TerminalSignal signal = ui::terminal("##terminal", chat.terminal, &chat.view, look);
     if (!chat.view.following && !chat.view.alternate) to_the_end(slot);
+    else if (chat.ended && plate_button("wake", ui::Icon::Refresh, chat.claude ? "Riprendi" : "Riapri", "Invio")) wake(slot);
+    if (again) wake(slot);
     ui::end();
     if (signal.focused) g.typing_in = slot;
     if (signal.focused && ui::window_active()) {
@@ -1066,12 +1086,8 @@ void show_chat(Repo* r, u32 place, Room room) {
         ui::text(question.len ? question : Str(talk->asked), words);
         ui::end();
     }
-    if (!chat.terminal || chat.ended) {
-        if (ui::icon_button(ui::Icon::Refresh, "wake")) {
-            g.wake = slot;
-            g.focus = slot;
-            app::request_frame();
-        }
+    if (!chat.terminal) {
+        if (ui::icon_button(ui::Icon::Refresh, "wake")) wake(slot);
         ui::tooltip(chat.claude ? "Riprende la chat" : "Riapre il terminale");
     }
     if (r->count > 1) {

@@ -142,15 +142,6 @@ void small_text(Str words) {
     ui::text(words, s);
 }
 
-void copy_path(const Repo& r, Str path, bool whole) {
-    char text[1200];
-    format(text, sizeof(text), "%s%s%s", whole ? r.folder : "", whole ? "\\" : "", path);
-    if (whole)
-        for (char* c = text; *c; ++c)
-            if (*c == '/') *c = '\\';
-    ui::clipboard_set(text);
-}
-
 void give_to_chat(Model* m, const Repo& r, Str path) { // named as Claude Code wants a file to be named
     if (!r.count) return;
     Chat& chat = m->chats[r.chats[r.current]];
@@ -600,6 +591,15 @@ void folder_arrow(bool open) {
     ui::Style arrow;
     arrow.w = arrow.h = ui::px(12);
     ui::canvas(arrow, open ? paint_arrow<true> : paint_arrow<false>, nullptr, 0, "arrow");
+}
+
+void copy_path(const Repo& r, Str path, bool whole) {
+    char text[1200];
+    format(text, sizeof(text), "%s%s%s", whole ? r.folder : "", whole ? "\\" : "", path);
+    if (whole)
+        for (char* c = text; *c; ++c)
+            if (*c == '/') *c = '\\';
+    ui::clipboard_set(text);
 }
 
 void file_menu(Model* m, Repo* r, Str path) { menu_of(m, r, path, false); }

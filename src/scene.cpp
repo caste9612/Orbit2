@@ -191,6 +191,7 @@ void scene_make(Model* m, Str name) {
         add_chat(m, 1, "Due monitor", Doing::Asking);
         Chat& last = add_chat(m, 1, "Volume", Doing::Resting);
         last.ended = true;
+        term::terminal_feed(last.terminal, "\x1b[?25l"); // as when its program ends
         m->repos[1].one = str_eq(name, "una");
     }
     m->repos[1].files = files_open(m->repos[1].folder);

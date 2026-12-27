@@ -39,7 +39,7 @@ using namespace celere;
 
 constexpr u32 k_most_repos = 16;
 constexpr u32 k_most_in_repo = 6;
-constexpr u32 k_most_files = 7; // open beside the chats: with the notes, k_most_sheets
+constexpr u32 k_most_files = 15; // open beside the chats: with the notes, k_most_sheets
 
 struct SavedChat {
     bool claude = true;

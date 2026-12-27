@@ -158,6 +158,28 @@ TEST(talk_knows_the_files_a_command_has_written) {
     CHECK(t.count >= 3 && str_eq(t.files[t.count - 1].path, "D:\\Ledge\\src\\nuovo.h"));
 }
 
+TEST(talk_has_the_files_of_the_agents_it_has_sent) {
+    static Talk t;
+    new (&t) Talk();
+    talk_line(&t, R"({"type":"user","timestamp":"2026-12-27T10:08:25.033Z","message":{"content":"Aggiungi un tema."}})");
+    writes(&t, "Edit", "D:\\\\Ledge\\\\src\\\\tema.cpp", "uno");
+    const auto theirs = [](const char* minute, const char* path, const char* call) {
+        char line[900];
+        format(line, sizeof(line), R"({"type":"assistant","isSidechain":true,"timestamp":"2026-12-27T10:%s:25.033Z","message":{"content":[{"type":"text","text":"Va bene?"},{"type":"tool_use","id":"%s","name":"Write","input":{"file_path":"%s","description":"altro"}}],"stop_reason":"end_turn"}})", minute, call, path);
+        helper_line(&t, line);
+    };
+    theirs("07", "D:\\\\Ledge\\\\prima.h", "a"); // before the chat was asked
+    CHECK(t.count == 1);
+    theirs("09", "D:\\\\Ledge\\\\src\\\\aiuto.h", "b");
+    CHECK(t.count == 2 && str_eq(t.files[0].path, "D:\\Ledge\\src\\aiuto.h") && t.files[0].writing());
+    CHECK(!t.question[0] && !t.ended && str_eq(t.said, "Ecco") && str_eq(t.asked, "Aggiungi un tema.")); // its words are not of the chat
+    helper_line(&t, R"({"type":"user","isSidechain":true,"timestamp":"2026-12-27T10:09:26.033Z","message":{"content":[{"type":"tool_result","tool_use_id":"b"}]},"toolUseResult":{"bashEditDiff":{"changedFiles":["D:\\Ledge\\src\\comando.h"]}}})");
+    CHECK(t.count == 3 && str_eq(t.files[0].path, "D:\\Ledge\\src\\comando.h") && !t.files[1].writing() && t.files[2].writing());
+    helper_line(&t, R"({"type":"user","isSidechain":true,"timestamp":"2026-12-27T10:09:27.033Z","message":{"content":"Un compito, a parole"}})");
+    helper_line(&t, "{\"type\":\"assistant\"");
+    CHECK(t.count == 3 && str_eq(t.asked, "Aggiungi un tema."));
+}
+
 TEST(past_chats_have_a_name_and_the_last_request) {
     PastChat p;
     past_line(&p, R"({"type":"ai-title","aiTitle":"Tema chiaro","sessionId":"x"})");

@@ -41,6 +41,9 @@ struct Talk {
 };
 
 void talk_line(Talk* talk, Str line); // one line of the conversation, in their order
+// One line of the conversation of an agent that this one has sent to work: of that only the files count, and only those since
+// this one was asked.
+void helper_line(Talk* talk, Str line);
 
 // A conversation of the past, by what its last lines say: how it is called, and what it was asked last.
 struct PastChat {

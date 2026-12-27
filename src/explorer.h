@@ -12,6 +12,7 @@ void explorer_take_keyboard();
 bool explorer_has_keyboard(); // in the last frame there was one
 void file_menu(Model* m, Repo* r, Str path); // of the file declared just before
 void folder_arrow(bool open);
+void copy_path(const Repo& r, Str path, bool whole); // `whole`: as Windows has it; otherwise from the repository
 // In the Explorer of Windows: never opened, since opening a program starts it.
 void show_outside(const Repo& r, Str path);
 

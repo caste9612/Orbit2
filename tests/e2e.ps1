@@ -5,17 +5,18 @@
 #
 # In debug, where the assertions are: a text given a number it does not use shows only there.
 #
-#     ./tests/e2e.ps1 [-Config release] [-Round again|days|files|indents|names|pictures|returns|terminal|waits|writes]
-param([string]$Config = 'debug', [ValidateSet('', 'again', 'days', 'files', 'indents', 'names', 'pictures', 'returns', 'terminal', 'waits', 'writes')][string]$Round = '')
+#     ./tests/e2e.ps1 [-Config release] [-Round again|days|files|helpers|indents|names|pictures|returns|terminal|waits|writes]
+param([string]$Config = 'debug', [ValidateSet('', 'again', 'days', 'files', 'helpers', 'indents', 'names', 'pictures', 'returns', 'terminal', 'waits', 'writes')][string]$Round = '')
 $ErrorActionPreference = 'Stop'
 if (-not $Round) {
     $me = $PSCommandPath
-    $results = 'again', 'days', 'files', 'indents', 'names', 'pictures', 'returns', 'terminal', 'waits', 'writes' | ForEach-Object -ThrottleLimit 10 -Parallel {
+    $rounds = 'again', 'days', 'files', 'helpers', 'indents', 'names', 'pictures', 'returns', 'terminal', 'waits', 'writes'
+    $results = $rounds | ForEach-Object -ThrottleLimit 10 -Parallel {
         $said = & (Get-Process -Id $PID).Path -NoProfile -File $using:me -Config $using:Config -Round $_ 2>&1 | Out-String
         [pscustomobject]@{ Round = $_; Said = $said; Code = $LASTEXITCODE }
     }
     foreach ($r in $results | Sort-Object Round) { "---- $($r.Round)"; $r.Said.TrimEnd() }
-    if (@($results).Count -ne 9 -or ($results | Where-Object Code -ne 0)) { 'failed'; exit 1 }
+    if (@($results).Count -ne $rounds.Count -or ($results | Where-Object Code -ne 0)) { 'failed'; exit 1 }
     'all passed'
     exit 0
 }
@@ -243,6 +244,12 @@ if ($Round -eq 'again') {
     [IO.File]::WriteAllText("$work\config\typed.txt", 'x')
     Check 'the size of the text is kept' ([IO.File]::ReadAllText("$work\data\session.txt") -match '(?m)^text 16$')
 
+    # One that has ended goes on with an Enter, that is not written in it.
+    Remove-Item "$work\config\sessions\*.json"
+    Run @('--wait', '3000', '--click', $chat, '--wait', '200', '--key', 'Ctrl+D', '--wait', '1500', '--key', 'Enter', '--wait', '3500') 'it ends, and goes on' 4 -lookFor 'text "finita"'
+    Check 'a chat whose program has ended says so, and offers to go on' ($tree -match 'text "finita"' -and $tree -match 'button "Riprendi"')
+    Check 'and an Enter is enough' (@(Get-ChildItem "$work\config\sessions\*.json").Count -eq 2 -and @(Get-ChildItem "$work\config\projects" -Recurse -Filter '*.jsonl').Count -eq 1 -and (Typed) -ceq 'x')
+
     # A file that falls on a chat is written there; a folder is opened.
     $null = New-Item -ItemType Directory -Force "$work\Con uno spazio"
     [IO.File]::WriteAllText("$work\Con uno spazio\nota.txt", 'x')
@@ -251,6 +258,15 @@ if ($Round -eq 'again') {
     Check 'the files that fall on a chat are written there, without an Enter' ((Typed) -ceq $wanted)
     if ((Typed) -cne $wanted) { "typed: '$(Typed)'"; "wanted: '$wanted'" }
     Check 'and a folder is a repository' ([IO.File]::ReadAllText("$work\data\session.txt") -match '(?m)^repo .*Altro$')
+} elseif ($Round -eq 'helpers') {
+    # An agent that the chat has sent to work: what it writes is under the name of the chat.
+    [IO.File]::WriteAllText("$work\Misure\src\agente.md", "x`n")
+    "repo $work\Misure`nchat $([guid]::NewGuid()) Prova del titolo`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
+    Run @('--wait', '5200') 'an agent writes' 4.4 -lookFor 'text "3 file"'
+    Check 'the file of an agent is of the chat that has sent it' ($tree -match 'Toccati adesso' -and $tree -match 'listitem "aiuto\.h"' -and $tree -match 'text "3 file"[^\n]*\n[^\n]*"\+9"')
+    Check 'and what it did before is not' ($tree -notmatch 'di-prima')
+    Check 'nor are its words those of the chat' ($tree -notmatch 'Va bene\?')
+    if ($failed) { $tree }
 } elseif ($Round -eq 'writes') {
     $file = "$work\Misure\src\misure.cpp"
     $chat = [guid]::NewGuid()
@@ -277,6 +293,12 @@ if ($Round -eq 'again') {
     Check 'the one of the disk is taken, and one goes on from there' ([IO.File]::ReadAllText($file) -ceq "Xaltro`n" -and -not (Get-ChildItem "$work\data\notes" -Filter 'unsaved-*.txt'))
     Run @('--wait', '1500', '--click', $first, '--type', 'W', '--wait', '1200', '--click', $strip.Ours, '--wait', '900') 'ours is taken' 0 2 { [IO.File]::WriteAllText($file, "ancora altro`n") }
     Check 'ours is taken, when the user says so' ([IO.File]::ReadAllText($file) -ceq "WXaltro`n" -and -not (Get-ChildItem "$work\data\notes" -Filter 'unsaved-*.txt'))
+
+    # Closed with the keys: what was written in it is saved, and the keyboard is in the one that is left.
+    Run @('--wait', '1500', '--click', $first, '--type', 'V', '--key', 'Ctrl+W', '--wait', '700', '--type', 'nota', '--wait', '1800') 'closed with the keys'
+    Check 'Ctrl+W closes the file, and saves it' ([IO.File]::ReadAllText($file) -ceq "VWXaltro`n" -and [IO.File]::ReadAllText("$work\data\session.txt") -notmatch '(?m)^file ')
+    Check 'and one goes on writing in what is left' (@(Get-ChildItem "$work\data\notes" -Filter '*.md' | Where-Object { [IO.File]::ReadAllText($_) -ceq 'nota' }).Count -eq 1)
+    Get-ChildItem "$work\data\notes" -Filter '*.md' | ForEach-Object { [IO.File]::WriteAllText($_, '') }
 
     # The notes: what is prepared goes to the chat, and the Enter does not.
     Run @('--wait', '2400', '--click', '300,57', '--wait', '200', '--type', 'scritto con calma', '--key', 'Enter', '--key', 'Enter', '--type', 'per dopo', '--key', 'Up', '--key', 'Up', '--wait', '200', '--key', 'Ctrl+Enter', '--wait', '1500') 'the notes'

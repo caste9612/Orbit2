@@ -33,6 +33,19 @@ void sheet_tab(Repo* r, u32 which, f32 room, bool in_words) {
     const ui::Focus focus = ui::focusable(id);
     if (!notes) ui::tooltip(sheet->path);
     else if (!in_words) ui::tooltip(name);
+    if (!notes && ui::begin_context_menu("menu")) {
+        if (ui::menu_item(ui::Icon::Close, "&Chiudi", ui::keys_text(k_close_file))) sheet_close(s, which);
+        if (ui::menu_item("Chiudi gli &altri", {}, {.enabled = s->count > 2})) {
+            sheet_show(s, which);
+            for (u32 i = 1; i < s->count; ++i)
+                if (i != which) sheet_close(s, i);
+        }
+        ui::menu_separator();
+        if (ui::menu_item(ui::Icon::File, "Mostra nell'al&bero")) files_reveal(r->files, sheet->path);
+        if (ui::menu_item(ui::Icon::Copy, "C&opia il percorso")) copy_path(*r, sheet->path, true);
+        if (ui::menu_item(ui::Icon::Folder, "Mostra in Win&dows")) show_outside(*r, sheet->path);
+        ui::end_menu();
+    }
     ui::Style tab;
     tab.dir = ui::Dir::Row;
     if (!notes) tab.w = ui::px(room);
@@ -251,36 +264,28 @@ BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
     // The file in front has its whole name, and the others share what is left. Where that is little, the notes and the days
     // say their names only in front; where it is less, the files there is no room for are in a menu.
     const bool on_notes = !s->current && !r->days;
-    const u32 others = count - 1 - (s->current ? 1 : 0);
-    f32 front = s->current ? tab_wants(*sheet_now(s)) : 0, wanted = 0;
-    for (u32 i = 1; i < count; ++i) wanted += i == s->current ? 0 : tab_wants(*s->items[i]);
+    f32* wants = static_cast<f32*>(ui::frame_alloc(sizeof(f32) * count, alignof(f32)));
+    for (u32 i = 1; i < count; ++i) wants[i - 1] = tab_wants(*s->items[i]);
     f32 room = width - 34 - 92 - (in_git ? 82.0f : 0.0f) - static_cast<f32>(count);
-    const bool in_words = front + static_cast<f32>(others) * k_least_named <= room;
+    const bool in_words = (s->current ? wants[s->current - 1] : 0) + static_cast<f32>(count - 1 - (s->current ? 1 : 0)) * k_least_named <= room;
     if (!in_words) room += (on_notes ? 0.0f : 54.0f) + (in_git && !r->days ? 44.0f : 0.0f);
-    u32 shown = others;
-    if (front + static_cast<f32>(others) * k_small_tab > room) {
-        room -= 40; // the menu
-        front = min_of(front, max_of(room, k_small_tab));
-        shown = min_of(others, static_cast<u32>(max_of(room - front, 0.0f) / k_small_tab));
-    }
-    const u32 tabs = shown + (s->current ? 1 : 0); // side by side, from first_tab
-    if (s->current && s->current < s->first_tab) s->first_tab = s->current;
-    if (s->current && s->current >= s->first_tab + tabs) s->first_tab = s->current + 1 - tabs;
-    s->first_tab = clamp(s->first_tab, 1u, max_of(count - tabs, 1u));
-    f32 each = shown ? (room - front) / static_cast<f32>(shown) : 0;
-    if (each < k_least_named) each = min_of(each, k_small_tab);
+    const int files = static_cast<int>(count) - 1;
+    const ui::TabsFit fit = ui::tabs_fit(wants, files, static_cast<int>(s->current) - 1, room, k_small_tab, 40, static_cast<int>(s->first_tab));
+    s->first_tab = static_cast<u32>(fit.first);
+    const f32 each = fit.each < k_least_named ? min_of(fit.each, k_small_tab) : fit.each;
     sheet_tab(r, 0, 0, in_words || on_notes);
     if (in_git) days_tab(r, in_words || r->days);
-    for (u32 i = s->first_tab; i < s->first_tab + tabs; ++i) {
-        const f32 wants = tab_wants(*s->items[i]), its = i == s->current ? front : front + wanted <= room ? wants : min_of(wants, each);
+    const u32 from = 1 + s->first_tab, past = from + static_cast<u32>(fit.shown);
+    for (u32 i = from; i < past; ++i) {
+        const f32 its = i == s->current ? fit.front : min_of(wants[i - 1], each);
         sheet_tab(r, i, its, i == s->current || its > k_small_tab);
     }
-    if (shown < others) {
+    if (fit.shown < files) {
         char more[8];
-        format(more, sizeof(more), "+%u", others - shown);
+        format(more, sizeof(more), "+%d", files - fit.shown);
         if (ui::begin_menu(ui::frame_str(more))) {
             for (u32 i = 1; i < count; ++i) {
-                if (i >= s->first_tab && i < s->first_tab + tabs) continue;
+                if (i >= from && i < past) continue;
                 ui::push_id(static_cast<u64>(i));
                 if (ui::menu_item(s->items[i]->path)) {
                     r->days = false;

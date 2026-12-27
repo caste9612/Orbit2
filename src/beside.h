@@ -5,6 +5,8 @@
 
 namespace orbit {
 
+constexpr ui::Keys k_close_file = {Key::W, Mod_Ctrl}; // the one in front; in a terminal it is of the program
+
 struct BesideSignal {
     bool send = false;  // what is chosen in the notes goes to the chat: beside_take
     bool close = false; // the panel

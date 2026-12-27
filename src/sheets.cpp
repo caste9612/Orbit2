@@ -293,7 +293,7 @@ void open_wanted(Sheets* s) {
 } // namespace
 
 Sheets* sheets_make(const char* repository, const char* kept_in) {
-    Sheets* s = arena_new_root<Sheets>(CELERE_MB(1));
+    Sheets* s = arena_new_root<Sheets>(CELERE_MB(4));
     format(s->repository, sizeof(s->repository), "%s", repository);
     format(s->kept_in, sizeof(s->kept_in), "%s", kept_in);
     add(s); // the notes

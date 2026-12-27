@@ -1,5 +1,6 @@
 # In place of Claude Code, for the tests: it writes the file a running chat has, with the states it goes through,
 # a title, a conversation with one request that ends with a question, and two files in the folder it is started in, one of them as a command does (src/nuovo.h, src/comando.cpp; only if there is a src).
+# If there is a src/agente.md it also sends an agent to work, that writes src/aiuto.h and has its own conversation, as those of Claude Code.
 # No model, no network, nothing spent.
 #
 #     orbit2 --claude "powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File tests/fake-claude.ps1" --data <folder>
@@ -43,9 +44,25 @@ if (Test-Path "$PWD/src") {
     [IO.File]::WriteAllText("$PWD/src/comando.cpp", "uno`ndue`n")
     Tell @{ type = 'user'; message = @{ content = @(@{ type = 'tool_result'; tool_use_id = 'due'; content = 'fatto' }) }; toolUseResult = @{ bashEditDiff = @{ changedFiles = @("$PWD\src\comando.cpp"); createdFiles = @("$PWD\src\comando.cpp") } } }
 }
+if (Test-Path "$PWD/src/agente.md") {
+    $theirs = "$folder/$id/subagents/agent-a1.jsonl"
+    $null = New-Item -ItemType Directory -Force (Split-Path $theirs)
+    function Theirs($line, $when) { $line.isSidechain = $true; $line.timestamp = $when.ToString('yyyy-MM-ddTHH:mm:ss.fffZ'); [IO.File]::AppendAllText($theirs, (ConvertTo-Json -Compress -Depth 9 $line) + "`n") }
+    Theirs @{ type = 'assistant'; message = @{ content = @(@{ type = 'tool_use'; id = 'prima'; name = 'Write'; input = @{ file_path = "$PWD\src\di-prima.h" } }) } } ([DateTime]::UtcNow.AddHours(-1))
+    Start-Sleep -Milliseconds 500 # what follows is told by itself, with nothing new in the conversation of the chat
+    Theirs @{ type = 'assistant'; message = @{ content = @(@{ type = 'text'; text = 'Va bene?' }, @{ type = 'tool_use'; id = 'aiuto'; name = 'Write'; input = @{ file_path = "$PWD\src\aiuto.h" } }) } } ([DateTime]::UtcNow)
+    [IO.File]::WriteAllText("$PWD/src/aiuto.h", "uno`ndue`ntre`nquattro`n")
+    Theirs @{ type = 'user'; message = @{ content = @(@{ type = 'tool_result'; tool_use_id = 'aiuto'; content = 'fatto' }) } } ([DateTime]::UtcNow)
+    Start-Sleep -Seconds 60
+}
 Start-Sleep -Milliseconds 900
 Tell @{ type = 'assistant'; message = @{ content = @(@{ type = 'text'; text = "Il file nuovo funziona.`n`nLo aggiungo anche alle **prove**?" }); stop_reason = 'end_turn' } }
 Say 'idle'
 'fine del turno'
 # What is typed or pasted is kept, letter by letter: a test looks at whether an Enter has come with it.
-while ($true) { [IO.File]::AppendAllText("$config/typed.txt", [string][Console]::ReadKey($true).KeyChar) }
+# Ctrl+D ends it.
+while ($true) {
+    $key = [Console]::ReadKey($true).KeyChar
+    if ([int]$key -eq 4) { exit 0 }
+    [IO.File]::AppendAllText("$config/typed.txt", [string]$key)
+}

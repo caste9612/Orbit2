@@ -34,7 +34,7 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | 5 | **Il nucleo, limato con l'utente** finché è una base solida: «iterare sul nuovo nucleo dell'app per affinare il tutto». Quattro parti, scelte tutte da lui e in quest'ordine: | ◐ |
 | 5a | Le chat: spostarle, rinominarle, riprenderne una vecchia, passare dall'una all'altra dalla tastiera, saltare a chi ti aspetta | ☑ «Per ora vanno bene così, poi ci ritorniamo» (27 dicembre) |
 | 5b | Il terminale: carattere e dimensione, scorrere, incollare immagini e file | ◐ fatto (0.6.1), da provare con l'utente |
-| 5c | Explorer e file: cercare dentro i file, Ctrl+F in un file, creare, rinominare ed eliminare dall'albero; il rientro da solo, da una modifica all'altra (F7), le immagini | ◐ fatto (0.8.1), da provare con l'utente |
+| 5c | Explorer e file: cercare dentro i file, Ctrl+F in un file, creare, rinominare ed eliminare dall'albero; il rientro da solo, da una modifica all'altra (F7), le immagini | ◐ fatto (0.8.3), da provare con l'utente |
 | 5d | Aspetto e impostazioni: una finestra di impostazioni, il testo di file e appunti, l'icona di Orbit 2 (tavola 37) | ◐ fatto (0.8.0), da provare con l'utente |
 | 6 | La vista a messaggi | ☐ |
 | 7 | Git: modifiche, commit, storia | ☐ |
@@ -84,6 +84,7 @@ dedotto da ciò che si vede, non da un documento.
 | L'albero, e ciò che si accende | Windows avvisa quando qualcosa cambia nella cartella: niente controlli a intervalli |
 | Nuovo, cambiato, eliminato; +12 −4 | `git status` e `git diff --numstat`, chiesti dopo un cambiamento, mai a orario |
 | Quale chat tocca quale file, e l'ultima richiesta | La conversazione che Claude Code scrive su disco (`projects/…/<chat>.jsonl`): solo l'ultimo turno, solo delle chat accese |
+| I file di un sotto-agente | La conversazione che scrive accanto a quella della chat (`…/<chat>/subagents/`): dei suoi passi contano solo i file, e solo dalla richiesta in poi |
 | Le conversazioni vecchie | L'ultima parte di ogni conversazione di quel repository (nome, ultima richiesta), letta quando si apre la lista |
 | «+12 −4» accanto a un file di una chat | da quando le hai fatto la richiesta: i commit fatti da allora (`git log --since`), più ciò che non è ancora in un commit |
 | Che cosa è cambiato in un giorno | `git log --raw --numstat` degli ultimi 90 giorni, chiesto quando la pagina «Giorni» è in vista e l'ultimo commit è un altro; oggi conta anche ciò che non è ancora in un commit |
@@ -100,6 +101,7 @@ nome hanno accanto la cartella; al massimo metà dell'explorer, gli altri con un
 | Spostare un repository | Si trascina la sua scheda, o tasto destro |
 | Rinominare | Due clic sul nome, F2 dalla chat, o tasto destro. Il nome dell'utente vince su quello che la chat si dà; cancellandolo torna quello |
 | Riprendere una conversazione vecchia | Ctrl+Maiusc+R: quelle di questo repository, dall'ultima, con una ricerca nel nome e nell'ultima richiesta. Quelle già aperte qui non ci sono; quelle aperte in un altro programma lo dicono |
+| Quando il suo programma finisce | Lo dice, e il cursore sparisce: Invio, o «Riprendi» in basso, e la conversazione va avanti; un terminale si riapre |
 | Dall'una all'altra | Alt e una freccia: quella che sta da quella parte. Dalla prima a sinistra, gli appunti; e da lì i file. Chi apre la ricerca e la chiude con Esc torna dov'era |
 | Da un repository all'altro | Ctrl+1…9, Ctrl+Tab |
 | A chi ti aspetta | Ctrl+Maiusc+J, ovunque sia; di nuovo, la prossima |
@@ -130,6 +132,7 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 | Un file o una cartella nuovi | Tasto destro su una cartella, su un file (nella sua cartella) o sotto l'ultima riga (nel repository). Il nome si scrive nell'albero; di un file nuovo si apre la scheda |
 | Rinominare | F2: è già scelto ciò che viene prima dell'estensione. Se il nome c'è già lo dice accanto, e non si copre niente |
 | Eliminare | Canc: chiede, e poi va nel Cestino |
+| Molti file aperti | Fino a quindici: quello davanti ha il nome intero, quelli senza posto sono in un menu, sotto il loro numero. Tasto destro su una scheda: chiudi, chiudi gli altri, mostra nell'albero. Ctrl+W chiude quello davanti; in un terminale quel tasto resta del programma |
 | Le schede aperte su ciò che si sposta | Si salvano prima, e seguono il file. Se una ha modifiche che non si possono salvare (l'ha scritta anche un altro), non si sposta niente |
 
 ## Appunti e file
@@ -161,6 +164,11 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 | «Riprendi una chat» chiudeva Orbit, solo in release: un errore del compilatore di Visual Studio | aggirato nella 0.92.0 (`celere/docs/scoperte.md`) |
 | Il colore di ciò che si cerca in un testo; un campo con selezionata solo una parte del nome | 0.93.0 |
 | L'Invio che apriva un file dall'albero si scriveva anche in quello che c'era davanti | corretto nella 0.93.0: un tasto è di chi aveva la tastiera |
+| Un editor che rientra da solo | 0.94.0 |
+| Usare il programma a mano senza sedercisi davanti | 0.95.0: `hands` |
+| Accendersi sulla barra quando una chat ti aspetta; di un `.ico` l'immagine più grande | 0.96.0 |
+| Un terminale finito mostrava ancora il cursore | corretto nella 0.97.1 |
+| Il conto delle schede quando non ci stanno tutte, ora anche di Stilo | 0.97.0: `ui::tabs_fit` |
 | Le virgolette dentro un argomento (`\"`) non sono lette | lasciato così: cambierebbe le applicazioni già installate |
 
 ## Limiti di oggi
@@ -168,8 +176,8 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 - Che una frase sia una domanda lo dice il punto interrogativo, se dopo non c'è molto altro: una domanda retorica conta, e una
   fatta senza punto interrogativo no.
 - Sei chat per repository, sedici repository, 48 chat in tutto.
-- Un file scritto da un sotto-agente, o da un comando in un'altra cartella, si accende nell'albero ma non sotto il nome della chat.
+- Un file scritto da un comando in un'altra cartella si accende nell'albero, ma non sotto il nome della chat.
 - Le righe +/− sono quelle che git conta nel file: se due chat toccano lo stesso, le vedono tutte e due.
 - Chiudendo Orbit le chat si fermano; riaprendolo riprendono la conversazione, quando il loro repository è davanti.
-- Sette file aperti per repository, oltre agli appunti; il prossimo prende il posto di quello aperto da più tempo.
+- Quindici file aperti per repository, oltre agli appunti; il prossimo prende il posto di quello aperto da più tempo.
 - La ricerca nei file non entra nei sottomoduli, e si ferma a duemila righe.

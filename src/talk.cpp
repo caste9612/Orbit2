@@ -112,18 +112,32 @@ void touched_by_command(Talk* talk, Str line) {
     }
 }
 
-void answered(Talk* talk, Str call, bool refused) {
-    if (talk->call[0] && str_eq(talk->call, call)) {
-        talk->call[0] = talk->wants[0] = 0;
-        if (talk->chooses) talk->question[0] = 0;
-        talk->chooses = false;
-    }
+// The request to write a file has its answer.
+void written(Talk* talk, Str call, bool refused) {
     for (u32 i = 0; i < talk->count; ++i) {
         if (!str_eq(talk->files[i].call, call)) continue;
         talk->files[i].call[0] = 0;
         if (refused) forget(talk, i);
         return;
     }
+}
+
+void answered(Talk* talk, Str call, bool refused) {
+    if (talk->call[0] && str_eq(talk->call, call)) {
+        talk->call[0] = talk->wants[0] = 0;
+        if (talk->chooses) talk->question[0] = 0;
+        talk->chooses = false;
+    }
+    written(talk, call, refused);
+}
+
+// A tool that writes a file is asked for.
+void writes(Talk* talk, Str block) {
+    Str input;
+    const bool notebook = json_is(block, "name", "NotebookEdit");
+    if (!notebook && !json_is(block, "name", "Write") && !json_is(block, "name", "Edit") && !json_is(block, "name", "MultiEdit")) return;
+    Scratch scratch;
+    if (json_member(block, "input", &input)) touched(talk, json_string(input, notebook ? "notebook_path" : "file_path", scratch.arena), json_string(block, "id"));
 }
 
 bool blank(char c) { return static_cast<u8>(c) <= ' '; }
@@ -294,10 +308,7 @@ void talk_line(Talk* talk, Str line) {
     for (Str block; json_next(&content, &block);) {
         if (of_claude && json_is(block, "type", "tool_use")) {
             sets_out(talk, block);
-            Str input;
-            const bool notebook = json_is(block, "name", "NotebookEdit");
-            if (!notebook && !json_is(block, "name", "Write") && !json_is(block, "name", "Edit") && !json_is(block, "name", "MultiEdit")) continue;
-            if (json_member(block, "input", &input)) touched(talk, json_string(input, notebook ? "notebook_path" : "file_path", scratch.arena), json_string(block, "id"));
+            writes(talk, block);
         } else if (of_claude && json_is(block, "type", "text")) {
             const bool failed = json_bool(line, "isApiErrorMessage");
             says(talk, json_string(block, "text", scratch.arena), failed || json_is(message, "stop_reason", "end_turn"));
@@ -311,6 +322,20 @@ void talk_line(Talk* talk, Str line) {
     }
     if (of_user) touched_by_command(talk, line);
     if (when) talk->when = when;
+}
+
+void helper_line(Talk* talk, Str line) {
+    const bool of_user = contains(line, "\"type\":\"user\""), of_claude = !of_user && contains(line, "\"type\":\"assistant\"");
+    if (!of_user && !of_claude) return;
+    const i64 when = unix_time(json_string(line, "timestamp"));
+    if (!when || when < talk->began) return; // it was at work already before
+    Str message, content;
+    if (!json_member(line, "message", &message) || !json_member(message, "content", &content) || content.ptr[-1] == '"') return;
+    for (Str block; json_next(&content, &block);) {
+        if (of_claude && json_is(block, "type", "tool_use")) writes(talk, block);
+        else if (of_user && json_is(block, "type", "tool_result")) written(talk, json_string(block, "tool_use_id"), json_bool(block, "is_error"));
+    }
+    if (of_user) touched_by_command(talk, line);
 }
 
 void past_line(PastChat* chat, Str line) {

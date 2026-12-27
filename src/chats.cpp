@@ -47,15 +47,26 @@ void read_note(void* user) {
 
 } // namespace
 
+// An agent that a chat has sent to work writes a conversation of its own, in a folder of that of the chat.
+struct Helper {
+    u64 name = 0;
+    u64 at = 0; // how far it has been read
+};
+constexpr u32 k_most_helpers = 64; // since the chat was asked
+
 // A conversation is read from where the reading had come to: it only grows. The first time, no more than its last part.
 struct Conversation {
     Conversation* next_free = nullptr;
     char path[1200] = "";
-    u32 watch = 0;
+    char helpers[1200] = ""; // the folder of theirs: there is none until there is one of them
+    u32 watch = 0, helpers_watch = 0;
     bool watch_tried = false; // there may be no room for another: not asked at every frame
     JobHandle reading;
     bool asked = false, going = false;
-    u64 at = 0;       // the job's, while it is going
+    u64 at = 0;       // from here on the job's, while it is going
+    Helper helper[k_most_helpers];
+    u32 helper_count = 0;
+    i64 helpers_since = 0; // of what was asked then
     Talk talk, next;  // what is shown, and what the job is making
 };
 
@@ -64,42 +75,68 @@ namespace {
 Arena g_conversations;
 Conversation* g_free_conversations = nullptr;
 
-void read_conversation(void* user) {
-    Conversation* c = static_cast<Conversation*>(user);
+// The lines that have come since `at`, those that are whole.
+void read_on(const char* path, u64* at, Talk* talk, void (*take)(Talk*, Str)) {
     constexpr u64 k_first = CELERE_MB(8), k_piece = CELERE_MB(32);
-    os::FileIn file = os::file_in_open(c->path);
+    os::FileIn file = os::file_in_open(path);
     if (!file.handle) return;
-    if (file.size < c->at) c->at = 0; // another file by the same name
+    if (file.size < *at) *at = 0; // another file by the same name
     bool whole_line = true;
-    if (!c->at && file.size > k_first) {
-        c->at = file.size - k_first;
+    if (!*at && file.size > k_first) {
+        *at = file.size - k_first;
         whole_line = false;
     }
-    while (c->at < file.size) {
+    while (*at < file.size) {
         Scratch scratch;
-        const usize size = static_cast<usize>(min_of(file.size - c->at, k_piece));
+        const usize size = static_cast<usize>(min_of(file.size - *at, k_piece));
         char* text = static_cast<char*>(arena_push(scratch.arena, size, 1));
-        if (!os::file_in_read(&file, c->at, text, size)) break;
+        if (!os::file_in_read(&file, *at, text, size)) break;
         usize end = size;
         while (end && text[end - 1] != '\n') --end;
         if (!end) { // half a line: the rest will come. One that is longer than a piece is left out
-            if (size == k_piece) c->at += size;
+            if (size == k_piece) *at += size;
             break;
         }
         Str rest(text, end);
         for (Str line; next_line(&rest, &line);) {
-            if (whole_line) talk_line(&c->next, line);
+            if (whole_line) take(talk, line);
             whole_line = true;
         }
-        c->at += end;
+        *at += end;
     }
     os::file_in_close(&file);
+}
+
+void read_conversation(void* user) {
+    Conversation* c = static_cast<Conversation*>(user);
+    read_on(c->path, &c->at, &c->next, talk_line);
+    if (!c->next.began) return;
+    if (c->helpers_since != c->next.began) { // asked anew: those of before are of no interest, and one that goes on is read again
+        c->helpers_since = c->next.began;
+        c->helper_count = 0;
+    }
+    Scratch scratch;
+    const os::DirList list = os::dir_list(c->helpers, scratch.arena);
+    for (u32 i = 0; i < list.count; ++i) {
+        const os::DirEntry& entry = list.entries[i];
+        const Str end = ".jsonl";
+        if (entry.is_dir || entry.modified < c->next.began || entry.name.len < end.len || !str_eq(Str(entry.name.ptr + entry.name.len - end.len, end.len), end)) continue;
+        const u64 name = hash_str(entry.name, 0);
+        u32 h = 0;
+        while (h < c->helper_count && c->helper[h].name != name) ++h;
+        if (h == k_most_helpers) continue;
+        if (h == c->helper_count) c->helper[c->helper_count++] = Helper{name, 0};
+        char path[1500];
+        format(path, sizeof(path), "%s/%s", c->helpers, entry.name);
+        read_on(path, &c->helper[h].at, &c->next, helper_line);
+    }
 }
 
 void conversation_end(Chat* chat) {
     Conversation* c = chat->conversation;
     if (!c) return;
     os::watch_end(c->watch);
+    os::watch_end(c->helpers_watch);
     job_wait(c->reading);
     c->next_free = g_free_conversations;
     g_free_conversations = c;
@@ -116,6 +153,7 @@ void conversation_begin(const Model& m, const Repo& repo, Chat* chat) {
     new (c) Conversation();
     chat->conversation = c;
     format(c->path, sizeof(c->path), "%s/projects/%s/%s.jsonl", m.config, folder, chat->session);
+    format(c->helpers, sizeof(c->helpers), "%s/projects/%s/%s/subagents", m.config, folder, chat->session);
     c->asked = true;
 }
 
@@ -125,14 +163,22 @@ u32 question_key(Str question) { return static_cast<u32>(hash_bytes(question.ptr
 void conversation_update(Conversation* c, bool follow) {
     if (follow && !c->watch && !c->watch_tried) {
         c->watch = os::file_watch(app::window(), c->path, os::FileStamp{}); // if it is there it has changed: it is read
+        static constexpr const char* k_skip[] = {"model-calls"}; // large, and nothing of this is in there
+        c->helpers_watch = os::tree_watch(app::window(), c->helpers, {.skip = k_skip, .skip_count = 1});
         c->watch_tried = true;
         c->asked = true;
     } else if (!follow) {
         os::watch_end(c->watch);
-        c->watch = 0;
+        os::watch_end(c->helpers_watch);
+        c->watch = c->helpers_watch = 0;
         c->watch_tried = false;
     }
     if (c->watch && os::watch_changed(c->watch)) c->asked = true;
+    if (c->helpers_watch) {
+        Scratch scratch;
+        os::TreeChanges changes;
+        if (os::tree_changed(c->helpers_watch, scratch.arena, &changes)) c->asked = true;
+    }
     if (c->going && job_done(c->reading)) {
         c->going = false;
         c->talk = c->next;
