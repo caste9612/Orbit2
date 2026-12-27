@@ -17,7 +17,8 @@
     { "numero": "0.8.4", "commit": "9ff7aff", "cosa": "Da ogni finestrella si esce con Esc, nomi interi, testi sulla stessa riga", "stato": "da-provare", "schermata": "una-chat" },
     { "numero": "0.8.5", "commit": "f734d26", "cosa": "Un terminale ha il nome di ci\u00f2 che ci gira, e non si chiude senza chiedere", "stato": "da-provare", "schermata": "terminale-gira" },
     { "numero": "0.8.6", "commit": "47c7c0d", "cosa": "Chi ti aveva chiesto qualcosa ti aspetta anche dopo una riapertura", "stato": "da-provare", "schermata": "tutte" },
-    { "numero": "0.8.7", "commit": "3d82e8f", "cosa": "In mezza finestra restano explorer, file e chat; la tastiera torna dov'era", "stato": "da-provare", "schermata": "file-tre-colonne" }
+    { "numero": "0.8.7", "commit": "3d82e8f", "cosa": "In mezza finestra restano explorer, file e chat; la tastiera torna dov'era", "stato": "da-provare", "schermata": "file-tre-colonne" },
+    { "numero": "0.8.8", "commit": "f882881", "cosa": "Un file si trascina dall'albero su una chat o sugli appunti", "stato": "da-provare", "schermata": "trascina-appunti" }
   ],
   "parti": [
     {
@@ -107,6 +108,14 @@
             { "scena": "appunti", "misura": "1500x860", "ritaglio": ["beside_footer"], "gesto": "A chi va" },
             { "scena": "appunti", "misura": "1500x860", "ritaglio": ["editor_text"], "taglio": [0, 0, 1, 0.4], "gesto": "Il pezzo che parte" },
             { "scena": "appunti", "misura": "1500x860", "azioni": "--key Shift+End", "ritaglio": ["editor_text"], "taglio": [0, 0, 1, 0.4], "gesto": "O solo ci\u00f2 che selezioni" } ] },
+        { "id": "note-file", "nome": "Un file dove serve", "da": "0.8.8", "stato": "da-provare",
+          "cosa": "Trascini un file dall'albero, o da Windows, sugli appunti o su una chat: si scrive il suo nome, dove lo lasci. Un'immagine incollata negli appunti, lo stesso.",
+          "schermate": ["trascina-appunti", "trascina-chat", "appunti-lasciato"], "prove": ["test_paste"], "codice": ["src/paste.*"],
+          "filo": [
+            { "scena": "appunti", "azioni": "--hold 100,379,560,357", "ritaglio": ["explorer", "beside"], "taglio": [0, 0.4, 1, 1], "gesto": "Lo trascini" },
+            { "scena": "appunti", "azioni": "--drag 100,379,560,357", "ritaglio": ["beside"], "taglio": [0, 0.25, 1, 0.75], "gesto": "Lo lasci" },
+            { "scena": "aspetta", "azioni": "--hold 100,379,500,500", "ritaglio": ["body"], "gesto": "O su una chat" }
+          ] },
         { "id": "file-apri", "nome": "Guardare e modificare un file", "da": "0.3.0", "stato": "approvata",
           "cosa": "Un clic per guardarlo, due perch\u00e9 resti aperto.",
           "schermate": ["file"], "prove": ["e2e writes"],
