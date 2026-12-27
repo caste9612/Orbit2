@@ -44,6 +44,7 @@
     @{ Name = 'appunti-selezione'; Args = @('--scene', 'appunti', '--size', '1200x700', '--key', 'Shift+End') } # only what is selected
     @{ Name = 'appunti-stretti'; Args = @('--scene', 'appunti', '--size', '600x500') } # no room for both: the chats are behind
     @{ Name = 'file'; Args = @('--scene', 'file', '--size', '1500x860') }
+    @{ Name = 'file-tre-colonne'; Args = @('--scene', 'file', '--size', '870x560') } # the explorer gives way, and the chats are still there
     @{ Name = 'file-cerca'; Args = @('--scene', 'file', '--size', '1200x700', '--click', '500,300', '--key', 'Ctrl+F', '--type', 'tema', '--key', 'Enter') }
     @{ Name = 'file-cerca-stretto'; Args = @('--scene', 'file', '--size', '640x500', '--click', '200,300', '--key', 'Ctrl+F', '--type', 'niente') }
     @{ Name = 'appunti-cerca'; Args = @('--scene', 'appunti', '--size', '1200x700', '--key', 'Ctrl+F', '--type', 'barra') }

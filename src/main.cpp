@@ -31,6 +31,7 @@ constexpr f32 k_bar = 38;    // the title bar, with the repositories in it
 constexpr f32 k_header = 34; // of a chat, and of the explorer
 constexpr f32 k_with_files = 860; // a window narrower than this shows only the chats
 constexpr f32 k_least_beside = 320; // of the notes and of the chats: where there is no room for both, the notes are in front
+constexpr f32 k_least_files = 180;  // of the explorer: the first that gives way, or the chats would be the ones to go
 constexpr u32 k_none = ~0u;
 
 struct State {
@@ -975,7 +976,7 @@ void chat_terminal(Repo* r, u32 place) {
     if (signal.paste_other) paste_other(slot);
     Scratch scratch;
     Str copied;
-    if (term::terminal_take_copied(chat.terminal, scratch.arena, &copied) && !app::unattended()) ui::clipboard_set(copied);
+    if (term::terminal_take_copied(chat.terminal, scratch.arena, &copied)) ui::clipboard_set(copied);
 }
 
 // What the user asked last, always in sight: in a long turn it has gone far up.
@@ -1348,10 +1349,6 @@ void questions() {
         if (g.ask == State::Ask::CloseRepo) g.close_repo = g.ask_about;
         if (g.ask == State::Ask::Quit) app::quit();
         if (g.ask == State::Ask::Paste && g.model.chats[g.ask_about].terminal) term::terminal_paste(g.model.chats[g.ask_about].terminal, ui::clipboard_get());
-    } else if (g.ask == State::Ask::CloseChat) {
-        g.focus = g.ask_about; // it goes on, and one was writing there: not on the cross that was pressed
-    } else if (const Repo* r = current_repo(); g.ask == State::Ask::CloseRepo && r && r->count) {
-        g.focus = r->chats[r->current];
     }
     g.ask = State::Ask::None;
     app::request_frame();
@@ -1448,12 +1445,15 @@ void frame(void*) {
         const bool with_files = room.width >= k_with_files;
         if (!with_files) find_light({});
         if (with_files) { // in a narrow window the chats come first
-            explorer(&g.model);
-            if (const Drag* drag = border_line(border, true, g.model.explorer, 0)) {
-                g.model.explorer = clamp(drag->before + drag->moved, 180.0f, 520.0f);
+            // As wide as it was made, where there is room for the others.
+            const f32 most = room.width - 1 - k_least_beside * (r->beside && r->sheets ? 2.0f : 1.0f);
+            const f32 its = max_of(min_of(g.model.explorer, most), k_least_files);
+            explorer(&g.model, its);
+            if (const Drag* drag = border_line(border, true, its, 0); drag && drag->moved != 0) {
+                g.model.explorer = clamp(drag->before + drag->moved, k_least_files, 520.0f);
                 g.model.changed = true;
             }
-            room.width -= g.model.explorer + 1;
+            room.width -= its + 1;
         }
         const u64 other = ui::make_id("beside_border");
         const bool with_beside = r->beside && r->sheets, both = with_beside && room.width >= 2 * k_least_beside;

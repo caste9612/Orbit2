@@ -5,7 +5,7 @@
 
 namespace orbit {
 
-void explorer(Model* m); // of the repository in view, as wide as Model::explorer
+void explorer(Model* m, f32 width); // of the repository in view
 void explorer_questions(Model* m); // whether to throw a file away: after everything else
 void explorer_search(const Repo& r); // a text in all the files: with what is selected in the file one is in, if it is in one line
 void explorer_take_keyboard();

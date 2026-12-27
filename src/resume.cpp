@@ -187,10 +187,7 @@ bool resume_dialog(const Model& m, f32 height, PastChat* out) {
         g.count = g.next_count;
         std::memcpy(static_cast<void*>(g.chats), g.next, sizeof(PastChat) * g.count);
     }
-    if (g.opens) {
-        ui::open_dialog("resume");
-        ui::set_focus(0);
-    }
+    if (g.opens) ui::open_dialog("resume");
     if (!ui::begin_dialog("resume", "Riprendi una chat", {.width = 620, .can_leave = true})) {
         g.opens = false;
         return false;

@@ -664,7 +664,7 @@ void show_outside(const Repo& r, Str path) {
     job = job_start([](void*) { os::shell_show(what); }, nullptr);
 }
 
-void explorer(Model* m) {
+void explorer(Model* m, f32 width) {
     const ui::Theme& t = ui::theme();
     Repo* r = &m->repos[m->current];
     if (!r->files) return;
@@ -672,7 +672,7 @@ void explorer(Model* m) {
     const ui::Color color = repo_color(r->color);
     ui::push_id(ui::make_id(r->folder)); // each repository where it was left
     ui::Style panel;
-    panel.w = ui::px(m->explorer);
+    panel.w = ui::px(width);
     panel.h = ui::grow();
     panel.bg = t.bg;
     panel.clip = true;

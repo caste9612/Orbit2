@@ -172,6 +172,8 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 | Quattro chat al lavoro prendevano il 15% di un core: la fine di ogni animazione girava a vuoto | corretto nella 0.100.0: il 5% |
 | Ctrl+C non fermava niente se Orbit era stato aperto da uno script, come fa `preview` | corretto nella 0.100.0 |
 | Il nome del programma che gira in un terminale | 0.100.0 (`term::terminal_running`). Vale anche per una chat: quale comando sta eseguendo l'agente. Serve al passo 6 |
+| Chiuso un menu o una finestrella, o cliccata una barra, ciò che si scriveva andava perso | corretto nella 0.101.1: la tastiera torna a chi l'aveva |
+| Una prova in sottofondo leggeva gli appunti di chi lavora, e glieli cambiava | corretto nella 0.101.2: ne ha di suoi |
 | Il conto delle schede quando non ci stanno tutte, ora anche di Stilo | 0.97.0: `ui::tabs_fit` |
 | Le virgolette dentro un argomento (`\"`) non sono lette | lasciato così: cambierebbe le applicazioni già installate |
 
