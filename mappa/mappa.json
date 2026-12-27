@@ -179,7 +179,7 @@
         { "id": "chat-riapre", "nome": "Riprendono quando riapri", "da": "0.1.0", "stato": "approvata",
           "cosa": "Chiudi Orbit e lo riapri: ogni chat ricomincia da dov'era, quando guardi il suo repository. Se ti aveva chiesto qualcosa, ti aspetta ancora.",
           "schermate": [], "prove": ["e2e again", "test_session"],
-          "filo": [ { "scena": "tutte", "misura": "1500x860", "ritaglio": ["title#3", "chat_row#7"], "margine": 6, "taglio": [0, 0, 0.62, 1], "gesto": "In attesa di essere guardate" } ] },
+          "filo": [ { "scena": "tutte", "misura": "1500x860", "ritaglio": ["title#4", "chat_row#8"], "margine": 6, "taglio": [0, 0, 0.62, 1], "gesto": "In attesa di essere guardate" } ] },
         { "id": "chat-finita", "nome": "Quando il suo programma finisce", "da": "0.8.3", "stato": "da-provare",
           "cosa": "Lo dice, e il cursore non c'\u00e8 pi\u00f9. Invio, o \u00abRiprendi\u00bb, e va avanti da dov'era; un terminale si riapre.",
           "schermate": [], "prove": ["e2e terminal"],

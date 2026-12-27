@@ -634,6 +634,11 @@ void repo_move(Model* m, u32 from, u32 to) {
     m->changed = true;
 }
 
+bool chat_new(const Chat& chat) {
+    const Conversation* c = chat.conversation;
+    return chat.claude && c && c->known && !c->talk.asked[0] && !c->talk.said[0] && !c->talk.recap[0] && !chat_works(chat);
+}
+
 const Talk* chat_talk(const Chat& chat) { return chat.conversation ? &chat.conversation->talk : nullptr; }
 
 Str chat_question(const Chat& chat) {

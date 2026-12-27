@@ -230,6 +230,7 @@ void scene_make(Model* m, Str name) {
     constexpr const char* k_fonts[] = {"Cascadia Code", "Cascadia Mono", "Consolas", "Courier New", "Lucida Console"}; // of every Windows 11
     lettering_invent(k_fonts, CELERE_ARRAY_COUNT(k_fonts));
     m->all = all;
+    if (all) chat_talk_invent(&add_chat(m, 0, "", Doing::Resting), ""); // opened, and nothing asked yet
     for (u32 i = 0; i < 2 && all; ++i) { // of the last time, that nobody has looked at: one had asked something
         Chat& asleep = add_chat(m, i * 2, i ? "Caratteri dell'editor" : "Porta il parser su due thread", Doing::Unknown);
         term::terminal_destroy(asleep.terminal);

@@ -6,13 +6,13 @@
 namespace orbit {
 namespace {
 
-enum class Group : u8 { Waits, Works, Done, Asleep, Count };
-constexpr const char* k_group_names[] = {"Ti aspettano", "Lavorano", "Hanno finito", "Riprendono quando le guardi"};
+enum class Group : u8 { Waits, Works, Done, New, Asleep, Count };
+constexpr const char* k_group_names[] = {"Ti aspettano", "Lavorano", "Hanno finito", "Da cominciare", "Riprendono quando le guardi"};
 
 Group group_of(const Chat& chat) {
     if (chat_waits(chat)) return Group::Waits; // also one that is asleep, if it had asked something
     if (!chat.terminal || chat.ended) return Group::Asleep;
-    return chat_works(chat) ? Group::Works : Group::Done;
+    return chat_works(chat) ? Group::Works : chat_new(chat) ? Group::New : Group::Done;
 }
 
 // What there is to know of it, in a line.
@@ -38,6 +38,7 @@ void one_chat(const Repo& r, const Chat& chat, Group group, f32 width, bool* go)
     static const Talk none;
     const Talk* const known = chat_talk(chat);
     const Talk& talk = known ? *known : none;
+    const bool only_name = group == Group::Asleep || group == Group::New; // there is nothing else to say of it
     const u64 id = ui::make_id("chat_row");
     const ui::Signal s = ui::interact(id);
     const ui::Focus f = ui::focusable(id);
@@ -45,7 +46,7 @@ void one_chat(const Repo& r, const Chat& chat, Group group, f32 width, bool* go)
     ui::Style row;
     row.dir = ui::Dir::Row;
     row.w = ui::grow();
-    row.h = ui::px(group == Group::Asleep ? 34.0f : 58.0f);
+    row.h = ui::px(only_name ? 34.0f : 58.0f);
     row.pad = ui::Edges{16, 0, 16, 0};
     row.gap = 18;
     row.cross = ui::Align::Center;
@@ -69,7 +70,7 @@ void one_chat(const Repo& r, const Chat& chat, Group group, f32 width, bool* go)
     ui::Style who;
     who.w = ui::px(narrow ? 150.0f : 210.0f);
     who.gap = 3;
-    if (group == Group::Asleep) {
+    if (only_name) {
         who.dir = ui::Dir::Row;
         who.w = ui::grow();
         who.gap = 12;
@@ -93,7 +94,7 @@ void one_chat(const Repo& r, const Chat& chat, Group group, f32 width, bool* go)
     ui::end();
     ui::end();
 
-    if (group != Group::Asleep) {
+    if (!only_name) {
         ui::Style what;
         what.w = ui::grow();
         what.gap = 3;
