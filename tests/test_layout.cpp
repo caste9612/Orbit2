@@ -37,3 +37,13 @@ TEST(every_chat_has_a_place_and_no_column_is_empty) {
             }
     CHECK(arrange(0, 1000, 800).columns == 1);
 }
+
+TEST(one_goes_from_a_chat_to_the_one_beside_it) {
+    const Arrangement a = arrange(5, 1640, 800); // 0 | 1 2 | 3 4
+    CHECK(beside_in(a, nullptr, 0, 1, 0) == 1 && beside_in(a, nullptr, 0, -1, 0) == -1 && beside_in(a, nullptr, 0, 0, 1) == -1);
+    CHECK(beside_in(a, nullptr, 2, 1, 0) == 4 && beside_in(a, nullptr, 1, 1, 0) == 3 && beside_in(a, nullptr, 2, -1, 0) == 0);
+    CHECK(beside_in(a, nullptr, 1, 0, 1) == 2 && beside_in(a, nullptr, 2, 0, 1) == -1 && beside_in(a, nullptr, 4, 1, 0) == -1);
+    const f32 tall[6] = {1, 0.4f, 1.6f, 1.5f, 0.5f, 1}; // the second column has a small one above, the third a large one
+    CHECK(beside_in(a, tall, 1, 1, 0) == 3 && beside_in(a, tall, 2, 1, 0) == 3 && beside_in(a, tall, 4, -1, 0) == 2);
+    CHECK(beside_in(a, nullptr, 9, 1, 0) == -1);
+}

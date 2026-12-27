@@ -27,11 +27,14 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | 1 | Repository e chat affiancate, nel terminale; chi lavora e chi ti aspetta; riprendono alla riapertura | ☑ |
 | 2 | L'explorer: ciò che una chat crea o cambia si accende, chat per chat; l'aspetto del terminale | ☑ «Va bene così» (27 dicembre) |
 | 3 | L'editor: gli appunti per i prompt, con «Manda alla chat»; vedere un file con le righe cambiate | ☑ «Va bene così» (27 dicembre) |
-| 4 | L'osservabilità, com'è nella tavola 32: la domanda in evidenza, tutte le chat in una lista, un giorno e l'albero dice che cosa è cambiato | ◐ fatto (0.4.0), da provare con l'utente |
-| 5 | **Il nucleo, limato con l'utente** finché è una base solida: «iterare sul nuovo nucleo dell'app per affinare il tutto» | ◐ già fatto: sotto il nome della chat anche i file scritti da un comando, e i conti che restano dopo un commit (0.4.1) |
-| 6 | Riprendere una chat vecchia | ☐ |
-| 7 | La vista a messaggi | ☐ |
-| 8 | Git: modifiche, commit, storia | ☐ |
+| 4 | L'osservabilità, com'è nella tavola 32: la domanda in evidenza, tutte le chat in una lista, un giorno e l'albero dice che cosa è cambiato | ☑ «Va bene così» (27 dicembre) |
+| 5 | **Il nucleo, limato con l'utente** finché è una base solida: «iterare sul nuovo nucleo dell'app per affinare il tutto». Quattro parti, scelte tutte da lui e in quest'ordine: | ◐ |
+| 5a | Le chat: spostarle, rinominarle, riprenderne una vecchia, passare dall'una all'altra dalla tastiera, saltare a chi ti aspetta | ◐ fatto (0.5.0), da provare con l'utente |
+| 5b | Il terminale: cercare nel testo, carattere e dimensione, scorrere, incollare immagini e file | ☐ |
+| 5c | Explorer e file: cercare dentro i file, Ctrl+F in un file, creare, rinominare ed eliminare dall'albero | ☐ |
+| 5d | Aspetto e impostazioni: una pagina di impostazioni, la dimensione dei caratteri, l'icona di Orbit 2 (prima su una tavola) | ☐ |
+| 6 | La vista a messaggi | ☐ |
+| 7 | Git: modifiche, commit, storia | ☐ |
 
 ## Come fa a sapere che cosa fa una chat
 
@@ -64,8 +67,23 @@ dedotto da ciò che si vede, non da un documento.
 | L'albero, e ciò che si accende | Windows avvisa quando qualcosa cambia nella cartella: niente controlli a intervalli |
 | Nuovo, cambiato, eliminato; +12 −4 | `git status` e `git diff --numstat`, chiesti dopo un cambiamento, mai a orario |
 | Quale chat tocca quale file, e l'ultima richiesta | La conversazione che Claude Code scrive su disco (`projects/…/<chat>.jsonl`): solo l'ultimo turno, solo delle chat accese |
+| Le conversazioni vecchie | L'ultima parte di ogni conversazione di quel repository (nome, ultima richiesta), letta quando si apre la lista |
 | «+12 −4» accanto a un file di una chat | da quando le hai fatto la richiesta: i commit fatti da allora (`git log --since`), più ciò che non è ancora in un commit |
 | Che cosa è cambiato in un giorno | `git log --raw --numstat` degli ultimi 90 giorni, chiesto quando la pagina «Giorni» è in vista e l'ultimo commit è un altro; oggi conta anche ciò che non è ancora in un commit |
+
+## Le chat
+
+| Che cosa | Come |
+|---|---|
+| Spostare una chat | Si prende dal nome e si lascia su un'altra: si scambiano il posto. Lo stesso con le schede, quando se ne vede una alla volta; o col tasto destro sul nome. Esc lascia tutto com'era |
+| Spostare un repository | Si trascina la sua scheda, o tasto destro |
+| Rinominare | Due clic sul nome, F2 dalla chat, o tasto destro. Il nome dell'utente vince su quello che la chat si dà; cancellandolo torna quello |
+| Riprendere una conversazione vecchia | Ctrl+Maiusc+R: quelle di questo repository, dall'ultima, con una ricerca nel nome e nell'ultima richiesta. Quelle già aperte qui non ci sono; quelle aperte in un altro programma lo dicono |
+| Dall'una all'altra | Alt e una freccia: quella che sta da quella parte. Dalla prima a sinistra, gli appunti |
+| Da un repository all'altro | Ctrl+1…9, Ctrl+Tab |
+| A chi ti aspetta | Ctrl+Maiusc+J, ovunque sia; di nuovo, la prossima |
+
+F2 in un terminale che non è di Claude resta a PowerShell, che lo usa.
 
 ## Appunti e file
 
@@ -91,6 +109,7 @@ dedotto da ciò che si vede, non da un documento.
 | `ui::splitter` si prendeva solo da metà | 0.89.0: `ui::Style::handle`, usato qui da `border_line` |
 | L'editor di Stilo, che serve a due programmi | 0.90.0: `ui::editor`, `edit::Document` |
 | Il Ctrl+Invio che manda gli appunti, tenuto giù, diventava l'Invio nella chat | corretto nella 0.90.0 |
+| Vedere, e tenere fermo in una schermata, un trascinamento a metà | 0.91.0: `--hold` |
 | Le virgolette dentro un argomento (`\"`) non sono lette | lasciato così: cambierebbe le applicazioni già installate |
 
 ## Limiti di oggi

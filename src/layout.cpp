@@ -44,4 +44,33 @@ Arrangement arrange(u32 count, f32 width, f32 height) {
     return best;
 }
 
+i32 beside_in(const Arrangement& a, const f32* tall, u32 place, i32 across, i32 down) {
+    const auto share = [tall](u32 i) { return tall && tall[i] > 0 ? tall[i] : 1.0f; };
+    u32 column = 0, first = 0; // of its column
+    while (column < a.columns && place >= first + a.in_column[column]) first += a.in_column[column++];
+    if (column == a.columns) return -1;
+    if (!across) {
+        const i32 to = static_cast<i32>(place) + down;
+        return to >= static_cast<i32>(first) && to < static_cast<i32>(first + a.in_column[column]) ? to : -1;
+    }
+    const i32 other = static_cast<i32>(column) + across;
+    if (other < 0 || other >= static_cast<i32>(a.columns)) return -1;
+    f32 all = 0, middle = 0;
+    for (u32 i = first; i < first + a.in_column[column]; ++i) {
+        if (i == place) middle = all + share(i) * 0.5f;
+        all += share(i);
+    }
+    middle /= all;
+    u32 to = 0;
+    for (i32 c = 0; c < other; ++c) to += a.in_column[c];
+    const u32 end = to + a.in_column[other];
+    f32 sum = 0, reached = 0;
+    for (u32 i = to; i < end; ++i) sum += share(i);
+    for (; to + 1 < end; ++to) {
+        reached += share(to) / sum;
+        if (middle <= reached + 0.001f) break;
+    }
+    return static_cast<i32>(to);
+}
+
 } // namespace orbit

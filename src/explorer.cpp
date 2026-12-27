@@ -1,6 +1,6 @@
 #include "explorer.h"
 
-#include "days_page.h"
+#include "clock.h"
 #include "signs.h"
 
 namespace orbit {
@@ -132,7 +132,7 @@ void touched_now(Model* m, Repo* r, ui::Color color) {
         ui::TextStyle name;
         name.font = t.font_medium;
         name.ellipsis = true;
-        ui::text(chat.name[0] ? Str(chat.name) : Str("Nuova chat"), name);
+        ui::text(chat_name(chat), name);
         if (chat_works(chat)) working_sign(color);
         ui::end();
         constexpr u32 k_shown = 5;
@@ -295,11 +295,7 @@ void file_row(Model* m, Repo* r, const FileRow& f, bool found, bool tree_focused
     if (s.clicked && f.folder) {
         folder_toggle(r->files, f.path);
     } else if (s.clicked && f.change != Change::Deleted) { // once, to have a look; twice, it stays
-        static u64 before = 0;
-        static f64 when = 0;
-        const bool twice = before == id && ui::now() - when < 0.5;
-        before = id;
-        when = ui::now();
+        const bool twice = clicked_twice(id);
         repo_show_file(m, r, f.path, -1, twice);
         if (found && twice) files_reveal(r->files, f.path);
     }

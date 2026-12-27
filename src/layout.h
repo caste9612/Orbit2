@@ -15,4 +15,9 @@ struct Arrangement {
 };
 Arrangement arrange(u32 count, f32 width, f32 height); // logical pixels
 
+// The chat that is beside the one at `place`: `across` is -1 for the one on its left and 1 on its right, `down` -1 for above and
+// 1 for below. Among those of another column, the one at the same height; `tall` is how each column is shared among its chats.
+// -1: there is none.
+i32 beside_in(const Arrangement& a, const f32* tall, u32 place, i32 across, i32 down);
+
 } // namespace orbit

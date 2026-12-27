@@ -298,4 +298,19 @@ void talk_line(Talk* talk, Str line) {
     if (when) talk->when = when;
 }
 
+void past_line(PastChat* chat, Str line) {
+    if (line.len > 65536) return;
+    Scratch scratch;
+    if (json_is(line, "type", "ai-title")) {
+        if (!chat->named) one_line(json_string(line, "aiTitle", scratch.arena), chat->title, sizeof(chat->title));
+    } else if (json_is(line, "type", "custom-title")) {
+        const Str title = json_string(line, "customTitle", scratch.arena);
+        chat->named = title.len != 0;
+        if (title.len) one_line(title, chat->title, sizeof(chat->title));
+    } else if (json_is(line, "type", "last-prompt")) {
+        const Str asked = trimmed(json_string(line, "lastPrompt", scratch.arena));
+        if (asked.len && asked.ptr[0] != '<') one_line(asked, chat->asked, sizeof(chat->asked));
+    }
+}
+
 } // namespace orbit

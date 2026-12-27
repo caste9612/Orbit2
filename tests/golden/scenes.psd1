@@ -8,6 +8,13 @@
     @{ Name = 'chiudere'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--click', '783,57') } # one that works: it asks
     @{ Name = 'menu'; Args = @('--scene', 'sei', '--size', '1500x860', '--click', '1331,18') }
     @{ Name = 'menu-repository'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--right-click', '200,18') }
+    @{ Name = 'menu-chat'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--right-click', '290,57') }
+    @{ Name = 'rinomina'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--right-click', '290,57', '--key', 'R') }
+    @{ Name = 'sposta-chat'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--hold', '290,57,900,150') } # half way: where it would go
+    @{ Name = 'sposta-scheda'; Args = @('--scene', 'una', '--size', '1200x700', '--hold', '290,57,560,60') }
+    @{ Name = 'sposta-repository'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--hold', '270,20,420,22') }
+    @{ Name = 'riprendi'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--key', 'Ctrl+Shift+R') }
+    @{ Name = 'riprendi-cerca'; Args = @('--scene', 'aspetta', '--size', '520x460', '--key', 'Ctrl+Shift+R', '--type', 'barra', '--key', 'Down') }
     @{ Name = 'repository-vuoto'; Args = @('--scene', 'vuoto', '--size', '1200x700') }
     @{ Name = 'prima-volta'; Args = @('--scene', 'niente', '--size', '1200x700') }
     @{ Name = 'contrasto'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--contrast', 'desert') }

@@ -1,6 +1,7 @@
 #include "scene.h"
 
 #include "clock.h"
+#include "resume.h"
 
 namespace orbit {
 namespace {
@@ -146,6 +147,18 @@ void scene_make(Model* m, Str name) {
     m->repos[1].files = files_open(m->repos[1].folder);
     files_invent(m->repos[1].files, k_paths, "docs\nsrc\n", k_status, k_lines, "src/tema_chiaro.cpp\n");
     files_invent_days(m->repos[1].files, k_history_lines);
+    PastChat past[5];
+    constexpr const char* k_past[][2] = {{"Volume, una riga per dispositivo", "Metti anche il nome del dispositivo, non solo l'icona."}, {"Due monitor", "Prova con il secondo monitor staccato e riattaccato."},
+                                         {"Orologio con la data", "Va bene cos\xC3\xAC, manda tutto."}, {"", "Perch\xC3\xA9 la barra resta sotto le finestre a tutto schermo?"}, {"La prima barra", "Cominciamo."}};
+    constexpr i64 k_hours[] = {5, 22, 96, 120, 450};
+    for (u32 i = 0; i < 5; ++i) {
+        format(past[i].session, sizeof(past[i].session), "00000000-0000-0000-0000-00000000000%u", i);
+        format(past[i].title, sizeof(past[i].title), "%s", k_past[i][0]);
+        format(past[i].asked, sizeof(past[i].asked), "%s", k_past[i][1]);
+        past[i].when = time_now() - k_hours[i] * 3600;
+        past[i].elsewhere = i == 1;
+    }
+    resume_invent(past, 5);
     m->all = all;
     if (all) { // one of the last time, that nobody has looked at
         Chat& asleep = add_chat(m, 0, "Porta il parser su due thread", Doing::Unknown);

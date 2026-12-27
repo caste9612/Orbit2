@@ -40,6 +40,17 @@ struct Talk {
 
 void talk_line(Talk* talk, Str line); // one line of the conversation, in their order
 
+// A conversation of the past, by what its last lines say: how it is called, and what it was asked last.
+struct PastChat {
+    char session[40] = "";
+    char title[128] = "";
+    char asked[240] = "";
+    i64 when = 0;
+    bool named = false; // the title is the user's own
+    bool elsewhere = false; // a program that is running has it open
+};
+void past_line(PastChat* chat, Str line); // one of its lines, in their order
+
 // The parts of it, for the tests. Both are pieces of the text; empty: there is none.
 Str first_words(Str text);      // its first sentence, or two if the first is very short; no titles, no tables, no code
 Str closing_question(Str text); // the question a text ends with, if what comes after it is not much

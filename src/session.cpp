@@ -15,10 +15,16 @@ bool take_word(Str* line, Str word) { // "chat ..." -> "...", for the word "chat
     return true;
 }
 
+void name_into(Str name, char (&out)[128]) {
+    usize length = min_of(name.len, sizeof(out) - 1);
+    while (length && name.len > length && (static_cast<u8>(name.ptr[length]) & 0xC0) == 0x80) --length; // not in the middle of a letter
+    format(out, sizeof(out), "%s", Str(name.ptr, length));
+}
+
 } // namespace
 
 Str session_write(const SavedSession& s, Arena* arena) {
-    constexpr usize k_line = 640;
+    constexpr usize k_line = 800;
     usize room = 64;
     for (u32 r = 0; r < s.count; ++r) room += k_line * 2 + (s.repos[r].count + s.repos[r].file_count) * k_line;
     char* out = static_cast<char*>(arena_push(arena, room, 1));
@@ -37,9 +43,11 @@ Str session_write(const SavedSession& s, Arena* arena) {
             const SavedChat& chat = repo.chats[c];
             if (chat.claude) at += format(out + at, room - at, "chat %s %s\n", chat.session, chat.name);
             else at += format(out + at, room - at, "shell\n");
+            if (chat.own[0]) at += format(out + at, room - at, "named %s\n", chat.own);
             if (chat.heard) at += format(out + at, room - at, "heard %08x\n", chat.heard);
         }
         if (repo.current) at += format(out + at, room - at, "current %u\n", repo.current);
+        if (repo.one) at += format(out + at, room - at, "one\n");
         if (repo.beside) at += format(out + at, room - at, "beside %u%s\n", repo.beside, repo.beside_open ? " open" : "");
         for (u32 f = 0; f < repo.file_count; ++f) at += format(out + at, room - at, "file %s\n", repo.files[f]);
         if (repo.sheet) at += format(out + at, room - at, "sheet %u\n", repo.sheet);
@@ -71,9 +79,11 @@ void session_read(Str text, SavedSession* out) {
             if (!is_session_id(id) || repo->count == k_most_in_repo) continue;
             SavedChat& chat = repo->chats[repo->count++];
             format(chat.session, sizeof(chat.session), "%s", id);
-            usize length = line.len > 37 ? min_of(line.len - 37, sizeof(chat.name) - 1) : 0;
-            while (length && line.len > 37 + length && (static_cast<u8>(line.ptr[37 + length]) & 0xC0) == 0x80) --length; // not in the middle of a letter
-            if (length) format(chat.name, sizeof(chat.name), "%s", Str(line.ptr + 37, length));
+            if (line.len > 37) name_into(Str(line.ptr + 37, line.len - 37), chat.name);
+        } else if (take_word(&line, "named")) {
+            if (repo->count) name_into(line, repo->chats[repo->count - 1].own);
+        } else if (take_word(&line, "one")) {
+            repo->one = true;
         } else if (take_word(&line, "shell")) {
             if (repo->count < k_most_in_repo) repo->chats[repo->count++].claude = false;
         } else if (take_word(&line, "heard")) {

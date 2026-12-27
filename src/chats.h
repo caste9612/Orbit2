@@ -21,7 +21,8 @@ struct Chat {
     bool used = false;
     bool claude = true; // false: a shell
     char session[40] = "";
-    char name[128] = "";
+    char name[128] = ""; // what it calls itself
+    char own[128] = "";  // what the user calls it: this one, if there is
     term::Terminal* terminal = nullptr; // null: asleep, as it was left the last time
     ui::TerminalState view;
     const char* problem = nullptr; // why it did not start
@@ -84,6 +85,12 @@ void repo_close(Model* m, u32 repo);
 bool chat_open(Model* m, u32 repo, bool claude);  // false: there is no room for another
 void chat_wake(Model* m, u32 repo, u32 place);    // starts one that is asleep or has ended, where it had come to
 void chat_close(Model* m, u32 repo, u32 place);
+// A conversation of the past, in that repository. If it is open already, wherever it is, nothing is started. False: there is no room.
+bool chat_resume(Model* m, u32 repo, Str session, Str name, u32* its_repo, u32* its_place);
+void chat_rename(Model* m, Chat* chat, Str name); // empty: as it calls itself
+void chats_swap(Model* m, Repo* r, u32 a, u32 b); // places
+void repo_move(Model* m, u32 from, u32 to);
+inline Str chat_name(const Chat& c) { return c.own[0] ? Str(c.own) : c.name[0] ? Str(c.name) : c.claude ? Str("Nuova chat") : Str("Terminale"); }
 const Talk* chat_talk(const Chat& chat); // what it was asked last, and the files it has written since; null: not known
 void chat_talk_invent(Chat* chat, Str lines); // for a picture
 // What the chat asks and nobody has answered: a question its last words end with, or a choice that is open. Empty: nothing.

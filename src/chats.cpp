@@ -2,6 +2,7 @@
 
 #include "celere/core/parse.h"
 
+#include <algorithm>
 #include <cstdlib>
 #include <random>
 
@@ -184,6 +185,7 @@ void collect(const Model& m, SavedSession* s) {
         format(to.folder, sizeof(to.folder), "%s", repo.folder);
         to.current = repo.current;
         to.color = repo.color;
+        to.one = repo.one;
         for (u32 i = 0; i < k_most_in_repo && repo.wide[0] > 0; ++i) {
             to.wide[i] = static_cast<u32>(repo.wide[i] * 1000.0f);
             to.tall[i] = static_cast<u32>(repo.tall[i] * 1000.0f);
@@ -204,6 +206,7 @@ void collect(const Model& m, SavedSession* s) {
             kept.claude = chat.claude;
             format(kept.session, sizeof(kept.session), "%s", chat.session);
             format(kept.name, sizeof(kept.name), "%s", chat.name);
+            format(kept.own, sizeof(kept.own), "%s", chat.own);
             kept.heard = chat.heard;
         }
     }
@@ -291,9 +294,11 @@ void model_init(Model* m, const char* saved_in) {
             Chat& chat = chat_at(m, static_cast<u32>(at), static_cast<u32>(place));
             format(chat.session, sizeof(chat.session), "%s", from.chats[c].session);
             format(chat.name, sizeof(chat.name), "%s", from.chats[c].name);
+            format(chat.own, sizeof(chat.own), "%s", from.chats[c].own);
             chat.heard = from.chats[c].heard;
         }
         m->repos[at].color = from.color;
+        m->repos[at].one = from.one && m->repos[at].count > 1;
         for (u32 i = 0; i < k_most_in_repo && from.wide[0] && from.tall[0]; ++i) {
             m->repos[at].wide[i] = static_cast<f32>(from.wide[i]) / 1000.0f;
             m->repos[at].tall[i] = static_cast<f32>(from.tall[i]) / 1000.0f;
@@ -459,6 +464,60 @@ void chat_close(Model* m, u32 repo, u32 place) {
     if (r.current > place || r.current >= r.count) r.current = r.current ? r.current - 1 : 0;
     if (r.count < 2) r.one = false;
     repo_sizes_forget(&r);
+    m->changed = true;
+}
+
+bool chat_resume(Model* m, u32 repo, Str session, Str name, u32* its_repo, u32* its_place) {
+    if (!is_session_id(session)) return false;
+    for (u32 r = 0; r < m->count; ++r)
+        for (u32 c = 0; c < m->repos[r].count; ++c)
+            if (str_eq(chat_at(m, r, c).session, session)) {
+                *its_repo = r;
+                *its_place = c;
+                return true;
+            }
+    const i32 place = chat_add(m, repo, true);
+    if (place < 0) return false;
+    *its_repo = repo;
+    *its_place = static_cast<u32>(place);
+    Chat& chat = chat_at(m, repo, *its_place);
+    format(chat.session, sizeof(chat.session), "%s", session);
+    format(chat.name, sizeof(chat.name), "%s", name);
+    m->changed = true;
+    chat_wake(m, repo, *its_place);
+    return true;
+}
+
+void chat_rename(Model* m, Chat* chat, Str name) {
+    while (name.len && static_cast<u8>(name.ptr[name.len - 1]) <= ' ') --name.len;
+    while (name.len && static_cast<u8>(name.ptr[0]) <= ' ') name = Str(name.ptr + 1, name.len - 1);
+    if (str_eq(name, chat->name)) name = Str(); // it calls itself so already
+    char own[sizeof(chat->own)];
+    format(own, sizeof(own), "%s", name);
+    if (str_eq(own, chat->own)) return;
+    format(chat->own, sizeof(chat->own), "%s", own);
+    m->changed = true;
+}
+
+void chats_swap(Model* m, Repo* r, u32 a, u32 b) {
+    if (a >= r->count || b >= r->count || a == b) return;
+    const u32 was = r->chats[a];
+    r->chats[a] = r->chats[b];
+    r->chats[b] = was;
+    if (r->current == a) r->current = b; // the one the keyboard is in stays that one
+    else if (r->current == b) r->current = a;
+    m->changed = true;
+}
+
+void repo_move(Model* m, u32 from, u32 to) {
+    if (from >= m->count || to >= m->count || from == to) return;
+    Repo* const a = m->repos + min_of(from, to);
+    Repo* const b = m->repos + max_of(from, to) + 1;
+    if (from < to) std::rotate(a, a + 1, b);
+    else std::rotate(a, b - 1, b);
+    if (m->current == from) m->current = to;
+    else if (from < m->current && m->current <= to) --m->current;
+    else if (to <= m->current && m->current < from) ++m->current;
     m->changed = true;
 }
 

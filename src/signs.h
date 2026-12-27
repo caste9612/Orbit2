@@ -13,6 +13,7 @@ ui::Color removed_color();
 void waiting_plate(u32 how_many, bool in_words = true); // else only the number
 void working_sign(ui::Color lit);             // the three bars of Celere, one lit at a time
 void line_counts(u32 added, u32 removed);     // "+12 -4", each in its color; nothing for none
+bool clicked_twice(u64 id);                   // to be asked at each click on that widget: it is the second one in a moment
 void file_sign(Str name, bool faint = false); // what kind of file it is: two letters, or a small drawing
 
 } // namespace orbit

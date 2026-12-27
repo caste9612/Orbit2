@@ -1,21 +1,21 @@
 # The whole round, with a stand-in for Claude (tests/fake-claude.ps1): a chat is opened, works, ends its turn; the
 # program closes and opens again, and the same conversation is resumed. In a window in the background: nothing appears.
 #
-# Four rounds that do not need each other, at the same time, each in a folder of its own (build/e2e/<round>).
+# Five rounds that do not need each other, at the same time, each in a folder of its own (build/e2e/<round>).
 #
 # In debug, where the assertions are: a text given a number it does not use shows only there.
 #
-#     ./tests/e2e.ps1 [-Config release] [-Round again|days|waits|writes]
-param([string]$Config = 'debug', [ValidateSet('', 'again', 'days', 'waits', 'writes')][string]$Round = '')
+#     ./tests/e2e.ps1 [-Config release] [-Round again|days|names|waits|writes]
+param([string]$Config = 'debug', [ValidateSet('', 'again', 'days', 'names', 'waits', 'writes')][string]$Round = '')
 $ErrorActionPreference = 'Stop'
 if (-not $Round) {
     $me = $PSCommandPath
-    $results = 'again', 'days', 'waits', 'writes' | ForEach-Object -Parallel {
+    $results = 'again', 'days', 'names', 'waits', 'writes' | ForEach-Object -ThrottleLimit 5 -Parallel {
         $said = & (Get-Process -Id $PID).Path -NoProfile -File $using:me -Config $using:Config -Round $_ 2>&1 | Out-String
         [pscustomobject]@{ Round = $_; Said = $said; Code = $LASTEXITCODE }
     }
     foreach ($r in $results | Sort-Object Round) { "---- $($r.Round)"; $r.Said.TrimEnd() }
-    if (@($results).Count -ne 4 -or ($results | Where-Object Code -ne 0)) { 'failed'; exit 1 }
+    if (@($results).Count -ne 5 -or ($results | Where-Object Code -ne 0)) { 'failed'; exit 1 }
     'all passed'
     exit 0
 }
@@ -46,7 +46,8 @@ $failed = 0
 function Check([string]$what, [bool]$ok) { if ($ok) { "ok      $what" } else { "FAILED  $what"; $script:failed++ } }
 
 # Runs it with those actions; answers with the titles its window has had, in order. `lookAt`, `doAt`: seconds from when there is a window.
-function Run([string[]]$actions, [string]$name, [double]$lookAt = 0, [double]$doAt = 0, [scriptblock]$do = {}) {
+# `lookFor`: it looks again and again, until that is there: for what is on screen for a moment.
+function Run([string[]]$actions, [string]$name, [double]$lookAt = 0, [double]$doAt = 0, [scriptblock]$do = {}, [string]$lookFor = '') {
     $start = [Diagnostics.ProcessStartInfo]::new($exe)
     foreach ($a in @('--background', '--play', '--size', '1200x700', '--scale', '1', '--claude', $fake, '--data', "$work\data") + $actions) { $start.ArgumentList.Add($a) }
     $start.UseShellExecute = $false
@@ -65,8 +66,8 @@ function Run([string[]]$actions, [string]$name, [double]$lookAt = 0, [double]$do
         if ($t -and ($titles.Count -eq 0 -or $titles[-1] -ne $t)) { $titles.Add($t) }
         if ($t -and -not $shown) { $shown = [DateTime]::Now } # the waits of the actions begin here too, and not with the process
         if ($lookAt -and $shown -and ([DateTime]::Now - $shown).TotalSeconds -gt $lookAt) { # what a person would read in the window, at that moment
-            $lookAt = 0
             $script:tree = (& "$root\celere.ps1" access tree -ProcessId $p.Id 6>$null | Out-String) -replace '\x1b\[[0-9;]*m', ''
+            if (-not $lookFor -or $tree -match $lookFor) { $lookAt = 0 }
         }
         if ($doAt -and $shown -and ([DateTime]::Now - $shown).TotalSeconds -gt $doAt) { $doAt = 0; & $do }
         Start-Sleep -Milliseconds 40
@@ -80,7 +81,7 @@ function Notes { @(Get-ChildItem "$work\config\sessions" -Filter *.json -ErrorAc
 
 if ($Round -eq 'again') {
     # The third line in the terminal names the file: a click there shows it in the explorer.
-    Run @('--wait', '300', '--key', 'Ctrl+Shift+N', '--wait', '3600', '--click', '360,175', '--wait', '2000', "$work\Misure") 'the first run' 4.8
+    Run @('--wait', '300', '--key', 'Ctrl+Shift+N', '--wait', '3600', '--click', '360,175', '--wait', '3200', "$work\Misure") 'the first run' 4.4 -lookFor 'listitem "nuovo\.h" \[[^\]]*selected'
     Check 'the explorer has the files' ($tree -match '"src"' -and $tree -match '"\.gitignore"')
     Check 'and those that a chat has written' ($tree -match 'Toccati adesso' -and $tree -match '"nuovo\.h"')
     Check 'also with a command' ($tree -match 'listitem "comando\.cpp"')
@@ -119,6 +120,36 @@ if ($Round -eq 'again') {
     Run @('--wait', '900', '--key', 'Ctrl+Shift+G', '--wait', '3600') 'a commit while one looks' 4 1.9 { git -C "$work\Misure" @git commit -q -a -m 'Di nuovo' }
     Check 'a commit is there as soon as it is made' ($tree -match 'listitem "Oggi: 2 file\. Di nuovo\. La prima"')
     if ($failed) { $tree }
+} elseif ($Round -eq 'names') {
+    # Two chats in the session, and one of the past that only its file remembers.
+    $old = "$([guid]::NewGuid())"
+    $talks = "$work\config\projects\" + ("$work\Misure" -replace '[^A-Za-z0-9]', '-')
+    $null = New-Item -ItemType Directory -Force $talks
+    [IO.File]::WriteAllText("$talks\$old.jsonl", '{"type":"ai-title","aiTitle":"Quella vecchia"}' + "`n" + '{"type":"last-prompt","lastPrompt":"Aggiungi la data."}' + "`n")
+    [IO.File]::WriteAllText("$talks\$([guid]::NewGuid()).jsonl", '{"type":"ai-title","aiTitle":"Una che nessuno cerca"}' + "`n")
+    $busy = "$([guid]::NewGuid())" # one that another program has open: this one says to be it
+    [IO.File]::WriteAllText("$talks\$busy.jsonl", '{"type":"ai-title","aiTitle":"Una vecchia con la data"}' + "`n")
+    (Get-Item "$talks\$busy.jsonl").LastWriteTime = [DateTime]::Now.AddDays(-1)
+    $null = New-Item -ItemType Directory -Force "$work\config\sessions"
+    [IO.File]::WriteAllText("$work\config\sessions\$PID.json", "{`"pid`":$PID,`"sessionId`":`"$busy`",`"status`":`"idle`"}")
+    "repo $work\Misure`nchat $([guid]::NewGuid()) Prima`nchat $([guid]::NewGuid()) Seconda`nrepo $work\Altro`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
+    # Two clicks on the name, and another is written; its header is taken and Esc leaves it there; its header is put on the other chat; the old one is found by a word; with
+    # the arrows from there to the large one and back; the first repository is put after the second.
+    Run @('--wait', '900', '--click', '300,57', '--click', '300,57', '--wait', '200', '--type', 'I turni', '--key', 'Enter', '--wait', '300',
+        '--hold', '300,57,1000,300', '--key', 'Escape', '--wait', '100', '--click', '300,300', '--wait', '100', '--drag', '300,57,1000,300', '--wait', '300', '--key', 'Ctrl+Shift+R', '--wait', '700', '--type', 'vecchia data', '--wait', '2500', '--key', 'Enter', '--wait', '900',
+        '--key', 'Alt+Left', '--wait', '200', '--key', 'Alt+Right', '--wait', '200', '--drag', '200,18,400,18', '--wait', '700') 'names and places' 3.5 -lookFor 'listitem "Quella vecchia(?s:(?!nessuno cerca).)*$'
+    Check 'the conversations of the past are in the list, those that answer' ($tree -match 'listitem "Quella vecchia, adesso"' -and $tree -notmatch 'nessuno cerca')
+    Check 'and it is said which one another program has open' ($tree -match 'listitem "Una vecchia con la data, aperta altrove"')
+    if ($failed) { $tree }
+    Check 'it ends well' ($code -eq 0)
+    $session = [IO.File]::ReadAllText("$work\data\session.txt")
+    $line = 'chat \S{36} [^\n]*\n'
+    Check 'the name is the one the user gave, in the place where that chat was put, and the old one comes after' ($session -match "repo [^\n]*Misure\n(wide[^\n]*\n|tall[^\n]*\n)*$line${line}named I turni\nchat $old ")
+    Check 'the Esc that leaves it where it was is not given to the chat, where it would stop the work' (-not (Test-Path "$work\config\typed.txt"))
+    Check 'the old conversation is resumed, not begun' ([bool](Notes | Where-Object { (Get-Content $_ -Raw | ConvertFrom-Json).sessionId -eq $old }))
+    Check 'the arrows went to the chat beside, and back' ($session -match "chat $old [^#]*current 1\n")
+    Check 'the repository went after the other one' ($session -match '(?s)repo [^\n]*Altro\n.*repo [^\n]*Misure\n')
+    if ($failed) { "old: $old"; $session }
 } elseif ($Round -eq 'writes') {
     $file = "$work\Misure\src\misure.cpp"
     $chat = [guid]::NewGuid()

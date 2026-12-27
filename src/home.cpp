@@ -14,18 +14,6 @@ Group group_of(const Chat& chat) {
     return chat_waits(chat) ? Group::Waits : chat_works(chat) ? Group::Works : Group::Done;
 }
 
-// How long ago, in as few signs as it takes.
-void ago(i64 when, char (&out)[24]) {
-    out[0] = 0;
-    if (!when) return;
-    const i64 minutes = max_of<i64>(time_now() - when, 0) / 60;
-    if (!minutes) format(out, sizeof(out), "adesso");
-    else if (minutes < 60) format(out, sizeof(out), "%d min", static_cast<i32>(minutes));
-    else if (minutes < 60 * 24) format(out, sizeof(out), "%d h", static_cast<i32>(minutes / 60));
-    else if (minutes < 60 * 48) format(out, sizeof(out), "un giorno");
-    else format(out, sizeof(out), "%d giorni", static_cast<i32>(minutes / 60 / 24));
-}
-
 // What there is to know of it, in a line.
 Str come_to(const Chat& chat, const Talk& talk, Group group) {
     if (const Str question = chat_question(chat); question.len) return question;
@@ -57,7 +45,7 @@ void one_chat(const Repo& r, const Chat& chat, Group group, f32 width, bool* go)
     row.bg = gfx::mix(t.surface, t.control, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
     row.ring = f.visible ? ui::Ring::Inside : ui::Ring::None;
     ui::begin(row, id, "chat_row");
-    const Str name = chat.name[0] ? Str(chat.name) : Str("Nuova chat"), line = come_to(chat, talk, group);
+    const Str name = chat_name(chat), line = come_to(chat, talk, group);
     char spoken[700]; // the row is one thing: who reads the screen hears all of it
     format(spoken, sizeof(spoken), "%s, %s%s%s", name, r.name, line.len ? ": " : "", line);
     ui::access_describe(AccessRole::ListItem, ui::frame_str(spoken));
@@ -148,10 +136,10 @@ void one_chat(const Repo& r, const Chat& chat, Group group, f32 width, bool* go)
             if (files == 1) ui::text("un file", ui::status_style());
             else ui::textf(ui::status_style(), "%u file", files);
         }
-        char time[24];
-        ago(talk.when, time);
+        char time[40];
+        time_ago(talk.when, time);
         ui::Style last;
-        last.w = ui::px(56);
+        last.w = ui::px(76);
         last.cross = ui::Align::End;
         ui::begin(last, 0, "time");
         ui::text(ui::frame_str(time), ui::status_style());

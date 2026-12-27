@@ -153,3 +153,19 @@ TEST(talk_knows_the_files_a_command_has_written) {
     }
     CHECK(t.count >= 3 && str_eq(t.files[t.count - 1].path, "D:\\Ledge\\src\\nuovo.h"));
 }
+
+TEST(past_chats_have_a_name_and_the_last_request) {
+    PastChat p;
+    past_line(&p, R"({"type":"ai-title","aiTitle":"Tema chiaro","sessionId":"x"})");
+    past_line(&p, R"({"type":"last-prompt","lastPrompt":"Aggiungi un tema.\nSubito","sessionId":"x"})");
+    past_line(&p, R"({"type":"last-prompt","leafUuid":"x"})");
+    past_line(&p, R"({"type":"last-prompt","lastPrompt":"<command-name>/clear</command-name>"})");
+    past_line(&p, R"({"type":"user","message":{"content":"\"type\":\"ai-title\""}})");
+    CHECK(str_eq(p.title, "Tema chiaro") && str_eq(p.asked, "Aggiungi un tema. Subito") && !p.named);
+    past_line(&p, R"({"type":"custom-title","customTitle":"La barra"})");
+    past_line(&p, R"({"type":"ai-title","aiTitle":"Un altro"})"); // the user's own stays
+    CHECK(str_eq(p.title, "La barra") && p.named);
+    past_line(&p, R"({"type":"ai-title"})");
+    past_line(&p, "niente");
+    CHECK(str_eq(p.title, "La barra"));
+}

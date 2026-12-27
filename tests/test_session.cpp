@@ -26,6 +26,8 @@ TEST(session_comes_back_as_it_was) {
     format(s->repos[1].chats[0].name, sizeof(SavedChat::name), "Pi\xC3\xB9 nomi, uno lungo");
     s->repos[1].chats[1].claude = false;
     s->repos[1].chats[2].heard = 0x0F20ABCD;
+    format(s->repos[1].chats[1].own, sizeof(s->repos[1].chats[1].own), "I turni");
+    s->repos[1].one = true;
     s->repos[1].beside = 420;
     s->repos[1].beside_open = true;
     s->repos[1].file_count = 2;
@@ -40,6 +42,7 @@ TEST(session_comes_back_as_it_was) {
     CHECK(back->repos[1].chats[0].claude && str_eq(back->repos[1].chats[0].name, s->repos[1].chats[0].name));
     CHECK(!back->repos[1].chats[1].claude);
     CHECK(str_eq(back->repos[1].chats[2].session, k_id) && !back->repos[1].chats[2].name[0]);
+    CHECK(str_eq(back->repos[1].chats[1].own, "I turni") && !back->repos[1].chats[0].own[0] && back->repos[1].one && !back->repos[0].one);
     CHECK(back->repos[1].chats[2].heard == 0x0F20ABCD && !back->repos[1].chats[0].heard);
     CHECK(back->repos[1].beside == 420 && back->repos[1].beside_open && back->repos[1].file_count == 2 && back->repos[1].sheet == 2 && !back->repos[0].beside);
     CHECK(str_eq(back->repos[1].files[0], "src/con uno spazio.cpp") && str_eq(back->repos[1].files[1], "LEGGIMI.md"));

@@ -103,16 +103,6 @@ void one_day(Repo* r, const Day& day, bool chosen) {
 
 } // namespace
 
-void day_name(i32 date, char (&out)[40]) {
-    constexpr const char* k_days[] = {"Marted\xC3\xAC", "Mercoled\xC3\xAC", "Gioved\xC3\xAC", "Venerd\xC3\xAC", "Sabato", "Domenica", "Luned\xC3\xAC"}; // the 1st of January 2030 is a Tuesday
-    constexpr const char* k_months[] = {"gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"};
-    const i32 ago = days_between(date, today());
-    if (ago == 0) format(out, sizeof(out), "Oggi");
-    else if (ago == 1) format(out, sizeof(out), "Ieri");
-    else if (ago > 1 && ago < 7) format(out, sizeof(out), "%s", k_days[((days_between(20300101, date) % 7) + 7) % 7]);
-    else format(out, sizeof(out), "%d %s", date % 100, k_months[clamp(date / 100 % 100, 1, 12) - 1]);
-}
-
 void days_page(Repo* r, f32) {
     u32 count = 0;
     const Day* days = files_days(r->files, &count);
