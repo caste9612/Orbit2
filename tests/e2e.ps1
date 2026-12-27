@@ -106,6 +106,11 @@ if ($Round -eq 'again') {
     Run @('--wait', '700', '--key', 'Ctrl+Shift+A', '--wait', '1900') 'one that is asleep' 1.2
     Check 'one that is asleep still waits' ($titles[-1] -match 'ti aspetta' -and $tree -match 'Ti aspettano' -and $tree -match 'Prova del titolo, Misure: Lo aggiungo anche alle prove\?' -and @(Notes).Count -eq $began)
     if ($failed) { $tree }
+    # One goes to it: it is drawn once with its question before anything of it is read again.
+    "repo $work\Altro`n$($session -join "`n")" | Set-Content "$work\data\session.txt"
+    Run @('--wait', '900', '--key', 'Ctrl+2', '--wait', '2600') 'one goes to it' 1.9
+    Check 'going to it, the chat is there' ($code -eq 0 -and $tree -match 'text "Prova del titolo"')
+    if ($failed) { $tree }
     $session -join "`n" | Set-Content "$work\data\session.txt"
 
     # What the chat has done is still there after a commit; the question needs no answer: its x.
@@ -202,6 +207,13 @@ if ($Round -eq 'again') {
     Check 'a text is found in the files, also in one that is written meanwhile' ($tree -match '2 in 2 file' -and $tree -match 'listitem "e ciao a te"')
     Check 'and one goes there, on the very words' ([IO.File]::ReadAllText("$work\Misure\uno.txt") -ceq "uno`n    e salve a te`n" -and [IO.File]::ReadAllText("$work\Misure\src\nuovo.txt") -ceq 'ciao')
     if ($failed) { $tree; [IO.File]::ReadAllText("$work\Misure\uno.txt") }
+
+    # By its name, from wherever one is: with Enter one writes in it, and the tree is back with that file in view.
+    Run @('--wait', '1500', '--key', 'Ctrl+Shift+P', '--wait', '200', '--type', 'uno', '--wait', '500', '--key', 'Enter', '--wait', '900', '--type', 'Q', '--key', 'Ctrl+S', '--wait', '900') 'a file by its name' 3.4
+    Check 'a file is found by its name, and one writes in it' ([IO.File]::ReadAllText("$work\Misure\uno.txt") -ceq "Quno`n    e salve a te`n")
+    Check 'the tree is back, on that file' ($tree -match 'listitem "uno\.txt" \[[^\]]*selected' -and $tree -match 'listitem "src"')
+    if ($failed) { $tree; [IO.File]::ReadAllText("$work\Misure\uno.txt") }
+    [IO.File]::WriteAllText("$work\Misure\uno.txt", "uno`n    e salve a te`n")
 
     # In the file: the words are found, and what is written afterwards takes their place.
     Run @('--wait', '1500', '--click', '307,91', '--wait', '200', '--key', 'Ctrl+F', '--type', 'salve', '--wait', '900', '--key', 'Escape', '--wait', '200', '--type', 'buongiorno', '--click', '60,600', '--wait', '900') 'in the file' 2.9

@@ -21,7 +21,7 @@
     @{ Name = 'terminale-chiudi'; Args = @('--scene', 'gira', '--size', '1200x700', '--click', '1184,57') } # and that would stop: it asks
     @{ Name = 'terminale-grande'; Args = @('--scene', 'lungo', '--size', '1200x700', '--mouse', '500,300', '--wheel', 'Ctrl+4') }
     @{ Name = 'terminale-incolla'; Args = @('--scene', 'lungo', '--size', '1200x700', '--mouse', '900,300', '--drop', 'C:\Windows\Web\Wallpaper\Windows\img0.jpg') } # a picture let go on a chat: where it is
-    @{ Name = 'terminale-testo'; Args = @('--scene', 'lungo', '--size', '1200x700', '--click', '1031,18', '--click', '980,201', '--key', 'Down') } # the third of the fonts, seen at once
+    @{ Name = 'terminale-testo'; Args = @('--scene', 'lungo', '--size', '1200x700', '--click', '1031,18', '--click', '980,223', '--key', 'Down') } # the third of the fonts, seen at once
     @{ Name = 'impostazioni-file'; Args = @('--scene', 'file', '--size', '1200x700', '--click', '500,300', '--key', 'Ctrl+Comma', '--key', 'Down', '--key', 'Ctrl+Plus') } # from a file: its page is in front
     @{ Name = 'impostazioni-basse'; Args = @('--scene', 'file', '--size', '900x420', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab') }
     @{ Name = 'file-grande'; Args = @('--scene', 'file', '--size', '1200x700', '--mouse', '500,300', '--wheel', 'Ctrl+4') }

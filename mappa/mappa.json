@@ -72,8 +72,8 @@
           "schermate": [], "prove": ["e2e again", "test_git_news", "test_days"],
           "filo": [ { "scena": "aspetta", "ritaglio": ["touched_file#1"], "gesto": "Per file" }, { "scena": "aspetta", "ritaglio": ["chat_footer#0"], "taglio": [0, 0, 0.5, 1], "gesto": "Per chat" }, { "scena": "aspetta", "ritaglio": ["explorer_footer"], "gesto": "In tutto" } ] },
         { "id": "exp-cerca", "nome": "Cercare un file", "da": "0.2.0", "stato": "approvata",
-          "cosa": "Per nome, mentre scrivi. Frecce e Invio per aprirlo.",
-          "schermate": ["cerca"], "prove": [],
+          "cosa": "Per nome, mentre scrivi. Frecce e Invio per aprirlo; con Invio l'albero torna, fermo su quel file.",
+          "comandi": ["k_search_name"], "schermate": ["cerca"], "prove": ["e2e files"],
           "filo": [ { "scena": "aspetta", "azioni": "--click @explorer_header:215 --type tema", "ritaglio": ["explorer"], "taglio": [0, 0, 1, 0.42], "gesto": "La lente, poi \u00abtema\u00bb" } ] },
         { "id": "exp-menu", "nome": "Il menu di un file", "da": "0.2.0", "stato": "approvata",
           "cosa": "Aprirlo, mandarne il nome alla chat, crearne un altro, rinominarlo, eliminarlo, copiarne il percorso.",
@@ -245,7 +245,7 @@
           "filo": [
             { "scena": "lungo", "ritaglio": ["chat#1"], "taglio": [0, 0, 1, 0.55], "gesto": "Com'\u00e8" },
             { "scena": "lungo", "azioni": "--mouse @terminal#1:200:200 --wheel Ctrl+4", "ritaglio": ["chat#1"], "taglio": [0, 0, 1, 0.55], "gesto": "Ctrl+rotella" },
-            { "scena": "lungo", "azioni": "--click 1031,18 --click 980,201 --key Down", "ritaglio": ["dialog"], "gesto": "\u00abImpostazioni\u2026\u00bb" }
+            { "scena": "lungo", "azioni": "--click 1031,18 --click 980,223 --key Down", "ritaglio": ["dialog"], "gesto": "\u00abImpostazioni\u2026\u00bb" }
           ] },
         { "id": "term-incolla", "nome": "Incollare immagini e file", "da": "0.6.1", "stato": "da-provare",
           "cosa": "Una schermata negli appunti, un file copiato o trascinato: alla chat arriva dov'\u00e8, e Invio lo dai tu.",

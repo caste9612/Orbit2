@@ -492,6 +492,19 @@ void file_row(Model* m, Repo* r, const FileRow& f, bool found, bool tree_focused
     }
 }
 
+// With Enter: to write in it. If it was being looked for it has been found, and the tree is back, with it in view.
+void open_to_write(Model* m, Repo* r, Str path) {
+    path = ui::frame_str(path); // (it is of the rows)
+    repo_show_file(m, r, path, -1, true);
+    r->sheets->take_focus = true;
+    if (!g_searching) return;
+    g_searching = false;
+    g_words[0] = 0;
+    g_search_from = 0;
+    files_reveal(r->files, path);
+    app::request_frame();
+}
+
 void keys(Model* m, Repo* r, const FileRow* rows, u32 count) {
     const bool down = ui::key_pressed(Key::Down) || ui::key_pressed(Key::PageDown) || ui::key_pressed(Key::Home);
     u32 at = count;
@@ -510,10 +523,7 @@ void keys(Model* m, Repo* r, const FileRow* rows, u32 count) {
         if (there && ui::key_struck(Key::F2)) start_naming(m, r, f.path, folder_in(f.path), f.folder);
         else if (there && ui::key_struck(Key::Delete)) throw_away(*r, f.path, f.folder);
         else if (f.folder && ((ui::key_struck(Key::Right) && !f.open) || (ui::key_struck(Key::Left) && f.open) || ui::key_struck(Key::Enter))) folder_toggle(r->files, f.path);
-        else if (!f.folder && f.change != Change::Deleted && ui::key_struck(Key::Enter)) {
-            repo_show_file(m, r, f.path, -1, true);
-            r->sheets->take_focus = true;
-        }
+        else if (!f.folder && f.change != Change::Deleted && ui::key_struck(Key::Enter)) open_to_write(m, r, f.path);
         else if (ui::key_pressed(Key::Left))
             for (u32 i = at; i; --i)
                 if (rows[i - 1].depth < f.depth) {
@@ -540,13 +550,11 @@ void tree(Model* m, Repo* r, bool enter, bool down) { // `enter`, `down`: struck
     const f32 high = gfx::rect_h(ui::interact(id).rect) / ui::scale();
     ui::begin(all, id, "tree");
     ui::access_describe(AccessRole::List, "File");
+    if (enter && !count) g_search_opens = true; // there is none: one goes on writing
     if (count && (enter || down) && g_words[0]) {
         files_choose(r->files, rows[0].path);
         if (down) ui::set_focus(id);
-        else if (rows[0].change != Change::Deleted) {
-            repo_show_file(m, r, rows[0].path, -1, true);
-            r->sheets->take_focus = true;
-        }
+        else if (rows[0].change != Change::Deleted) open_to_write(m, r, rows[0].path);
     } else if (focus.focused && count) {
         keys(m, r, rows, count);
     }
@@ -612,11 +620,17 @@ void copy_path(const Repo& r, Str path, bool whole) {
 
 void file_menu(Model* m, Repo* r, Str path) { menu_of(m, r, path, false); }
 
-void explorer_search(const Repo& r) {
+void search_opens(int where) {
     if (!g_has) g_search_from = ui::focus();
     g_searching = g_search_opens = true;
-    g_where = 1;
+    g_where = where;
     app::request_frame();
+}
+
+void explorer_search_name() { search_opens(0); }
+
+void explorer_search(const Repo& r) {
+    search_opens(1);
     const Sheet* sheet = r.beside && !r.days && r.sheets ? sheet_now(r.sheets) : nullptr;
     if (!sheet || !sheet->there || sheet->text.state != edit::DocState::Ready) return;
     const edit::Document& d = sheet->text;
@@ -739,7 +753,7 @@ void explorer(Model* m, f32 width) {
         g_search_opens = g_searching;
         app::request_frame();
     }
-    ui::tooltip(g_searching ? "Torna ai file" : "Cerca (Ctrl Maiusc F)");
+    ui::tooltip(g_searching ? "Torna ai file" : "Cerca (Ctrl Maiusc P)");
     if (!g_searching) {
         if (ui::icon_button(ui::Icon::Collapse, "close_all")) folders_close(r->files);
         ui::tooltip("Chiude tutte le cartelle");
@@ -756,11 +770,13 @@ void explorer(Model* m, f32 width) {
         where.cross = ui::Align::Baseline;
         ui::begin(where, 0, "search_where");
         constexpr const char* k_where[] = {"Nome", "Testo"};
-        for (int i = 0; i < 2; ++i)
+        for (int i = 0; i < 2; ++i) {
             if (page_tab(k_where[i], g_where == i, color)) {
                 g_where = i;
                 g_search_opens = true; // one goes on writing
             }
+            ui::tooltip(i ? "Ctrl Maiusc F" : "Ctrl Maiusc P");
+        }
         ui::spacer();
         if (g_where) ui::text(found_count(), ui::status_style());
         ui::end();

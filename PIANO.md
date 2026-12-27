@@ -126,6 +126,7 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 
 | Che cosa | Come |
 |---|---|
+| Cercare un file per nome | Ctrl+Maiusc+P, o la lente. Con Invio si apre, si comincia a scriverci e l'albero torna, fermo su quel file (Ctrl+P resta di Claude Code e della shell) |
 | Cercare dentro i file | Ctrl+Maiusc+F, o la lente e «Testo»: lo fa `git grep`, che lascia fuori ciò che dice `.gitignore`. Ciò che è selezionato nel file è già la parola da cercare |
 | Scorrere ciò che si è trovato | Le frecce: il file accanto si apre su ogni punto. Invio ci va a scrivere; un clic sul nome di un file ne chiude le righe |
 | Se intanto una chat scrive | Si cerca di nuovo, al più ogni due secondi; l'elenco cambia quando la risposta è intera |

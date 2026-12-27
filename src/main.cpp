@@ -92,6 +92,7 @@ constexpr ui::Command k_change_next = {.label = "Alle righe cambiate &dopo", .ic
 constexpr ui::Command k_change_before = {.label = "Alle righe cambiate p&rima", .icon = ui::Icon::ArrowUp, .keys = {Key::F7, Mod_Shift}, .repeats = true};
 constexpr ui::Command k_close = {"Chiudi il fi&le", ui::Icon::Close, k_close_file};
 constexpr ui::Command k_search = {"Cerca nei &file", ui::Icon::Search, {Key::F, Mod_Ctrl | Mod_Shift}};
+constexpr ui::Command k_search_name = {"Cerca un file per n&ome", ui::Icon::File, {Key::P, Mod_Ctrl | Mod_Shift}};
 constexpr ui::Command k_settings = {"I&mpostazioni\xE2\x80\xA6", ui::Icon::Adjust, {Key::Comma, Mod_Ctrl}};
 constexpr ui::Command k_send = {"&Manda alla chat", ui::Icon::ArrowRight, {Key::Enter, Mod_Ctrl}}; // while one is in the notes
 constexpr ui::Command k_save = {"&Salva", ui::Icon::Save, {Key::S, Mod_Ctrl}};                       // in a file, or in the notes
@@ -571,6 +572,7 @@ void commands() {
     if (ui::command(k_beside, {.enabled = r != nullptr, .checked = r && r->beside}) && r) turn_beside(r);
     if (ui::command(k_days, {.enabled = in_git, .checked = r && r->beside && r->days}) && r) turn_days(r);
     if (ui::command(k_search, {.enabled = in_git && window_room().width >= k_with_files}) && r) explorer_search(*r);
+    if (ui::command(k_search_name, {.enabled = r && r->files && window_room().width >= k_with_files})) explorer_search_name();
     if (r && r->beside && r->sheets) { // their keys are of the programs in the terminals, when one is there
         if (g.beside.in_notes && ui::command(k_send)) send_notes(r);
         if ((g.beside.in_notes || g.beside.in_file) && ui::command(k_save)) sheet_save(r->sheets, sheet_now(r->sheets));
@@ -757,6 +759,7 @@ void top_bar() {
             ui::menu_item(k_resume);
             ui::menu_item(k_beside);
             ui::menu_item(k_days);
+            ui::menu_item(k_search_name);
             ui::menu_item(k_search);
             ui::menu_item(k_one);
             ui::menu_item(k_settings);
@@ -1063,7 +1066,8 @@ void asked_last(const Talk& talk) {
 }
 
 // In the same place, when its turn ends with one: the question. It is answered below, in the terminal, whose size does not change.
-void asks_now(Chat* chat, Str question, const Talk& talk) {
+void asks_now(Chat* chat, Str question) {
+    const Talk* const talk = chat_talk(*chat); // none, for a question of the last time that is not read again yet
     const ui::Theme& t = ui::theme();
     ui::Style strip;
     strip.dir = ui::Dir::Row;
@@ -1084,7 +1088,7 @@ void asks_now(Chat* chat, Str question, const Talk& talk) {
     words.color_emoji = true;
     ui::text(question, words);
     ui::spacer();
-    if (!talk.chooses) { // (a choice that is open is answered, or cancelled, in the terminal)
+    if (!talk || !talk->chooses) { // (a choice that is open is answered, or cancelled, in the terminal)
         if (ui::icon_button(ui::Icon::Close, "heard")) chat_question_heard(&g.model, chat);
         ui::tooltip("Non serve rispondere");
     }
@@ -1192,7 +1196,7 @@ void show_chat(Repo* r, u32 place, Room room) {
         if (clicked_twice(grip)) rename(slot);
         else if (g.renaming != slot) go_to_chat(r, place);
     }
-    if (question.len && all_of_it) asks_now(&chat, question, *talk);
+    if (question.len && all_of_it) asks_now(&chat, question);
     else if (talk && talk->asked[0] && all_of_it) asked_last(*talk);
 
     if (chat.terminal) {

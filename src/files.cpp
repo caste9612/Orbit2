@@ -803,7 +803,7 @@ Str files_after(const Files* f, Str path) {
 }
 
 bool files_take_reveal(Files* f, u32* row) {
-    if (!f->reveal) return false;
+    if (!f->reveal || f->rows_old) return false; // (the rows there are are not the ones it was asked for)
     for (u32 i = 0; i < f->row_count; ++i)
         if (str_eq(f->rows[i].path, f->chosen)) {
             f->reveal = false;

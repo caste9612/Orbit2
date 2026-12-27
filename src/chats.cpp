@@ -534,7 +534,7 @@ void chat_wake(Model* m, u32 repo, u32 place) {
         format(line, sizeof(line), "%s --resume %s", m->claude, chat.session);
     } else {
         new_session_id(chat.session);
-        chat.name[0] = 0;
+        chat.name[0] = chat.asks[0] = 0; // what it was, and what it had asked, went with the conversation
         m->changed = true;
         format(line, sizeof(line), "%s --session-id %s", m->claude, chat.session);
     }

@@ -8,6 +8,7 @@ namespace orbit {
 void explorer(Model* m, f32 width); // of the repository in view
 void explorer_questions(Model* m); // whether to throw a file away: after everything else
 void explorer_search(const Repo& r); // a text in all the files: with what is selected in the file one is in, if it is in one line
+void explorer_search_name(); // a file, by its name
 void explorer_take_keyboard();
 bool explorer_has_keyboard(); // in the last frame there was one
 Str explorer_taken(); // the file or the folder that has just been pressed, from the repository: it may be on its way somewhere. Once
