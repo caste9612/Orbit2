@@ -40,9 +40,10 @@ void one_day(Repo* r, const Day& day, bool chosen) {
     day_name(day.date, name);
     const u32 open = day.date == today() ? files_news(r->files).count : 0; // not committed yet
     char spoken[700]; // the row is one thing: who reads the screen hears all of it
-    usize said = format(spoken, sizeof(spoken), "%s: %u file", name, day.count);
-    if (open) said += format(spoken + said, sizeof(spoken) - said, ", %u non ancora in un commit", open);
-    for (u32 i = 0; i < min_of(day.commit_count, k_most_named); ++i) said += format(spoken + said, sizeof(spoken) - said, ". %s", day.commits[i]);
+    usize said = 0;
+    format_append(spoken, &said, "%s: %u file", name, day.count);
+    if (open) format_append(spoken, &said, ", %u non ancora in un commit", open);
+    for (u32 i = 0; i < min_of(day.commit_count, k_most_named); ++i) format_append(spoken, &said, ". %s", day.commits[i]);
     ui::access_describe(AccessRole::ListItem, ui::frame_str(spoken), {}, chosen ? Access_Selected : 0);
     if (chosen) {
         ui::Style mark;
@@ -56,7 +57,7 @@ void one_day(Repo* r, const Day& day, bool chosen) {
     line.dir = ui::Dir::Row;
     line.w = ui::grow();
     line.gap = 10;
-    line.cross = ui::Align::Center;
+    line.cross = ui::Align::Baseline;
     ui::begin(line, 0, "line");
     ui::TextStyle title;
     title.font = t.font_medium;

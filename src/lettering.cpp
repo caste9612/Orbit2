@@ -42,7 +42,7 @@ bool one_font(Str name, bool chosen) {
     row.w = ui::grow();
     row.h = ui::px(k_row);
     row.pad = ui::pad(12, 0);
-    row.cross = ui::Align::Center;
+    row.cross = ui::Align::Baseline;
     row.bg = chosen ? t.selection : gfx::fade(t.control, s.hovered ? 1.0f : 0.0f);
     ui::begin(row, id, "font");
     ui::access_describe(AccessRole::ListItem, name, {}, chosen ? Access_Selected : 0);
@@ -109,7 +109,7 @@ bool settings_dialog(Lettering* terminals, Lettering* files, f32 height) {
         g.ready = true;
     }
     if (g.opens) ui::open_dialog("settings");
-    if (!ui::begin_dialog("settings", "Impostazioni", 620)) {
+    if (!ui::begin_dialog("settings", "Impostazioni", {.width = 620, .can_leave = true})) {
         g.opens = false;
         return false;
     }
@@ -170,7 +170,7 @@ bool settings_dialog(Lettering* terminals, Lettering* files, f32 height) {
     foot.dir = ui::Dir::Row;
     foot.w = ui::grow();
     foot.gap = 6;
-    foot.cross = ui::Align::Center;
+    foot.cross = ui::Align::Baseline;
     ui::begin(foot, 0, "size");
     if (ui::icon_button(ui::Icon::Remove, "smaller", {.enabled = l->size > k_smallest_text})) lettering_zoom(l, -1);
     ui::tooltip("Pi\xC3\xB9 piccolo (Ctrl \xE2\x88\x92)");
@@ -181,7 +181,7 @@ bool settings_dialog(Lettering* terminals, Lettering* files, f32 height) {
     ui::tooltip("Pi\xC3\xB9 grande (Ctrl +)");
     ui::spacer();
     if (ui::button("Come all'inizio", ui::ButtonKind::Ghost, l->family[0] || l->size != k_text_size)) *l = Lettering{};
-    if (ui::button("Fatto", ui::ButtonKind::Primary) || ui::dialog_key(Key::Enter)) ui::close_dialog();
+    if (ui::dialog_key(Key::Enter)) ui::close_dialog(); // as good a way as Esc: what has been chosen is already so
     ui::end();
     ui::end_dialog();
     g.opens = false;

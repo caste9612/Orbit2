@@ -54,7 +54,7 @@ void sheet_tab(Repo* r, u32 which, f32 room, bool in_words) {
     tab.clip = true;
     tab.pad = ui::Edges{12, 0, notes && in_words ? 14.0f : closes ? 3.0f : 10.0f, 0};
     tab.gap = 7;
-    tab.cross = ui::Align::Center;
+    tab.cross = ui::Align::Baseline;
     tab.bg = chosen ? t.well : gfx::fade(t.control, ui::animate(id, 0, signal.hovered ? 1.0f : 0.0f, 30.0f));
     tab.ring = focus.visible ? ui::Ring::Inside : ui::Ring::None;
     ui::begin(tab, id, "sheet_tab");
@@ -94,7 +94,7 @@ void days_tab(Repo* r, bool in_words) {
     tab.h = ui::grow();
     tab.pad = ui::Edges{12, 0, in_words ? 14.0f : 12.0f, 0};
     tab.gap = 7;
-    tab.cross = ui::Align::Center;
+    tab.cross = ui::Align::Baseline;
     tab.bg = r->days ? t.well : gfx::fade(t.control, ui::animate(id, 0, signal.hovered ? 1.0f : 0.0f, 30.0f));
     tab.ring = focus.visible ? ui::Ring::Inside : ui::Ring::None;
     ui::begin(tab, id, "days_tab");
@@ -124,7 +124,7 @@ void trouble(Sheets* s, Sheet* sheet) {
     strip.h = ui::px(k_header);
     strip.pad = ui::Edges{14, 0, 8, 0};
     strip.gap = 8;
-    strip.cross = ui::Align::Center;
+    strip.cross = ui::Align::Baseline;
     strip.bg = gfx::mix(t.surface, t.control, 0.6f);
     ui::begin(strip, 0, "trouble");
     ui::Style mark; // it waits for the user, as a chat may
@@ -191,7 +191,7 @@ void begin_foot() {
     foot.h = ui::px(27);
     foot.pad = ui::Edges{12, 0, 5, 0};
     foot.gap = 8;
-    foot.cross = ui::Align::Center;
+    foot.cross = ui::Align::Baseline;
     foot.bg = ui::theme().bg;
     ui::begin(foot, 0, "beside_footer");
 }
@@ -210,7 +210,7 @@ bool send_button(const Repo& r, const Sheet& notes, Str to, bool something) {
     plate.h = ui::px(21);
     plate.pad = ui::Edges{7, 0, 9, 0};
     plate.gap = 7;
-    plate.cross = ui::Align::Center;
+    plate.cross = ui::Align::Baseline;
     plate.radius = t.radius;
     if (can) plate.bg = gfx::mix(t.control, t.control_hover, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
     plate.ring = f.visible ? ui::Ring::Outside : ui::Ring::None;
@@ -256,7 +256,7 @@ BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
     head.w = ui::grow();
     head.h = ui::px(k_header);
     head.pad = ui::Edges{0, 0, 3, 0};
-    head.cross = ui::Align::Center;
+    head.cross = ui::Align::Baseline;
     head.bg = t.surface;
     ui::begin(head, 0, "beside_header");
     const u32 count = s->count;
@@ -375,7 +375,15 @@ BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
             fresh.color = added_color();
             ui::text("nuovo", fresh);
         } else if (change) {
-            line_counts(change->added, change->removed);
+            u32 added = change->added, removed = change->removed;
+            if (files_day(r->files) && sheet->hunk_count) { // the lines that are lit are those of that day and of what came after it
+                added = removed = 0;
+                for (u32 i = 0; i < sheet->hunk_count; ++i) {
+                    added += sheet->hunks[i].added;
+                    removed += sheet->hunks[i].removed;
+                }
+            }
+            line_counts(added, removed);
         }
         if (sheet->hunk_count && sheet->there && d->state == edit::DocState::Ready && !d->loading) { // from one to the other
             if (ui::icon_button(ui::Icon::ArrowUp, "change_before")) out.change = -1;

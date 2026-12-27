@@ -102,6 +102,9 @@ const char* change_name(Change c) {
     }
 }
 
+// The one that is open in front, beside the chats: its name is heavier, wherever it is written.
+bool is_in_front(const Repo& r, Str path) { return r.beside && !r.days && r.sheets && path.len && str_eq(sheet_now(r.sheets)->path, path); }
+
 ui::Color name_color(const FileRow& row) {
     const ui::Theme& t = ui::theme();
     if (row.ignored) return t.text_disabled;
@@ -118,7 +121,7 @@ void being_written() { // the pen, and the word for it
     ui::Style pair;
     pair.dir = ui::Dir::Row;
     pair.gap = 4;
-    pair.cross = ui::Align::Center;
+    pair.cross = ui::Align::Baseline;
     ui::begin(pair, 0, "being_written");
     ui::icon(ui::Icon::Edit, added_color(), 13);
     ui::TextStyle word = ui::status_style();
@@ -240,7 +243,7 @@ void touched_now(Model* m, Repo* r, ui::Color color) {
         who.h = ui::px(22);
         who.gap = 8;
         who.pad = ui::pad(14, 0);
-        who.cross = ui::Align::Center;
+        who.cross = ui::Align::Baseline;
         ui::begin(who, 0, "who");
         ui::TextStyle name;
         name.font = t.font_medium;
@@ -271,7 +274,7 @@ void touched_now(Model* m, Repo* r, ui::Color color) {
             row.h = ui::px(k_row - 1);
             row.gap = 8;
             row.pad = ui::Edges{18, 0, 12, 0};
-            row.cross = ui::Align::Center;
+            row.cross = ui::Align::Baseline;
             row.bg = lit ? gfx::fade(added_color(), 0.13f) : gfx::fade(t.control, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
             ui::begin(row, id, "touched_file");
             ui::access_describe(AccessRole::ListItem, file, writes ? "scrive" : change ? change_name(change->change) : "");
@@ -280,6 +283,7 @@ void touched_now(Model* m, Repo* r, ui::Color color) {
             ui::TextStyle words;
             words.ellipsis = true;
             words.color = talk->before && chat_works(chat) ? t.text_muted : change && change->change == Change::New ? added_color() : t.text; // (it is at something else by now)
+            if (here && is_in_front(*r, path)) words.font = t.font_medium;
             ui::text(file, words);
             if (here && files_has_twin(r->files, file)) small_text(last_folders(path));
             ui::spacer();
@@ -350,7 +354,7 @@ void folder_title(const FileRow& f) { // where the files under it are: it opens 
     row.h = ui::px(k_row);
     row.gap = 7;
     row.pad = ui::Edges{14, 0, 12, 0};
-    row.cross = ui::Align::Center;
+    row.cross = ui::Align::Baseline;
     ui::begin(row, 0, "folder_title");
     ui::icon(ui::Icon::FolderOpen, ui::theme().text_muted);
     ui::TextStyle name;
@@ -424,7 +428,7 @@ void file_row(Model* m, Repo* r, const FileRow& f, bool found, bool tree_focused
     row.h = ui::px(k_row);
     row.gap = 7;
     row.pad = ui::Edges{found ? 14.0f : 11.0f + static_cast<f32>(f.depth) * k_step, 0, 12, 0};
-    row.cross = ui::Align::Center;
+    row.cross = ui::Align::Baseline;
     row.bg = lit ? gfx::fade(added_color(), chosen ? 0.22f : 0.13f) : chosen ? t.selection : gfx::fade(t.control, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
     if (chosen && tree_focused) row.ring = ui::Ring::Inside;
     ui::begin(row, id, "file_row");
@@ -457,6 +461,10 @@ void file_row(Model* m, Repo* r, const FileRow& f, bool found, bool tree_focused
     ui::TextStyle name;
     name.ellipsis = true;
     name.color = name_color(f);
+    if (!f.folder && is_in_front(*r, f.path)) {
+        name.font = t.font_medium;
+        if (f.change == Change::None) name.color = t.text;
+    }
     ui::text(f.name, name);
     if (found && f.path.len > f.name.len) small_text(ui::frame_str(Str(f.path.ptr, f.path.len - f.name.len - 1)));
     ui::spacer();
@@ -675,7 +683,7 @@ void explorer(Model* m) {
     head.w = ui::grow();
     head.h = ui::px(34);
     head.pad = ui::Edges{14, 0, 4, 0};
-    head.cross = ui::Align::Center;
+    head.cross = ui::Align::Baseline;
     ui::begin(head, 0, "explorer_header");
     bool enter = false, down = false; // for the list
     if (g_searching) {
@@ -707,7 +715,7 @@ void explorer(Model* m) {
             branch.w = ui::grow();
             branch.gap = 5;
             branch.pad = ui::Edges{10, 0, 6, 0};
-            branch.cross = ui::Align::Center;
+            branch.cross = ui::Align::Baseline;
             ui::begin(branch, 0, "branch");
             ui::icon(ui::Icon::Branch, t.text_muted, 13);
             small_text(news.branch);
@@ -738,7 +746,7 @@ void explorer(Model* m) {
         where.h = ui::px(34);
         where.pad = ui::Edges{14, 0, 12, 0};
         where.gap = 14;
-        where.cross = ui::Align::Center;
+        where.cross = ui::Align::Baseline;
         ui::begin(where, 0, "search_where");
         constexpr const char* k_where[] = {"Nome", "Testo"};
         for (int i = 0; i < 2; ++i)
@@ -764,7 +772,7 @@ void explorer(Model* m) {
         title.w = ui::grow();
         title.pad = ui::Edges{14, 0, 4, 0};
         title.h = ui::px(34);
-        title.cross = ui::Align::Center;
+        title.cross = ui::Align::Baseline;
         title.bg = gfx::mix(t.bg, color, 0.12f);
         ui::begin(title, 0, "day_title");
         ui::icon(ui::Icon::Clock, color, 14);
@@ -801,7 +809,7 @@ void explorer(Model* m) {
         foot.h = ui::px(27);
         foot.pad = ui::Edges{14, 0, 12, 0};
         foot.gap = 8;
-        foot.cross = ui::Align::Center;
+        foot.cross = ui::Align::Baseline;
         ui::begin(foot, 0, "explorer_footer");
         const u32 changed = day ? day->count : news.count;
         if (!changed) ui::text("Niente di cambiato", ui::status_style());

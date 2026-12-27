@@ -20,6 +20,8 @@
 
 #include "celere/core/parse.h"
 
+#include <cmath>
+
 using namespace celere;
 using namespace orbit;
 
@@ -572,7 +574,7 @@ void repo_tab(u32 index, bool in_words) { // or by its color only, but for the o
     tab.h = ui::grow();
     tab.pad = ui::pad(14, 0);
     tab.gap = 8;
-    tab.cross = ui::Align::Center;
+    tab.cross = ui::Align::Baseline;
     tab.bg = chosen ? t.well : gfx::fade(t.control, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
     tab.ring = f.visible ? ui::Ring::Inside : ui::Ring::None;
     if (s.pressed) take(State::Moves::Repo, index);
@@ -636,7 +638,7 @@ void all_tab(bool in_words) {
     tab.h = ui::grow();
     tab.pad = ui::pad(14, 0);
     tab.gap = 8;
-    tab.cross = ui::Align::Center;
+    tab.cross = ui::Align::Baseline;
     tab.bg = chosen ? t.well : gfx::fade(t.control, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
     tab.ring = f.visible ? ui::Ring::Inside : ui::Ring::None;
     ui::begin(tab, id, "all_tab");
@@ -656,7 +658,7 @@ void top_bar() {
     bar.dir = ui::Dir::Row;
     bar.w = ui::grow();
     bar.h = ui::px(k_bar);
-    bar.cross = ui::Align::Center;
+    bar.cross = ui::Align::Baseline;
     bar.bg = t.surface;
     bar.title_bar = true;
     ui::begin(bar, 0, "top_bar");
@@ -729,7 +731,6 @@ void close_chat(u32 slot) {
     app::request_frame();
 }
 
-// The names of all of them in place of one, when one is shown at a time.
 // In the place of a name, while it is being written. False: it is not this one's.
 bool name_field(u32 slot, bool whole) { // `whole`: all the room there is
     if (g.renaming != slot) return false;
@@ -766,23 +767,41 @@ void chat_menu(Repo* r, u32 place) {
     ui::end_menu();
 }
 
+// The names of all of them in place of one, when one is shown at a time: whole if there is room, or that in front at least.
 void chat_tabs(Repo* r, f32 width) {
     const ui::Theme& t = ui::theme();
-    const f32 share = width / static_cast<f32>(r->count);
+    const f32 k = ui::scale(), least = min_of(48.0f, std::floor(width / static_cast<f32>(r->count))); // they are six at most: all are there
+    f32 wants[k_most_in_repo];
+    bool in_words = true; // "ti aspetta": where there is no room for all of them the names come first, and a mark says it
+    for (f32 all = width + 1; all > width;) {
+        all = 0;
+        for (u32 i = 0; i < r->count; ++i) {
+            const Chat& chat = g.model.chats[r->chats[i]];
+            const f32 beside = chat.ended ? 8 + ui::measure_text("finita", ui::status_style()).width / k : chat_waits(chat) ? (in_words ? 70.0f : 15.0f) : chat_works(chat) ? 24.0f : 0.0f;
+            wants[i] = std::ceil(clamp(ui::measure_text(chat_name(chat)).width / k, g.renaming == r->chats[i] ? 200.0f : 30.0f, 260.0f) + beside) + 25;
+            all += wants[i];
+        }
+        if (!in_words) break;
+        in_words = all <= width;
+    }
+    const f32 whole = wants[r->current];
+    wants[r->current] = min_of(whole, width - least * static_cast<f32>(r->count - 1));
+    const ui::TabsFit fit = ui::tabs_fit(wants, static_cast<int>(r->count), static_cast<int>(r->current), width, least, 0, 0);
     for (u32 i = 0; i < r->count; ++i) {
         const Chat& chat = g.model.chats[r->chats[i]];
+        const f32 room = i == r->current ? fit.front : min_of(wants[i], fit.each);
         ui::push_id(r->chats[i] + 1);
         const u64 id = ui::make_id("tab");
         const ui::Signal s = ui::interact(id);
         const ui::Focus f = ui::focusable(id);
         ui::Style tab;
         tab.dir = ui::Dir::Row;
-        tab.w = share > 210 ? ui::px(210) : ui::px(max_of(share, 40.0f)); // all the same: a long name takes nothing from the others
+        tab.w = ui::px(room);
         tab.h = ui::grow();
         tab.clip = true;
         tab.pad = ui::pad(12, 0);
         tab.gap = 8;
-        tab.cross = ui::Align::Center;
+        tab.cross = ui::Align::Baseline;
         tab.bg = i == r->current ? t.well : gfx::fade(t.control, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
         tab.ring = f.visible ? ui::Ring::Inside : ui::Ring::None;
         if (s.pressed) take(State::Moves::Chat, r->chats[i]);
@@ -793,7 +812,8 @@ void chat_tabs(Repo* r, f32 width) {
         name.ellipsis = true;
         name.color = is_moving(State::Moves::Chat, r->chats[i]) ? t.text_disabled : i == r->current ? t.text : t.text_muted;
         if (!name_field(r->chats[i], true)) ui::text(chat_name(chat), name);
-        if (chat_waits(chat) && share < 150) { // no room for the words: the name comes first
+        const bool cut = room < (i == r->current ? whole : wants[i]);
+        if (chat_waits(chat) && !in_words) {
             ui::Style mark;
             mark.w = mark.h = ui::px(7);
             mark.bg = t.accent;
@@ -802,7 +822,7 @@ void chat_tabs(Repo* r, f32 width) {
             chat_state(chat, false, repo_color(r->color));
         }
         ui::end();
-        if (share < 210) ui::tooltip(chat_name(chat));
+        if (cut) ui::tooltip(chat_name(chat));
         chat_menu(r, i);
         ui::pop_id();
         if (s.clicked && !g.far && clicked_twice(id)) rename(r->chats[i]);
@@ -986,7 +1006,7 @@ void asks_now(Chat* chat, Str question, const Talk& talk) {
     strip.h = ui::px(k_header);
     strip.pad = ui::Edges{14, 0, 3, 0};
     strip.gap = 8;
-    strip.cross = ui::Align::Center;
+    strip.cross = ui::Align::Baseline;
     strip.bg = gfx::mix(t.surface, t.accent, 0.2f);
     const u64 id = ui::make_id("asks");
     ui::interact(id);
@@ -1025,7 +1045,7 @@ void chat_footer(const Repo& r, const Chat& chat, const Talk* talk) {
     foot.h = ui::px(27);
     foot.pad = ui::pad(12, 0);
     foot.gap = 7;
-    foot.cross = ui::Align::Center;
+    foot.cross = ui::Align::Baseline;
     foot.bg = ui::theme().bg;
     ui::begin(foot, 0, "chat_footer");
     const u32 files = talk->count + talk->others;
@@ -1052,7 +1072,7 @@ void show_chat(Repo* r, u32 place, Room room) {
     head.h = ui::px(k_header);
     head.pad = ui::Edges{r->one ? 0.0f : 12.0f, 0, 3, 0};
     head.gap = r->one ? 0.0f : 8.0f;
-    head.cross = ui::Align::Center;
+    head.cross = ui::Align::Baseline;
     head.bg = t.surface;
     const u64 grip = ui::make_id("header"); // it is taken by its name, and put on another
     const ui::Signal taken = r->one ? ui::Signal{} : ui::interact(grip);

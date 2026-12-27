@@ -70,7 +70,7 @@ void one_chat(const Repo& r, const Chat& chat, Group group, f32 width, bool* go)
         who.dir = ui::Dir::Row;
         who.w = ui::grow();
         who.gap = 12;
-        who.cross = ui::Align::Center;
+        who.cross = ui::Align::Baseline;
     }
     ui::begin(who, 0, "who");
     ui::TextStyle words;
@@ -81,7 +81,7 @@ void one_chat(const Repo& r, const Chat& chat, Group group, f32 width, bool* go)
     ui::Style where;
     where.dir = ui::Dir::Row;
     where.gap = 6;
-    where.cross = ui::Align::Center;
+    where.cross = ui::Align::Baseline;
     ui::begin(where, 0, "where");
     ui::icon(ui::Icon::Folder, repo_color(r.color), 13);
     ui::TextStyle small = ui::status_style();
@@ -99,7 +99,7 @@ void one_chat(const Repo& r, const Chat& chat, Group group, f32 width, bool* go)
         ui::Style top;
         top.dir = ui::Dir::Row;
         top.gap = 9;
-        top.cross = ui::Align::Center;
+        top.cross = ui::Align::Baseline;
         top.w = ui::grow();
         ui::begin(top, 0, "line");
         if (group == Group::Works) working_sign(repo_color(r.color));

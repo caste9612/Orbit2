@@ -78,7 +78,7 @@ void row_of(Model* m, Repo* r, Found* f, Row row, bool focused) {
     box.h = ui::px(k_row);
     box.gap = 7;
     box.pad = row.line < 0 ? ui::Edges{11, 0, 12, 0} : ui::Edges{};
-    box.cross = ui::Align::Center;
+    box.cross = ui::Align::Baseline;
     box.clip = true;
     box.bg = chosen ? t.selection : gfx::fade(t.control, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
     if (chosen && focused) box.ring = ui::Ring::Inside;

@@ -90,7 +90,7 @@ bool find_strip(edit::Document* d, f32 width, bool* closed) {
     strip.h = ui::px(k_strip);
     strip.pad = ui::Edges{8, 0, 3, 0};
     strip.gap = 2;
-    strip.cross = ui::Align::Center;
+    strip.cross = ui::Align::Baseline;
     strip.bg = t.surface;
     ui::begin(strip, 0, "find_strip");
     ui::push_id(ui::make_id("find"));
