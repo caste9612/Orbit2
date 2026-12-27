@@ -13,7 +13,8 @@
     { "numero": "0.8.0", "commit": "d69fb23", "cosa": "Le impostazioni, il testo di file e appunti, l'icona", "stato": "da-provare", "schermata": "impostazioni-file" },
     { "numero": "0.8.1", "commit": "aa318ae", "cosa": "Rientra da solo, da una modifica all'altra, le immagini", "stato": "da-provare", "schermata": "file-modifiche" },
     { "numero": "0.8.2", "commit": "a0cef07", "cosa": "In poco spazio, e con la sola tastiera", "stato": "da-provare", "schermata": "schede-strette" },
-    { "numero": "0.8.3", "commit": "1e4c201", "cosa": "I file dei sotto-agenti, una chat finita riprende con Invio, molti file aperti", "stato": "da-provare", "schermata": "scheda-menu" }
+    { "numero": "0.8.3", "commit": "1e4c201", "cosa": "I file dei sotto-agenti, una chat finita riprende con Invio, molti file aperti", "stato": "da-provare", "schermata": "scheda-menu" },
+    { "numero": "0.8.4", "commit": "9ff7aff", "cosa": "Da ogni finestrella si esce con Esc, nomi interi, testi sulla stessa riga", "stato": "da-provare", "schermata": "una-chat" }
   ],
   "parti": [
     {
