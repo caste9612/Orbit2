@@ -208,24 +208,13 @@ bool is_written(const Model& m, const Repo& r, Str path) {
 
 u32 g_whole = 0; // the chat (its slot and one) all of whose files are shown; 0: none
 
-void touched_now(Model* m, Repo* r, ui::Color color) {
-    u32 chats = 0;
-    for (u32 i = 0; i < r->count; ++i) {
-        const Talk* talk = chat_talk(m->chats[r->chats[i]]);
-        chats += talk && talk->count ? 1 : 0;
-    }
-    if (!chats) return;
+void touched_now(Model* m, Repo* r, ui::Color color, u32 chats) { // `chats`: how many have touched some
     // Five files for each, or as many as leave half of the room to the tree.
     const f32 room = gfx::rect_h(ui::last_rect(ui::make_id("explorer"))) / ui::scale();
     const f32 heads = 60 + static_cast<f32>(chats) * (22 + 20); // of each chat: its name, and "e altri 3"
     const u32 most = room > 0 ? static_cast<u32>(clamp((room * 0.5f - heads) / static_cast<f32>(chats) / (k_row - 1), 1.0f, 5.0f)) : 5;
     const u32 at_most = static_cast<u32>(max_of((room * 0.75f - heads) / (k_row - 1) - static_cast<f32>((chats - 1) * most), static_cast<f32>(most))); // of the one that is opened
     const ui::Theme& t = ui::theme();
-    ui::Style part;
-    part.w = ui::grow();
-    part.bg = t.surface;
-    part.pad = ui::Edges{0, 0, 0, 7};
-    ui::begin(part, 0, "touched");
     ui::Style title;
     title.pad = ui::Edges{14, 8, 0, 3};
     ui::begin(title, 0, "title");
@@ -319,8 +308,49 @@ void touched_now(Model* m, Repo* r, ui::Color color) {
         }
         ui::pop_id();
     }
+}
+
+// A chat that writes one file more makes this part taller, and all the tree under it goes down: not while the pointer is on
+// its way to a row of it. A second after the pointer has stopped it takes the room it wants.
+void touched_in_its_room(Model* m, Repo* r, ui::Color color) {
+    static const Repo* of = nullptr;
+    static f32 x = 0, y = 0, held = -1;
+    static f64 moved = -10;
+    const ui::Input& in = ui::input();
+    const f32 k = ui::scale();
+    const u64 id = ui::make_id("touched_room"), inner = ui::make_id("touched_all");
+    const f32 has = gfx::rect_h(ui::last_rect(id)) / k, wants = gfx::rect_h(ui::last_rect(inner)) / k;
+    if (in.mouse_x != x || in.mouse_y != y) moved = ui::now();
+    x = in.mouse_x, y = in.mouse_y;
+    const f32 left = static_cast<f32>(moved + 1.0 - ui::now());
+    const bool aims = of == r && left > 0 && gfx::rect_contains(ui::last_rect(ui::make_id("tree")), x, y);
+    of = r;
+    held = !aims ? -1 : held < 0 ? has : held;
+    u32 chats = 0;
+    for (u32 i = 0; i < r->count; ++i) {
+        const Talk* talk = chat_talk(m->chats[r->chats[i]]);
+        chats += talk && talk->count ? 1 : 0;
+    }
+    if (!chats && held <= 0) return;
+    ui::Style part;
+    part.w = ui::grow();
+    part.bg = ui::theme().surface;
+    part.pad = ui::Edges{0, 0, 0, 7};
+    ui::begin(part, 0, "touched");
+    ui::Style room;
+    room.w = ui::grow();
+    room.clip = true;
+    if (held >= 0) room.h = ui::px(held);
+    ui::begin(room, id, "touched_room");
+    ui::Style all;
+    all.w = ui::grow();
+    ui::begin(all, inner, "touched_all");
+    if (chats) touched_now(m, r, color, chats);
+    ui::end();
+    ui::end();
     ui::end();
     ui::separator();
+    if (held >= 0 && wants != held) ui::request_frame_in(left + 0.01f);
 }
 
 // ---- the files -------------------------------------------------------------------------------------------------
@@ -812,7 +842,7 @@ void explorer(Model* m, f32 width) {
         ui::end();
         ui::separator();
     } else if (!g_searching) {
-        touched_now(m, r, color);
+        touched_in_its_room(m, r, color);
         ui::Style title;
         title.pad = ui::Edges{14, 8, 0, 4};
         ui::begin(title, 0, "title");
