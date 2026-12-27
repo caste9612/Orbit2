@@ -34,7 +34,7 @@ TEST(paste_a_path_is_whole_or_is_not_there) {
 TEST(paste_a_picture_has_its_file_and_the_old_ones_go) {
     Scratch scratch;
     char folder[700], old[900], other[900], path[900], second[900];
-    format(folder, sizeof(folder), "%s/orbit2_tests_pictures", os::user_data_dir(scratch.arena));
+    format(folder, sizeof(folder), "%s/tests_pictures", os::exe_dir(scratch.arena)); // of this build: the others run at the same time
     CHECK(os::dir_create(folder));
     format(old, sizeof(old), "%s/immagine-20200101-101010.png", folder);
     format(other, sizeof(other), "%s/di-un-altro.png", folder);
