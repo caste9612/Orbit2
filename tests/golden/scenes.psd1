@@ -6,6 +6,7 @@
     @{ Name = 'una-chat'; Args = @('--scene', 'una', '--size', '1500x860') }           # one at a time, the others by name
     @{ Name = 'stretta'; Args = @('--scene', 'sei', '--size', '700x500') }
     @{ Name = 'chiudere'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--click', '783,57') } # one that works: it asks
+    @{ Name = 'sei-piena'; Args = @('--scene', 'sei', '--size', '1500x860', '--key', 'Ctrl+Shift+N') } # a seventh one: it says why not
     @{ Name = 'menu'; Args = @('--scene', 'sei', '--size', '1500x860', '--click', '1331,18') }
     @{ Name = 'menu-repository'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--right-click', '200,18') }
     @{ Name = 'menu-chat'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--right-click', '290,57') }

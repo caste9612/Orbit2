@@ -339,9 +339,14 @@ void add_folder(Str folder) {
     else ui::toast(g.model.count == k_most_repos ? "Sono gi\xC3\xA0 aperti sedici repository" : "La cartella non si apre", ui::TagKind::Warn);
 }
 
+void no_room() {
+    const Repo* r = current_repo();
+    ui::toast(r && r->count == k_most_in_repo ? "Qui ci sono gi\xC3\xA0 sei chat" : "Sono gi\xC3\xA0 aperte quarantotto chat", ui::TagKind::Warn);
+}
+
 void new_chat(bool claude) {
     if (!chat_open(&g.model, g.model.current, claude)) {
-        ui::toast("Qui ci sono gi\xC3\xA0 sei chat", ui::TagKind::Warn);
+        no_room();
         return;
     }
     const Repo& r = *current_repo();
@@ -557,10 +562,14 @@ void text_larger(i32 by, bool of_files = false) { g.model.changed |= lettering_z
 void commands() {
     Repo* r = current_repo();
     const bool room = r && !g.model.all && r->count < k_most_in_repo;
+    const auto struck = [](const ui::Command& c) { return ui::shortcut(c.keys.key, c.keys.mods); };
+    if (r && !g.model.all && !room && (struck(k_new_chat) || struck(k_new_shell) || struck(k_resume))) no_room(); // a key that does nothing says why
     if (ui::command(k_new_chat, {.enabled = room})) new_chat(true);
     if (ui::command(k_new_shell, {.enabled = room})) new_chat(false);
     if (ui::command(k_resume, {.enabled = room})) resume_ask(g.model, g.model.current);
-    if (ui::command(k_waiting, {.enabled = any_waits()})) go_to_waiting();
+    const bool waits = any_waits();
+    if (!waits && struck(k_waiting)) ui::toast("Nessuna chat ti aspetta");
+    if (ui::command(k_waiting, {.enabled = waits})) go_to_waiting();
     if (ui::command(k_open)) {
         g.choose_folder = true;
         app::request_frame();
@@ -569,6 +578,7 @@ void commands() {
     if (ui::command(k_all, {.enabled = r != nullptr, .checked = g.model.all}) && r) turn_all();
     if (g.model.all) r = nullptr; // what follows is of a repository that is in view
     const bool in_git = r && r->files && files_in_git(r->files);
+    if (r && r->files && !in_git && !files_reading(r->files) && (struck(k_days) || struck(k_search))) ui::toast("Solo in un repository git");
     if (ui::command(k_beside, {.enabled = r != nullptr, .checked = r && r->beside}) && r) turn_beside(r);
     if (ui::command(k_days, {.enabled = in_git, .checked = r && r->beside && r->days}) && r) turn_days(r);
     if (ui::command(k_search, {.enabled = in_git && window_room().width >= k_with_files}) && r) explorer_search(*r);
@@ -1444,7 +1454,7 @@ void questions() {
 void resume(const PastChat& past) {
     u32 repo = 0, place = 0;
     if (chat_resume(&g.model, g.model.current, past.session, past.title, &repo, &place)) go_to(repo, place);
-    else ui::toast("Qui ci sono gi\xC3\xA0 sei chat", ui::TagKind::Warn);
+    else no_room();
 }
 
 void say_title() {

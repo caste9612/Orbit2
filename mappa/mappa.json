@@ -210,7 +210,7 @@
             { "scena": "aspetta", "azioni": "--right-click @chat_header#0:40 --key R --type Colori --key Enter", "ritaglio": ["chat_header#0"], "taglio": [0, 0, 0.62, 1], "gesto": "Invio" } ] },
         { "id": "chat-riprendi", "nome": "Riprenderne una vecchia", "da": "0.5.0", "stato": "approvata",
           "cosa": "Le conversazioni passate di questo repository, con la ricerca. Dice quali sono aperte in un altro programma. Si lascia con Esc, con la croce o con un clic fuori (dalla 0.8.4).",
-          "comandi": ["k_resume"], "schermate": ["riprendi", "riprendi-cerca"], "prove": ["e2e names", "test_talk"], "codice": ["src/resume.*"],
+          "comandi": ["k_resume"], "schermate": ["riprendi", "riprendi-cerca", "sei-piena"], "prove": ["e2e names", "test_talk"], "codice": ["src/resume.*"],
           "filo": [
             { "scena": "aspetta", "azioni": "--key Ctrl+Shift+R", "ritaglio": ["dialog"], "taglio": [0, 0, 1, 0.72], "gesto": "Ctrl+Maiusc+R" },
             { "scena": "aspetta", "azioni": "--key Ctrl+Shift+R --type barra --key Down", "ritaglio": ["dialog"], "taglio": [0, 0, 1, 0.72], "gesto": "Scrivi una parola" } ] },

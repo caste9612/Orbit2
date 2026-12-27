@@ -159,7 +159,8 @@ if ($Round -eq 'again') {
     [IO.File]::WriteAllText("$talks\$old.jsonl", '{"type":"ai-title","aiTitle":"Quella vecchia"}' + "`n" + '{"type":"last-prompt","lastPrompt":"Aggiungi la data."}' + "`n")
     [IO.File]::WriteAllText("$talks\$([guid]::NewGuid()).jsonl", '{"type":"ai-title","aiTitle":"Una che nessuno cerca"}' + "`n")
     $busy = "$([guid]::NewGuid())" # one that another program has open: this one says to be it
-    [IO.File]::WriteAllText("$talks\$busy.jsonl", '{"type":"ai-title","aiTitle":"Una vecchia con la data"}' + "`n")
+    [IO.File]::WriteAllText("$talks\$busy.jsonl", '{"type":"ai-title","aiTitle":"Una vecchia con la data"}' + "`n" +
+        '{"type":"user","message":{"content":[{"type":"tool_result","content":"' + ('x' * 300000) + '"}]}}' + "`n") # the last thing it did was to read something long
     (Get-Item "$talks\$busy.jsonl").LastWriteTime = [DateTime]::Now.AddDays(-1)
     $null = New-Item -ItemType Directory -Force "$work\config\sessions"
     [IO.File]::WriteAllText("$work\config\sessions\$PID.json", "{`"pid`":$PID,`"sessionId`":`"$busy`",`"status`":`"idle`"}")
