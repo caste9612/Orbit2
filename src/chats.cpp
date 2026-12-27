@@ -1,5 +1,7 @@
 #include "chats.h"
 
+#include "celere/core/parse.h"
+
 #include <cstdlib>
 #include <random>
 
@@ -42,7 +44,95 @@ void read_note(void* user) {
     chat->read_ok = os::file_read(chat->file, scratch.arena, &text) && claude_note_read(text, &chat->read);
 }
 
+} // namespace
+
+// A conversation is read from where the reading had come to: it only grows. The first time, no more than its last part.
+struct Conversation {
+    Conversation* next_free = nullptr;
+    char path[1200] = "";
+    u32 watch = 0;
+    JobHandle reading;
+    bool asked = false, going = false;
+    u64 at = 0;       // the job's, while it is going
+    Talk talk, next;  // what is shown, and what the job is making
+};
+
+namespace {
+
+Arena g_conversations;
+Conversation* g_free_conversations = nullptr;
+
+void read_conversation(void* user) {
+    Conversation* c = static_cast<Conversation*>(user);
+    constexpr u64 k_first = CELERE_MB(8), k_piece = CELERE_MB(32);
+    os::FileIn file = os::file_in_open(c->path);
+    if (!file.handle) return;
+    if (file.size < c->at) c->at = 0; // another file by the same name
+    bool whole_line = true;
+    if (!c->at && file.size > k_first) {
+        c->at = file.size - k_first;
+        whole_line = false;
+    }
+    while (c->at < file.size) {
+        Scratch scratch;
+        const usize size = static_cast<usize>(min_of(file.size - c->at, k_piece));
+        char* text = static_cast<char*>(arena_push(scratch.arena, size, 1));
+        if (!os::file_in_read(&file, c->at, text, size)) break;
+        usize end = size;
+        while (end && text[end - 1] != '\n') --end;
+        if (!end) { // half a line: the rest will come. One that is longer than a piece is left out
+            if (size == k_piece) c->at += size;
+            break;
+        }
+        Str rest(text, end);
+        for (Str line; next_line(&rest, &line);) {
+            if (whole_line) talk_line(&c->next, line);
+            whole_line = true;
+        }
+        c->at += end;
+    }
+    os::file_in_close(&file);
+}
+
+void conversation_end(Chat* chat) {
+    Conversation* c = chat->conversation;
+    if (!c) return;
+    os::watch_end(c->watch);
+    job_wait(c->reading);
+    c->next_free = g_free_conversations;
+    g_free_conversations = c;
+    chat->conversation = nullptr;
+}
+
+void conversation_begin(const Model& m, const Repo& repo, Chat* chat) {
+    char folder[256];
+    if (!chat->session[0] || !claude_folder_name(repo.folder, folder, sizeof(folder))) return;
+    if (!g_conversations.base) g_conversations = arena_create(CELERE_MB(16));
+    Conversation* c = g_free_conversations;
+    if (c) g_free_conversations = c->next_free;
+    else c = push_new<Conversation>(&g_conversations);
+    new (c) Conversation();
+    chat->conversation = c;
+    format(c->path, sizeof(c->path), "%s/projects/%s/%s.jsonl", m.config, folder, chat->session);
+    c->watch = os::file_watch(app::window(), c->path, os::FileStamp{}); // if it is there it has changed: it is read
+    c->asked = true;
+}
+
+void conversation_update(Conversation* c) {
+    if (c->watch && os::watch_changed(c->watch)) c->asked = true;
+    if (c->going && job_done(c->reading)) {
+        c->going = false;
+        c->talk = c->next;
+    }
+    if (c->asked && !c->going) {
+        c->asked = false;
+        c->going = true;
+        c->reading = job_start(read_conversation, c);
+    }
+}
+
 void forget_program(Chat* chat) {
+    conversation_end(chat);
     os::watch_end(chat->watch);
     job_wait(chat->reading);
     if (chat->terminal) term::terminal_destroy(chat->terminal);
@@ -61,6 +151,7 @@ void take_note(Model* m, Chat* chat) {
     if (note.doing != Doing::Unknown) chat->doing = note.doing;
     if (!str_eq(chat->session, note.session)) { // cleared, or another one resumed from inside
         format(chat->session, sizeof(chat->session), "%s", note.session);
+        conversation_end(chat);
         m->changed = true;
     }
 }
@@ -79,6 +170,11 @@ void collect(const Model& m, SavedSession* s) {
         SavedRepo& to = s->repos[s->count++];
         format(to.folder, sizeof(to.folder), "%s", repo.folder);
         to.current = repo.current;
+        to.color = repo.color;
+        for (u32 i = 0; i < k_most_in_repo && repo.wide[0] > 0; ++i) {
+            to.wide[i] = static_cast<u32>(repo.wide[i] * 1000.0f);
+            to.tall[i] = static_cast<u32>(repo.tall[i] * 1000.0f);
+        }
         for (u32 c = 0; c < repo.count; ++c) {
             const Chat& chat = m.chats[repo.chats[c]];
             SavedChat& kept = to.chats[to.count++];
@@ -88,6 +184,7 @@ void collect(const Model& m, SavedSession* s) {
         }
     }
     s->current = m.current;
+    s->explorer = static_cast<u32>(m.explorer);
 }
 
 void save(Model* m) {
@@ -117,6 +214,7 @@ i32 chat_add(Model* m, u32 repo, bool claude) {
     m->chats[at].used = true;
     m->chats[at].claude = claude;
     r.chats[r.count++] = static_cast<u32>(at);
+    repo_sizes_forget(&r);
     return static_cast<i32>(r.count - 1);
 }
 
@@ -128,6 +226,11 @@ i32 repo_add(Model* m, Str folder) {
     usize from = folder.len;
     while (from && folder.ptr[from - 1] != '\\' && folder.ptr[from - 1] != '/') --from;
     format(r.name, sizeof(r.name), "%s", from < folder.len ? Str(folder.ptr + from, folder.len - from) : folder); // "C:\" has no name of its own
+    // The first color that nobody has, or the one that is had by fewest.
+    u32 had[k_colors] = {};
+    for (u32 i = 0; i < m->count; ++i) ++had[m->repos[i].color % k_colors];
+    for (u32 c = 1; c < k_colors; ++c)
+        if (had[c] < had[r.color]) r.color = c;
     return static_cast<i32>(m->count++);
 }
 
@@ -161,9 +264,15 @@ void model_init(Model* m, const char* saved_in) {
             format(chat.session, sizeof(chat.session), "%s", from.chats[c].session);
             format(chat.name, sizeof(chat.name), "%s", from.chats[c].name);
         }
+        m->repos[at].color = from.color;
+        for (u32 i = 0; i < k_most_in_repo && from.wide[0] && from.tall[0]; ++i) {
+            m->repos[at].wide[i] = static_cast<f32>(from.wide[i]) / 1000.0f;
+            m->repos[at].tall[i] = static_cast<f32>(from.tall[i]) / 1000.0f;
+        }
         m->repos[at].current = min_of(from.current, max_of(m->repos[at].count, 1u) - 1);
     }
     m->current = m->count ? min_of(s->current, m->count - 1) : 0;
+    if (s->explorer) m->explorer = static_cast<f32>(s->explorer);
 }
 
 void model_update(Model* m) {
@@ -194,6 +303,22 @@ void model_update(Model* m) {
             chat.reading = job_start(read_note, &chat);
         }
     }
+    // Of the repository in view: its files, and what its chats were asked. Of the others, only how they are doing.
+    for (u32 r = 0; r < m->count; ++r) {
+        Repo& repo = m->repos[r];
+        if (r != m->current) {
+            if (repo.files) files_leave(repo.files);
+            for (u32 c = 0; c < repo.count && m->starts_programs; ++c) conversation_end(&m->chats[repo.chats[c]]);
+            continue;
+        }
+        if (!repo.files) repo.files = files_open(repo.folder);
+        files_update(repo.files);
+        for (u32 c = 0; c < repo.count && m->starts_programs; ++c) {
+            Chat& chat = m->chats[repo.chats[c]];
+            if (chat.claude && chat.terminal && !chat.conversation) conversation_begin(*m, repo, &chat);
+            if (chat.conversation) conversation_update(chat.conversation);
+        }
+    }
     save(m);
 }
 
@@ -206,6 +331,9 @@ void model_save_now(Model* m) {
 void model_close(Model* m) {
     for (Chat& chat : m->chats)
         if (chat.used) forget_program(&chat);
+    for (u32 r = 0; r < m->count; ++r)
+        if (m->repos[r].files) files_close(m->repos[r].files);
+    if (g_conversations.base) arena_destroy(&g_conversations);
     if (g_saving.arena.base) arena_destroy(&g_saving.arena);
 }
 
@@ -224,6 +352,7 @@ i32 repo_open(Model* m, Str folder) {
 
 void repo_close(Model* m, u32 repo) {
     while (m->repos[repo].count) chat_close(m, repo, m->repos[repo].count - 1);
+    if (m->repos[repo].files) files_close(m->repos[repo].files);
     for (u32 i = repo; i + 1 < m->count; ++i) m->repos[i] = m->repos[i + 1];
     --m->count;
     if (m->current > repo || m->current >= m->count) m->current = m->current ? m->current - 1 : 0;
@@ -281,7 +410,20 @@ void chat_close(Model* m, u32 repo, u32 place) {
     --r.count;
     if (r.current > place || r.current >= r.count) r.current = r.current ? r.current - 1 : 0;
     if (r.count < 2) r.one = false;
+    repo_sizes_forget(&r);
     m->changed = true;
+}
+
+const Talk* chat_talk(const Chat& chat) { return chat.conversation ? &chat.conversation->talk : nullptr; }
+
+void chat_talk_invent(Chat* chat, Str lines) {
+    if (!g_conversations.base) g_conversations = arena_create(CELERE_MB(16));
+    chat->conversation = push_new<Conversation>(&g_conversations);
+    for (Str line; next_line(&lines, &line);) talk_line(&chat->conversation->talk, line);
+}
+
+void repo_sizes_forget(Repo* r) {
+    for (u32 i = 0; i < k_most_in_repo; ++i) r->wide[i] = r->tall[i] = 0;
 }
 
 } // namespace orbit

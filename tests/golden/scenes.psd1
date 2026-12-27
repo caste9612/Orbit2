@@ -5,10 +5,13 @@
     @{ Name = 'sei-chat'; Args = @('--scene', 'sei', '--size', '1500x860') }
     @{ Name = 'una-chat'; Args = @('--scene', 'una', '--size', '1500x860') }           # one at a time, the others by name
     @{ Name = 'stretta'; Args = @('--scene', 'sei', '--size', '700x500') }
-    @{ Name = 'chiudere'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--click', '1186,51') } # one that works: it asks
+    @{ Name = 'chiudere'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--click', '783,57') } # one that works: it asks
     @{ Name = 'menu'; Args = @('--scene', 'sei', '--size', '1500x860', '--click', '1331,18') }
     @{ Name = 'menu-repository'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--right-click', '200,18') }
     @{ Name = 'repository-vuoto'; Args = @('--scene', 'vuoto', '--size', '1200x700') }
     @{ Name = 'prima-volta'; Args = @('--scene', 'niente', '--size', '1200x700') }
     @{ Name = 'contrasto'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--contrast', 'desert') }
+    @{ Name = 'cerca'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--click', '215,57', '--type', 'tema') }
+    @{ Name = 'menu-file'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--right-click', '100,379') }
+    @{ Name = 'bordi'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--drag', '802,300,700,300', '--drag', '1000,371,1000,470', '--drag', '261,400,320,400') } # moved by hand
 ) }

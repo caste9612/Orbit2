@@ -1,5 +1,6 @@
 # In place of Claude Code, for the tests: it writes the file a running chat has, with the states it goes through,
-# and a title. No conversation, no network, nothing spent.
+# a title, a conversation with one request, and a file in the folder it is started in (src/nuovo.h, only if there is a src).
+# No model, no network, nothing spent.
 #
 #     orbit2 --claude "powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File tests/fake-claude.ps1" --data <folder>
 #
@@ -19,7 +20,9 @@ function Say([string]$status) {
 }
 $folder = "$config/projects/" + ("$PWD" -replace '[^A-Za-z0-9]', '-')
 New-Item -ItemType Directory -Force $folder | Out-Null
-'{}' | Set-Content "$folder/$id.jsonl"
+$talk = "$folder/$id.jsonl"
+function Tell($line) { [IO.File]::AppendAllText($talk, (ConvertTo-Json -Compress -Depth 9 $line) + "`n") }
+if (-not (Test-Path $talk)) { Tell @{ type = 'summary' } }
 $inherited = @(Get-ChildItem env: | Where-Object Name -match '^CLAUDECODE$|^CLAUDE_CODE_SESSION_ID$|^CLAUDE_CODE_MESSAGING').Count
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 $e = [char]27
@@ -30,6 +33,14 @@ Say 'idle'
 Start-Sleep -Milliseconds 400
 [Console]::Write("$e]0;$([char]0x2802) Prova del titolo$([char]7)")
 Say 'busy'
+Tell @{ type = 'user'; origin = @{ kind = 'human' }; message = @{ role = 'user'; content = 'Aggiungi il file nuovo.' } }
+if (Test-Path "$PWD/src") {
+    Tell @{ type = 'assistant'; message = @{ content = @(@{ type = 'tool_use'; id = 'uno'; name = 'Write'; input = @{ file_path = "$PWD\src\nuovo.h" } }) } }
+    Start-Sleep -Milliseconds 300
+    [IO.File]::WriteAllText("$PWD/src/nuovo.h", "uno`ndue`ntre`n")
+    Tell @{ type = 'user'; message = @{ content = @(@{ type = 'tool_result'; tool_use_id = 'uno'; content = 'fatto' }) } }
+    'scritto src/nuovo.h:2'
+}
 Start-Sleep -Milliseconds 900
 Say 'idle'
 'fine del turno'

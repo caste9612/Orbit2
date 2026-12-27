@@ -26,6 +26,13 @@ Str session_write(const SavedSession& s, Arena* arena) {
     for (u32 r = 0; r < s.count; ++r) {
         const SavedRepo& repo = s.repos[r];
         at += format(out + at, room - at, "repo %s\n", repo.folder);
+        if (repo.color) at += format(out + at, room - at, "color %u\n", repo.color);
+        const u32* const sizes[2] = {repo.wide, repo.tall};
+        for (u32 k = 0; k < 2 && repo.wide[0]; ++k) {
+            at += format(out + at, room - at, k ? "tall" : "wide");
+            for (u32 i = 0; i < k_most_in_repo; ++i) at += format(out + at, room - at, " %u", sizes[k][i]);
+            at += format(out + at, room - at, "\n");
+        }
         for (u32 c = 0; c < repo.count; ++c) {
             const SavedChat& chat = repo.chats[c];
             if (chat.claude) at += format(out + at, room - at, "chat %s %s\n", chat.session, chat.name);
@@ -34,6 +41,7 @@ Str session_write(const SavedSession& s, Arena* arena) {
         if (repo.current) at += format(out + at, room - at, "current %u\n", repo.current);
     }
     at += format(out + at, room - at, "front %u\n", s.current);
+    if (s.explorer) at += format(out + at, room - at, "explorer %u\n", s.explorer);
     return Str(out, at);
 }
 
@@ -50,6 +58,8 @@ void session_read(Str text, SavedSession* out) {
             format(repo->folder, sizeof(repo->folder), "%s", line);
         } else if (take_word(&line, "front")) {
             if (parse_i64(line, &number) && number > 0) out->current = static_cast<u32>(min_of<i64>(number, k_most_repos));
+        } else if (take_word(&line, "explorer")) {
+            if (parse_i64(line, &number) && number > 0) out->explorer = static_cast<u32>(min_of<i64>(number, 4000));
         } else if (!repo) {
             continue;
         } else if (take_word(&line, "chat")) {
@@ -62,6 +72,12 @@ void session_read(Str text, SavedSession* out) {
             if (length) format(chat.name, sizeof(chat.name), "%s", Str(line.ptr + 37, length));
         } else if (take_word(&line, "shell")) {
             if (repo->count < k_most_in_repo) repo->chats[repo->count++].claude = false;
+        } else if (take_word(&line, "color")) {
+            if (parse_i64(line, &number) && number > 0) repo->color = static_cast<u32>(min_of<i64>(number, 1000));
+        } else if (const bool wide = take_word(&line, "wide"); wide || take_word(&line, "tall")) {
+            f64 sizes[k_most_in_repo];
+            if (!parse_list(line, ' ', sizes, k_most_in_repo)) continue;
+            for (u32 i = 0; i < k_most_in_repo; ++i) (wide ? repo->wide : repo->tall)[i] = static_cast<u32>(clamp(sizes[i], 50.0, 20000.0));
         } else if (take_word(&line, "current")) {
             if (parse_i64(line, &number) && number > 0) repo->current = static_cast<u32>(min_of<i64>(number, k_most_in_repo));
         }

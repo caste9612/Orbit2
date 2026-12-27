@@ -6,15 +6,19 @@
 //     orbit2 --scene <name>       an invented state, for a picture (scene.cpp)
 
 #include "chats.h"
+#include "explorer.h"
 #include "layout.h"
 #include "scene.h"
+#include "signs.h"
 
 using namespace celere;
 using namespace orbit;
 
 namespace {
 
-constexpr f32 k_bar = 36; // the title bar, with the repositories in it
+constexpr f32 k_bar = 38;    // the title bar, with the repositories in it
+constexpr f32 k_header = 34; // of a chat, and of the explorer
+constexpr f32 k_with_files = 860; // a window narrower than this shows only the chats
 constexpr u32 k_none = ~0u;
 
 struct State {
@@ -34,7 +38,7 @@ struct State {
 State g;
 
 constexpr ui::Command k_new_chat = {"Nuova &chat", ui::Icon::Add, {Key::N, Mod_Ctrl | Mod_Shift}};
-constexpr ui::Command k_new_shell = {.label = "Nuovo &terminale", .keys = {Key::T, Mod_Ctrl | Mod_Shift}};
+constexpr ui::Command k_new_shell = {.label = "Nuovo &terminale", .icon = ui::Icon::Terminal, .keys = {Key::T, Mod_Ctrl | Mod_Shift}};
 constexpr ui::Command k_open = {"&Apri una cartella\xE2\x80\xA6", ui::Icon::Folder, {Key::O, Mod_Ctrl | Mod_Shift}};
 constexpr ui::Command k_one = {.label = "&Una chat alla volta", .icon = ui::Icon::Fit, .keys = {Key::F11}};
 constexpr ui::Command k_next = {.label = "Repository &successivo", .icon = ui::Icon::ArrowRight, .keys = {Key::Tab, Mod_Ctrl}};
@@ -129,47 +133,21 @@ void commands() {
     if (ui::command(k_previous, {.enabled = count > 1})) go_to_repo((g.model.current + count - 1) % count);
 }
 
-// ---- the signs ------------------------------------------------------------------------------------------
-// What needs the user is a full plate, in amber; what goes on by itself is grey and small.
+// ---- the room there is ----
 
-void waiting_plate(u32 how_many) {
-    const ui::Theme& t = ui::theme();
-    ui::Style plate;
-    plate.h = ui::px(17);
-    plate.pad = ui::pad(7, 0);
-    plate.cross = plate.main = ui::Align::Center;
-    plate.bg = t.accent;
-    plate.radius = t.radius;
-    ui::begin(plate, 0, "waiting");
-    ui::TextStyle words;
-    words.size = 11;
-    words.font = t.font_medium;
-    words.color = t.accent_text;
-    if (how_many > 1) ui::textf(words, "%u ti aspettano", how_many);
-    else ui::text("ti aspetta", words);
-    ui::end();
-}
-
-// The three bars of Celere, one lit at a time: in grey, since amber is for what waits, and four times a second.
-void paint_working(void* user, gfx::DrawList* list, ui::Rect r) {
-    const u32 lit = *static_cast<const u32*>(user);
-    const f32 h = gfx::rect_h(r), bar = static_cast<f32>(static_cast<i32>(h / 3.0f - 1.0f)), gap = (h - bar * 3.0f) * 0.5f;
-    constexpr f32 k_widths[3] = {11, 4, 11};
-    for (u32 i = 0; i < 3; ++i) {
-        const f32 y0 = r.y0 + static_cast<f32>(i) * (bar + gap), y1 = y0 + bar, lean = (r.y1 - y1) * ui::k_slant;
-        gfx::draw_skew(list, ui::Rect{r.x0 + lean, y0, r.x0 + lean + k_widths[i] * ui::scale(), y1}, bar * ui::k_slant,
-                       i == lit ? ui::theme().text : gfx::fade(ui::theme().text_muted, 0.45f));
-    }
-}
-
-void working_sign() {
-    u32* lit = static_cast<u32*>(ui::frame_alloc(sizeof(u32), alignof(u32)));
-    *lit = app::capturing() ? 0 : static_cast<u32>(static_cast<u64>(ui::now() * 4.0) % 3);
-    ui::Style place;
-    place.w = ui::px(15);
-    place.h = ui::px(11);
-    ui::canvas(place, paint_working, lit, 0, "working");
-    ui::request_frame_in(0.25f);
+// The size of the window, in units. What is drawn depends on it (whether there is an explorer, how the chats are arranged),
+// and it is asked of the window: from the last frame it would be late by one, and a terminal would be told two sizes.
+struct Room {
+    f32 width, height;
+};
+Room window_room() {
+    i32 width = 0, height = 0;
+    if (app::window()) os::window_size(app::window(), &width, &height);
+    if (width > 0 && height > 0) return {static_cast<f32>(width) / ui::scale(), static_cast<f32>(height) / ui::scale()};
+    const ui::Rect all = ui::last_rect(ui::make_id("all")); // in a photograph there is no window
+    if (gfx::rect_w(all) > 0) return {gfx::rect_w(all) / ui::scale(), gfx::rect_h(all) / ui::scale()};
+    app::request_frame();
+    return {1240, 800};
 }
 
 // ---- the bar --------------------------------------------------------------------------------------------
@@ -194,25 +172,31 @@ void repo_tab(u32 index) {
     tab.pad = ui::pad(14, 0);
     tab.gap = 8;
     tab.cross = ui::Align::Center;
-    tab.bg = chosen ? t.bg : gfx::fade(t.control, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
+    tab.bg = chosen ? t.well : gfx::fade(t.control, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
     tab.ring = f.visible ? ui::Ring::Inside : ui::Ring::None;
     ui::begin(tab, id, "repo_tab");
     ui::access_describe(AccessRole::Tab, r.name, waiting ? "ti aspetta" : working ? "lavora" : "", chosen ? Access_Selected : 0);
-    if (chosen) {
-        ui::Style line;
-        line.floating = true;
-        line.w = ui::pct(100);
-        line.h = ui::px(2);
-        line.bg = t.text;
-        ui::box(line, 0, "chosen");
+    const ui::Color color = repo_color(r.color);
+    if (chosen) { // the cut mark that in every list of Celere says "this one", in the color of the repository
+        ui::Color* ink = static_cast<ui::Color*>(ui::frame_alloc(sizeof(ui::Color), alignof(ui::Color)));
+        *ink = color;
+        ui::Style mark;
+        mark.floating = true;
+        mark.w = ui::px(46);
+        mark.h = ui::px(3);
+        ui::canvas(mark, [](void* user, gfx::DrawList* list, ui::Rect at) {
+            const f32 lean = gfx::rect_h(at) * ui::k_slant;
+            gfx::draw_rect(list, ui::Rect{at.x0, at.y0, at.x1 - lean * 2, at.y1}, *static_cast<const ui::Color*>(user));
+            gfx::draw_skew(list, ui::Rect{at.x1 - lean * 3, at.y0, at.x1 - lean, at.y1}, lean, *static_cast<const ui::Color*>(user));
+        }, ink, 0, "chosen");
     }
-    ui::icon(ui::Icon::Folder, chosen ? t.text : t.text_muted);
+    ui::icon(ui::Icon::Folder, color);
     ui::TextStyle name;
     name.color = chosen ? t.text : t.text_muted;
     name.ellipsis = true;
     ui::text(r.name, name);
     if (waiting) waiting_plate(waiting);
-    else if (working) working_sign();
+    else if (working) working_sign(t.text);
     ui::end();
     ui::tooltip(r.folder);
     if (ui::begin_context_menu("menu")) {
@@ -256,8 +240,7 @@ void top_bar() {
     ui::spacer();
     if (g.model.count) {
         // Where there is little room the names of the repositories come first: the menu has it too.
-        const f32 width = gfx::rect_w(ui::last_rect(ui::make_id("all"))) / ui::scale();
-        if (width <= 0 || width >= 420.0f + 170.0f * static_cast<f32>(g.model.count)) ui::button(k_new_chat, ui::ButtonKind::Ghost);
+        if (window_room().width >= 420.0f + 170.0f * static_cast<f32>(g.model.count)) ui::button(k_new_chat, ui::ButtonKind::Ghost);
         if (ui::begin_menu("A&ltro")) {
             ui::menu_item(k_new_chat);
             ui::menu_item(k_new_shell);
@@ -279,11 +262,11 @@ void top_bar() {
 
 Str chat_name(const Chat& chat) { return chat.name[0] ? Str(chat.name) : chat.claude ? Str("Nuova chat") : Str("Terminale"); }
 
-void chat_state(const Chat& chat, bool in_words) {
+void chat_state(const Chat& chat, bool in_words, ui::Color color) {
     if (chat.ended) ui::text("finita", ui::status_style());
     else if (chat_waits(chat)) waiting_plate(1);
     else if (chat_works(chat)) {
-        working_sign();
+        working_sign(color);
         if (in_words) ui::text("lavora", ui::status_style());
     }
 }
@@ -298,8 +281,9 @@ void close_chat(u32 slot) {
 }
 
 // The names of all of them in place of one, when one is shown at a time.
-void chat_tabs(Repo* r) {
+void chat_tabs(Repo* r, f32 width) {
     const ui::Theme& t = ui::theme();
+    const f32 share = width / static_cast<f32>(r->count);
     for (u32 i = 0; i < r->count; ++i) {
         const Chat& chat = g.model.chats[r->chats[i]];
         ui::push_id(r->chats[i] + 1);
@@ -308,7 +292,9 @@ void chat_tabs(Repo* r) {
         const ui::Focus f = ui::focusable(id);
         ui::Style tab;
         tab.dir = ui::Dir::Row;
+        tab.w = share > 210 ? ui::px(210) : ui::px(max_of(share, 40.0f)); // all the same: a long name takes nothing from the others
         tab.h = ui::grow();
+        tab.clip = true;
         tab.pad = ui::pad(12, 0);
         tab.gap = 8;
         tab.cross = ui::Align::Center;
@@ -320,8 +306,16 @@ void chat_tabs(Repo* r) {
         name.ellipsis = true;
         name.color = i == r->current ? t.text : t.text_muted;
         ui::text(chat_name(chat), name);
-        chat_state(chat, false);
+        if (chat_waits(chat) && share < 150) { // no room for the words: the name comes first
+            ui::Style mark;
+            mark.w = mark.h = ui::px(7);
+            mark.bg = t.accent;
+            ui::box(mark, 0, "waiting");
+        } else {
+            chat_state(chat, false, repo_color(r->color));
+        }
         ui::end();
+        if (share < 210) ui::tooltip(chat_name(chat));
         ui::pop_id();
         if (s.clicked || (f.focused && ui::key_struck(Key::Enter))) {
             if (term::Terminal* before = g.model.chats[r->chats[r->current]].terminal) term::terminal_focus(before, false);
@@ -347,16 +341,20 @@ bool file_of(const Repo& r, Str word, char (&path)[1400]) {
 
 bool begins_with(Str text, Str with) { return text.len >= with.len && str_eq(Str(text.ptr, with.len), with); }
 
-// A link is what a program wrote. An address of the web is opened; a file is shown where it is and never opened, since
-// opening a program starts it; anything else is left alone.
+// A link is what a program wrote. An address of the web is opened; a file is shown in the explorer, or in that of Windows
+// if it is of another folder, and never opened, since opening a program starts it; anything else is left alone.
 void open_link(const Repo& r, const ui::TerminalSignal& signal) {
     static struct {
         char what[2048];
         bool is_file;
         JobHandle job;
     } opening;
+    char path[1400], inside[600];
+    if (signal.is_file && file_of(r, signal.link, path) && r.files && path_inside(r.folder, path, inside, sizeof(inside))) {
+        files_reveal(r.files, inside);
+        return;
+    }
     if (app::unattended() || !job_done(opening.job) || signal.link.len >= sizeof(opening.what)) return;
-    char path[1400];
     if (signal.is_file) {
         if (!file_of(r, signal.link, path)) return;
         format(opening.what, sizeof(opening.what), "%s", path);
@@ -372,6 +370,11 @@ void chat_terminal(Repo* r, u32 place) {
     const u32 slot = r->chats[place];
     Chat& chat = g.model.chats[slot];
     ui::TerminalDesc look;
+    look.size = 14;
+    look.line_height = 1.33f;
+    look.pad = 14;
+    look.cursor = term::CursorShape::Bar;
+    look.copy_on_select = true; // and the right button pastes
     look.kept = k_kept;
     look.kept_count = CELERE_ARRAY_COUNT(k_kept);
     look.name = ui::frame_str(chat_name(chat));
@@ -404,33 +407,96 @@ void chat_terminal(Repo* r, u32 place) {
     if (term::terminal_take_copied(chat.terminal, scratch.arena, &copied) && !app::unattended()) ui::clipboard_set(copied);
 }
 
-void show_chat(Repo* r, u32 place) {
+// What the user asked last, always in sight: in a long turn it has gone far up.
+void asked_last(const Talk& talk) {
+    const ui::Theme& t = ui::theme();
+    ui::Style strip;
+    strip.w = ui::grow();
+    strip.h = ui::px(k_header);
+    strip.pad = ui::pad(14, 0);
+    strip.main = ui::Align::Center;
+    strip.bg = gfx::mix(t.surface, t.control, 0.6f);
+    const u64 id = ui::make_id("asked");
+    ui::interact(id);
+    ui::begin(strip, id, "asked");
+    ui::TextStyle words;
+    words.size = 13.5f;
+    words.ellipsis = true;
+    words.color_emoji = true;
+    ui::text(talk.asked, words);
+    ui::end();
+    ui::tooltip(talk.asked);
+}
+
+// The branch, and how much the chat has changed since it was asked: the lines are those git counts in its files.
+void chat_footer(const Repo& r, const Chat& chat, const Talk* talk) {
+    if (!r.files || !files_in_git(r.files)) return;
+    const ui::Theme& t = ui::theme();
+    const GitNews& news = files_news(r.files);
+    ui::separator();
+    ui::Style foot;
+    foot.dir = ui::Dir::Row;
+    foot.w = ui::grow();
+    foot.h = ui::px(27);
+    foot.pad = ui::pad(12, 0);
+    foot.gap = 7;
+    foot.cross = ui::Align::Center;
+    foot.bg = t.bg;
+    ui::begin(foot, 0, "chat_footer");
+    ui::icon(ui::Icon::Branch, t.text_muted, 13);
+    ui::TextStyle branch = ui::status_style();
+    branch.ellipsis = true;
+    ui::text(news.branch, branch);
+    if (chat.claude && talk && talk->count) {
+        u32 added = 0, removed = 0;
+        for (u32 i = 0; i < talk->count; ++i) {
+            char inside[520];
+            const FileChange* change = path_inside(r.folder, talk->files[i].path, inside, sizeof(inside)) ? git_find(news, inside) : nullptr;
+            added += change ? change->added : 0;
+            removed += change ? change->removed : 0;
+        }
+        ui::Style dot;
+        dot.w = dot.h = ui::px(3);
+        dot.bg = t.text_disabled;
+        ui::box(dot);
+        const u32 files = talk->count + talk->others;
+        if (files == 1) ui::text("un file", ui::status_style());
+        else ui::textf(ui::status_style(), "%u file", files);
+        line_counts(added, removed);
+    }
+    ui::end();
+}
+
+void show_chat(Repo* r, u32 place, Room room) {
+    const bool all_of_it = room.height > 260; // or only the terminal: what was asked, and the foot, would leave it too little
     const ui::Theme& t = ui::theme();
     const u32 slot = r->chats[place];
     const Chat& chat = g.model.chats[slot];
     ui::push_id(slot + 1);
+    const u64 id = ui::make_id("chat");
     ui::Style column;
     column.w = column.h = ui::grow();
-    ui::begin(column, 0, "chat");
+    ui::begin(column, id, "chat");
 
     ui::Style head;
     head.dir = ui::Dir::Row;
     head.w = ui::grow();
-    head.h = ui::px(t.header_height);
-    head.pad = ui::Edges{r->one ? 0.0f : t.panel_pad, 0, 2, 0};
+    head.h = ui::px(k_header);
+    head.pad = ui::Edges{r->one ? 0.0f : 12.0f, 0, 3, 0};
     head.gap = r->one ? 0.0f : 8.0f;
     head.cross = ui::Align::Center;
-    head.bg = t.bg;
+    head.bg = t.surface;
     ui::begin(head, 0, "chat_header");
     if (r->one) {
-        chat_tabs(r);
+        chat_tabs(r, room.width - 100);
     } else {
         ui::TextStyle name;
         name.ellipsis = true;
         name.font = t.font_medium;
+        name.size = 13.5f;
         name.color = r->count == 1 || place == r->current ? t.text : t.text_muted;
         ui::text(chat_name(chat), name);
-        chat_state(chat, true);
+        chat_state(chat, true, repo_color(r->color));
     }
     ui::spacer();
     if (!chat.terminal || chat.ended) {
@@ -453,7 +519,8 @@ void show_chat(Repo* r, u32 place) {
     if (ui::icon_button(ui::Icon::Close, "close")) close_chat(slot);
     ui::tooltip(chat.claude ? "Chiude la chat" : "Chiude il terminale");
     ui::end();
-    if (!r->one) ui::separator();
+    const Talk* talk = chat_talk(chat);
+    if (talk && talk->asked[0] && all_of_it) asked_last(*talk);
 
     if (chat.terminal) {
         chat_terminal(r, place);
@@ -468,34 +535,110 @@ void show_chat(Repo* r, u32 place) {
         ui::text(chat.problem ? chat.problem : "Riprende quando la guardi", words);
         ui::end();
     }
+    if (all_of_it) chat_footer(*r, chat, talk);
+    // The border is lit while there is something to look at: in the color of the repository if it works, in amber if it waits.
+    const bool waits = chat_waits(chat), works = chat_works(chat);
+    if (waits || works) {
+        ui::Style border;
+        border.floating = true;
+        border.w = border.h = ui::pct(100);
+        border.border = 1.5f;
+        border.border_color = waits ? t.accent : repo_color(r->color);
+        ui::box(border, 0, "lit_border");
+    }
     ui::end();
     ui::pop_id();
 }
 
-void show_repo(Repo* r) {
+// A line that can be dragged: true while it is, with what the two sizes were when it was taken and how far the pointer has
+// gone. What is taken is wider than the line, and is declared after what is beside it (border_grab): it has to be above that.
+struct Drag {
+    f32 from, before, after, moved;
+};
+const Drag* border_line(u64 id, bool upright, f32 before, f32 after) {
+    const ui::Theme& t = ui::theme();
+    Drag* drag = ui::state<Drag>(id);
+    const ui::Signal s = ui::interact(id);
+    const f32 pointer = upright ? ui::input().mouse_x : ui::input().mouse_y;
+    if (s.pressed) *drag = {pointer, before, after, 0};
+    drag->moved = (pointer - drag->from) / ui::scale();
+    if (s.hovered || s.held) ui::set_cursor(upright ? ui::Cursor::ResizeH : ui::Cursor::ResizeV);
+    ui::Style line;
+    (upright ? line.w : line.h) = ui::px(1);
+    (upright ? line.h : line.w) = ui::grow();
+    line.bg = gfx::mix(t.border_soft, t.text_muted, ui::animate(id, 0, s.hovered || s.held ? 1.0f : 0.0f, 30.0f));
+    ui::box(line, 0, "border_line");
+    return s.held ? drag : nullptr;
+}
+void border_grab(u64 id, bool upright, f32 at) { // in the box it is declared in
+    ui::Style grab;
+    grab.floating = true;
+    (upright ? grab.w : grab.h) = ui::px(7);
+    (upright ? grab.h : grab.w) = ui::pct(100);
+    (upright ? grab.offset_x : grab.offset_y) = at - 3;
+    ui::box(grab, id, "border_grab");
+}
+
+// Between two chats: how large the one before is and the one after, together as large as before.
+void border_between(u64 id, bool upright, f32* before, f32* after, f32 room, f32 all) {
+    const Drag* drag = border_line(id, upright, *before, *after);
+    if (!drag || room <= 0) return;
+    const f32 both = drag->before + drag->after, least = min_of((upright ? 280.0f : 130.0f) / room * all, both * 0.45f);
+    *before = clamp(drag->before + drag->moved / room * all, least, both - least);
+    *after = both - *before;
+    g.model.changed = true;
+}
+
+void show_repo(Repo* r, Room room) {
     if (r->one) {
-        show_chat(r, r->current);
+        show_chat(r, r->current, room);
         return;
     }
-    const u64 id = ui::make_id("chats");
-    const ui::Rect before = ui::last_rect(id); // where they are in the window: as in the last frame
-    ui::Style all;
-    all.w = all.h = ui::grow();
-    ui::begin(all, id, "chats");
-    const f32 width = gfx::rect_w(before) / ui::scale(), height = gfx::rect_h(before) / ui::scale();
-    const Arrangement at = width > 0 ? arrange(r->count, width, height) : arrange(r->count, 1400, 800);
-    if (width <= 0) app::request_frame();
-    for (u32 row = 0; row < at.rows; ++row) {
-        if (row) ui::separator();
-        ui::Style line;
-        line.dir = ui::Dir::Row;
-        line.w = line.h = ui::grow();
-        ui::begin(line, 0, "row");
-        for (u32 i = row * at.in_row; i < min_of((row + 1) * at.in_row, r->count); ++i) {
-            if (i > row * at.in_row) ui::divider();
-            show_chat(r, i);
+    const f32 width = room.width, height = room.height;
+    // The arrangement goes by the window, and not by how wide the explorer has been made: a border that is dragged moves what
+    // is beside it, and nothing jumps.
+    const f32 window = window_room().width;
+    const Arrangement at = arrange(r->count, window >= k_with_files ? window - 258 : window, height);
+    if (r->wide[0] <= 0) // as it comes: a chat alone in its column has a little more than those that share one
+        for (u32 i = 0; i < k_most_in_repo; ++i) {
+            r->tall[i] = 1;
+            r->wide[i] = i < at.columns && at.in_column[i] == 1 && at.in_column[at.columns - 1] > 1 ? 1.35f : 1.0f;
         }
+    f32 wide = 0;
+    for (u32 c = 0; c < at.columns; ++c) wide += r->wide[c];
+    ui::Style all;
+    all.dir = ui::Dir::Row;
+    all.w = all.h = ui::grow();
+    ui::begin(all, 0, "chats");
+    u32 place = 0;
+    for (u32 c = 0; c < at.columns; ++c) {
+        ui::push_id(c + 1);
+        const u64 upright = ui::make_id("columns");
+        if (c) border_between(upright, true, &r->wide[c - 1], &r->wide[c], width, wide);
+        ui::Style column;
+        column.w = ui::grow(r->wide[c]);
+        column.h = ui::grow();
+        ui::begin(column, 0, "column");
+        f32 tall = 0;
+        for (u32 i = 0; i < at.in_column[c]; ++i) tall += r->tall[place + i];
+        for (u32 i = 0; i < at.in_column[c]; ++i, ++place) {
+            ui::push_id(place + 1);
+            const u64 level = ui::make_id("rows");
+            if (i) border_between(level, false, &r->tall[place - 1], &r->tall[place], height, tall);
+            ui::Style cell;
+            cell.w = ui::grow();
+            cell.h = ui::grow(r->tall[place]);
+            ui::begin(cell, 0, "cell");
+            ui::pop_id();
+            ui::pop_id(); // a chat is the same one wherever it is
+            show_chat(r, place, {width * r->wide[c] / wide, height * r->tall[place] / tall});
+            ui::push_id(c + 1);
+            if (i) border_grab(level, false, -1);
+            ui::end();
+        }
+        if (c) border_grab(upright, true, -1);
         ui::end();
+        ui::pop_id();
     }
     ui::end();
 }
@@ -541,7 +684,8 @@ void questions() {
         d.yes = "Togli";
         break;
     case State::Ask::Quit:
-        format(title, sizeof(title), how_many_work() == 1 ? "Una chat sta lavorando" : "%u chat stanno lavorando", how_many_work());
+        if (how_many_work() == 1) format(title, sizeof(title), "Una chat sta lavorando");
+        else format(title, sizeof(title), "%u chat stanno lavorando", how_many_work());
         d.message = "Chiudendo Orbit si fermano a met\xC3\xA0. Le conversazioni restano, e riprendono alla prossima apertura.";
         d.yes = "Chiudi Orbit";
         break;
@@ -570,7 +714,8 @@ void say_title() {
     u32 waiting = 0;
     for (const Chat& chat : g.model.chats) waiting += chat.used && chat_waits(chat) ? 1 : 0;
     char title[256];
-    if (waiting) format(title, sizeof(title), waiting == 1 ? "Una chat ti aspetta - Orbit 2" : "%u chat ti aspettano - Orbit 2", waiting);
+    if (waiting == 1) format(title, sizeof(title), "Una chat ti aspetta - Orbit 2");
+    else if (waiting) format(title, sizeof(title), "%u chat ti aspettano - Orbit 2", waiting);
     else if (g.model.count) format(title, sizeof(title), "%s - Orbit 2", g.model.repos[g.model.current].name);
     else format(title, sizeof(title), "Orbit 2");
     if (str_eq(title, g.title)) return;
@@ -615,9 +760,30 @@ void frame(void*) {
     ui::begin(root, ui::make_id("all"), "root");
     top_bar();
     Repo* r = current_repo();
-    if (!r) empty_page("Apri la cartella di un repository", k_open);
-    else if (!r->count) empty_page(ui::frame_str(r->name), k_new_chat);
-    else show_repo(r);
+    if (!r) {
+        empty_page("Apri la cartella di un repository", k_open);
+    } else {
+        ui::Style body;
+        body.dir = ui::Dir::Row;
+        body.w = body.h = ui::grow();
+        ui::begin(body, 0, "body");
+        Room room = window_room();
+        room.height -= k_bar;
+        const u64 border = ui::make_id("explorer_border");
+        const bool with_files = room.width >= k_with_files;
+        if (with_files) { // in a narrow window the chats come first
+            explorer(&g.model);
+            if (const Drag* drag = border_line(border, true, g.model.explorer, 0)) {
+                g.model.explorer = clamp(drag->before + drag->moved, 180.0f, 520.0f);
+                g.model.changed = true;
+            }
+            room.width -= g.model.explorer;
+        }
+        if (!r->count) empty_page("Nessuna chat in questo repository", k_new_chat);
+        else show_repo(r, room);
+        if (with_files) border_grab(border, true, g.model.explorer);
+        ui::end();
+    }
     ui::end();
     questions();
     say_title();

@@ -4,7 +4,7 @@
 
 set(APP_NAME    "orbit2")       # name of the .exe and of the build target: lower case, no spaces
 set(APP_TITLE   "Orbit 2")    # window title and product name
-set(APP_VERSION "0.1.0")     # major.minor.patch
+set(APP_VERSION "0.2.0")     # major.minor.patch
 set(APP_COMPANY "")
 set(APP_ICON    "${CELERE_ROOT}/assets/celere.ico")
 # The name the taskbar knows the application by, "Company.Product", never shown: its windows and its
@@ -20,9 +20,14 @@ set(APP_SOURCES
     src/main.cpp
     src/chats.cpp
     src/claude_files.cpp
+    src/explorer.cpp
+    src/files.cpp
+    src/git_news.cpp
     src/layout.cpp
     src/scene.cpp
-    src/session.cpp)
+    src/session.cpp
+    src/signs.cpp
+    src/talk.cpp)
 set(APP_AVX2_SOURCES)
 set(APP_AVX512_SOURCES) # the same for AVX-512 (/arch:AVX512): reached only where cpu_info().avx512 says so
 # Compute shaders for the graphics card (Direct3D 11, any card): "file.hlsl:entry" for each

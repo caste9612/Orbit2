@@ -5,11 +5,16 @@
 #include "celere/celere.h"
 #include "celere/ui/terminal.h"
 #include "claude_files.h"
+#include "files.h"
 #include "session.h"
+#include "talk.h"
 
 namespace orbit {
 
-constexpr u32 k_most_chats = 48; // in all: each has a file watched, and the system has room for 64
+constexpr u32 k_most_chats = 48; // in all: each has a file watched, those in view two, and there is room for 64
+constexpr u32 k_colors = 8;      // that a repository may be known by: repo_color in signs.h
+
+struct Conversation; // the file of a chat in view, read as it grows
 
 struct Chat {
     bool used = false;
@@ -32,6 +37,7 @@ struct Chat {
     bool read_asked = false, read_going = false;
     bool read_ok = false;
     ClaudeNote read;
+    Conversation* conversation = nullptr;
 };
 
 struct Repo {
@@ -41,6 +47,10 @@ struct Repo {
     u32 count = 0;
     u32 current = 0;     // the one the keyboard was in last
     bool one = false;    // only the current one is shown, as large as the window
+    u32 color = 0;       // which of k_colors
+    f32 wide[k_most_in_repo] = {}; // how the window is shared among the columns, and a column among its chats; 0: as it comes
+    f32 tall[k_most_in_repo] = {};
+    Files* files = nullptr; // from the first time it is looked at
 };
 
 struct Model {
@@ -51,6 +61,7 @@ struct Model {
     char claude[600] = "claude"; // the program a chat is, with the arguments it always has
     char config[600] = "";       // the folder of Claude Code: its own variable, or .claude in that of the user
     char saved_in[700] = "";     // the file the session is kept in; empty: nowhere
+    f32 explorer = 258;          // logical pixels
     bool starts_programs = true; // false: nobody is at the window, and no program is started for nobody
     bool changed = false;        // the session is not as it was written last
 };
@@ -65,6 +76,9 @@ void repo_close(Model* m, u32 repo);
 bool chat_open(Model* m, u32 repo, bool claude);  // false: there is no room for another
 void chat_wake(Model* m, u32 repo, u32 place);    // starts one that is asleep or has ended, where it had come to
 void chat_close(Model* m, u32 repo, u32 place);
+const Talk* chat_talk(const Chat& chat); // what it was asked last, and the files it has written since; null: not known
+void chat_talk_invent(Chat* chat, Str lines); // for a picture
+void repo_sizes_forget(Repo* r);         // shared as they come
 
 inline Chat& chat_at(Model* m, u32 repo, u32 place) { return m->chats[m->repos[repo].chats[place]]; }
 inline bool chat_works(const Chat& c) { return c.terminal && !c.ended && c.doing == Doing::Working; }

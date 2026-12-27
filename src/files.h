@@ -1,0 +1,52 @@
+#pragma once
+// The files of a repository as the explorer shows them: the folders that are open, what git says of each file, what has
+// been written a moment ago. Folders are read by jobs, git runs by itself, and nothing is asked at intervals: Windows says
+// when something under the folder changes. Everything here is for the interface thread.
+
+#include "celere/celere.h"
+#include "git_news.h"
+
+namespace orbit {
+
+constexpr u32 k_most_folders = 256; // open at the same time
+constexpr f64 k_lit = 2.5;          // seconds a file that has just been written stays lit
+
+struct FileRow {
+    Str name;
+    Str path; // from the repository, with '/'
+    u32 depth = 0;
+    bool folder = false, open = false;
+    bool ignored = false;
+    bool changed_below = false; // of a folder: something in it is not as in the last commit
+    Change change = Change::None;
+    u32 added = 0, removed = 0;
+};
+
+struct Files; // of one repository
+
+Files* files_open(const char* repository);
+void files_close(Files* f);
+void files_update(Files* f); // every frame, for the repository in view
+void files_leave(Files* f);  // no longer in view: nothing is watched, and all is looked at again when it is back
+
+u32 files_rows(const Files* f, const FileRow** rows); // the tree, or with a search what it has found
+const GitNews& files_news(const Files* f);
+bool files_in_git(const Files* f);
+bool files_reading(const Files* f); // nothing to show yet
+bool file_lit(const Files* f, Str path);
+
+void folder_toggle(Files* f, Str path);
+void folders_close(Files* f); // all of them
+Str files_chosen(const Files* f);
+void files_choose(Files* f, Str path);
+void files_reveal(Files* f, Str path);  // opens the folders it is in, and chooses it
+bool files_take_reveal(Files* f, u32* row); // it is among the rows now: bring that one into view. Once
+void files_find(Files* f, Str words); // empty: the tree again
+
+// Where a path that a program has written is in the repository. False: outside of it.
+bool path_inside(Str repository, Str path, char* out, usize capacity);
+
+// An invented state, for a picture and for the tests: folders are "name/", one line for each path; the texts of git.
+void files_invent(Files* f, Str paths, Str open_folders, Str status, Str numstat, Str lit);
+
+} // namespace orbit

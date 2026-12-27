@@ -6,7 +6,7 @@ Svelte): quello resta com'è finché questo non lo può sostituire. **A che punt
 [`PIANO.md`](PIANO.md)**: si legge per primo e si aggiorna quando un passo cambia stato.
 
 Applicazione costruita su **Celere**. Il framework sta dentro questo repository, nella cartella
-`celere`: è un sottomodulo git, fermo sulla versione 0.85.0. Qui c'è solo l'applicazione; del
+`celere`: è un sottomodulo git, fermo su una versione precisa. Qui c'è solo l'applicazione; del
 framework non è copiato nulla, e si passa a una sua versione più nuova quando lo si decide
 (`README.md` dice come).
 
@@ -65,9 +65,13 @@ Non aprire la finestra visibile per verificare qualcosa: si guarda uno screensho
 - **Mai avviare `claude` in una prova:** consuma. C'è `tests/fake-claude.ps1`, con una `CLAUDE_CONFIG_DIR` fatta apposta.
 - **Le chat aperte sono lavoro dell'utente.** `preview` chiude la finestra aperta prima, e con lei le chat che
   ci girano dentro: non si rilancia senza chiederlo, se sono accese.
-- **Dei file di Claude si legge solo ciò che serve:** `sessions/<processo>.json` e se una conversazione esiste. I file
-  `.key` accanto e le credenziali non si aprono mai.
-- **L'ambra vuol dire una cosa sola: ti aspetta.** Ciò che va da sé è grigio.
+- **Dei file di Claude si legge solo ciò che serve:** `sessions/<processo>.json` e, delle chat aperte, l'ultimo turno
+  della conversazione (che cosa è stato chiesto, quali file). Niente ne esce né si salva. I file `.key` accanto e le
+  credenziali non si aprono mai.
+- **L'ambra vuol dire una cosa sola: ti aspetta.** Una chat che lavora ha il colore del suo repository
+  (`repo_color`), ciò che è nuovo il verde, ciò che è tolto il rosso: sono dati, non decorazione.
+- **Le misure si chiedono alla finestra** (`window_room`), non al fotogramma di prima: un terminale a cui si dicono due
+  dimensioni ridisegna tutto.
 
 ## Dove sta cosa
 
@@ -76,10 +80,15 @@ app.cmake              che cos'è l'applicazione: nome, titolo, versione, icona,
 src/main.cpp           l'interfaccia: la barra con i repository, le chat, le domande
 src/chats.*            i repository aperti e le loro chat: avvio, stato, ripresa, ciò che si salva
 src/claude_files.*     che cosa si legge dei file di Claude Code (solo testo: si prova senza finestra)
-src/layout.*           quante chat per riga
+src/talk.*             l'ultimo turno di una conversazione: la richiesta, i file (solo testo)
+src/files.*            i file di un repository: cartelle, git, ciò che si accende, la ricerca
+src/git_news.*         ciò che dice git, letto (solo testo)
+src/explorer.*         il pannello a sinistra
+src/signs.*            i segni, uguali dappertutto: colori, targa, chi lavora, tipo di file
+src/layout.*           quante colonne di chat, e quante in ognuna
 src/session.*          ciò che era aperto, come testo
 src/scene.*            stati inventati, per le fotografie
-tests/                 i test; e2e.ps1, il giro intero con il finto Claude; golden, le schermate approvate
+tests/                 i test; e2e.ps1, il giro intero con il finto Claude (in debug, dove sono le asserzioni); golden, le schermate approvate
 ```
 
 Ciò che era aperto sta in `%LOCALAPPDATA%\orbit2\session.txt`.

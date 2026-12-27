@@ -1,0 +1,172 @@
+#include "git_news.h"
+
+#include "celere/core/arena.h"
+#include "celere/core/parse.h"
+
+#include <algorithm>
+
+namespace orbit {
+namespace {
+
+bool begins(Str text, Str with) { return text.len >= with.len && std::memcmp(text.ptr, with.ptr, with.len) == 0; }
+Str from(Str text, usize at) { return at < text.len ? Str(text.ptr + at, text.len - at) : Str(); }
+
+// What is after the first `fields` words.
+Str after_words(Str line, u32 fields) {
+    usize at = 0;
+    for (u32 i = 0; i < fields; ++i) {
+        while (at < line.len && line.ptr[at] != ' ') ++at;
+        ++at;
+    }
+    return from(line, at);
+}
+
+// A path with a quotation mark, a backslash or a control character in it is written between quotation marks, as in C.
+Str plain_path(Str path, Arena* arena) {
+    if (path.len < 2 || path.ptr[0] != '"' || path.ptr[path.len - 1] != '"') return push_str_copy(arena, path);
+    char* out = static_cast<char*>(arena_push(arena, path.len, 1));
+    usize length = 0;
+    for (usize i = 1; i + 1 < path.len; ++i) {
+        char c = path.ptr[i];
+        if (c == '\\' && i + 2 < path.len) {
+            c = path.ptr[++i];
+            if (c >= '0' && c <= '7') {
+                u32 value = 0;
+                usize digits = 0;
+                for (; digits < 3 && i + digits + 1 < path.len && path.ptr[i + digits] >= '0' && path.ptr[i + digits] <= '7'; ++digits)
+                    value = value * 8 + static_cast<u32>(path.ptr[i + digits] - '0');
+                i += digits - 1;
+                c = static_cast<char>(value);
+            } else if (c == 't') c = '\t';
+            else if (c == 'n') c = '\n';
+            else if (c == 'r') c = '\r';
+        }
+        out[length++] = c;
+    }
+    out[length] = 0;
+    return Str(out, length);
+}
+
+template <class T> T* add_one(T** items, u32* count, u32* room, Arena* arena) {
+    if (*count == *room) {
+        const u32 more = max_of(*room * 2, 64u);
+        T* wider = push_array<T>(arena, more);
+        for (u32 i = 0; i < *count; ++i) wider[i] = (*items)[i];
+        *items = wider;
+        *room = more;
+    }
+    return &(*items)[(*count)++];
+}
+
+void add_file(GitNews* news, Arena* arena, Str path, Change change, Str below) {
+    path = plain_path(path, arena);
+    if (!begins(path, below)) return;
+    path = from(path, below.len);
+    if (path.len && path.ptr[path.len - 1] == '/') --path.len; // a repository inside this one
+    if (!path.len) return;
+    *add_one(&news->files, &news->count, &news->room, arena) = FileChange{path, change};
+}
+
+} // namespace
+
+i32 path_order(Str a, Str b) {
+    const i32 order = std::memcmp(a.ptr, b.ptr, min_of(a.len, b.len));
+    return order ? order : a.len < b.len ? -1 : a.len > b.len ? 1 : 0;
+}
+
+void git_status_line(GitNews* news, Arena* arena, Str line, Str below) {
+    if (line.len < 3 || line.ptr[1] != ' ') return;
+    switch (line.ptr[0]) {
+    case '#':
+        if (begins(line, "# branch.head ")) format(news->branch, sizeof(news->branch), "%s", from(line, 14));
+        break;
+    case '1': { // 1 XY sub mH mI mW hH hI path
+        if (line.len < 4) break;
+        const char in_index = line.ptr[2], on_disk = line.ptr[3];
+        const Change change = on_disk == 'D' || (in_index == 'D' && on_disk == '.') ? Change::Deleted : in_index == 'A' ? Change::New : Change::Modified;
+        add_file(news, arena, after_words(line, 8), change, below);
+        break;
+    }
+    case 'u': add_file(news, arena, after_words(line, 10), Change::Conflict, below); break;
+    case '?': add_file(news, arena, from(line, 2), Change::New, below); break;
+    case '!': {
+        Str path = plain_path(from(line, 2), arena);
+        if (!begins(path, below)) break;
+        path = from(path, below.len);
+        if (path.len && path.ptr[path.len - 1] == '/') --path.len;
+        if (path.len) *add_one(&news->ignored, &news->ignored_count, &news->ignored_room, arena) = path;
+        break;
+    }
+    default: break;
+    }
+}
+
+void git_news_sort(GitNews* news) {
+    std::sort(news->files, news->files + news->count, [](const FileChange& a, const FileChange& b) { return path_order(a.path, b.path) < 0; });
+    std::sort(news->ignored, news->ignored + news->ignored_count, [](Str a, Str b) { return path_order(a, b) < 0; });
+    // Taken out of the index and still on the disk, a file is said twice: once as gone and once as new. It is as it was changed.
+    u32 kept = 0;
+    for (u32 i = 0; i < news->count; ++i) {
+        if (kept && str_eq(news->files[kept - 1].path, news->files[i].path)) news->files[kept - 1].change = Change::Modified;
+        else news->files[kept++] = news->files[i];
+    }
+    news->count = kept;
+}
+
+void git_numstat_line(GitNews* news, Str line, Str below) {
+    i64 added = 0, removed = 0;
+    const usize first = parse_i64(line, &added);
+    if (!first || first >= line.len || line.ptr[first] != '\t') return; // "-": not a text
+    Str rest = from(line, first + 1);
+    const usize second = parse_i64(rest, &removed);
+    if (!second || second >= rest.len || rest.ptr[second] != '\t') return;
+    Scratch scratch;
+    const Str path = plain_path(from(rest, second + 1), scratch.arena);
+    if (!begins(path, below)) return;
+    if (FileChange* file = git_find(*news, from(path, below.len))) {
+        file->added = static_cast<u32>(clamp<i64>(added, 0, 99999999));
+        file->removed = static_cast<u32>(clamp<i64>(removed, 0, 99999999));
+        file->counted = true;
+    }
+}
+
+void git_news_total(GitNews* news) {
+    news->added = news->removed = 0;
+    for (u32 i = 0; i < news->count; ++i) {
+        news->added += news->files[i].added;
+        news->removed += news->files[i].removed;
+    }
+}
+
+FileChange* git_find(const GitNews& news, Str path) {
+    FileChange* const end = news.files + news.count;
+    FileChange* const at = std::lower_bound(news.files, end, path, [](const FileChange& f, Str p) { return path_order(f.path, p) < 0; });
+    return at != end && str_eq(at->path, path) ? at : nullptr;
+}
+
+bool git_changed_below(const GitNews& news, Str folder) {
+    if (!folder.len) return news.count != 0;
+    // The first path that is not before "folder/": those in the folder are one after the other.
+    u32 low = 0, high = news.count;
+    const auto before = [folder](Str p) {
+        const i32 order = std::memcmp(p.ptr, folder.ptr, min_of(p.len, folder.len));
+        if (order) return order < 0;
+        return p.len <= folder.len || static_cast<u8>(p.ptr[folder.len]) < '/';
+    };
+    while (low < high) {
+        const u32 middle = (low + high) / 2;
+        if (before(news.files[middle].path)) low = middle + 1;
+        else high = middle;
+    }
+    return low < news.count && news.files[low].path.len > folder.len && begins(news.files[low].path, folder) && news.files[low].path.ptr[folder.len] == '/';
+}
+
+bool git_ignores(const GitNews& news, Str path) {
+    for (usize length = 1; length <= path.len; ++length) {
+        if (length < path.len && path.ptr[length] != '/') continue;
+        if (std::binary_search(news.ignored, news.ignored + news.ignored_count, Str(path.ptr, length), [](Str a, Str b) { return path_order(a, b) < 0; })) return true;
+    }
+    return false;
+}
+
+} // namespace orbit

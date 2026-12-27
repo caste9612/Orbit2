@@ -11,6 +11,9 @@ constexpr const char* k_done = "\x1b[1m\xE2\x97\x8F\x1b[0m Il tema chiaro funzio
                                "  La barra deve seguire il tema di Windows?\r\n\r\n";
 constexpr const char* k_prompt = "\x1b[38;5;244m\xE2\x94\x80\xE2\x94\x80\xE2\x94\x80\xE2\x94\x80\xE2\x94\x80\xE2\x94\x80\xE2\x94\x80\xE2\x94\x80\xE2\x94\x80\xE2\x94\x80\xE2\x94\x80\xE2\x94\x80\x1b[0m\r\n> \x1b[?25h";
 
+constexpr const char* k_shell = "\x1b[?25l\x1b[H\x1b[2J\x1b[34mLedge\x1b[0m \x1b[35mmain\x1b[0m \x1b[32m\xE2\x9D\xAF\x1b[0m git log --oneline -3\r\n\x1b[33m9f31c2a\x1b[0m Volume: una riga per dispositivo\r\n"
+                                "\x1b[33m51d07be\x1b[0m Due monitor, una barra ciascuno\r\n\x1b[33mc80e914\x1b[0m Orologio con la data\r\n\x1b[34mLedge\x1b[0m \x1b[35mmain\x1b[0m \x1b[32m\xE2\x9D\xAF\x1b[0m \x1b[?25h";
+
 void add_repo(Model* m, const char* name) {
     Repo& r = m->repos[m->count++];
     format(r.folder, sizeof(r.folder), "C:/esempio/%s", name);
@@ -34,6 +37,22 @@ Chat& add_chat(Model* m, u32 repo, const char* name, Doing doing, bool unseen = 
     return chat;
 }
 
+constexpr const char* k_paths = "docs/\nsrc/\ntests/\n.gitignore\nicona.png\nopzioni.json\nverifica.ps1\ndocs/temi.md\ndocs/uso.md\nsrc/pannelli/\n"
+                                "src/barra.cpp\nsrc/impostazioni.cpp\nsrc/main.cpp\nsrc/tema.cpp\nsrc/tema_chiaro.cpp\nsrc/tema_chiaro.h\nbuild/\n";
+constexpr const char* k_status = "# branch.head main\n? docs/temi.md\n1 .M N 1 1 1 a b opzioni.json\n1 .M N 1 1 1 a b src/barra.cpp\n1 .M N 1 1 1 a b src/impostazioni.cpp\n"
+                                 "1 .M N 1 1 1 a b src/tema.cpp\n1 A. N 1 1 1 a b src/tema_chiaro.cpp\n1 A. N 1 1 1 a b src/tema_chiaro.h\n1 .D N 1 1 1 a b src/tema_vecchio.cpp\n! build/\n";
+constexpr const char* k_lines = "38\t0\tdocs/temi.md\n3\t1\topzioni.json\n12\t4\tsrc/barra.cpp\n31\t2\tsrc/impostazioni.cpp\n9\t9\tsrc/tema.cpp\n64\t0\tsrc/tema_chiaro.cpp\n"
+                                "24\t0\tsrc/tema_chiaro.h\n0\t40\tsrc/tema_vecchio.cpp\n";
+constexpr const char* k_talk_theme = R"({"type":"user","message":{"content":"Aggiungi un tema chiaro alla barra."}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"a","name":"Edit","input":{"file_path":"C:/esempio/Ledge/src/tema.cpp"}}]}}
+{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"a"}]}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"b","name":"Write","input":{"file_path":"C:/esempio/Ledge/src/tema_chiaro.cpp"}}]}}
+)";
+constexpr const char* k_talk_clock = R"({"type":"user","message":{"content":"Metti i secondi nell'orologio, e fai in modo che si possano togliere dalle impostazioni senza riavviare la barra."}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"a","name":"Edit","input":{"file_path":"C:/esempio/Ledge/src/barra.cpp"}}]}}
+{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"a"}]}}
+)";
+
 } // namespace
 
 void scene_make(Model* m, Str name) {
@@ -41,16 +60,25 @@ void scene_make(Model* m, Str name) {
     add_repo(m, "Celere");
     add_repo(m, "Ledge");
     add_repo(m, "Stilo");
+    m->repos[0].color = 1;
+    m->repos[2].color = 2;
     m->current = 1;
-    if (str_eq(name, "vuoto")) return;
+    if (str_eq(name, "vuoto")) {
+        m->repos[1].files = files_open(m->repos[1].folder);
+        files_invent(m->repos[1].files, k_paths, "", "# branch.head main\n! build/\n", "", "");
+        return;
+    }
     add_chat(m, 0, "Terminale", Doing::Working);
     add_chat(m, 2, "Ricerca nei file", Doing::Resting);
     if (str_eq(name, "lavora")) {
         add_chat(m, 1, "Tema chiaro", Doing::Working);
         add_chat(m, 1, "Orologio con i secondi", Doing::Resting);
     } else if (str_eq(name, "aspetta")) {
-        add_chat(m, 1, "Tema chiaro", Doing::Resting, true);
-        add_chat(m, 1, "Orologio con i secondi", Doing::Working);
+        add_chat(m, 1, "Tema chiaro", Doing::Working);
+        add_chat(m, 1, "Orologio con i secondi", Doing::Resting, true);
+        Chat& shell = add_chat(m, 1, "", Doing::Unknown);
+        shell.claude = false;
+        term::terminal_feed(shell.terminal, k_shell);
         add_chat(m, 2, "Icona", Doing::Asking);
         add_chat(m, 2, "Installer", Doing::Resting, true);
     } else { // "sei", "una"
@@ -63,6 +91,10 @@ void scene_make(Model* m, Str name) {
         last.ended = true;
         m->repos[1].one = str_eq(name, "una");
     }
+    m->repos[1].files = files_open(m->repos[1].folder);
+    files_invent(m->repos[1].files, k_paths, "docs\nsrc\n", k_status, k_lines, "src/tema_chiaro.cpp\n");
+    chat_talk_invent(&chat_at(m, 1, 0), k_talk_theme);
+    chat_talk_invent(&chat_at(m, 1, 1), k_talk_clock);
 }
 
 } // namespace orbit

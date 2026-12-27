@@ -4,23 +4,36 @@
 using namespace celere;
 using namespace orbit;
 
-TEST(chats_side_by_side_while_they_are_wide_enough) {
-    CHECK(arrange(1, 1500, 860).rows == 1);
-    CHECK(arrange(2, 1500, 860).rows == 1 && arrange(2, 1500, 860).in_row == 2);
-    CHECK(arrange(3, 1500, 860).rows == 1);
-    CHECK(arrange(4, 1500, 860).rows == 2 && arrange(4, 1500, 860).in_row == 2);
-    CHECK(arrange(6, 1500, 860).rows == 2 && arrange(6, 1500, 860).in_row == 3);
-    CHECK(arrange(2, 640, 860).rows == 2);
-    CHECK(arrange(4, 3800, 2000).rows == 1);
+namespace {
+bool is(const Arrangement& a, u32 first, u32 second = 0, u32 third = 0) {
+    const u32 wanted[3] = {first, second, third};
+    for (u32 i = 0; i < 3; ++i)
+        if ((i < a.columns ? a.in_column[i] : 0) != wanted[i]) return false;
+    return a.columns <= 3;
+}
+} // namespace
+
+TEST(chats_go_where_they_can_be_read) {
+    CHECK(is(arrange(1, 1640, 800), 1));
+    CHECK(is(arrange(2, 1640, 800), 1, 1) && is(arrange(2, 980, 640), 1, 1));
+    CHECK(is(arrange(3, 1640, 800), 1, 2) && is(arrange(3, 980, 640), 1, 2)); // the large one, and two beside it
+    CHECK(is(arrange(4, 1640, 800), 2, 2));
+    CHECK(is(arrange(5, 1640, 800), 1, 2, 2) && is(arrange(6, 1640, 800), 2, 2, 2));
+    CHECK(is(arrange(2, 480, 860), 2));
+    CHECK(is(arrange(3, 3800, 1400), 1, 1, 1));
 }
 
-TEST(every_chat_has_a_place_and_no_row_is_empty) {
+TEST(every_chat_has_a_place_and_no_column_is_empty) {
     for (u32 count = 1; count <= 6; ++count)
-        for (f32 width = 100; width < 4000; width += 90)
-            for (f32 height = 80; height < 2200; height += 130) {
+        for (f32 width = 0; width < 4000; width += 90)
+            for (f32 height = 0; height < 2200; height += 130) {
                 const Arrangement a = arrange(count, width, height);
-                CHECK(a.rows * a.in_row >= count);
-                CHECK((a.rows - 1) * a.in_row < count);
+                u32 places = 0;
+                for (u32 c = 0; c < a.columns; ++c) {
+                    CHECK(a.in_column[c] > 0);
+                    places += a.in_column[c];
+                }
+                CHECK(places == count);
             }
-    CHECK(arrange(0, 1000, 800).rows == 1);
+    CHECK(arrange(0, 1000, 800).columns == 1);
 }

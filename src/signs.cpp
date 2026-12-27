@@ -1,0 +1,150 @@
+#include "signs.h"
+
+namespace orbit {
+namespace {
+
+constexpr u32 k_on_dark[] = {0x6FA8E0, 0x58B3AB, 0x7DBB6E, 0xA98BD9, 0xD2776A, 0xD58BB4, 0x8FA9B8, 0xB5B36A};
+constexpr u32 k_on_light[] = {0x1F5FA8, 0x0B7670, 0x2B7A30, 0x6A45A8, 0xA8382B, 0xA0407A, 0x44606F, 0x6B6A14};
+
+bool light_ground() {
+    const ui::Color c = ui::theme().bg;
+    return c.r + c.g + c.b > 384;
+}
+
+struct Working {
+    u32 bar;
+    ui::Color lit;
+};
+
+void paint_working(void* user, gfx::DrawList* list, ui::Rect r) {
+    const Working w = *static_cast<const Working*>(user);
+    const f32 h = gfx::rect_h(r), bar = static_cast<f32>(static_cast<i32>(h / 3.0f - 1.0f)), gap = (h - bar * 3.0f) * 0.5f;
+    constexpr f32 k_widths[3] = {11, 4, 11};
+    for (u32 i = 0; i < 3; ++i) {
+        const f32 y0 = r.y0 + static_cast<f32>(i) * (bar + gap), y1 = y0 + bar, lean = (r.y1 - y1) * ui::k_slant;
+        gfx::draw_skew(list, ui::Rect{r.x0 + lean, y0, r.x0 + lean + k_widths[i] * ui::scale(), y1}, bar * ui::k_slant,
+                       i == w.bar ? w.lit : gfx::fade(ui::theme().text_muted, 0.45f));
+    }
+}
+
+struct Kind {
+    const char* end;  // of the name, in lower case
+    const char* sign; // null: an icon
+    ui::Icon icon;
+    u32 color;
+};
+constexpr Kind k_kinds[] = {
+    {".cpp", "C+", {}, 0x5B9BD5}, {".cc", "C+", {}, 0x5B9BD5},   {".cxx", "C+", {}, 0x5B9BD5},  {".c", "C", {}, 0x5B9BD5},    {".h", "H", {}, 0xA98BD9},
+    {".hpp", "H", {}, 0xA98BD9},  {".cs", "C#", {}, 0x7DBB6E},   {".ino", "C+", {}, 0x58B3AB},  {".js", "JS", {}, 0xD8B45A},  {".mjs", "JS", {}, 0xD8B45A},
+    {".jsx", "JS", {}, 0xD8B45A}, {".ts", "TS", {}, 0x5B9BD5},   {".tsx", "TS", {}, 0x5B9BD5},  {".svelte", "S", {}, 0xE0714F}, {".vue", "V", {}, 0x7DBB6E},
+    {".py", "PY", {}, 0x6FA8DC},  {".rs", "RS", {}, 0xD9805C},   {".go", "GO", {}, 0x58B3AB},   {".java", "J", {}, 0xD2776A},  {".html", "<>", {}, 0xD9805C},
+    {".xml", "<>", {}, 0x9A9AA2}, {".xaml", "<>", {}, 0xA98BD9}, {".css", "#", {}, 0x7FB4F5},   {".scss", "#", {}, 0xD58BB4},  {".json", "{}", {}, 0xD8B45A},
+    {".jsonl", "{}", {}, 0xD8B45A}, {".yml", "{}", {}, 0xD2776A}, {".yaml", "{}", {}, 0xD2776A}, {".toml", "{}", {}, 0x9A9AA2}, {".sql", "DB", {}, 0xD58BB4},
+    {".md", "M", {}, 0x7FA6B8},   {".txt", "T", {}, 0x94949C},   {".ps1", ">_", {}, 0x6FA8DC},  {".psd1", ">_", {}, 0x6FA8DC}, {".psm1", ">_", {}, 0x6FA8DC},
+    {".sh", ">_", {}, 0x7DBB6E},  {".bat", ">_", {}, 0x94949C},  {".cmd", ">_", {}, 0x94949C},  {".sln", "VS", {}, 0xA98BD9},  {".slnx", "VS", {}, 0xA98BD9},
+    {".csproj", "VS", {}, 0xA98BD9}, {".cmake", "CM", {}, 0x7DBB6E}, {"cmakelists.txt", "CM", {}, 0x7DBB6E},
+    {".hlsl", "FX", {}, 0xD58BB4}, {".cu", "CU", {}, 0x7DBB6E},
+    {".png", nullptr, ui::Icon::Image, 0x6BC4B4}, {".jpg", nullptr, ui::Icon::Image, 0x6BC4B4}, {".jpeg", nullptr, ui::Icon::Image, 0x6BC4B4},
+    {".gif", nullptr, ui::Icon::Image, 0x6BC4B4}, {".webp", nullptr, ui::Icon::Image, 0x6BC4B4}, {".svg", nullptr, ui::Icon::Image, 0x6BC4B4},
+    {".ico", nullptr, ui::Icon::Image, 0x6BC4B4}, {".bmp", nullptr, ui::Icon::Image, 0x6BC4B4}, {".tif", nullptr, ui::Icon::Image, 0x6BC4B4},
+    {".gitignore", nullptr, ui::Icon::Branch, 0xD9805C}, {".gitmodules", nullptr, ui::Icon::Branch, 0xD9805C}, {".gitattributes", nullptr, ui::Icon::Branch, 0xD9805C},
+};
+
+const Kind* kind_of(Str name) {
+    const Kind* best = nullptr;
+    usize longest = 0;
+    for (const Kind& k : k_kinds) {
+        const Str end = k.end;
+        if (end.len > name.len || end.len <= longest) continue;
+        if (end.ptr[0] != '.' && end.len != name.len) continue; // a whole name
+        bool same = true;
+        for (usize i = 0; i < end.len && same; ++i) {
+            const char c = name.ptr[name.len - end.len + i];
+            same = (c >= 'A' && c <= 'Z' ? c + 32 : c) == end.ptr[i];
+        }
+        if (same) {
+            best = &k;
+            longest = end.len;
+        }
+    }
+    return best;
+}
+
+} // namespace
+
+// The colors of data stay as they are in a contrast theme: on a light ground they are made darker, to be read.
+ui::Color added_color() { return light_ground() ? gfx::hex(0x1B6B22) : ui::theme().data_green; }
+ui::Color removed_color() { return light_ground() ? gfx::hex(0xA3241B) : ui::theme().data_red; }
+
+ui::Color repo_color(u32 which) { return gfx::hex(light_ground() ? k_on_light[which % CELERE_ARRAY_COUNT(k_on_light)] : k_on_dark[which % CELERE_ARRAY_COUNT(k_on_dark)]); }
+
+void waiting_plate(u32 how_many) {
+    const ui::Theme& t = ui::theme();
+    ui::Style plate;
+    plate.h = ui::px(17);
+    plate.pad = ui::pad(7, 0);
+    plate.cross = plate.main = ui::Align::Center;
+    plate.bg = t.accent;
+    plate.radius = t.radius;
+    ui::begin(plate, 0, "waiting");
+    ui::TextStyle words;
+    words.size = 11;
+    words.font = t.font_medium;
+    words.color = t.accent_text;
+    if (how_many > 1) ui::textf(words, "%u ti aspettano", how_many);
+    else ui::text("ti aspetta", words);
+    ui::end();
+}
+
+void working_sign(ui::Color lit) { // four times a second, and not at every frame of the screen
+    Working* w = static_cast<Working*>(ui::frame_alloc(sizeof(Working), alignof(Working)));
+    *w = {app::capturing() ? 0 : static_cast<u32>(static_cast<u64>(ui::now() * 4.0) % 3), lit};
+    ui::Style place;
+    place.w = ui::px(15);
+    place.h = ui::px(11);
+    ui::canvas(place, paint_working, w, 0, "working");
+    ui::request_frame_in(0.25f);
+}
+
+void line_counts(u32 added, u32 removed) {
+    if (!added && !removed) return;
+    const ui::Theme& t = ui::theme();
+    ui::Style pair;
+    pair.dir = ui::Dir::Row;
+    pair.gap = 7;
+    ui::begin(pair, 0, "line_counts");
+    ui::TextStyle number;
+    number.font = t.font_mono;
+    number.size = 11;
+    number.color = added_color();
+    if (added) ui::textf(number, "+%u", added);
+    number.color = removed_color();
+    if (removed) ui::textf(number, "\xE2\x88\x92%u", removed);
+    ui::end();
+}
+
+void file_sign(Str name, bool faint) {
+    const Kind* k = kind_of(name);
+    const f32 strength = faint ? 0.5f : 1.0f;
+    if (!k) {
+        ui::icon(ui::Icon::File, gfx::fade(ui::theme().text_muted, strength));
+        return;
+    }
+    const ui::Color color = gfx::fade(light_ground() ? gfx::mix(gfx::hex(k->color), gfx::hex(0), 0.45f) : gfx::hex(k->color), strength);
+    if (!k->sign) {
+        ui::icon(k->icon, color);
+        return;
+    }
+    ui::Style place;
+    place.w = place.h = ui::px(16);
+    place.main = place.cross = ui::Align::Center;
+    ui::begin(place, 0, "file_sign");
+    ui::TextStyle letters;
+    letters.font = ui::theme().font_mono;
+    letters.size = 10;
+    letters.color = color;
+    ui::text(k->sign, letters);
+    ui::end();
+}
+
+} // namespace orbit

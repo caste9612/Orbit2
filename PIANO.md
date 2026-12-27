@@ -12,15 +12,17 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | La chat | Prima il terminale vero; poi una vista a messaggi, con un tasto per passare dall'una all'altra |
 | Gli appunti | Uno per repository, salvati fuori dalla sua cartella |
 | L'explorer (tavola 33, 27 dicembre) | **A colori e vivo**: un segno colorato per tipo di file, righe aggiunte e tolte accanto al nome e, in cima, chat per chat, i file che stanno toccando adesso |
-| Il terminale (27 dicembre) | I file nominati si cliccano, i bordi tra le chat si trascinano, selezionare copia. L'aspetto è da scegliere: i primi tre disegni erano «troppo anonimi» |
+| Il terminale (tavola 35, 27 dicembre) | **A filo**: le chat si toccano, divise da una linea; in alto resta l'ultima richiesta, in basso branch e file toccati. Tre disegni prima erano «troppo anonimi», quattro presi dai terminali più belli in rete «troppo carichi» |
+| I gesti nel terminale | Selezionare copia, il tasto destro incolla; un file nominato si clicca e si accende nell'explorer; i bordi tra le chat si trascinano |
+| I colori | Uno per repository (scheda, nome, bordo di una chat che lavora). L'ambra resta a chi ti aspetta |
 | Resta nell'Orbit di oggi | Le soluzioni .NET e i documenti HTML |
 
 ## I passi
 
 | | Passo | Stato |
 |---|---|---|
-| 1 | Repository e chat affiancate, nel terminale; chi lavora e chi ti aspetta; riprendono alla riapertura | ◐ fatto, da provare con l'utente |
-| 2 | L'albero dei file: ciò che una chat crea o cambia si accende | ☐ |
+| 1 | Repository e chat affiancate, nel terminale; chi lavora e chi ti aspetta; riprendono alla riapertura | ☑ |
+| 2 | L'explorer: ciò che una chat crea o cambia si accende, chat per chat; l'aspetto del terminale | ◐ fatto, da provare con l'utente |
 | 3 | L'editor: gli appunti per i prompt, con «Manda alla chat»; vedere un file con le righe cambiate | ☐ |
 | 4 | Tutte le chat in una lista, prima chi ti aspetta; riprendere una chat vecchia | ☐ |
 | 5 | Come cambia il repository: un giorno, e l'albero dice che cosa | ☐ |
@@ -42,18 +44,29 @@ perché l'ha avviato lui, e Windows lo avvisa quando il file cambia: niente cont
 Non è un'interfaccia dichiarata da Claude Code: se cambia, le chat restano e lo stato sparisce. Il significato di `shell` è
 dedotto da ciò che si vede, non da un documento.
 
+## Come fa a sapere quali file tocca
+
+| Che cosa si vede | Da dove viene |
+|---|---|
+| L'albero, e ciò che si accende | Windows avvisa quando qualcosa cambia nella cartella: niente controlli a intervalli |
+| Nuovo, cambiato, eliminato; +12 −4 | `git status` e `git diff --numstat`, chiesti dopo un cambiamento, mai a orario |
+| Quale chat tocca quale file, e l'ultima richiesta | La conversazione che Claude Code scrive su disco (`projects/…/<chat>.jsonl`): solo l'ultimo turno, solo delle chat aperte nel repository davanti |
+
 ## Che cosa chiede al framework
 
 | Che cosa | Dove |
 |---|---|
 | Il numero del processo di un terminale | 0.86.0 |
 | PowerShell 7 del Microsoft Store non partiva in una console | corretto nella 0.86.0 |
-| Un'icona per il terminale | da proporre |
-| Le virgolette dentro un argomento (`\"`) non sono lette | da correggere |
-| Sorvegliare una cartella con le sottocartelle | per il passo 2 |
+| Leggere JSON senza il pannello web | `core/json.h` |
+| Sorvegliare una cartella con le sottocartelle | `os::tree_watch` |
+| Icone: branch, cartella aperta, chiudi tutte, terminale | `ui::Icon` |
+| `ui::splitter` si prende solo da metà: ciò che viene dopo ne copre l'altra | da correggere là; qui la presa è dichiarata dopo le chat (`border_grab`) |
+| Le virgolette dentro un argomento (`\"`) non sono lette | lasciato così: cambierebbe le applicazioni già installate |
 
 ## Limiti di oggi
 
 - Sei chat per repository, sedici repository, 48 chat in tutto.
-- Le chat affiancate hanno la stessa larghezza: non si trascinano i bordi.
+- Un file scritto da un comando (`Bash`) o da un sotto-agente si accende nell'albero, ma non sotto il nome della chat.
+- Le righe +/− sono quelle che git conta nel file: se due chat toccano lo stesso, le vedono tutte e due.
 - Chiudendo Orbit le chat si fermano; riaprendolo riprendono la conversazione, quando il loro repository è davanti.
