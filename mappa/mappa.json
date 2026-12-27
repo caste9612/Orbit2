@@ -7,7 +7,8 @@
     { "numero": "0.3.0", "commit": "9e17410", "cosa": "Appunti e file, in colonna", "stato": "approvata", "schermata": "file" },
     { "numero": "0.4.0", "commit": "885fb7a", "cosa": "La domanda in evidenza, tutte le chat, i giorni", "stato": "approvata", "schermata": "tutte" },
     { "numero": "0.5.0", "commit": "2bfb996", "cosa": "Le chat si spostano, si rinominano, si riprendono", "stato": "approvata", "schermata": "sposta-chat" },
-    { "numero": "0.6.1", "commit": "8d7d375", "cosa": "Il testo dei terminali, file e immagini dati alla chat", "stato": "da-provare", "schermata": "terminale-testo" }
+    { "numero": "0.6.1", "commit": "8d7d375", "cosa": "Il testo dei terminali, file e immagini dati alla chat", "stato": "da-provare", "schermata": "terminale-testo" },
+    { "numero": "0.7.0", "commit": "a3f4e3c", "cosa": "Cercare nei file, crearli, rinominarli, eliminarli", "stato": "da-provare", "schermata": "cerca-testo" }
   ],
   "parti": [
     {
@@ -75,7 +76,7 @@
         { "id": "exp-crea", "nome": "Creare, rinominare, eliminare", "da": "0.7.0", "stato": "da-provare",
           "cosa": "File e cartelle, dall'albero. Una scheda aperta segue il suo file; ci\u00f2 che elimini va nel Cestino.",
           "schermate": ["nome-file", "nome-doppio", "nuovo-file", "elimina-file", "menu-albero"], "prove": ["e2e files", "test_disk"], "codice": ["src/disk.*", "src/tree_work.*"],
-          "filo": [ { "scena": "aspetta", "azioni": "--right-click @file_row#3:60 --click @menu_item#1:80 --type colori.h", "ritaglio": ["file_row#3", "file_row#7"], "gesto": "Tasto destro, \u00abNuovo file\u00bb" }, { "scena": "aspetta", "azioni": "--click @file_row#8:90 --key F2", "ritaglio": ["file_row#6", "file_row#10"], "gesto": "F2" }, { "scena": "aspetta", "azioni": "--click @file_row#8:90 --key F2 --type main", "ritaglio": ["file_row#6", "file_row#10"], "gesto": "Un nome che c'\u00e8 gi\u00e0" }, { "scena": "aspetta", "azioni": "--click @file_row#8:90 --key Delete", "ritaglio": ["dialog"], "gesto": "Canc" } ] }
+          "filo": [ { "scena": "aspetta", "azioni": "--right-click @file_row#3:60 --click @file_row#3:100:50 --type colori.h", "ritaglio": ["file_row#3", "file_row#7"], "gesto": "Tasto destro, \u00abNuovo file\u00bb" }, { "scena": "aspetta", "azioni": "--click @file_row#8:90 --key F2", "ritaglio": ["file_row#6", "file_row#10"], "gesto": "F2" }, { "scena": "aspetta", "azioni": "--click @file_row#8:90 --key F2 --type main", "ritaglio": ["file_row#6", "file_row#10"], "gesto": "Un nome che c'\u00e8 gi\u00e0" }, { "scena": "aspetta", "azioni": "--click @file_row#8:90 --key Delete", "ritaglio": ["dialog"], "gesto": "Canc" } ] }
       ]
     },
     {
