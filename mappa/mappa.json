@@ -1,6 +1,6 @@
 {
   "nome": "Orbit 2",
-  "adesso": "Orbit si ricorda di pi\u00f9, e meglio. Da provare: togli un repository e riaprilo, e ci sono le sue chat; chiudi Orbit con un file aperto a met\u00e0, e torna l\u00ec; scrivi \u00abclaude\u00bb in un terminale, e diventa una chat che la volta dopo riprende.",
+  "adesso": "C'\u00e8 il tasto play, in alto accanto ad Altro. Da provare: in un repository che ha gi\u00e0 i comandi dell'Orbit di oggi, premilo; in uno che non li ha, apri la freccia: quelli trovati sono l\u00ec. Quando uno non riesce, \u00abPassa a\u00bb d\u00e0 l'errore alla chat.",
   "versioni": [
     { "numero": "0.1.0", "commit": "9be0712", "cosa": "Repository e chat affiancate", "stato": "approvata" },
     { "numero": "0.2.0", "commit": "ccd473c", "cosa": "L'explorer a colori, il terminale \u00aba filo\u00bb", "stato": "approvata" },
@@ -49,7 +49,8 @@
     { "numero": "0.25.1", "commit": "7b5c88c", "cosa": "Gli elenchi si scorrono tutti allo stesso modo, e il tasto destro accende la riga di cui parla il menu", "stato": "da-provare", "schermata": "menu-file" },
     { "numero": "0.26.0", "commit": "3a7f7a6", "cosa": "Le chat hanno la loro barra, Git sta accanto ai File, e \u00abAppunti e file\u00bb non c'\u00e8 pi\u00f9", "stato": "da-provare", "schermata": "git" },
     { "numero": "0.27.0", "commit": "b538359", "cosa": "Ci\u00f2 che era aperto torna com'era: un repository tolto, le cartelle, il punto nei file, un claude avviato a mano", "stato": "da-provare", "schermata": "persa" },
-    { "numero": "0.27.1", "commit": "fd200ad", "cosa": "Se Orbit cade mentre scrivi in un file, riaprendolo ci\u00f2 che scrivevi c'\u00e8", "stato": "da-provare", "schermata": "copia" }
+    { "numero": "0.27.1", "commit": "fd200ad", "cosa": "Se Orbit cade mentre scrivi in un file, riaprendolo ci\u00f2 che scrivevi c'\u00e8", "stato": "da-provare", "schermata": "copia" },
+    { "numero": "0.28.0", "commit": "603acd6", "cosa": "Il tasto play: i comandi del repository, che cosa scrivono, com'\u00e8 finita", "stato": "da-provare", "schermata": "avviato" }
   ],
   "parti": [
     {
@@ -79,7 +80,22 @@
         { "id": "repo-numeri", "nome": "Un tasto per repository", "da": "0.5.0", "stato": "approvata",
           "cosa": "Ctrl+1 il primo, Ctrl+2 il secondo, fino a nove.",
           "schermate": [], "prove": [],
-          "filo": [ { "scena": "aspetta", "azioni": "--key Ctrl+3", "ritaglio": ["repo_tab#0", "repo_tab#2"], "gesto": "Ctrl+3" } ] }
+          "filo": [ { "scena": "aspetta", "azioni": "--key Ctrl+3", "ritaglio": ["repo_tab#0", "repo_tab#2"], "gesto": "Ctrl+3" } ] },
+        { "id": "repo-avvia", "nome": "Il tasto play", "da": "0.28.0", "stato": "da-provare",
+          "cosa": "In alto nella finestra: \u25b6 avvia il comando del repository, \u25a0 lo ferma, accanto c'\u00e8 da quanto gira. La freccia d\u00e0 gli altri: quelli di .orbit/run.json, lo stesso file dell'Orbit di oggi, e quelli trovati guardando il repository. Ctrl+F5 dalla tastiera.",
+          "decisione": "Tavola 48: \u00abIn alto nella finestra\u00bb",
+          "comandi": ["k_run"], "schermate": ["avviato", "avviato-stretto", "fallito-lista"], "prove": ["e2e runs", "test_runs"], "codice": ["src/run_page.*", "src/running.*", "src/runs.*"],
+          "filo": [ { "scena": "aspetta", "ritaglio": ["run_button"], "margine": 6, "gesto": "Fermo" }, { "scena": "avviato", "ritaglio": ["run_button"], "margine": 6, "gesto": "Gira" }, { "scena": "fallito", "misura": "1300x700", "azioni": "--click 1098,19", "ritaglio": ["popup"], "gesto": "La freccia" } ] },
+        { "id": "repo-avvia-scrive", "nome": "Che cosa scrive, e com'\u00e8 finito", "da": "0.28.0", "stato": "da-provare",
+          "cosa": "Sotto le chat, in un terminale vero: una linguetta per comando, e il segno di com'\u00e8 finito. Se non \u00e8 riuscito si apre da s\u00e9, e le ultime righe vanno alla chat con un clic: l'Invio lo dai tu. La \u00d7 nasconde chi gira ancora, e toglie chi ha finito.",
+          "decisione": "Tavola 48; sotto le chat e non in una scheda accanto a loro: una mia scelta, da confermare",
+          "schermate": ["avviato", "fallito"], "prove": ["e2e runs"], "codice": ["src/run_page.*", "src/running.*"],
+          "filo": [ { "scena": "avviato", "misura": "1300x700", "ritaglio": ["runs"], "gesto": "Mentre gira" }, { "scena": "fallito", "misura": "1300x700", "ritaglio": ["runs"], "gesto": "Non riuscito" } ] },
+        { "id": "repo-avvia-comandi", "nome": "Configurare i comandi", "da": "0.28.0", "stato": "da-provare",
+          "cosa": "Nome, comando, cartella. Quelli trovati nel repository si aggiungono con un clic. Si salva nel file del repository, e ci\u00f2 che Orbit 2 non conosce resta com'era.",
+          "decisione": "Tavola 48",
+          "schermate": ["fallito-configura", "vuoto-configura"], "prove": ["e2e runs", "test_runs"], "codice": ["src/run_page.*", "src/runs.*"],
+          "filo": [ { "scena": "fallito", "misura": "1300x700", "azioni": "--click 1098,19 --click 1000,254", "ritaglio": ["dialog"], "gesto": "Configura\u2026" } ] }
       ]
     },
     {
