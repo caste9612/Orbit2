@@ -29,7 +29,8 @@
     { "numero": "0.10.0", "commit": "d9b7c31", "cosa": "Ogni chat dice che cosa sta facendo; nei file si sostituisce, si va a una riga, si commenta", "stato": "da-provare", "schermata": "esegue" },
     { "numero": "0.11.0", "commit": "fb42349", "cosa": "Un Markdown si apre come una pagina da leggere", "stato": "da-provare" },
     { "numero": "0.11.1", "commit": "529253b", "cosa": "Le immagini nella pagina", "stato": "da-provare", "schermata": "pagina" },
-    { "numero": "0.12.0", "commit": "9267505", "cosa": "Razor, Svelte, Rust e gli altri a colori; in una pagina si cerca", "stato": "da-provare", "schermata": "razor" }
+    { "numero": "0.12.0", "commit": "9267505", "cosa": "Razor, Svelte, Rust e gli altri a colori; in una pagina si cerca", "stato": "da-provare", "schermata": "razor" },
+    { "numero": "0.13.0", "commit": "46e0f43", "cosa": "Un disegno SVG si guarda, da solo e in una pagina", "stato": "da-provare", "schermata": "disegno" }
   ],
   "parti": [
     {
