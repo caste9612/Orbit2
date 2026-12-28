@@ -153,6 +153,8 @@ src/beside.*           il pannello in mezzo: gli appunti, i giorni e i file aper
 src/days_page.*        la pagina dei giorni
 src/clock.*            che ora è, e come si dice; nelle fotografie sta ferma
 src/sheets.*           i fogli di un repository: aprire, salvare, seguire chi altro li scrive, le righe cambiate
+src/page.*             un Markdown letto come pagina, al posto del suo testo
+src/link_path.*        dove porta un collegamento scritto in un file (solo testo)
 src/notes.*            quale pezzo degli appunti va alla chat (solo testo)
 src/signs.*            i segni, uguali dappertutto: colori, targa, chi lavora, tipo di file
 src/arranging.*        il disegno in alto e la scelta di come stanno le chat di un repository

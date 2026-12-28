@@ -61,6 +61,7 @@ Str session_write(const SavedSession& s, Arena* arena) {
     if (s.lettering.family[0]) at += format(out + at, room - at, "font %s\n", s.lettering.family);
     if (s.editor.size != k_text_size) at += format(out + at, room - at, "editor %u\n", s.editor.size);
     if (s.editor.family[0]) at += format(out + at, room - at, "editor-font %s\n", s.editor.family);
+    if (s.as_text) at += format(out + at, room - at, "markdown text\n");
     return Str(out, at);
 }
 
@@ -87,6 +88,8 @@ void session_read(Str text, SavedSession* out) {
             if (parse_i64(line, &number)) out->editor.size = static_cast<u32>(clamp<i64>(number, k_smallest_text, k_largest_text));
         } else if (take_word(&line, "editor-font")) {
             if (line.len < sizeof(out->editor.family)) format(out->editor.family, sizeof(out->editor.family), "%s", line);
+        } else if (take_word(&line, "markdown")) {
+            out->as_text = str_eq(line, "text");
         } else if (!repo) {
             continue;
         } else if (take_word(&line, "chat")) {

@@ -140,6 +140,12 @@ constexpr const char* k_notes = "# Tema chiaro\n\nAggiungi un tema chiaro alla b
 constexpr const char* k_code = "#include \"tema.h\"\n\nTema tema_scelto(const Impostazioni& i) {\n    if (i.tema == Scelta::Chiaro) {\n        return tema_chiaro();\n    }\n    return tema_scuro();\n}\n\n"
                                "// I colori della barra, e di ci\xC3\xB2 che le sta sopra.\nvoid tema_applica(const Tema& t) {\n    barra_colora(t.fondo, t.testo);\n    if (t.contrasto) bordo_netto();\n}\n\n"
                                "static Tema tema_scuro() {\n    Tema t;\n    t.fondo = 0x18181A;\n    t.testo = 0xDCDCE0;\n    return t;\n}\n";
+constexpr const char* k_readme = "# Ledge\n\nUna barra che prende il posto di quella di Windows. **Ferma non consuma niente**: si ridisegna solo ci\xC3\xB2 che cambia. Le scelte sono in [PIANO.md](PIANO.md).\n\n"
+                                 "## Come si prova\n\nServe `celere.ps1`, che trova da s\xC3\xA9 Visual Studio:\n\n```powershell\n# tutte le verifiche\n./celere.ps1 check\n./celere.ps1 preview -Monitor 2\n```\n\n"
+                                 "## A che punto \xC3\xA8\n\n- [x] L'orologio, con i secondi\n- [x] Un pannello per il volume\n- [ ] Il tema chiaro\n\n"
+                                 "| Pannello | Memoria | Si apre in |\n|---|--:|--:|\n| Orologio | 1,2 MB | 8 ms |\n| Volume | 1,9 MB | 11 ms |\n\n> La barra non si aggiorna mentre c'\xC3\xA8 un gioco a tutto schermo.\n\n"
+                                 "## Le regole\n\n1. Un pannello alla volta\n2. Ci\xC3\xB2 che si apre si chiude con `Esc`\n   - anche il calendario\n   - anche il volume\n3. *Niente* di pi\xC3\xB9 largo dello schermo\n";
+constexpr const char* k_readme_hunks = "@@ -18,0 +18,1 @@\n@@ -23,0 +24,2 @@\n";
 constexpr const char* k_hunks = "@@ -3,0 +4,3 @@\n@@ -9 +12 @@\n@@ -16,2 +18,0 @@\n";
 
 constexpr const char* k_inside = "docs/temi.md:1:3:# Tema chiaro e tema scuro\n"
@@ -174,7 +180,8 @@ void scene_make(Model* m, Str name) {
     add_chat(m, 0, "Terminale", Doing::Working);
     add_chat(m, 2, "Ricerca nei file", Doing::Resting);
     const bool all = str_eq(name, "tutte"), days = str_eq(name, "giorni"), notes = str_eq(name, "appunti"), picture = str_eq(name, "immagine"),
-               file = str_eq(name, "file") || str_eq(name, "scontro") || picture, many = str_eq(name, "tanti"), runs = str_eq(name, "esegue");
+               page = str_eq(name, "pagina"),
+               file = str_eq(name, "file") || str_eq(name, "scontro") || picture || page, many = str_eq(name, "tanti"), runs = str_eq(name, "esegue");
     if (str_eq(name, "molte")) { // more repositories than there is room for
         constexpr const char* k_more[] = {"microscopio.net", "Banco", "Tavolo luminoso", "dotfiles", "Compressore", "un-progetto-dal-nome-che-non-finisce-mai", "Appunti", "Sito"};
         for (const char* more : k_more) {
@@ -255,7 +262,8 @@ void scene_make(Model* m, Str name) {
         m->repos[1].beside = true;
         m->repos[1].days = days;
         Sheets* sheets = repo_sheets(m, &m->repos[1]);
-        sheets_invent(sheets, k_notes, "src/tema.cpp", k_code, k_hunks);
+        if (page) sheets_invent(sheets, k_notes, "README.md", k_readme, k_readme_hunks);
+        else sheets_invent(sheets, k_notes, "src/tema.cpp", k_code, k_hunks);
         if (picture) sheets_invent_picture(sheets, "assets/orbit2.png");
         sheets->current = file ? sheets->count - 1 : 0;
         sheets->take_focus = notes;

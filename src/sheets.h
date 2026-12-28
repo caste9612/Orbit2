@@ -4,7 +4,7 @@
 // What another program has written meanwhile is never covered: the user chooses. Everything here is for the interface thread.
 
 #include "celere/celere.h"
-#include "celere/ui/editor.h"
+#include "celere/ui/reader.h"
 #include "files.h"
 
 namespace orbit {
@@ -33,6 +33,12 @@ struct Sheet {
     bool go_change = false; // or to the first of the lines that have changed, as soon as git has said which
     u64 seen = 0, tried = 0; // the revisions of the text: the last one seen, and the last one saved without being asked
     f64 edited = 0;          // when it was changed last
+    bool writing = false;    // of a Markdown: its text is on the screen, and not the page it is (page.h)
+    ui::Reader page;
+    bool paged = false;      // there is one
+    u64 page_of = 0;         // the revision of the text it was made of
+    i32 page_line = -1;      // a line of the text it is to be at, and a heading
+    char page_heading[200] = "";
     os::Command* diff = nullptr;
     u64 diff_of = 0;         // what was asked to git: a file, as it was
     Arena hunks_arena;
@@ -53,12 +59,14 @@ struct Sheets {
     ui::EditorCommand command = ui::EditorCommand::None; // chosen in the menu, for the text in front at the next frame
     bool would_take = false;        // a file is being dragged over the notes
     bool insert_at_pointer = false; // the caret goes there first, and the text at the next frame
+    bool as_text = false;    // a Markdown opens as it is written, and not as a page (Model::as_text)
     bool changed = false;    // others are open, or another is in front: for who keeps the session
     char wanted[520] = "";   // a file to open at the start of the next frame, when nothing draws the sheets any more
     i32 wanted_line = -1;
     Stretch wanted_piece;
     bool wanted_stays = false;
     bool wanted_change = false;
+    char wanted_heading[200] = ""; // of a page
 };
 
 Sheets* sheets_make(const char* repository, const char* kept_in);
@@ -72,6 +80,7 @@ inline Sheet* sheet_now(const Sheets* s) { return s->items[s->current]; }
 void sheet_show(Sheets* s, u32 which);
 // A file of the repository; `line`, from 0, to go to it, or -1. `stays`: false, it is only to have a look.
 void sheet_open(Sheets* s, Str path, i32 line, bool stays, Stretch piece = {});
+void sheet_open_heading(Sheets* s, Str path, i32 line, Str heading); // from a link of another page, or of this one
 void sheet_open_change(Sheets* s, Str path);             // at the first line that has changed, to have a look
 bool sheet_next_change(Sheet* sheet, bool forward);      // to the one after (before) where one is; false: there is none
 void sheet_close(Sheets* s, u32 which);                  // not the notes

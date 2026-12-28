@@ -180,7 +180,13 @@
           "cosa": "Ctrl+/ commenta, Ctrl+D duplica, Ctrl+Maiusc+frecce sposta; Ctrl+C senza selezione prende la riga. Accanto a una parentesi si vede la sua compagna. Tutto anche col tasto destro.",
           "schermate": ["testo-commento", "testo-menu"], "prove": ["e2e files"],
           "filo": [ { "scena": "file", "misura": "1500x860", "azioni": "--click @editor_text:300:80 --key Shift+Down --key Shift+Down --key Ctrl+Slash", "ritaglio": ["beside"], "taglio": [0, 0, 1, 0.5], "gesto": "Ctrl+/" },
-                    { "scena": "file", "misura": "1500x860", "azioni": "--right-click @editor_text:300:80", "ritaglio": ["beside", "popup"], "taglio": [0, 0, 1, 0.6], "gesto": "Tasto destro" } ] }
+                    { "scena": "file", "misura": "1500x860", "azioni": "--right-click @editor_text:300:80", "ritaglio": ["beside", "popup"], "taglio": [0, 0, 1, 0.6], "gesto": "Tasto destro" } ] },
+        { "id": "file-leggi", "nome": "Un Markdown come pagina", "da": "0.11.0", "stato": "da-provare",
+          "cosa": "Un .md si apre da leggere: titoli, tabelle, caselle, codice a colori, una barra verde dove \u00e8 cambiato. I collegamenti aprono i file del repository. \u00abScrivi\u00bb in fondo porta al testo nello stesso punto, e la scelta resta.",
+          "decisione": "Tra le cose volute dall'inizio: \u00abFile e Markdown\u00bb",
+          "comandi": ["k_read"], "schermate": ["pagina", "pagina-testo", "pagina-menu"], "prove": ["test_link_path", "e2e pages"], "codice": ["src/page.*", "src/link_path.*"],
+          "filo": [ { "scena": "pagina", "misura": "1500x860", "ritaglio": ["beside"], "gesto": "Clic nell'explorer" },
+                    { "scena": "pagina", "misura": "1500x860", "azioni": "--key Ctrl+Shift+V", "ritaglio": ["beside"], "gesto": "\u00abScrivi\u00bb, o Ctrl+Maiusc+V" } ] }
       ]
     },
     {

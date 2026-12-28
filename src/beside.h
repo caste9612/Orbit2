@@ -5,6 +5,7 @@
 
 namespace orbit {
 
+constexpr ui::Keys k_turn_page = {Key::V, Mod_Ctrl | Mod_Shift}; // of a Markdown: the page, or its text
 constexpr ui::Keys k_close_file = {Key::W, Mod_Ctrl}; // the one in front; in a terminal it is of the program
 
 struct BesideSignal {
@@ -14,6 +15,8 @@ struct BesideSignal {
     bool replace = false, line = false; // the same, to change it; a line to go to
     bool in_notes = false, in_file = false; // the keyboard is there
     bool paste_other = false; // in the notes, files or a picture
+    i32 turn = 0;   // of a Markdown: to read it as a page (1), or to write in it (-1)
+    Str link;       // clicked in a page: where it leads is for link_path to say
     i32 change = 0; // to the next lines that have changed (1), or to those before (-1)
     i32 larger = 0; // the text, by so much: the wheel was turned with Ctrl
 };

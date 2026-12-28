@@ -4,6 +4,7 @@
 #include "explorer.h"
 #include "find.h"
 #include "notes.h"
+#include "page.h"
 #include "signs.h"
 
 namespace orbit {
@@ -237,6 +238,22 @@ void text_menu(Sheets* s, const Sheet& sheet, BesideSignal* out) {
     ui::end_menu();
 }
 
+// The same, on a page.
+void page_menu(Sheets* s, const Sheet& sheet, BesideSignal* out) {
+    if (!ui::begin_context_menu("page_menu")) return;
+    const auto row = [s](ui::Icon icon, Str label, ui::Keys keys, ui::EditorCommand command, bool enabled = true) {
+        if (!ui::menu_item(icon, label, ui::keys_text(keys), {.enabled = enabled})) return;
+        s->command = command;
+        s->take_focus = true;
+        app::request_frame();
+    };
+    row(ui::Icon::Copy, "&Copia", {Key::C, Mod_Ctrl}, ui::EditorCommand::Copy, ui::reader_selected(sheet.page).len != 0);
+    row(ui::Icon::None, "Seleziona &tutto", {Key::A, Mod_Ctrl}, ui::EditorCommand::SelectAll);
+    ui::menu_separator();
+    if (ui::menu_item(ui::Icon::Edit, "&Scrivi", ui::keys_text(k_turn_page))) out->turn = -1;
+    ui::end_menu();
+}
+
 // "Manda a «Tema chiaro»", with the arrow in the color of the repository.
 bool send_button(const Repo& r, const Sheet& notes, Str to, bool something) {
     const ui::Theme& t = ui::theme();
@@ -360,7 +377,7 @@ BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
 
     Sheet* sheet = sheet_now(s);
     edit::Document* d = &sheet->text;
-    const bool notes = !sheet->path[0];
+    const bool notes = !sheet->path[0], page = page_shown(*sheet);
     if (sheet->there) trouble(s, sheet);
     bool here = false, something = false;
     if (sheet->picture) {
@@ -369,6 +386,21 @@ BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
     } else if (!sheet->there || d->loading || d->state != edit::DocState::Ready) {
         no_text(*r, *sheet);
         if (sheet->there && d->state == edit::DocState::Failed) s->take_focus = false;
+    } else if (page) {
+        ui::ReaderInput in;
+        in.name = d->name;
+        in.copy = s->command == ui::EditorCommand::Copy;
+        in.select_all = s->command == ui::EditorCommand::SelectAll;
+        s->command = ui::EditorCommand::None;
+        if (!s->wanted[0]) {
+            in.take_focus = s->take_focus;
+            s->take_focus = false;
+        }
+        const ui::ReaderSignal signal = page_show(sheet, text, repo_color(r->color), in);
+        page_menu(s, *sheet, &out);
+        here = signal.focused && ui::window_active();
+        if (signal.link.len) out.link = ui::frame_str(signal.link);
+        if (signal.zoom != 0) out.larger = signal.zoom > 0 ? 1 : -1;
     } else {
         ui::EditorLook look;
         look.font = lettering_font(text);
@@ -459,7 +491,10 @@ BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
         }
         ui::spacer();
         if (sheet_unsaved(*sheet)) ui::text("da salvare", ui::status_style());
-        if (sheet->there && d->state == edit::DocState::Ready && !d->loading) {
+        if (page_can(*sheet)) {
+            if (ui::button(page ? ui::Icon::Edit : ui::Icon::Eye, page ? "Scrivi" : "Leggi", ui::ButtonKind::Ghost)) out.turn = page ? -1 : 1;
+            ui::tooltip(page ? "Il testo com'\xC3\xA8 scritto (Ctrl Maiusc V)" : "Come una pagina (Ctrl Maiusc V)");
+        } else if (sheet->there && d->state == edit::DocState::Ready && !d->loading) {
             u32 line = 0, column = 0;
             ui::editor_position(*d, &line, &column);
             char number[32]; // a name, and not a quantity: no gap in it

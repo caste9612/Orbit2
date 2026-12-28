@@ -33,7 +33,9 @@ def repo(name, files, git):
     for i in range(files):
         f = f'{p}/{R.choice(["src", "src/ui", "docs", "."])}/{R.choice(["uno", "due", "tre", "citt\u00e0", "a b"])}{i}{R.choice([".cpp", ".md", ".txt", ".json", ".py"])}'
         os.makedirs(os.path.dirname(f), exist_ok=True)
-        open(f, 'w', encoding='utf-8', newline=R.choice(['\n', '\r\n'])).write(''.join(f'{"    " * (k % 3)}int riga_{k} = {k}; // {"parola " * (k % 9)}\n' for k in range(R.randrange(0, 200))))
+        text = ''.join(["# Titolo\n\n", "Una riga con [un file](../src/uno1.cpp#L3), [un altro](due2.md) e [qui](#titolo).\n", "- [x] fatto\n- da fare\n", "```cpp\nint a = 1; // no\n```\n", "| a | b |\n|--|--:|\n| 1 | 2 |\n\n",
+                        "> detto\n\n", "parola " * 60 + "\n\n"][R.randrange(7)] for _ in range(R.randrange(0, 90)))
+        open(f, 'w', encoding='utf-8', newline=R.choice(['\n', '\r\n'])).write(text if f.endswith('.md') else ''.join(f'{"    " * (k % 3)}int riga_{k} = {k}; // {"parola " * (k % 9)}\n' for k in range(R.randrange(0, 200))))
     if git:
         g = lambda *a: subprocess.run(['git', '-C', p, '-c', 'user.name=x', '-c', 'user.email=x@x', *a], capture_output=True)
         g('init', '-q'); g('add', '-A'); g('commit', '-qm', 'prima'); open(f'{p}/nuovo.txt', 'w').write('nuovo\n')
@@ -86,7 +88,7 @@ words = ['alfa ', 'riga', '#titolo', '\u00e8\u00e0', '(', '{', '"', 'uno due tre
 keys = ['Enter', 'Escape', 'Tab', 'Shift+Tab', 'Up', 'Down', 'Left', 'Right', 'Home', 'End', 'PageUp', 'PageDown', 'Backspace', 'Space', 'F2', 'F3', 'F7', 'Shift+F7', 'F5', 'F11',
         'Shift+Down', 'Shift+Right', 'Shift+End', 'Shift+Home', 'Alt+Up', 'Alt+Down', 'Alt+Left', 'Alt+Right'] + \
        [f'Ctrl+{c}' for c in 'ABCDEFGHIJKLMNOPRSTUVWXYZ0123456789'] + [f'Ctrl+Shift+{c}' for c in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'] + \
-       ['Ctrl+Tab', 'Ctrl+Shift+Tab', 'Ctrl+Enter', 'Ctrl+Home', 'Ctrl+End', 'Ctrl+Plus', 'Ctrl+Minus', 'Ctrl+Comma', 'Ctrl+Left', 'Ctrl+Right', 'Ctrl+Backspace', 'Ctrl+PageDown', 'Ctrl+PageUp', 'Ctrl+Slash', 'Ctrl+Shift+Up', 'Ctrl+Shift+Down', 'Shift+Down', 'Menu']
+       ['Ctrl+Tab', 'Ctrl+Shift+Tab', 'Ctrl+Enter', 'Ctrl+Home', 'Ctrl+End', 'Ctrl+Plus', 'Ctrl+Minus', 'Ctrl+Comma', 'Ctrl+Left', 'Ctrl+Right', 'Ctrl+Backspace', 'Ctrl+PageDown', 'Ctrl+PageUp', 'Ctrl+Slash', 'Ctrl+Shift+V', 'Ctrl+Shift+Up', 'Ctrl+Shift+Down', 'Shift+Down', 'Menu']
 def confirming(nodes): return any(n['bad'] for n in nodes) # its question is open, or a menu with it: only away from here
 def point(nodes):
     small = [n for n in nodes if not n['bad'] and not n.get('away') and n['w'] > 3 and n['h'] > 3 and n['w'] * n['h'] < 90000 and 0 <= n['x'] < W and 0 <= n['y'] < H]

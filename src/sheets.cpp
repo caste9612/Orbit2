@@ -53,6 +53,7 @@ void picture_watch(Sheet* sheet) {
 void wake(Sheets* s, Sheet* sheet) {
     if (sheet->there) return;
     sheet->there = true;
+    sheet->writing = s->as_text;
     Document* d = &sheet->text;
     document_init(d);
     char path[1200], draft[900];
@@ -127,6 +128,7 @@ void let_go(Sheet* sheet) {
     if (sheet->diff) os::command_close(sheet->diff);
     if (sheet->hunks_arena.base) arena_destroy(&sheet->hunks_arena);
     app::picture_view_close(&sheet->look);
+    if (sheet->paged) ui::reader_destroy(&sheet->page);
     if (sheet->there) document_destroy(&sheet->text);
     *sheet = Sheet{};
 }
@@ -229,12 +231,15 @@ void update(Sheets* s, Sheet* sheet, const Files* files) {
             const u32 end = buffer_line_end(d->buffer, buffer_line_of(d->buffer, d->caret.at)), start = d->caret.at;
             ui::editor_select(d, min_of(start + sheet->go_piece.from, end), min_of(start + sheet->go_piece.to, end));
         }
+        if (sheet->go_piece.to > sheet->go_piece.from) sheet->writing = true; // the words that were looked for are seen in the text
+        sheet->page_line = sheet->go_to;
         sheet->go_to = -1;
         sheet->go_change = false;
     }
     if (d->buffer.revision != sheet->seen) {
         sheet->seen = d->buffer.revision;
         sheet->edited = ui::now();
+        if (buffer_modified(d->buffer)) sheet->writing = true; // it was empty, and so not a page: it does not become one at the first letter
         if (buffer_modified(d->buffer) && sheet->passing) {
             sheet->passing = false;
             s->changed = true;
@@ -251,7 +256,10 @@ void update(Sheets* s, Sheet* sheet, const Files* files) {
     if (sheet->go_change && !sheet->diff && sheet->diff_of) { // git has said which lines (or that the file is as it was)
         sheet->go_change = false;
         u32 line = 0;
-        if (d->caret.at == 0 && d->caret.anchor == 0 && edit::document_next_mark(*d, d->buffer.line_count - 1, true, &line)) ui::editor_go_to_line(d, line);
+        if (d->caret.at == 0 && d->caret.anchor == 0 && edit::document_next_mark(*d, d->buffer.line_count - 1, true, &line)) {
+            ui::editor_go_to_line(d, line);
+            sheet->page_line = static_cast<i32>(line);
+        }
     }
 }
 
@@ -285,9 +293,11 @@ void open_wanted(Sheets* s) {
     if (s->wanted_line >= 0) sheet->go_to = s->wanted_line;
     sheet->go_piece = s->wanted_piece;
     sheet->go_change = s->wanted_change;
+    format(sheet->page_heading, sizeof(sheet->page_heading), "%s", s->wanted_heading);
     s->wanted[0] = 0;
     s->changed = true;
     sheet_show(s, at);
+    if (sheet->page_heading[0]) sheet->writing = false;
 }
 
 } // namespace
@@ -380,7 +390,14 @@ void sheet_open(Sheets* s, Str path, i32 line, bool stays, Stretch piece) {
     s->wanted_stays = stays;
     s->wanted_piece = piece;
     s->wanted_change = false;
+    s->wanted_heading[0] = 0;
     app::request_frame();
+}
+
+void sheet_open_heading(Sheets* s, Str path, i32 line, Str heading) {
+    sheet_open(s, path, line, true);
+    format(s->wanted_heading, sizeof(s->wanted_heading), "%s", heading);
+    s->take_focus = true;
 }
 
 void sheet_open_change(Sheets* s, Str path) {
@@ -394,6 +411,7 @@ bool sheet_next_change(Sheet* sheet, bool forward) {
     u32 line = 0;
     if (!edit::document_next_mark(*d, buffer_line_of(d->buffer, d->caret.at), forward, &line)) return false;
     ui::editor_go_to_line(d, line);
+    sheet->page_line = static_cast<i32>(line);
     app::request_frame();
     return true;
 }

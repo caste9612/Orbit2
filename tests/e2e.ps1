@@ -6,11 +6,11 @@
 # In debug, where the assertions are: a text given a number it does not use shows only there.
 #
 #     ./tests/e2e.ps1 [-Config release] [-Round again|arranges|days|files|helpers|indents|names|pictures|returns|shells|terminal|waits|writes]
-param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'days', 'files', 'helpers', 'indents', 'names', 'pictures', 'returns', 'shells', 'terminal', 'waits', 'writes')][string]$Round = '')
+param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'days', 'files', 'helpers', 'indents', 'names', 'pages', 'pictures', 'returns', 'shells', 'terminal', 'waits', 'writes')][string]$Round = '')
 $ErrorActionPreference = 'Stop'
 if (-not $Round) {
     $me = $PSCommandPath
-    $rounds = 'again', 'arranges', 'days', 'files', 'helpers', 'indents', 'names', 'pictures', 'returns', 'shells', 'terminal', 'waits', 'writes'
+    $rounds = 'again', 'arranges', 'days', 'files', 'helpers', 'indents', 'names', 'pages', 'pictures', 'returns', 'shells', 'terminal', 'waits', 'writes'
     $results = $rounds | ForEach-Object -ThrottleLimit 10 -Parallel {
         $said = & (Get-Process -Id $PID).Path -NoProfile -File $using:me -Config $using:Config -Round $_ 2>&1 | Out-String
         [pscustomobject]@{ Round = $_; Said = $said; Code = $LASTEXITCODE }
@@ -243,6 +243,25 @@ if ($Round -eq 'again') {
         Remove-Item -LiteralPath $item.Path, $note -Force
     }
     Check 'and its sheet has closed' ([IO.File]::ReadAllText("$work\data\session.txt") -notmatch 'nuovo\.txt')
+} elseif ($Round -eq 'pages') {
+    # A Markdown is a page: one reads it, follows its links, and writes in it with one key, where one was.
+    $null = New-Item -ItemType Directory -Force "$work\Misure\docs"
+    [IO.File]::WriteAllText("$work\Misure\README.md", "[Come si usa](docs/uso.md#avvio)`n`n# Prove`n`nCon **cura**.`n")
+    [IO.File]::WriteAllText("$work\Misure\docs\uso.md", ("# Uso`n`n" + ("Una riga di prova.`n`n" * 60) + "## Avvio`n`nSi parte da qui.`n`n" + ("Un'altra riga.`n`n" * 60)))
+    "repo $work\Misure`nbeside 500 open`nfile README.md`nsheet 1`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
+    Run @('--wait', '2400') 'a page' 1.6
+    Check 'a Markdown is read as a page' ($tree -match 'document "README\.md"' -and $tree -match 'button "Scrivi"')
+    if ($failed) { $tree }
+
+    Run @('--wait', '1500', '--click', '330,110', '--wait', '900', '--key', 'Ctrl+Shift+V', '--wait', '300', '--type', 'Z', '--key', 'Ctrl+S', '--wait', '900') 'a link' 3
+    $uso = [IO.File]::ReadAllText("$work\Misure\docs\uso.md")
+    Check 'a link opens the other file, at that heading, and one writes there' ($tree -match 'tabs "uso\.md"' -and $uso -cmatch '(?m)^Z## Avvio$')
+    Check 'the way it was wanted is kept' ([IO.File]::ReadAllText("$work\data\session.txt") -match '(?m)^markdown text$')
+    if ($failed) { $tree; ($uso -split "`n" | Select-String 'Z').Line }
+
+    Run @('--wait', '1500', '--click', '500,300', '--key', 'Ctrl+Shift+V', '--wait', '700') 'back to the page' 1.9 -lookFor 'button "Scrivi"'
+    Check 'and the other way round' ([IO.File]::ReadAllText("$work\data\session.txt") -notmatch 'markdown')
+    if ($failed) { $tree }
 } elseif ($Round -eq 'pictures') {
     # A picture is looked at, and is the one that is on the disk: another program draws it again meanwhile.
     Copy-Item "$root\assets\orbit2.png" "$work\Misure\segno.png"

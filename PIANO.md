@@ -36,7 +36,7 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | 5 | **Il nucleo, limato con l'utente** finché è una base solida: «iterare sul nuovo nucleo dell'app per affinare il tutto». Quattro parti, scelte tutte da lui e in quest'ordine: | ◐ |
 | 5a | Le chat: spostarle, rinominarle, riprenderne una vecchia, passare dall'una all'altra dalla tastiera, saltare a chi ti aspetta | ☑ «Per ora vanno bene così, poi ci ritorniamo» (27 dicembre) |
 | 5b | Il terminale: carattere e dimensione, scorrere, incollare immagini e file; che cosa ci gira | ◐ fatto, da provare con l'utente |
-| 5c | Explorer e file: cercare dentro i file, Ctrl+F in un file, sostituire, andare a una riga, commentare e spostare righe; creare, rinominare ed eliminare dall'albero; il rientro da solo, da una modifica all'altra (F7), le immagini, i colori del codice | ◐ fatto, da provare con l'utente |
+| 5c | Explorer e file: cercare dentro i file, Ctrl+F in un file, sostituire, andare a una riga, commentare e spostare righe; creare, rinominare ed eliminare dall'albero; il rientro da solo, da una modifica all'altra (F7), le immagini, i colori del codice, un Markdown come pagina (0.11.0) | ◐ fatto, da provare con l'utente |
 | 5d | Aspetto e impostazioni: una finestra di impostazioni, il testo di file e appunti, l'icona di Orbit 2 (tavola 37) | ◐ fatto, da provare con l'utente |
 | 6 | Ciò che manca all'osservabilità (la tabella qui sotto): che cosa sta facendo ognuna (0.10.0), poi la vista a messaggi | ◐ la prima parte è fatta, da provare con l'utente |
 | 7 | Git: modifiche, commit, storia | ☐ |
@@ -171,6 +171,8 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 | Quando si salvano gli appunti | Un secondo e mezzo dopo l'ultima lettera |
 | Se intanto l'ha scritto una chat | Salvando da sé non si copre mai: si chiede «Tieni il mio» o «Prendi quello». Finché non si sceglie, il testo resta da parte, anche chiudendo Orbit |
 | Righe cambiate | `git diff -U0`, dall'ultimo commit o, se nell'albero è scelto un giorno, da prima di quel giorno: verdi quelle nuove o cambiate, un segno rosso dove ne sono state tolte |
+| Leggere un Markdown | Si apre come una pagina: titoli, tabelle, codice a colori, una barra verde accanto a ciò che è cambiato. «Scrivi» in fondo, o Ctrl+Maiusc+V, porta al testo nello stesso punto, e di nuovo alla pagina; l'ultima scelta vale per i prossimi, e resta |
+| I collegamenti di una pagina | Un file del repository si apre accanto, al titolo o alla riga che il collegamento dice; una cartella si vede nell'albero; un indirizzo va al browser |
 | Aprire un file | Un clic per guardarlo (il prossimo prende il suo posto), due per tenerlo, Invio dalla tastiera; anche da un nome nel terminale, alla sua riga |
 
 ## Che cosa chiede al framework
@@ -205,6 +207,8 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 | Commentare, spostare, duplicare righe; la parentesi compagna; sostituire | 0.104.0: `ui::EditorCommand`, `edit::finder_replace_all` |
 | Dopo un menu aperto con Alt ciò che si scriveva andava perso | corretto nella 0.104.0 |
 | Un menu col tasto destro nel testo | 0.105.0: `ui::begin_context_menu()` dopo `ui::editor()` |
+| Un Markdown come una pagina da leggere | 0.106.0: `ui::reader`. Servirà anche a una chat vista a messaggi |
+| Una fotografia chiesta male apriva una finestra vera | corretto nella 0.106.0 |
 | Le virgolette dentro un argomento (`\"`) non sono lette | lasciato così: cambierebbe le applicazioni già installate |
 
 ## Limiti di oggi
@@ -216,4 +220,5 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 - Le righe +/− sono quelle che git conta nel file: se due chat toccano lo stesso, le vedono tutte e due.
 - Chiudendo Orbit le chat si fermano; riaprendolo riprendono la conversazione, quando il loro repository è davanti.
 - Quindici file aperti per repository, oltre agli appunti; il prossimo prende il posto di quello aperto da più tempo.
+- Nella pagina di un Markdown le immagini non si vedono: c'è la loro didascalia, e un clic le apre.
 - La ricerca nei file non entra nei sottomoduli, e si ferma a duemila righe.

@@ -14,6 +14,8 @@
 #include "home.h"
 #include "inside.h"
 #include "layout.h"
+#include "link_path.h"
+#include "page.h"
 #include "paste.h"
 #include "resume.h"
 #include "scene.h"
@@ -23,6 +25,7 @@
 #include "celere/core/parse.h"
 
 #include <cmath>
+#include <cstring>
 
 using namespace celere;
 using namespace orbit;
@@ -95,6 +98,7 @@ constexpr ui::Command k_beside = {"A&ppunti e file", ui::Icon::Note, {Key::E, Mo
 constexpr ui::Command k_find = {"&Cerca nel file", ui::Icon::Search, {Key::F, Mod_Ctrl}}; // or in the notes: whichever is in front
 constexpr ui::Command k_replace = {"S&ostituisci nel file", ui::Icon::Edit, {Key::H, Mod_Ctrl}};
 constexpr ui::Command k_line = {.label = "Vai alla ri&ga", .keys = {Key::G, Mod_Ctrl}};
+constexpr ui::Command k_read = {.label = "Leggi come &pagina", .icon = ui::Icon::Eye, .keys = k_turn_page}; // a Markdown; and back to its text
 constexpr ui::Command k_change_next = {.label = "Alle righe cambiate &dopo", .icon = ui::Icon::ArrowDown, .keys = {Key::F7}, .repeats = true}; // in a file
 constexpr ui::Command k_change_before = {.label = "Alle righe cambiate p&rima", .icon = ui::Icon::ArrowUp, .keys = {Key::F7, Mod_Shift}, .repeats = true};
 constexpr ui::Command k_close = {"Chiudi il fi&le", ui::Icon::Close, k_close_file};
@@ -597,9 +601,27 @@ void commands() {
         Sheet* sheet = sheet_now(r->sheets);
         const bool text = !r->days && sheet->there && sheet->text.state == edit::DocState::Ready && !sheet->text.loading;
         const bool elsewhere = g.typing_in == k_none && !g.beside.in_notes && !g.beside.in_file; // in the tree, where it was opened: they are for the one in front
-        if (text && (((g.beside.in_notes || g.beside.in_file || elsewhere) && ui::command(k_find)) || g.beside.find)) find_open(&sheet->text);
-        if (text && (((g.beside.in_notes || g.beside.in_file || elsewhere) && ui::command(k_replace)) || g.beside.replace)) find_open(&sheet->text, true);
-        if (text && sheet->path[0] && (((g.beside.in_file || elsewhere) && ui::command(k_line)) || g.beside.line)) line_open(&sheet->text);
+        const bool page = text && page_shown(*sheet);
+        if (page_can(*sheet) && (((g.beside.in_file || elsewhere) && ui::command(k_read, {.checked = page})) || g.beside.turn)) {
+            page_turn(sheet, g.beside.turn ? g.beside.turn > 0 : !page);
+            g.model.changed |= g.model.as_text != sheet->writing;
+            r->sheets->as_text = g.model.as_text = sheet->writing; // and so the next ones
+            if (!page_shown(*sheet) || g.beside.in_file) r->sheets->take_focus = true;
+            if (page_shown(*sheet)) find_close();
+        }
+        // What is looked for, or changed, is in the text.
+        if (text && (((g.beside.in_notes || g.beside.in_file || elsewhere) && ui::command(k_find)) || g.beside.find)) {
+            page_turn(sheet, false);
+            find_open(&sheet->text);
+        }
+        if (text && (((g.beside.in_notes || g.beside.in_file || elsewhere) && ui::command(k_replace)) || g.beside.replace)) {
+            page_turn(sheet, false);
+            find_open(&sheet->text, true);
+        }
+        if (text && sheet->path[0] && (((g.beside.in_file || elsewhere) && ui::command(k_line)) || g.beside.line)) {
+            page_turn(sheet, false);
+            line_open(&sheet->text);
+        }
         if (!r->days && sheet->path[0] && (g.beside.in_file || elsewhere) && ui::command(k_close)) {
             sheet_close(r->sheets, r->sheets->current);
             r->sheets->take_focus = true;
@@ -997,29 +1019,54 @@ i32 line_of(Str word) { // "src/main.cpp:41:7" is of line 40, from 0; -1: it doe
 
 // A link is what a program wrote. An address of the web is opened; a file is shown beside the chats, or in the Explorer of Windows
 // if it is of another folder, and never opened, since opening a program starts it; anything else is left alone.
-void open_link(Repo* repo, const ui::TerminalSignal& signal) {
-    const Repo& r = *repo;
+void open_outside(Str what, bool is_file) {
     static struct {
         char what[2048];
         bool is_file;
         JobHandle job;
     } opening;
+    if (app::unattended() || !job_done(opening.job) || what.len >= sizeof(opening.what)) return;
+    if (!is_file && !begins_with(what, "https://") && !begins_with(what, "http://") && !begins_with(what, "mailto:")) return;
+    format(opening.what, sizeof(opening.what), "%s", what);
+    opening.is_file = is_file;
+    opening.job = job_start([](void*) { opening.is_file ? os::shell_show(opening.what) : os::shell_open(opening.what); }, nullptr);
+}
+
+void open_link(Repo* repo, const ui::TerminalSignal& signal) {
+    const Repo& r = *repo;
     char path[1400], inside[600];
     if (signal.is_file && file_of(r, signal.link, path) && r.files && path_inside(r.folder, path, inside, sizeof(inside))) {
         files_reveal(r.files, inside);
         repo_show_file(&g.model, repo, inside, line_of(signal.link), false);
         return;
     }
-    if (app::unattended() || !job_done(opening.job) || signal.link.len >= sizeof(opening.what)) return;
-    if (signal.is_file) {
-        if (!file_of(r, signal.link, path)) return;
-        format(opening.what, sizeof(opening.what), "%s", path);
-    } else {
-        if (!begins_with(signal.link, "https://") && !begins_with(signal.link, "http://") && !begins_with(signal.link, "mailto:")) return;
-        format(opening.what, sizeof(opening.what), "%s", signal.link);
+    if (!signal.is_file) open_outside(signal.link, false);
+    else if (file_of(r, signal.link, path)) open_outside(path, true);
+}
+
+// The same, for one of a page: a file is opened beside it, a folder is found in the tree.
+void open_page_link(Repo* r, Str link) {
+    LinkPath to;
+    if (!link_path(sheet_now(r->sheets)->path, link, &to)) {
+        if (std::memchr(link.ptr, ':', link.len)) return open_outside(link, false);
+        return ui::toast("\xC3\x88 fuori da questo repository");
     }
-    opening.is_file = signal.is_file;
-    opening.job = job_start([](void*) { opening.is_file ? os::shell_show(opening.what) : os::shell_open(opening.what); }, nullptr);
+    char whole[1200];
+    const auto kind = [&] {
+        format(whole, sizeof(whole), "%s/%s", r->folder, to.path);
+        return os::path_kind(whole);
+    };
+    const os::PathKind is = kind();
+    if (is == os::PathKind::File) {
+        if (r->files) files_reveal(r->files, to.path);
+        sheet_open_heading(r->sheets, to.path, to.line, to.heading);
+    } else if (is == os::PathKind::Folder) {
+        if (r->files) files_reveal(r->files, to.path);
+    } else {
+        char said[700];
+        format(said, sizeof(said), "Non c'\xC3\xA8 \xC2\xAB%s\xC2\xBB", to.path);
+        ui::toast(said);
+    }
 }
 
 // Over the last line of a terminal, on the right: what there is to do about it.
@@ -1619,6 +1666,7 @@ void frame(void*) {
             if (g.beside.paste_other) paste_in_notes(*r);
             if (g.beside.larger) text_larger(g.beside.larger, true);
             if (g.beside.send) send_notes(r);
+            if (g.beside.link.len) open_page_link(r, g.beside.link);
             if (g.beside.close) turn_beside(r);
             if (both)
                 if (const Drag* drag = border_line(other, true, wide, 0)) {

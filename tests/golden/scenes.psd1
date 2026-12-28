@@ -63,6 +63,9 @@
     @{ Name = 'rientro'; Args = @('--scene', 'file', '--size', '1200x700', '--click', '700,158', '--key', 'End', '--key', 'Enter', '--type', 'prova(', '--key', 'Enter', '--type', 'uno,', '--key', 'Enter', '--type', ')') } # it goes in and comes back by itself
     @{ Name = 'rientro-elenco'; Args = @('--scene', 'appunti', '--size', '1200x700', '--click', '600,477', '--key', 'End', '--key', 'Enter', '--type', 'una voce molto lunga, che va a capo e resta sotto il suo testo invece di tornare al margine', '--key', 'Enter', '--type', 'figlia', '--key', 'Tab', '--key', 'Enter', '--type', 'altra figlia') } # a list goes on, and its rows hang under their text
     @{ Name = 'file-modifiche'; Args = @('--scene', 'file', '--size', '1200x700', '--click', '700,158', '--key', 'F7', '--key', 'F7') } # from one change to the next
+    @{ Name = 'pagina'; Args = @('--scene', 'pagina', '--size', '1500x860') }        # a Markdown, to be read: what has changed has a bar beside it
+    @{ Name = 'pagina-testo'; Args = @('--scene', 'pagina', '--size', '1200x700', '--click', '700,300', '--key', 'Ctrl+Shift+V') } # and written in
+    @{ Name = 'pagina-menu'; Args = @('--scene', 'pagina', '--size', '870x560', '--right-click', '500,150') } # with little room
     @{ Name = 'immagine'; Args = @('--scene', 'immagine', '--size', '1200x700', '--frames', '6') }    # a file that is not a text, and is looked at
     @{ Name = 'scheda-menu'; Args = @('--scene', 'immagine', '--size', '1100x460', '--right-click', '480,56', '--frames', '6') } # what can be done with a file that is open
     @{ Name = 'schede-strette'; Args = @('--scene', 'immagine', '--size', '640x420', '--frames', '6') } # where there is no room for the names, the one in front has its own
