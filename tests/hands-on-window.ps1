@@ -125,7 +125,10 @@ function Reads([string]$what, [double]$seconds = 5) { # the window says it, soon
 }
 function Holds([string]$file, [string]$what, [double]$seconds = 6) { # a file has it, soon
     $until = [DateTime]::Now.AddSeconds($seconds)
-    do { if ((Test-Path $file) -and [IO.File]::ReadAllText((Get-Item $file)[0].FullName).Contains($what)) { return $true }; Start-Sleep -Milliseconds 100 } while ([DateTime]::Now -lt $until)
+    do {
+        try { if ((Test-Path $file) -and [IO.File]::ReadAllText((Get-Item $file)[0].FullName).Contains($what)) { return $true } } catch [IO.IOException] {} # somebody is writing it, just now
+        Start-Sleep -Milliseconds 100
+    } while ([DateTime]::Now -lt $until)
     $false
 }
 function PressOn([string]$what, [string]$node, [string]$value = '') { & "$root\celere.ps1" access do $what $node $value -ProcessId $p.Id *>&1 | Out-Null }

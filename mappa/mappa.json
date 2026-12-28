@@ -293,7 +293,7 @@
             { "scena": "aspetta", "azioni": "--right-click @chat_header#0:40 --key R --type Colori --key Enter", "ritaglio": ["chat_header#0"], "taglio": [0, 0, 0.62, 1], "gesto": "Invio" } ] },
         { "id": "chat-riprendi", "nome": "Riprenderne una vecchia", "da": "0.5.0", "stato": "approvata",
           "cosa": "Le conversazioni passate di questo repository, con la ricerca. Dice quali sono aperte in un altro programma. Si lascia con Esc, con la croce o con un clic fuori (dalla 0.8.4).",
-          "comandi": ["k_resume"], "schermate": ["riprendi", "riprendi-cerca", "sei-piena"], "prove": ["e2e names", "test_talk"], "codice": ["src/resume.*"],
+          "comandi": ["k_resume"], "schermate": ["riprendi", "riprendi-cerca", "riprendi-frecce", "sei-piena"], "prove": ["e2e names", "test_talk"], "codice": ["src/resume.*"],
           "filo": [
             { "scena": "aspetta", "azioni": "--key Ctrl+Shift+R", "ritaglio": ["dialog"], "taglio": [0, 0, 1, 0.72], "gesto": "Ctrl+Maiusc+R" },
             { "scena": "aspetta", "azioni": "--key Ctrl+Shift+R --type barra --key Down", "ritaglio": ["dialog"], "taglio": [0, 0, 1, 0.72], "gesto": "Scrivi una parola" } ] },
@@ -423,7 +423,7 @@
           "filo": [ { "scena": "tutte", "misura": "1500x860", "ritaglio": ["chat_row#0"], "gesto": "\u00abOrologio con i secondi, Ledge: Li faccio lampeggiare\u2026\u00bb" } ] },
         { "id": "asp-impostazioni", "nome": "Le impostazioni", "da": "0.8.0", "stato": "da-provare",
           "cosa": "Un posto solo: il testo dei terminali, e quello di file e appunti. Si apre sulla pagina di dove sei; vale subito, e si lascia con Esc, con la croce o con un clic fuori.",
-          "comandi": ["k_settings"], "schermate": ["impostazioni-file", "impostazioni-basse"], "prove": ["test_session"], "codice": ["src/lettering.*"],
+          "comandi": ["k_settings"], "schermate": ["impostazioni-file", "impostazioni-basse", "impostazioni-frecce"], "prove": ["test_session"], "codice": ["src/lettering.*"],
           "filo": [
             { "scena": "file", "azioni": "--click 1031,18", "ritaglio": ["popup"], "gesto": "\u00abAltro\u00bb" },
             { "scena": "file", "azioni": "--click 500,300 --key Ctrl+Comma", "ritaglio": ["dialog"], "gesto": "\u00abImpostazioni\u2026\u00bb, o Ctrl+," }

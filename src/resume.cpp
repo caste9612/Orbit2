@@ -25,7 +25,7 @@ struct Past {
     PastChat chats[k_most_past]; // the last one first
     u32 count = 0;
     char words[128] = "";
-    u32 at = 0; // the one that Enter would choose
+    ui::ListState rows; // that selected is the one that Enter would choose
     bool opens = false, invented = false;
 };
 Past g;
@@ -126,26 +126,15 @@ bool answers(const PastChat& chat, Str words) { // every word, wherever it is
     return true;
 }
 
-bool one_past(const PastChat& chat, bool lit) {
+void one_past(u32 at, const PastChat& chat) {
     const ui::Theme& t = ui::theme();
-    ui::push_id(hash_str(chat.session));
-    const u64 id = ui::make_id("past");
-    const ui::Signal s = ui::interact(id);
-    ui::Style row;
-    row.dir = ui::Dir::Row;
-    row.w = ui::grow();
-    row.h = ui::px(k_row);
-    row.pad = ui::pad(12, 0);
-    row.gap = 14;
-    row.cross = ui::Align::Center;
-    row.bg = lit ? t.control_hover : gfx::fade(t.control, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
-    ui::begin(row, id, "past");
+    const bool lit = static_cast<i32>(at) == g.rows.selected;
     char time[40], spoken[460];
     if (chat.elsewhere) format(time, sizeof(time), "aperta altrove");
     else time_ago(chat.when, time);
     const Str title = chat.title[0] ? Str(chat.title) : Str(chat.asked);
     format(spoken, sizeof(spoken), "%s, %s", title, time);
-    ui::access_describe(AccessRole::ListItem, ui::frame_str(spoken), {}, lit ? Access_Selected : 0);
+    ui::list_row(at, {.id = hash_str(chat.session), .pad = ui::pad(12, 0), .gap = 14, .cut = false, .bg = lit ? t.control_hover : ui::Color{}, .name = ui::frame_str(spoken), .kind = "past"});
     ui::Style words;
     words.w = ui::grow();
     words.gap = 2;
@@ -160,9 +149,6 @@ bool one_past(const PastChat& chat, bool lit) {
     if (chat.title[0] && chat.asked[0]) ui::textf(small, "> %s", chat.asked);
     ui::end();
     ui::text(ui::frame_str(time), ui::status_style());
-    ui::end();
-    ui::pop_id();
-    return s.clicked;
 }
 
 void begin_reading() {
@@ -180,7 +166,7 @@ void begin_reading() {
 void resume_ask(const Model& m, u32 repo) {
     g.opens = true;
     g.words[0] = 0;
-    g.at = 0;
+    g.rows = {};
     app::request_frame();
     if (g.invented) return;
     char name[256], folder[900] = "";
@@ -214,36 +200,21 @@ bool resume_dialog(const Model& m, f32 height, PastChat* out) {
         return false;
     }
     const ui::Theme& t = ui::theme();
-    if (g.opens) ui::set_focus(ui::make_id("##words"), true);
+    const u64 field = ui::make_id("##words");
+    if (g.opens || !ui::focus()) ui::set_focus(field, true); // a click on nothing takes it away: one goes on writing, and with the arrows
     g.opens = false;
-    char before[sizeof(g.words)];
-    std::memcpy(before, g.words, sizeof(before));
     ui::text_field("##words", g.words, sizeof(g.words), "Cerca");
-    ui::access_describe(AccessRole::Edit, "Cerca", Str(g.words));
-    const bool enter = ui::field_ended() == Key::Enter || ui::dialog_key(Key::Enter);
-    if (!str_eq(before, g.words)) g.at = 0;
 
     u32* found = static_cast<u32*>(ui::frame_alloc(sizeof(u32) * k_most_past, alignof(u32)));
     u32 count = 0;
     for (u32 i = 0; i < g.count; ++i)
         if (answers(g.chats[i], g.words) && !is_open(m, g.chats[i].session)) found[count++] = i;
-    const u32 was = g.at;
-    if (count) {
-        if (ui::key_pressed(Key::Down)) g.at = min_of(g.at + 1, count - 1);
-        if (ui::key_pressed(Key::Up) && g.at) --g.at;
-        g.at = min_of(g.at, count - 1);
-    }
-    i32 chosen = enter && count ? static_cast<i32>(found[g.at]) : -1;
     ui::Style place;
     place.w = ui::grow();
     place.h = ui::px(k_row * clamp(std::floor((height - 160) / k_row), 2.0f, 8.0f));
     place.bg = t.well;
-    if (g.at != was) ui::scroll_to("list", static_cast<f64>(g.at) * k_row, static_cast<f64>(g.at + 1) * k_row);
-    ui::begin_scroll("list", place);
-    const ui::ListClip clip = ui::begin_list_clip(count, k_row);
-    for (u32 i = clip.first; i < clip.last; ++i)
-        if (one_past(g.chats[found[i]], i == g.at)) chosen = static_cast<i32>(found[i]);
-    ui::end_list_clip(clip);
+    ui::begin_list("Conversazioni##list", count, k_row, &g.rows, place, {.field = field, .hover = t.control});
+    for (u32 i = g.rows.first; i < g.rows.last; ++i) one_past(i, g.chats[found[i]]);
     if (!count && g.ready) {
         ui::Style none;
         none.pad = ui::pad(12, 14);
@@ -253,9 +224,10 @@ bool resume_dialog(const Model& m, f32 height, PastChat* out) {
         ui::text(g.words[0] ? "Nessuna con queste parole" : "Nessuna conversazione vecchia in questo repository", words);
         ui::end();
     }
-    ui::end_scroll();
+    ui::end_list();
+    const i32 chosen = g.rows.entered >= 0 ? g.rows.entered : g.rows.clicked >= 0 ? g.rows.clicked : ui::dialog_key(Key::Enter) ? g.rows.selected : -1;
     if (chosen >= 0) {
-        *out = g.chats[chosen];
+        *out = g.chats[found[chosen]];
         ui::close_dialog();
     }
     ui::end_dialog();

@@ -23,7 +23,9 @@ if (-not $Round) {
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $exe = Join-Path $root "build\$Config\orbit2.exe"
 $work = Join-Path $root "build\e2e\$Config-$Round"
-if (Test-Path $work) { Remove-Item -Recurse -Force $work }
+for ($i = 0; $i -lt 50 -and (Test-Path $work); ++$i) { # the programs of the round before may be still leaving
+    try { Remove-Item -Recurse -Force $work -ErrorAction Stop } catch { if ($i -eq 49) { throw }; Start-Sleep -Milliseconds 100 }
+}
 $null = New-Item -ItemType Directory -Force "$work\config", "$work\data", "$work\Misure", "$work\Altro"
 $fake = "powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $PSScriptRoot\fake-claude.ps1" # without quotation marks: the framework does not read \" in an argument
 $git = @('-c', 'user.name=prova', '-c', 'user.email=prova@example.invalid', '-c', 'core.autocrlf=false', '-c', 'commit.gpgsign=false')
@@ -262,6 +264,7 @@ if ($Round -eq 'again') {
     [void](Reads 'listitem "Revert' 5)
     [OnWindow]::Key($window, 0x5A, 0x11)
     Step 'Ctrl+Z goes back' ((Is 'rev-parse HEAD' $before) -and (Test-Path "$here\colori.txt"))
+    [void](Reads '(?s)\A(?=.*listitem "La prima)(?!.*listitem "Revert)' 5) # its row goes away, and those under it move up
 
     [void](ClickRow 'listitem "La prima' $true)
     [void](Reads 'menuitem "Nuovo branch' 3)

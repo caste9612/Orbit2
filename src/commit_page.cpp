@@ -12,7 +12,8 @@ constexpr f32 k_row = 25;
 
 char g_chosen[520] = ""; // the row one is on
 u64 g_from = 0;          // who had the keyboard before
-u64 g_list = 0;
+constexpr const char* k_list = "Da committare##commit_list";
+ui::ListState g_rows;
 bool g_opens = false;    // the keyboard is to go to the message
 
 struct TickLook {
@@ -65,8 +66,7 @@ void chat_row(const Model& m, i32 which, ui::Color color) {
     const ui::Signal s = ui::interact(id);
     ui::Style row;
     row.dir = ui::Dir::Row;
-    row.w = ui::grow();
-    row.h = ui::px(k_row);
+    row.w = row.h = ui::grow();
     row.gap = 8;
     row.pad = ui::Edges{14, 0, 12, 0};
     row.cross = ui::Align::Baseline;
@@ -89,22 +89,15 @@ void show(Model* m, Repo* r, const CommitFile& f) {
     if (f.change != Change::Deleted) repo_show_change(m, r, f.path);
 }
 
-void file_row(Model* m, Repo* r, const CommitFile& f, ui::Color color, bool list_focused) {
+void file_row(Model* m, Repo* r, u32 at, const CommitFile& f, ui::Color color) {
     const ui::Theme& t = ui::theme();
     const Str file = path_name(f.path);
+    const bool writes = is_written(*m, *r, f.path), can = f.change != Change::Conflict;
     // Two things side by side: the tick, and the file, which opens.
-    const u64 id = ui::make_id("file");
-    const ui::Signal s = ui::interact(id);
-    const bool over = s.hovered || ui::interact(ui::make_id("tick")).hovered;
-    const bool chosen = str_eq(g_chosen, f.path), writes = is_written(*m, *r, f.path);
-    ui::Style row;
-    row.dir = ui::Dir::Row;
-    row.w = ui::grow();
-    row.h = ui::px(k_row);
-    row.bg = chosen ? t.selection : gfx::fade(t.control, ui::animate(id, 0, over ? 1.0f : 0.0f, 30.0f));
-    if (chosen && list_focused) row.ring = ui::Ring::Inside;
-    ui::begin(row, 0, "commit_row");
-    if (chosen) {
+    const ui::ListRow row = ui::list_row(at, {.id = hash_str(f.path), .pad = {}, .gap = 0, .cut = false, .name = file, .kind = "commit_row"});
+    ui::tooltip(f.path);
+    if (f.change != Change::Deleted) file_menu(m, r, f.path);
+    if (row.selected) {
         ui::Style line;
         line.floating = true;
         line.w = ui::px(2);
@@ -112,7 +105,6 @@ void file_row(Model* m, Repo* r, const CommitFile& f, ui::Color color, bool list
         line.bg = color;
         ui::box(line, 0, "chosen");
     }
-    const bool can = f.change != Change::Conflict;
     if (tick(file, f.on, can)) commit_tick(f.path, !f.on);
     ui::Style rest;
     rest.dir = ui::Dir::Row;
@@ -121,8 +113,7 @@ void file_row(Model* m, Repo* r, const CommitFile& f, ui::Color color, bool list
     rest.gap = 8;
     rest.pad = ui::Edges{8, 0, 12, 0};
     rest.cross = ui::Align::Baseline;
-    ui::begin(rest, id, "commit_file");
-    ui::access_describe(AccessRole::ListItem, file, {}, chosen ? Access_Selected : 0);
+    ui::begin(rest, 0, "commit_file");
     ui::TextStyle name;
     name.ellipsis = true;
     name.color = f.change == Change::New ? added_color() : f.change == Change::Deleted ? gfx::mix(removed_color(), t.text_muted, 0.35f) : f.change == Change::Conflict ? t.error : t.text;
@@ -137,36 +128,32 @@ void file_row(Model* m, Repo* r, const CommitFile& f, ui::Color color, bool list
     else if (f.added || f.removed) line_counts(f.added, f.removed);
     else ui::text(f.change == Change::New ? "nuovo" : "modificato", small);
     ui::end();
-    ui::tooltip(f.path);
-    if (f.change != Change::Deleted) file_menu(m, r, f.path);
-    ui::end();
-    if (s.pressed) ui::set_focus(g_list);
-    if (s.clicked) show(m, r, f);
 }
 
-void keys(Model* m, Repo* r) {
+void list(Model* m, Repo* r, ui::Color color) {
     const Commit& c = commit_now();
-    i32 at = -1;
-    for (u32 i = 0; i < c.row_count && at < 0; ++i)
-        if (c.rows[i].file >= 0 && str_eq(c.files[c.rows[i].file].path, g_chosen)) at = static_cast<i32>(i);
-    i32 to = at;
-    const i32 last = static_cast<i32>(c.row_count) - 1;
-    const bool down = ui::key_pressed(Key::Down), up = ui::key_pressed(Key::Up);
-    if (down) to = min_of(at + 1, last);
-    if (up) to = max_of(at - 1, 0);
-    if (ui::key_pressed(Key::Home)) to = 0;
-    if (ui::key_pressed(Key::End)) to = last;
-    if (to >= 0 && to <= last && c.rows[to].file < 0) to = up && to ? to - 1 : to + 1; // (a name is over a file, always)
-    if (to >= 0 && to <= last && to != at) {
-        format(g_chosen, sizeof(g_chosen), "%s", c.files[c.rows[to].file].path);
-        ui::scroll_to("commit_files", static_cast<f64>(to) * k_row, static_cast<f64>(to + 1) * k_row);
-        app::request_frame();
-        return;
+    const auto file_at = [&](i32 row) -> const CommitFile& { return c.files[c.rows[row].file]; };
+    g_rows.selected = -1;
+    for (u32 i = 0; i < c.row_count && g_rows.selected < 0; ++i)
+        if (c.rows[i].file >= 0 && str_eq(c.files[c.rows[i].file].path, g_chosen)) g_rows.selected = static_cast<i32>(i);
+    const auto of_chat = [](const void* rows, u32 i) { return static_cast<const CommitRow*>(rows)[i].file < 0; };
+    ui::begin_list(k_list, c.row_count, k_row, &g_rows, {.w = ui::grow(), .h = ui::grow()}, {.skips = of_chat, .rows = c.rows, .hover = ui::theme().control});
+    if (g_rows.keys && g_rows.selected >= 0 && ui::key_struck(Key::Space))
+        if (const CommitFile& f = file_at(g_rows.selected); f.change != Change::Conflict) commit_tick(f.path, !f.on);
+    for (u32 i = g_rows.first; i < g_rows.last; ++i) {
+        const CommitRow& row = c.rows[i];
+        ui::push_id(row.file < 0 ? hash_bytes(&row.chat, sizeof(row.chat)) : hash_str(c.files[row.file].path));
+        if (row.file < 0) {
+            ui::list_row(i, {.pad = {}, .gap = 0});
+            chat_row(*m, row.chat, color);
+        } else {
+            file_row(m, r, i, c.files[row.file], color);
+        }
+        ui::pop_id();
     }
-    if (at < 0) return;
-    const CommitFile& f = c.files[c.rows[at].file];
-    if (ui::key_struck(Key::Space) && f.change != Change::Conflict) commit_tick(f.path, !f.on);
-    else if (ui::key_struck(Key::Enter)) show(m, r, f);
+    ui::end_list();
+    if (g_rows.selection_changed && g_rows.selected >= 0) format(g_chosen, sizeof(g_chosen), "%s", file_at(g_rows.selected).path);
+    if (const i32 on = g_rows.entered >= 0 ? g_rows.entered : g_rows.clicked; on >= 0) show(m, r, file_at(on));
 }
 
 } // namespace
@@ -187,8 +174,8 @@ void commit_page(Model* m, Repo* r, ui::Color color) {
     const ui::Theme& t = ui::theme();
     const bool busy = c.work != CommitWork::None;
     const u64 field = ui::make_id("##message");
-    g_list = ui::make_id("commit_list");
-    bool leaves = (ui::focus() == field || ui::focus() == g_list) && ui::key_struck(Key::Escape); // asked first: the field takes it for itself
+    const u64 rows = ui::make_id(k_list);
+    bool leaves = (ui::focus() == field || ui::focus() == rows) && ui::key_struck(Key::Escape); // asked first: the field takes it for itself
 
     ui::Style title;
     title.dir = ui::Dir::Row;
@@ -210,24 +197,11 @@ void commit_page(Model* m, Repo* r, ui::Color color) {
     ui::end();
     ui::separator();
 
-    const ui::Focus focus = ui::focusable(g_list);
     ui::Style all;
     all.w = all.h = ui::grow();
     all.pad = ui::Edges{0, 5, 0, 5};
-    ui::begin(all, g_list, "commit_list");
-    ui::access_describe(AccessRole::List, "Da committare");
-    if (focus.keys) keys(m, r);
-    ui::begin_scroll("commit_files", {.w = ui::grow(), .h = ui::grow()});
-    const ui::ListClip clip = ui::begin_list_clip(c.row_count, k_row);
-    for (u32 i = clip.first; i < clip.last; ++i) {
-        const CommitRow& row = c.rows[i];
-        ui::push_id(row.file < 0 ? hash_bytes(&row.chat, sizeof(row.chat)) : hash_str(c.files[row.file].path));
-        if (row.file < 0) chat_row(*m, row.chat, color);
-        else file_row(m, r, c.files[row.file], color, focus.visible);
-        ui::pop_id();
-    }
-    ui::end_list_clip(clip);
-    ui::end_scroll();
+    ui::begin(all, 0, "commit_list");
+    list(m, r, color);
     ui::end();
 
     ui::separator();
@@ -271,7 +245,7 @@ void commit_page(Model* m, Repo* r, ui::Color color) {
     if (go) commit_go(*m, *r);
     if (leaves && !busy) {
         commit_end();
-        if (ui::focus() == field || ui::focus() == g_list) ui::set_focus(g_from);
+        if (ui::focus() == field || ui::focus() == rows) ui::set_focus(g_from);
     }
 }
 

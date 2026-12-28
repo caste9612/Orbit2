@@ -17,6 +17,7 @@
     @{ Name = 'sposta-repository'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--hold', '270,20,420,22') }
     @{ Name = 'riprendi'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--key', 'Ctrl+Shift+R') }
     @{ Name = 'riprendi-cerca'; Args = @('--scene', 'aspetta', '--size', '520x460', '--key', 'Ctrl+Shift+R', '--type', 'barra', '--key', 'Down') }
+    @{ Name = 'riprendi-frecce'; Args = @('--scene', 'aspetta', '--size', '900x600', '--key', 'Ctrl+Shift+R', '--click', '250,95', '--key', 'Down') } # after a click on nothing the arrows are still of the list
     @{ Name = 'file-nel-testo'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--mouse', '409,238') } # under the pointer: a click opens it
     @{ Name = 'terminale-su'; Args = @('--scene', 'lungo', '--size', '1200x700', '--mouse', '500,300', '--wheel', '12') } # one reads what was before: the way back
     @{ Name = 'terminale-gira'; Args = @('--scene', 'gira', '--size', '1200x700') } # it has the name of what it runs
@@ -26,6 +27,7 @@
     @{ Name = 'terminale-testo'; Args = @('--scene', 'lungo', '--size', '1200x700', '--key', 'Ctrl+Comma', '--key', 'Down') } # the third of the fonts, seen at once
     @{ Name = 'impostazioni-file'; Args = @('--scene', 'file', '--size', '1200x700', '--click', '500,300', '--key', 'Ctrl+Comma', '--key', 'Down', '--key', 'Ctrl+Plus') } # from a file: its page is in front
     @{ Name = 'impostazioni-basse'; Args = @('--scene', 'file', '--size', '900x420', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab') }
+    @{ Name = 'impostazioni-frecce'; Args = @('--scene', 'file', '--size', '900x600', '--key', 'Ctrl+Comma', '--click', '220,494', '--key', 'Up') } # after a click elsewhere the arrows are still of the list
     @{ Name = 'file-grande'; Args = @('--scene', 'file', '--size', '1200x700', '--mouse', '500,300', '--wheel', 'Ctrl+4') }
     @{ Name = 'repository-vuoto'; Args = @('--scene', 'vuoto', '--size', '1200x700') }
     @{ Name = 'prima-volta'; Args = @('--scene', 'niente', '--size', '1200x700') }

@@ -305,6 +305,8 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 | Un elemento di una pagina con classi lunghissime scriveva nella memoria accanto | corretto nella 0.120.0: `format()` risponde quanto ha scritto. Orbit ne tiene comunque le prime 120 lettere |
 | Confrontare e cercare parole, il nome e la cartella di un percorso: una ventina di copie, qui | 0.120.0: `core/text.h`. Cercando, «PERCHÉ» trova «perché»; nell'albero «file2» viene prima di «file10» |
 | Un lettore di schermo si fermava se spariva il controllo su cui era; un campo senza nome | corretto nella 0.120.1 e nella 0.120.0 |
+| Cinque elenchi di righe disegnate qui, ognuno con le sue frecce, la sua scelta e il suo doppio clic | 0.121.0: `ui::begin_list`; qui dalla 0.25.1, con 130 righe in meno. Pagina giù va di una pagina vera, e il menu del tasto destro accende la riga di cui parla |
+| Rinominare senza coprire un file che c'è già, in un passo solo | 0.120.0: `os::file_rename(da, a, false)` |
 | Una pagina HTML dentro la finestra, con i menu sopra e i tasti che passano | 0.112.0: `web::view_box`, `ViewDesc::address`, `web::view_find` |
 | Una fotografia chiesta male apriva una finestra vera | corretto nella 0.106.0 |
 | Le virgolette dentro un argomento (`\"`) non sono lette | lasciato così: cambierebbe le applicazioni già installate |

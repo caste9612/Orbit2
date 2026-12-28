@@ -18,6 +18,7 @@ struct Fonts {
     JobHandle reading;
     bool going = false, ready = false, opens = false;
     bool of_files = false; // the page in front
+    ui::ListState rows;
 };
 Fonts g;
 
@@ -32,29 +33,15 @@ gfx::FontId font_of(Str family, i32 weight = 400) {
     return app::font(list, weight);
 }
 
-bool one_font(Str name, bool chosen) {
-    const ui::Theme& t = ui::theme();
-    ui::push_id(hash_bytes(name.ptr, name.len));
-    const u64 id = ui::make_id("font");
-    const ui::Signal s = ui::interact(id);
-    ui::Style row;
-    row.dir = ui::Dir::Row;
-    row.w = ui::grow();
-    row.h = ui::px(k_row);
-    row.pad = ui::pad(12, 0);
-    row.cross = ui::Align::Baseline;
-    row.bg = chosen ? t.selection : gfx::fade(t.control, s.hovered ? 1.0f : 0.0f);
-    ui::begin(row, id, "font");
-    ui::access_describe(AccessRole::ListItem, name, {}, chosen ? Access_Selected : 0);
+void one_font(u32 at) {
+    const Str name = g.names[at];
+    const ui::ListRow row = ui::list_row(at, {.pad = ui::pad(12, 0), .cross = ui::Align::Baseline, .cut = false, .name = name, .kind = "font"});
     ui::TextStyle words;
     words.font = font_of(name);
     words.size = 14;
     words.ellipsis = true;
-    words.color = chosen ? t.text : t.text_muted;
+    words.color = row.selected ? ui::theme().text : ui::theme().text_muted;
     ui::text(name, words);
-    ui::end();
-    ui::pop_id();
-    return s.pressed;
 }
 
 // What there is to be compared: signs that look like each other, and what a terminal has in it (a prompt, a drawing made
@@ -104,7 +91,8 @@ void settings_ask(bool of_files) {
 }
 
 bool settings_dialog(Lettering* terminals, Lettering* files, f32 height) {
-    if (g.going && job_done(g.reading)) {
+    const bool arrive = g.going && job_done(g.reading);
+    if (arrive) {
         g.going = false;
         g.ready = true;
     }
@@ -119,7 +107,7 @@ bool settings_dialog(Lettering* terminals, Lettering* files, f32 height) {
     pages.h = ui::px(28);
     pages.gap = 18;
     ui::begin(pages, 0, "pages");
-    bool turned = g.opens;
+    bool turned = g.opens || arrive; // the one in use is to be in view
     const Str k_pages[] = {"Terminali", "File e appunti"};
     for (u32 i = 0; i < 2; ++i)
         if (page_tab(k_pages[i], g.of_files == (i == 1), ui::theme().text) && g.of_files != (i == 1)) {
@@ -140,10 +128,6 @@ bool settings_dialog(Lettering* terminals, Lettering* files, f32 height) {
     i32 at = -1;
     for (u32 i = 0; g.ready && i < g.count; ++i)
         if (str_eq(g.names[i], chosen)) at = static_cast<i32>(i);
-    const i32 last = g.ready ? static_cast<i32>(g.count) - 1 : -1;
-    i32 to = at;
-    if (ui::key_pressed(Key::Down)) to = min_of(at + 1, last);
-    if (ui::key_pressed(Key::Up)) to = max_of(at - 1, min_of(last, 0));
 
     ui::Style both;
     both.dir = ui::Dir::Row;
@@ -155,13 +139,14 @@ bool settings_dialog(Lettering* terminals, Lettering* files, f32 height) {
     list.w = ui::px(236);
     list.h = ui::grow();
     list.bg = ui::theme().well;
-    if (to >= 0 && (to != at || turned)) ui::scroll_to("fonts", static_cast<f64>(to) * k_row, static_cast<f64>(to + 1) * k_row);
-    ui::begin_scroll("fonts", list);
-    const ui::ListClip clip = ui::begin_list_clip(g.ready ? g.count : 0, k_row); // (a font is opened when it is seen)
-    for (u32 i = clip.first; i < clip.last; ++i)
-        if (one_font(g.names[i], static_cast<i32>(i) == to)) to = static_cast<i32>(i);
-    ui::end_list_clip(clip);
-    ui::end_scroll();
+    constexpr const char* k_list = "Caratteri##fonts";
+    if (turned || !ui::focus()) ui::set_focus(ui::make_id(k_list)); // a click on something else takes it away: the arrows stay of the list
+    if (at >= 0 && turned) ui::scroll_to(k_list, static_cast<f64>(at) * k_row, static_cast<f64>(at + 1) * k_row);
+    g.rows.selected = at;
+    ui::begin_list(k_list, g.ready ? g.count : 0, k_row, &g.rows, list, {.hover = ui::theme().control});
+    for (u32 i = g.rows.first; i < g.rows.last; ++i) one_font(i); // (a font is opened when it is seen)
+    ui::end_list();
+    const i32 to = g.rows.selected;
     sample(*l, g.of_files);
     ui::end();
     if (to >= 0 && to != at) format(l->family, sizeof(l->family), "%s", str_eq(g.names[to], k_of_the_theme) ? Str() : g.names[to]);
@@ -181,7 +166,7 @@ bool settings_dialog(Lettering* terminals, Lettering* files, f32 height) {
     ui::tooltip("Pi\xC3\xB9 grande (Ctrl +)");
     ui::spacer();
     if (ui::button("Come all'inizio", ui::ButtonKind::Ghost, l->family[0] || l->size != k_text_size)) *l = Lettering{};
-    if (ui::dialog_key(Key::Enter)) ui::close_dialog(); // as good a way as Esc: what has been chosen is already so
+    if (ui::dialog_key(Key::Enter) || g.rows.entered >= 0) ui::close_dialog(); // as good a way as Esc: what has been chosen is already so
     ui::end();
     ui::end_dialog();
     g.opens = false;

@@ -8,6 +8,7 @@ namespace orbit {
 namespace {
 
 constexpr f32 k_row = 24, k_numbers = 40;
+constexpr const char* k_list = "Trovati##found";
 
 struct Row {
     u32 file = 0;
@@ -19,6 +20,7 @@ struct Chosen {
     i32 line = -1; // of the file; -1: its name
 };
 Chosen g_chosen;
+ui::ListState g_rows;
 char g_count[64] = "";
 
 bool is_chosen(const Found& f, Row row) {
@@ -33,6 +35,11 @@ void show(Model* m, Repo* r, const Found& f, Row row, bool stays) {
     if (row.line < 0) return;
     const FoundLine& l = f.lines[row.line];
     repo_show_file(m, r, f.files[row.file].path, static_cast<i32>(l.line), stays, {l.column, l.column + (l.to - l.from)});
+}
+
+void turn(FoundFile* file) {
+    file->closed = !file->closed;
+    app::request_frame();
 }
 
 struct LineOf { // for the canvas
@@ -65,110 +72,62 @@ void paint_line(void* user, gfx::DrawList* list, ui::Rect r) {
     ui::paint_text_spans(list, l.text, x, y, code, spans, 2);
 }
 
-void row_of(Model* m, Repo* r, Found* f, Row row, bool focused) {
-    const ui::Theme& t = ui::theme();
+void row_of(Model* m, Repo* r, Found* f, u32 at, Row row) {
     FoundFile& file = f->files[row.file];
-    ui::push_id(row.line < 0 ? ui::make_id(file.path) : static_cast<u64>(row.line) + 1);
-    const u64 id = ui::make_id("row");
-    const ui::Signal s = ui::interact(id);
-    const bool chosen = is_chosen(*f, row);
-    ui::Style box;
-    box.dir = ui::Dir::Row;
-    box.w = ui::grow();
-    box.h = ui::px(k_row);
-    box.gap = 7;
-    box.pad = row.line < 0 ? ui::Edges{11, 0, 12, 0} : ui::Edges{};
-    box.cross = ui::Align::Baseline;
-    box.clip = true;
-    box.bg = chosen ? t.selection : gfx::fade(t.control, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
-    if (chosen && focused) box.ring = ui::Ring::Inside;
-    ui::begin(box, id, "found_row");
-    if (row.line < 0) {
-        const Str name = path_name(file.path), in = path_folder(file.path);
-        ui::access_describe(AccessRole::ListItem, name, {}, static_cast<u16>((chosen ? Access_Selected : 0) | (file.closed ? Access_Collapsed : Access_Expanded)));
-        folder_arrow(!file.closed);
-        file_sign(name);
-        ui::TextStyle words;
-        words.ellipsis = true;
-        ui::text(name, words);
-        if (in.len) {
-            ui::TextStyle folder = ui::status_style();
-            folder.ellipsis = true;
-            ui::text(in, folder);
-        }
-        ui::spacer();
-        ui::textf(ui::status_style(), "%u", file.count);
-    } else {
+    const bool line = row.line >= 0;
+    const Str name = path_name(file.path), in = path_folder(file.path);
+    const u64 id = hash_bytes(&row.line, sizeof(row.line), hash_str(file.path));
+    const ui::ListRow s = ui::list_row(at, {.id = id, .pad = line ? ui::Edges{} : ui::Edges{11, 0, 12, 0}, .gap = 7, .cross = ui::Align::Baseline, .cut = false,
+                                            .name = line ? f->lines[row.line].text : name, .access = static_cast<u16>(line ? 0 : file.closed ? Access_Collapsed : Access_Expanded), .kind = "found_row"});
+    if (s.toggled) turn(&file);
+    if (line) {
         const FoundLine& l = f->lines[row.line];
-        ui::access_describe(AccessRole::ListItem, l.text, {}, static_cast<u16>(chosen ? Access_Selected : 0));
-        LineOf* line = static_cast<LineOf*>(ui::frame_alloc(sizeof(LineOf), alignof(LineOf)));
-        *line = LineOf{l.text, l.line + 1, l.from, l.to, repo_color(r->color)};
+        LineOf* look = static_cast<LineOf*>(ui::frame_alloc(sizeof(LineOf), alignof(LineOf)));
+        *look = LineOf{l.text, l.line + 1, l.from, l.to, repo_color(r->color)};
         ui::Style all;
         all.w = all.h = ui::grow();
-        ui::canvas(all, paint_line, line, 0, "found_line");
+        ui::canvas(all, paint_line, look, 0, "found_line");
+        return;
     }
-    ui::end();
-    if (row.line < 0) file_menu(m, r, file.path);
+    ui::push_id(id);
+    file_menu(m, r, file.path);
     ui::pop_id();
-    if (s.pressed) {
-        choose(*f, row);
-        ui::set_focus(ui::make_id("found"));
+    folder_arrow(!file.closed);
+    file_sign(name);
+    ui::TextStyle words;
+    words.ellipsis = true;
+    ui::text(name, words);
+    if (in.len) {
+        ui::TextStyle folder = ui::status_style();
+        folder.ellipsis = true;
+        ui::text(in, folder);
     }
-    if (!s.clicked) return;
-    if (row.line < 0) {
-        file.closed = !file.closed;
-        app::request_frame();
-    } else {
-        show(m, r, *f, row, clicked_twice(id));
-    }
+    ui::spacer();
+    ui::textf(ui::status_style(), "%u", file.count);
 }
 
-void keys(Model* m, Repo* r, Found* f, const Row* rows, u32 count) {
-    u32 at = count;
-    for (u32 i = 0; i < count && at == count; ++i)
-        if (is_chosen(*f, rows[i])) at = i;
-    u32 to = at;
-    if (ui::key_pressed(Key::Down)) to = at == count ? 0 : at + 1;
-    if (ui::key_pressed(Key::Up)) to = at == count || !at ? 0 : at - 1;
-    if (ui::key_pressed(Key::PageDown)) to = at == count ? 0 : at + 15;
-    if (ui::key_pressed(Key::PageUp)) to = at == count || at < 15 ? 0 : at - 15;
-    if (ui::key_pressed(Key::Home)) to = 0;
-    if (ui::key_pressed(Key::End)) to = count - 1;
-    if (at < count) {
-        FoundFile& file = f->files[rows[at].file];
-        const bool name = rows[at].line < 0;
-        if (name && ((ui::key_struck(Key::Right) && file.closed) || (ui::key_struck(Key::Left) && !file.closed) || ui::key_struck(Key::Enter))) {
-            file.closed = !file.closed;
-            app::request_frame();
-        } else if (!name && ui::key_struck(Key::Enter)) {
-            show(m, r, *f, rows[at], true);
-            r->sheets->take_focus = true;
-        } else if (!name && ui::key_struck(Key::Left)) {
-            while (to && rows[to].line >= 0) --to;
-        }
+// Right and Left on the name of a file open and close it; Left on a line goes to the name it is under.
+void sideways(Found* f, const Row* rows) {
+    const i32 at = g_rows.selected;
+    if (!g_rows.keys || at < 0) return;
+    FoundFile& file = f->files[rows[at].file];
+    const bool left = ui::key_struck(Key::Left);
+    if (rows[at].line >= 0) {
+        while (left && rows[g_rows.selected].line >= 0) --g_rows.selected;
+    } else if (file.closed ? ui::key_struck(Key::Right) : left) {
+        turn(&file);
     }
-    if (to == at) return; // (also when what is chosen is not among the rows)
-    to = min_of(to, count - 1);
-    if (at == to) return;
-    choose(*f, rows[to]);
-    show(m, r, *f, rows[to], false); // one goes through them and sees each
-    ui::scroll_to("found_rows", static_cast<f64>(to) * k_row, static_cast<f64>(to + 1) * k_row);
 }
 
 } // namespace
 
 Str found_count() { return g_count; }
+u64 found_id() { return ui::make_id(k_list); }
 
 void found_list(Model* m, Repo* r, Str words, bool enter, bool down) {
     Found* f = inside_search(r->folder, words, files_written(r->files));
     g_count[0] = 0;
     if (f && f->line_count) format(g_count, sizeof(g_count), "%s%u in %u file", f->more ? "pi\xC3\xB9 di " : "", f->line_count, f->file_count);
-    const u64 id = ui::make_id("found");
-    const ui::Focus focus = ui::focusable(id);
-    ui::Style all;
-    all.w = all.h = ui::grow();
-    ui::begin(all, id, "found");
-    ui::access_describe(AccessRole::List, "Trovati");
     Row* rows = nullptr;
     u32 count = 0;
     if (f && f->file_count) {
@@ -182,15 +141,18 @@ void found_list(Model* m, Repo* r, Str words, bool enter, bool down) {
             choose(*f, rows[first]);
             show(m, r, *f, rows[first], enter);
             if (enter) repo_sheets(m, r)->take_focus = true;
-            else ui::set_focus(id);
-        } else if (focus.keys) {
-            keys(m, r, f, rows, count);
+            else ui::set_focus(found_id());
         }
     }
-    ui::begin_scroll("found_rows", {.w = ui::grow(), .h = ui::grow()});
-    const ui::ListClip clip = ui::begin_list_clip(count, k_row);
-    for (u32 i = clip.first; rows && i < clip.last; ++i) row_of(m, r, f, rows[i], focus.visible);
-    ui::end_list_clip(clip);
+    i32 at = -1;
+    for (u32 i = 0; i < count && at < 0; ++i)
+        if (is_chosen(*f, rows[i])) at = static_cast<i32>(i);
+    g_rows.selected = at;
+    ui::begin_list(k_list, count, k_row, &g_rows, {.w = ui::grow(), .h = ui::grow()}, {.hover = ui::theme().control});
+    const bool walked = g_rows.selected != at;
+    if (rows) sideways(f, rows);
+    for (u32 i = g_rows.first; rows && i < g_rows.last; ++i) row_of(m, r, f, i, rows[i]);
+    ui::list_under();
     if (!count && words.len) {
         const bool in_git = files_in_git(r->files);
         if (!in_git || words.len < 2 || (f && !inside_searching())) {
@@ -201,8 +163,16 @@ void found_list(Model* m, Repo* r, Str words, bool enter, bool down) {
             ui::end();
         }
     }
-    ui::end_scroll();
-    ui::end();
+    ui::end_list();
+    if (!rows) return;
+    if (g_rows.selected != at) choose(*f, rows[g_rows.selected]);
+    if (walked) show(m, r, *f, rows[g_rows.selected], false); // one goes through them and sees each
+    if (const i32 on = g_rows.entered >= 0 ? g_rows.entered : g_rows.clicked; on >= 0) {
+        const Row row = rows[on];
+        if (row.line < 0) turn(&f->files[row.file]);
+        else show(m, r, *f, row, g_rows.entered >= 0 || g_rows.clicked_twice);
+        if (row.line >= 0 && g_rows.entered >= 0) r->sheets->take_focus = true;
+    }
 }
 
 } // namespace orbit
