@@ -5,12 +5,12 @@
 #
 # In debug, where the assertions are: a text given a number it does not use shows only there.
 #
-#     ./tests/e2e.ps1 [-Config release] [-Round again|arranges|days|files|helpers|html|indents|names|pictures|returns|shells|terminal|waits|writes]
-param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'days', 'files', 'helpers', 'html', 'indents', 'names', 'pages', 'pictures', 'returns', 'shells', 'terminal', 'waits', 'writes')][string]$Round = '')
+#     ./tests/e2e.ps1 [-Config release] [-Round again|arranges|days|files|helpers|html|indents|names|pictures|returns|shells|terminal|touches|waits|writes]
+param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'days', 'files', 'helpers', 'html', 'indents', 'names', 'pages', 'pictures', 'returns', 'shells', 'terminal', 'touches', 'waits', 'writes')][string]$Round = '')
 $ErrorActionPreference = 'Stop'
 if (-not $Round) {
     $me = $PSCommandPath
-    $rounds = 'again', 'arranges', 'days', 'files', 'helpers', 'html', 'indents', 'names', 'pages', 'pictures', 'returns', 'shells', 'terminal', 'waits', 'writes'
+    $rounds = 'again', 'arranges', 'days', 'files', 'helpers', 'html', 'indents', 'names', 'pages', 'pictures', 'returns', 'shells', 'terminal', 'touches', 'waits', 'writes'
     $results = $rounds | ForEach-Object -ThrottleLimit 10 -Parallel {
         $said = & (Get-Process -Id $PID).Path -NoProfile -File $using:me -Config $using:Config -Round $_ 2>&1 | Out-String
         [pscustomobject]@{ Round = $_; Said = $said; Code = $LASTEXITCODE }
@@ -150,29 +150,8 @@ if ($Round -eq 'again') {
     [IO.File]::WriteAllText("$work\Misure\docs\uno.html", (& $page "<div style='height:300px'></div><a href='due.html#fondo' style='display:block;height:300px;background:#804020'></a><div style='height:900px'></div>$(& $band '208040')"))
     [IO.File]::WriteAllText("$work\Misure\docs\due.html", (& $page "$(& $band '602080')<div id='fondo'>$(& $band 'a0a020')</div>$(& $band '602080' '<p>Una prova, due prove e una prova; la prova.</p>')"))
     [IO.File]::WriteAllText("$work\Misure\docs\pezzo.html", '<li class="riga">{{ nome }}</li>')
-    "repo $work\Misure`nbeside 500 open`nfile docs/uno.html`nfile docs/pezzo.html`nsheet 1`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
-    $start = [Diagnostics.ProcessStartInfo]::new($exe)
-    foreach ($a in '--background', '--size', '1200x700', '--scale', '1', '--claude', $fake, '--data', "$work\data", '--instance', 'e2e-html') { $start.ArgumentList.Add($a) }
-    $start.UseShellExecute = $false
-    $start.Environment['CLAUDE_CONFIG_DIR'] = "$work\config"
-    $p = [Diagnostics.Process]::Start($start)
-    $window = [IntPtr]::Zero
-    $x = 500; $y = 200 # in the page, near its top
-    function Sees([string]$colour, [double]$seconds = 6, [int]$atY = $y) { # a point of the page becomes of that colour
-        $until = [DateTime]::Now.AddSeconds($seconds)
-        do {
-            if ($script:window -eq [IntPtr]::Zero -and ($script:window = [OnWindow]::Of($p.Id)) -ne [IntPtr]::Zero) { [OnWindow]::Apart($script:window, -20000, -20000) }
-            if ($script:window -ne [IntPtr]::Zero -and ($script:seen = [OnWindow]::Colour($script:window, $x, $atY)) -eq $colour) { return $true }
-            Start-Sleep -Milliseconds 60
-        } while ([DateTime]::Now -lt $until -and -not $p.HasExited)
-        $false
-    }
-    function Tree { (& "$root\celere.ps1" access tree -ProcessId $p.Id 6>$null | Out-String) -replace '\x1b\[[0-9;]*m', '' }
-    function Reads([string]$what, [double]$seconds = 5) { # the window says it, soon
-        $until = [DateTime]::Now.AddSeconds($seconds)
-        do { if ((Tree) -match $what) { return $true }; Start-Sleep -Milliseconds 100 } while ([DateTime]::Now -lt $until)
-        $false
-    }
+    $apart = -20000
+    $p = OpenPages 'docs/uno.html', 'docs/pezzo.html' 'e2e-html'
     Check 'an HTML is a page, with its style sheet' (Sees '204060' 15)
     [IO.File]::WriteAllText("$work\Misure\docs\stile.css", 'body { background: #406020 }')
     Check 'its style sheet is written again by another program: it is seen' (Sees '406020')
@@ -205,7 +184,7 @@ if ($Round -eq 'again') {
     }
     Check 'a link opens the other page, at its place' $there
     $tree = Tree
-    Check 'in a tab of its own' ($tree -match 'tabs "due\.html"' -and $tree -match 'tabs "uno\.html"')
+    Check 'in a tab of its own' ($tree -match 'tab "due\.html"' -and $tree -match 'tab "uno\.html"')
     # At rest it costs nothing; and what was looked at is let go when one goes back to the text.
     Start-Sleep -Milliseconds 1500
     $p.Refresh(); $before = $p.TotalProcessorTime
@@ -213,25 +192,77 @@ if ($Round -eq 'again') {
     $p.Refresh()
     Check 'with a page in it, a still window does nothing' (($p.TotalProcessorTime - $before).TotalMilliseconds -lt 40)
     # The strip that looks for something is the one of every file, and its keys are good also from the page.
-    $press = { param($what, $node, $value = '') & "$root\celere.ps1" access do $what $node $value -ProcessId $p.Id *>&1 | Out-Null }
-    & $press invoke 'Cerca nel file'
+    PressOn invoke 'Cerca nel file'
     $null = Reads 'edit "Cerca'
-    & $press set 'Cerca' 'prova'
+    PressOn set 'Cerca' 'prova'
     Check 'what one looks for is found in the page' (Reads 'text "1 di 3"')
     $null = [OnWindow]::ClickPage($window, $x, 500, $false) # the keyboard is in the page
     Start-Sleep -Milliseconds 300
     [OnWindow]::KeyPage($window, 0x72) # F3
     Check 'and F3 in the page goes to the next one' (Reads 'text "[23] di 3"')
     $tree = Tree
-    & $press invoke 'Scrivi'
+    PressOn invoke 'Scrivi'
     Check 'the text of it is one press away' (Reads 'button "Guarda"')
     if ($failed) { $tree -split "`n" | Select-String 'edit |text "\d+ di|button "(Guarda|Scrivi)' | ForEach-Object Line }
-    [void]$p.CloseMainWindow()
-    Check 'it ends well' ($p.WaitForExit(8000) -and $p.ExitCode -eq 0)
-    if (-not $p.HasExited) { $p.Kill() }
-    Start-Sleep -Milliseconds 300
-    $left = @(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.CommandLine -like "*$Config-html*" })
-    Check 'and leaves no browser behind' (-not $left.Count)
+    EndsWell
+    $titles = @(); $log = ''
+} elseif ($Round -eq 'touches') {
+    # In a page one points at a piece of it, which goes in the notes with its line; and a text of it is changed where it is.
+    . "$PSScriptRoot\hands-on-window.ps1"
+    $null = New-Item -ItemType Directory -Force "$work\Misure\docs"
+    $file = "$work\Misure\docs\temi.html"
+    $text = "<!DOCTYPE html>`r`n<html><head><style>*{margin:0} body{background:#204060} .riga{height:100px;font:30px/100px Arial;background:#804020}</style></head>`r`n<body>`r`n" +
+        "<div class='riga'>Perch&eacute; si cambia</div>`r`n<div class='riga'>`r`n  La sera <b>poca</b> luce`r`n</div>`r`n<div class='riga' id='altro'></div>`r`n<div style='height:60px'></div>`r`n" +
+        "<script>document.getElementById('altro').textContent = 'Di uno script'</script>`r`n</body></html>`r`n"
+    [IO.File]::WriteAllText($file, $text)
+    $apart = -18000
+    $p = OpenPages @('docs/temi.html') 'e2e-touches'
+    $there = Sees '804020' 15
+    $tree = Tree
+    $null = $tree -match 'document "[^"]*"[^\n]*\((-?\d+),(-?\d+) (\d+)x(\d+)\)'
+    $left = [int]$Matches[1] - $apart; $top = [int]$Matches[2] - $apart
+    Check 'the page is there' ($there -and $left -gt 0 -and $left -lt 800)
+    # Its first row is at $top + 50, the second at + 150, the third at + 250, its ground at + 330.
+    $notes = "$work\data\notes\*.md"
+    PressOn invoke 'Indica un punto'
+    Start-Sleep -Milliseconds 400
+    $null = [OnWindow]::ClickPage($window, ($left + 200), ($top + 150), $false)
+    Check 'what is pointed at is in the notes, with its line' (Holds $notes 'docs/temi.html:5 «La sera poca luce» ')
+    PressOn select 'temi.html'
+    $null = Sees '804020' 5 ($top + 90)
+    PressOn invoke 'Indica un punto'
+    Start-Sleep -Milliseconds 400
+    $null = [OnWindow]::ClickPage($window, ($left + 200), ($top + 250), $false)
+    Check 'also what a script has written, at the line where it goes' (Holds $notes 'docs/temi.html:8 «Di uno script» ')
+    PressOn select 'temi.html'
+    $null = Sees '804020' 5 ($top + 90)
+    Start-Sleep -Milliseconds 500
+    [OnWindow]::DoublePage($window, ($left + 30), ($top + 150)) # on "La"
+    Start-Sleep -Milliseconds 700
+    [OnWindow]::KeyPage($window, 0x24) # Home
+    [OnWindow]::TypePage($window, 'E ')
+    Start-Sleep -Milliseconds 200
+    Check 'nothing is written while one writes' ([IO.File]::ReadAllText($file) -ceq $text)
+    [OnWindow]::KeyPage($window, 0x0D)
+    Check 'Enter writes it in the file, and nothing else' ((Holds $file 'E La sera') -and [IO.File]::ReadAllText($file) -ceq $text.Replace('  La sera <b>', '  E La sera <b>'))
+    if ($failed) { [IO.File]::ReadAllText($file) }
+    [OnWindow]::CtrlKeyPage($window, 0x5A)
+    Check 'Ctrl Z in the page takes it back' ((Holds $file "`n  La sera") -and [IO.File]::ReadAllText($file) -ceq $text)
+    [OnWindow]::CtrlKeyPage($window, 0x59)
+    Check 'and Ctrl Y puts it there again' (Holds $file "`n  E La sera")
+    Start-Sleep -Milliseconds 700 # the page is read again
+    $was = [IO.File]::ReadAllText($file)
+    [OnWindow]::DoublePage($window, ($left + 30), ($top + 50))
+    Start-Sleep -Milliseconds 700
+    [OnWindow]::TypePage($window, 'x')
+    Start-Sleep -Milliseconds 200
+    [OnWindow]::KeyPage($window, 0x1B) # Esc
+    Start-Sleep -Milliseconds 700
+    Check 'Esc leaves it as it was' ([IO.File]::ReadAllText($file) -ceq $was)
+    [OnWindow]::DoublePage($window, ($left + 30), ($top + 250))
+    Check 'what a script has written is not changed, and it is said' (Reads 'lo scrive uno script')
+    Check 'it is still a page' ((Tree) -match 'button "Scrivi"')
+    EndsWell
     $titles = @(); $log = ''
 } elseif ($Round -eq 'indents') {
     "repo $work\Misure`nchat $([guid]::NewGuid()) Prova del titolo`nbeside 500 open`nfile src/misure.cpp`nsheet 1`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
@@ -300,14 +331,14 @@ if ($Round -eq 'again') {
     $src = '60,136'; $first = '307,91'
     Run @('--wait', '1500', '--right-click', $src, '--wait', '200', '--click', '100,173', '--wait', '500', '--type', 'nuovo.txt', '--key', 'Enter', '--wait', '900', '--type', 'ciao', '--wait', '300', '--click', '60,500', '--wait', '900') 'a new file' 3.4 -lookFor 'nuovo\.txt'
     Check 'a file is made in the folder, and one writes in it' ((Test-Path "$work\Misure\src\nuovo.txt") -and [IO.File]::ReadAllText("$work\Misure\src\nuovo.txt") -ceq 'ciao')
-    Check 'it is in the tree, and open' ($tree -match 'listitem "nuovo\.txt" \[[^\]]*selected' -and $tree -match 'tabs "nuovo\.txt"')
+    Check 'it is in the tree, and open' ($tree -match 'listitem "nuovo\.txt" \[[^\]]*selected' -and $tree -match 'tab "nuovo\.txt"')
     if ($failed) { $tree }
 
     # The file that is open has another name, with something in it that was not saved yet.
     Run @('--wait', '1500', '--click', $src, '--wait', '600', '--click', '450,57', '--wait', '300', '--click', $first, '--type', 'Z', '--key', 'Ctrl+Plus', '--key', 'Ctrl+Plus', '--key', 'Ctrl+Minus', '--click', '90,160', '--wait', '300', '--key', 'F2', '--type', 'altra', '--key', 'Enter', '--wait', '1200') 'another name' 4.2
     $names = (Get-ChildItem "$work\Misure\src" | ForEach-Object Name) -join ' '
     Check 'the file has another name, and what was being written' ($names -ceq 'altra.cpp nuovo.txt' -and [IO.File]::ReadAllText("$work\Misure\src\altra.cpp") -ceq "Za`nB`nc`nd`n")
-    Check 'the sheet that was open has gone with it' ($tree -match 'tabs "altra\.cpp"' -and $tree -notmatch 'tabs "misure\.cpp"')
+    Check 'the sheet that was open has gone with it' ($tree -match 'tab "altra\.cpp"' -and $tree -notmatch 'tab "misure\.cpp"')
     Check 'also the next time' ([IO.File]::ReadAllText("$work\data\session.txt") -match '(?m)^file src/altra\.cpp' -and [IO.File]::ReadAllText("$work\data\session.txt") -notmatch 'misure\.cpp')
     Check 'the size of the text of files is kept, and is theirs' ([IO.File]::ReadAllText("$work\data\session.txt") -match '(?m)^editor 15$' -and [IO.File]::ReadAllText("$work\data\session.txt") -notmatch '(?m)^text ')
     if ($failed) { "in src: $names"; Get-Content "$work\data\session.txt"; $tree }
@@ -364,7 +395,7 @@ if ($Round -eq 'again') {
 
     Run @('--wait', '1500', '--click', '330,110', '--wait', '900', '--key', 'Ctrl+Shift+V', '--wait', '300', '--type', 'Z', '--key', 'Ctrl+S', '--wait', '900') 'a link' 3
     $uso = [IO.File]::ReadAllText("$work\Misure\docs\uso.md")
-    Check 'a link opens the other file, at that heading, and one writes there' ($tree -match 'tabs "uso\.md"' -and $uso -cmatch '(?m)^Z## Avvio$')
+    Check 'a link opens the other file, at that heading, and one writes there' ($tree -match 'tab "uso\.md"' -and $uso -cmatch '(?m)^Z## Avvio$')
     Check 'the way it was wanted is kept' ([IO.File]::ReadAllText("$work\data\session.txt") -match '(?m)^markdown text$')
     if ($failed) { $tree; ($uso -split "`n" | Select-String 'Z').Line }
 
@@ -520,7 +551,7 @@ if ($Round -eq 'again') {
     "repo $work\Misure`nchat $chat Prova del titolo`nbeside 500 open`nfile src/misure.cpp`nsheet 1`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
     $first = '307,91'; $terminal = '1000,300' # the first letter of the file; the chat
     Run @('--wait', '2600', '--click', $first, '--type', 'Z', '--wait', '300', '--click', $terminal, '--wait', '1000') 'a file is changed' 2.2
-    Check 'the file of the last time is there again' ($tree -match 'tabs "misure\.cpp"' -and $tree -match 'Riga 1"')
+    Check 'the file of the last time is there again' ($tree -match 'tab "misure\.cpp"' -and $tree -match 'Riga 1"')
     Check 'it is saved when one goes to the chat' ([IO.File]::ReadAllText($file) -ceq "Za`nB`nc`nd`n")
     Check 'and it ends well' ($code -eq 0)
 

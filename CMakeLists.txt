@@ -18,6 +18,7 @@ celere_add_tests(orbit2_tests
     tests/test_git_news.cpp
     tests/test_inside.cpp
     tests/test_layout.cpp
+    tests/test_html_place.cpp
     tests/test_link_path.cpp
     tests/test_notes.cpp
     tests/test_paste.cpp
@@ -31,6 +32,7 @@ celere_add_tests(orbit2_tests
     src/git_start.cpp
     src/inside.cpp
     src/layout.cpp
+    src/html_place.cpp
     src/link_path.cpp
     src/notes.cpp
     src/paste.cpp

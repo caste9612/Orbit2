@@ -3,6 +3,8 @@
 #include "celere/core/json.h"
 #include "celere/web/web.h"
 #include "files.h"
+#include "html_hands.h"
+#include "html_place.h"
 
 namespace orbit {
 
@@ -18,6 +20,7 @@ struct Read { // where a page had been left
 
 struct {
     char data[700] = "";
+    const char* invented = "";
     web::View* view = nullptr;
     u64 id = 0;              // of its box
     f32 px = 0;              // and how wide it is
@@ -31,6 +34,12 @@ struct {
     f64 again = 0;           // when it is to be read again; 0: it is not
     char link[1400] = "";
     char parts[24 << 10] = ""; // the other files it is made of, one for each line, from the repository
+    char heard[40 << 10] = ""; // from the page, for html_hear
+    char note[1024] = "";
+    bool pointing = false, pointing_told = false; // the next click points at something; and the page knows
+    bool point_there = false;                     // to be told: what the right button was pressed on
+    bool editing = false, edit = false;           // a text of it is being written; and it can begin, which is to be told
+    u64 mine = 0;                                 // the revision of the text that came from the page, and one: it is as it is there already
     char looked[256] = "";   // for this, in the page
     bool looked_case = false;
     f64 zoom = 1;            // so that it is all there from side to side...
@@ -93,8 +102,7 @@ void parts_are(void*, Str json) {
     g.parts[n] = 0;
 }
 
-bool is_part(Str path) {
-    if (str_eq(path, g.page)) return true;
+bool is_part(Str path) { // the page itself is followed by its text
     for (const char* at = g.parts; *at;) {
         const char* end = at;
         while (*end && *end != '\n') ++end;
@@ -109,6 +117,53 @@ bool is_part(Str path) {
 void heard(void*, Str json) { // from the script above; or from the page, that may say anything
     const f64 at = json_number(json, "at", -1);
     if (at >= 0 && at < 1e9 && g.told) read_of(key(), true)->at = at;
+    Str raw;
+    if (json_member(json, "editing", &raw)) g.editing = str_eq(raw, "true");
+    if (json_member(json, "aimed", &raw)) g.pointing = g.pointing_told = false;
+    const bool write = json_member(json, "write", &raw);
+    if (json_member(json, "pick", &raw)) {
+        if (!g.pointing && !g.point_there) return; // nobody asked
+        g.pointing = g.pointing_told = g.point_there = false;
+    } else if (!write && !json_member(json, "may", &raw) && !json_member(json, "step", &raw)) {
+        return;
+    }
+    if ((g.heard[0] && !write) || json.len >= sizeof(g.heard)) return;
+    format(g.heard, sizeof(g.heard), "%s", json);
+    app::request_frame();
+}
+
+HtmlElement element_of(Str json, Arena* arena) {
+    HtmlElement e;
+    e.name = json_string(json, "name", arena);
+    e.id = json_string(json, "id", arena);
+    e.classes = json_string(json, "classes", arena);
+    e.words = json_string(json, "words", arena);
+    e.nth = static_cast<u32>(clamp(json_number(json, "nth"), 0.0, 1e6));
+    e.of = static_cast<u32>(clamp(json_number(json, "of"), 0.0, 1e6));
+    return e;
+}
+
+// "docs/temi.html:31 «Tema scuro»": the line where that piece is written, or what it is in when a script has made it.
+void note_of(Sheet* sheet, Str elements) {
+    Scratch scratch;
+    const Str source = edit::buffer_text(&sheet->text.buffer);
+    HtmlElement first;
+    HtmlPlace place;
+    bool found = false, one = false;
+    for (Str json; !found && json_next(&elements, &json); one = true) {
+        const HtmlElement e = element_of(json, scratch.arena);
+        if (!one) first = e;
+        found = html_place(source, e, &place);
+    }
+    usize n = format(g.note, sizeof(g.note), found ? "%s:%u " : "%s ", sheet->path, place.line + 1);
+    if (first.words.len) {
+        constexpr usize k_most = 60;
+        usize len = min_of(first.words.len, k_most);
+        while (len < first.words.len && len && (static_cast<u8>(first.words.ptr[len]) & 0xC0) == 0x80) --len;
+        n += format(g.note + n, sizeof(g.note) - n, "\xC2\xAB%s%s\xC2\xBB ", Str(first.words.ptr, len), len < first.words.len ? "\xE2\x80\xA6" : "");
+    } else if (first.name.len) {
+        n += format(g.note + n, sizeof(g.note) - n, first.classes.len ? "<%s class=\"%s\"> " : "<%s> ", first.name, first.classes);
+    }
 }
 
 // A link was followed. Its file opens as any other, in a tab; an address, in the browser of the user.
@@ -140,15 +195,21 @@ void close_view() {
     g.file[0] = 0;
 }
 
+void begins() { // it is read, or it is read again: what was being done in it is over
+    g.told = g.pointing_told = g.point_there = g.editing = g.edit = false;
+}
+
 void go(const Sheet& sheet, const char* repository) {
     g.natural = 0;
+    g.pointing = false;
+    g.mine = 0;
+    begins();
     g.looked[0] = 0;
     Scratch scratch;
     format(g.repository, sizeof(g.repository), "%s", repository);
     format(g.file, sizeof(g.file), "%s", sheet.text.path);
     format(g.page, sizeof(g.page), "%s", sheet.path);
     g.stamp = sheet.text.stamp;
-    g.told = false;
     g.again = 0;
     g.parts[0] = 0;
     Str address = web::file_address(scratch.arena, g.file);
@@ -175,6 +236,7 @@ bool has(Str text, Str word) { // in any case; the word is in lower case
 
 } // namespace
 
+void html_invent(const char* picture) { g.invented = picture; }
 void html_init(const char* data_folder) { format(g.data, sizeof(g.data), "%s", data_folder); }
 
 bool html_is(Str path) {
@@ -191,7 +253,7 @@ bool html_whole(const edit::Document& d) {
     return !has(start, "<app-root") && !has(start, "src=\"/src/");
 }
 
-HtmlSignal html_show(Sheet* sheet, const char* repository, bool take_focus) {
+HtmlSignal html_show(Sheet* sheet, const char* repository, ui::Color color, bool take_focus) {
     HtmlSignal out;
     const u64 id = g.id = ui::make_id("html");
     ui::Style page;
@@ -201,7 +263,7 @@ HtmlSignal html_show(Sheet* sheet, const char* repository, bool take_focus) {
     g.declared = true;
     g.last = ui::now();
     if (app::capturing()) { // the browser draws only in a window that is there: for a picture of an invented state, what it drew once
-        static const app::PictureId once = app::picture_load("tests/golden/temi.png");
+        static const app::PictureId once = app::picture_load(g.invented);
         const app::Picture drawn = sheet->invented ? app::picture(once) : app::Picture{};
         const f32 w = gfx::rect_w(ui::last_rect(id));
         page.clip = true;
@@ -221,22 +283,30 @@ HtmlSignal html_show(Sheet* sheet, const char* repository, bool take_focus) {
         go(*sheet, repository);
     } else if (!(g.stamp == sheet->text.stamp)) { // written here, or by somebody else
         g.stamp = sheet->text.stamp;
-        g.again = ui::now();
+        if (g.mine != sheet->text.buffer.revision + 1) g.again = ui::now();
     }
     sheet->page_heading[0] = 0;
     const web::State state = web::view_state(g.view);
     if (state == web::State::Ready && !g.told) {
         const Read* before = read_of(key(), false);
-        char script[sizeof(k_script) + 80];
-        format(script, sizeof(script), k_script, before ? before->at : 0.0);
+        char script[sizeof(k_hands) + sizeof(k_script) + 120], rgb[40];
+        format(rgb, sizeof(rgb), "%u,%u,%u", static_cast<u32>(color.r), static_cast<u32>(color.g), static_cast<u32>(color.b));
+        const usize n = format(script, sizeof(script), k_hands, rgb);
+        format(script + n, sizeof(script) - n, k_script, before ? before->at : 0.0);
         g.told = web::view_run(g.view, script, parts_are);
     }
-    if (g.again > 0 && state != web::State::Starting) {
+    if (g.pointing && ui::key_struck(Key::Escape)) g.pointing = false;
+    if (g.told && state == web::State::Ready) {
+        if (g.pointing != g.pointing_told && web::view_run(g.view, g.pointing ? "__orbit2.point(true)" : "__orbit2.point(false)")) g.pointing_told = g.pointing;
+        if (g.point_there) web::view_run(g.view, "__orbit2.menu()");
+        if (g.edit && web::view_run(g.view, "__orbit2.edit()")) g.edit = false;
+    }
+    if (g.again > 0 && state != web::State::Starting && !g.editing) {
         if (const f64 left = g.again - ui::now(); left > 0) {
             ui::request_frame_in(static_cast<f32>(left));
         } else {
             g.again = 0;
-            g.told = false;
+            begins();
             g.looked[0] = 0;
             web::view_reload(g.view);
         }
@@ -263,7 +333,77 @@ HtmlSignal html_show(Sheet* sheet, const char* repository, bool take_focus) {
         out.link = ui::frame_str(g.link);
         g.link[0] = 0;
     }
+    if (g.note[0]) {
+        out.note = ui::frame_str(g.note);
+        g.note[0] = 0;
+    }
     return out;
+}
+
+bool html_pointing() { return g.pointing; }
+void html_point(bool on) {
+    g.pointing = on;
+    if (on && g.view) web::view_focus(g.view); // Esc is said there
+    app::request_frame();
+}
+void html_point_there() {
+    g.point_there = true;
+    app::request_frame();
+}
+
+void html_hear(Sheets* s) {
+    if (!g.heard[0]) return;
+    Scratch scratch;
+    const Str json = push_str_copy(scratch.arena, g.heard);
+    g.heard[0] = 0;
+    web::FilePlace file;
+    char inside[600];
+    if (!str_eq(s->repository, g.repository) || !web::address_file(scratch.arena, json_string(json, "page", scratch.arena), &file) ||
+        !path_inside(g.repository, file.path, inside, sizeof(inside)))
+        return;
+    Sheet* sheet = nullptr;
+    for (u32 i = 1; i < s->count; ++i)
+        if (str_eq(s->items[i]->path, inside) && html_is(inside)) sheet = s->items[i];
+    if (!sheet || !sheet->there || sheet->text.loading || sheet->text.state != edit::DocState::Ready) return;
+    edit::Document* d = &sheet->text;
+    Str elements;
+    if (json_member(json, "pick", &elements)) return note_of(sheet, elements);
+    if (json_member(json, "step", &elements)) { // Ctrl Z, after a text that was changed there
+        edit::Caret caret = d->caret;
+        if (g.mine != d->buffer.revision + 1 || !(json_number(json, "step") < 0 ? edit::buffer_undo(&d->buffer, &caret) : edit::buffer_redo(&d->buffer, &caret))) return;
+        d->caret = caret;
+        sheet_rewritten(s, sheet);
+        g.mine = d->buffer.revision + 1;
+        g.again = ui::now() + k_settled; // here the page does not have it yet
+        return;
+    }
+    const bool write = json_member(json, "write", &elements);
+    if (!write && !json_member(json, "may", &elements)) return;
+    Str element;
+    HtmlPlace place;
+    HtmlChange change;
+    const Str was = json_string(json, "was", scratch.arena), now = write ? json_string(json, "now", scratch.arena) : was;
+    HtmlElement e;
+    if (json_next(&elements, &element)) e = element_of(element, scratch.arena);
+    const bool code = str_eq(e.name, "script") || str_eq(e.name, "style");
+    const bool can = !code && html_place(edit::buffer_text(&d->buffer), e, &place) &&
+                     html_change(edit::buffer_text(&d->buffer), place, static_cast<u32>(clamp(json_number(json, "nth"), 0.0, 1e6)), was, now, scratch.arena, &change);
+    if (!can) {
+        ui::toast("Questo testo lo scrive uno script: nel file non c'\xC3\xA8", ui::TagKind::Neutral);
+        if (write) g.again = ui::now(); // it is seen as it is
+        return;
+    }
+    if (!write) {
+        g.edit = true;
+        app::request_frame();
+        return;
+    }
+    const u32 end = change.from + static_cast<u32>(change.with.len);
+    edit::buffer_edit(&d->buffer, change.from, change.to, change.with, edit::EditKind::Other, d->caret, edit::Caret{end, end});
+    d->caret = edit::Caret{end, end};
+    d->reveal = true;
+    g.mine = d->buffer.revision + 1;
+    sheet_rewritten(s, sheet);
 }
 
 web::Pointed html_pointed() { return web::view_pointed(g.view); }

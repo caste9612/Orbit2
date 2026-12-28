@@ -13,9 +13,14 @@ bool html_is(Str path);                       // by its name
 bool html_whole(const edit::Document& d);     // a page, and not a piece of one, nor the empty shell of a site that is built
 struct HtmlSignal {
     Str link;             // a file of the repository, "/docs/uso.html#avvio", or an address of the web: it was clicked, and it does not go there by itself
+    Str note;             // a piece of it was pointed at: where it is written, for the notes
     bool focused = false; // the page has the keyboard
 };
-HtmlSignal html_show(Sheet* sheet, const char* repository, bool take_focus); // declares it
+HtmlSignal html_show(Sheet* sheet, const char* repository, ui::Color color, bool take_focus); // declares it
+bool html_pointing();                         // the next click in it points at a piece of it...
+void html_point(bool on);
+void html_point_there();                      // ...or that is the one where the right button was pressed
+void html_hear(Sheets* s);                    // what was done in the page: a text of it was changed, and is written in its file
 web::Pointed html_pointed();                  // where the right button was pressed
 void html_select_all();
 void html_find(Str words, bool match_case);   // at every frame; empty: nothing is looked for
@@ -24,5 +29,6 @@ web::Found html_found();
 void html_told(const char* repository, const FilesTold& told); // what the page is made of may have changed
 void html_frame_end();                        // at the end of the frame: a page that was not declared is not on the screen
 void html_close();
+void html_invent(const char* picture);        // for a photograph: what the browser had drawn
 
 } // namespace orbit

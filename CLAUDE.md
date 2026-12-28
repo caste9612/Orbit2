@@ -109,12 +109,13 @@ $s = 0; [void](Add-Type -PassThru -Name Q -Namespace T -MemberDefinition '[DllIm
 - **Ciò che migliora l'editor si fa nel framework**, mai in una copia: lo prende anche Stilo.
 - **Le novità di aspetto si mostrano con poche figure ferme**, su forme già note, senza niente che chieda una
   legenda. La base sono le sei figure della tavola 32. Le tavole sono pagine in
-  `D:\Progetti\Github\Celere\design` (`proposte-NN.html`; la prossima è la 42), e non si registrano in git.
+  `D:\Progetti\Github\Celere\design` (`proposte-NN.html`; la prossima è la 43), e non si registrano in git.
 - **Mai avviare `claude` in una prova:** consuma. C'è `tests/fake-claude.ps1`, con una `CLAUDE_CONFIG_DIR` fatta apposta.
 - **Le chat aperte sono lavoro dell'utente.** `preview` chiude la finestra aperta prima, e con lei le chat che
   ci girano dentro: non si rilancia senza chiederlo («Per cominciare», sopra).
 - **Una pagina HTML è di altri:** i suoi script girano, come in un browser, ma non va da nessuna parte da sola e non chiede niente al
-  programma. Ciò che dice (`heard`, in `html.cpp`) si prende come un numero e basta; un file del disco si apre nel browser solo dal suo menu.
+  programma. Ciò che dice (`heard`, in `html.cpp`) si prende per quel che è: un punto indicato vale solo se l'utente lo ha chiesto, e un testo corretto entra nel file
+  solo se lì c'era proprio quello di prima, e solo come testo. Un file del disco si apre nel browser solo dal suo menu.
 - **Dei file di Claude si legge solo ciò che serve:** `sessions/<processo>.json` e, delle chat aperte, l'ultimo turno
   della conversazione (che cosa è stato chiesto, che cosa ha detto o domandato, quali file). Delle altre conversazioni dello stesso repository
   il nome e l'ultima richiesta, e solo quando l'utente apre «Riprendi una chat». Niente ne esce né si salva. I file `.key` accanto e le
@@ -158,6 +159,8 @@ src/clock.*            che ora è, e come si dice; nelle fotografie sta ferma
 src/sheets.*           i fogli di un repository: aprire, salvare, seguire chi altro li scrive, le righe cambiate
 src/page.*             un Markdown letto come pagina, al posto del suo testo
 src/html.*             un HTML come nel browser, al posto del suo testo: il motore di Windows, avviato con la prima pagina e chiuso 30 s dopo l'ultima
+src/html_hands.h       lo script che indica un pezzo della pagina e corregge un testo dove sta
+src/html_place.*       da un pezzo della pagina a dov'è scritto nel file, e che cosa cambiare lì (solo testo)
 src/link_path.*        dove porta un collegamento scritto in un file (solo testo)
 src/notes.*            quale pezzo degli appunti va alla chat (solo testo)
 src/signs.*            i segni, uguali dappertutto: colori, targa, chi lavora, tipo di file

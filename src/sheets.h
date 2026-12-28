@@ -92,6 +92,7 @@ void sheet_open_change(Sheets* s, Str path);             // at the first line th
 bool sheet_next_change(Sheet* sheet, bool forward);      // to the one after (before) where one is; false: there is none
 void sheet_close(Sheets* s, u32 which);                  // not the notes
 void sheet_save(Sheets* s, Sheet* sheet);                // asked for: also over what others have written
+void sheet_rewritten(Sheets* s, Sheet* sheet);           // its text was changed from the page it is shown as: it stays a page, and is saved
 void sheet_left(Sheets* s, Sheet* sheet);                // the keyboard has gone elsewhere
 bool sheet_unsaved(const Sheet& sheet);
 

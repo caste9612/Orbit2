@@ -1,6 +1,7 @@
 #include "scene.h"
 
 #include "inside.h"
+#include "html.h"
 
 #include "clock.h"
 #include "resume.h"
@@ -193,7 +194,7 @@ void scene_make(Model* m, Str name) {
     add_chat(m, 0, "Terminale", Doing::Working);
     add_chat(m, 2, "Ricerca nei file", Doing::Resting);
     const bool all = str_eq(name, "tutte"), days = str_eq(name, "giorni"), notes = str_eq(name, "appunti"), picture = str_eq(name, "immagine"),
-               page = str_eq(name, "pagina"), razor = str_eq(name, "razor"), drawing = str_eq(name, "disegno"), html = str_eq(name, "html"),
+               page = str_eq(name, "pagina"), razor = str_eq(name, "razor"), drawing = str_eq(name, "disegno"), html = str_eq(name, "html") || str_eq(name, "indica") || str_eq(name, "ritocca"),
                file = str_eq(name, "file") || str_eq(name, "scontro") || picture || page || razor || drawing || html, many = str_eq(name, "tanti"), runs = str_eq(name, "esegue");
     if (str_eq(name, "molte")) { // more repositories than there is room for
         constexpr const char* k_more[] = {"microscopio.net", "Banco", "Tavolo luminoso", "dotfiles", "Compressore", "un-progetto-dal-nome-che-non-finisce-mai", "Appunti", "Sito"};
@@ -277,7 +278,10 @@ void scene_make(Model* m, Str name) {
         Sheets* sheets = repo_sheets(m, &m->repos[1]);
         if (page) sheets_invent(sheets, k_notes, "README.md", k_readme, k_readme_hunks);
         else if (drawing) sheets_invent(sheets, k_notes, "tests/golden/volume.svg", k_drawing, "");
-        else if (html) sheets_invent(sheets, k_notes, "docs/temi.html", "<!DOCTYPE html>\n<html lang=\"it\">\n", ""); // (tests/golden/temi.html)
+        else if (html) { // (tests/golden/temi.html)
+            sheets_invent(sheets, str_eq(name, "indica") ? "docs/temi.html:34 \xC2\xAB" "12:00\xC2\xBB pi\xC3\xB9 grande, e in grassetto\n" : k_notes, "docs/temi.html", "<!DOCTYPE html>\n<html lang=\"it\">\n", "");
+            html_invent(str_eq(name, "indica") ? "tests/golden/temi-indica.png" : str_eq(name, "ritocca") ? "tests/golden/temi-ritocca.png" : "tests/golden/temi.png");
+        }
         else if (razor) sheets_invent(sheets, k_notes, "src/Misure.razor", k_razor, "");
         else sheets_invent(sheets, k_notes, "src/tema.cpp", k_code, k_hunks);
         if (picture) sheets_invent_picture(sheets, "assets/orbit2.png");

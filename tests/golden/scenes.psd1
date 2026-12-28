@@ -71,6 +71,8 @@
     @{ Name = 'pagina-menu'; Args = @('--scene', 'pagina', '--size', '870x560', '--right-click', '500,150') } # with little room
     @{ Name = 'disegno'; Args = @('--scene', 'disegno', '--size', '1200x700', '--frames', '12') }     # an SVG is looked at too: black, it has a light page under it
     @{ Name = 'html'; Args = @('--scene', 'html', '--size', '1200x700', '--frames', '12') }     # an HTML, as the browser of Windows shows it (what it drew once: temi.html)
+    @{ Name = 'html-indica'; Args = @('--scene', 'indica', '--size', '1200x700', '--frames', '12') } # a piece of it is pointed at
+    @{ Name = 'html-ritocca'; Args = @('--scene', 'ritocca', '--size', '1200x700', '--frames', '12') } # and a text of it is changed where it is
     @{ Name = 'immagine'; Args = @('--scene', 'immagine', '--size', '1200x700', '--frames', '6') }    # a file that is not a text, and is looked at
     @{ Name = 'scheda-menu'; Args = @('--scene', 'immagine', '--size', '1100x460', '--right-click', '480,56', '--frames', '6') } # what can be done with a file that is open
     @{ Name = 'schede-strette'; Args = @('--scene', 'immagine', '--size', '640x420', '--frames', '6') } # where there is no room for the names, the one in front has its own

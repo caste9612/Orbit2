@@ -23,7 +23,7 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | Le impostazioni (27 dicembre) | Solo ciò che serve: il testo dei terminali e quello di file e appunti. Offerti e non scelti: il colore dei repository, i tasti, spegnere il salvataggio automatico |
 | I gesti nel terminale | Selezionare copia, il tasto destro incolla; un file nominato si clicca e si accende nell'explorer; i bordi tra le chat si trascinano |
 | I colori | Uno per repository (scheda, nome, bordo di una chat che lavora). L'ambra resta a chi ti aspetta |
-| Gli HTML (28 dicembre) | **La pagina vera**, con stile, immagini e script, al posto del testo: il motore di Edge che è in Windows, sapendo che pesa circa 170 MB finché è aperta. Offerti e non scelti: solo il contenuto, con il lettore dei Markdown (senza stile né script); aprirla nel browser dell'utente. Poi, da disegnare sulla tavola 42: indicare un punto alla chat, vedere i siti in sviluppo, ritoccare il testo |
+| Gli HTML (28 dicembre) | **La pagina vera**, con stile, immagini e script, al posto del testo: il motore di Edge che è in Windows, sapendo che pesa circa 170 MB finché è aperta. Offerti e non scelti: solo il contenuto, con il lettore dei Markdown (senza stile né script); aprirla nel browser dell'utente. Sulla tavola 42 (scelta senza l'utente, che aveva detto «scegli tu, e lo provo»): **si indica con un clic, e il punto è negli appunti** (A1); **si corregge sul posto** (B1); **un sito si apre dal terminale** (C1). Restano lì, se non piacessero: un fumetto sul punto, più punti insieme, la riga del file accanto, un indirizzo da scrivere |
 | La chat da leggere (tavola 39, 28 dicembre) | **Le tappe**: le sue frasi una sotto l'altra lungo un filo, e a ogni passo i file che ha toccato. Offerte e non scelte: domanda e risposta con il lavoro in una riga; risposta e modifiche affiancate |
 | Git (tavola 40, 28 dicembre) | **Nell'explorer**: i file cambiati, chat per chat, con la spunta; a destra il testo, che si può ancora modificare. Offerte e non scelte: una pagina sola con tutte le modifiche; la storia dei commit |
 | Resta nell'Orbit di oggi | Le soluzioni .NET |
@@ -179,6 +179,7 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 | Leggere un Markdown | Si apre come una pagina: titoli, tabelle, immagini, codice a colori, una barra verde accanto a ciò che è cambiato. «Scrivi» in fondo, o Ctrl+Maiusc+V, porta al testo nello stesso punto, e di nuovo alla pagina; l'ultima scelta vale per i prossimi, e resta |
 | I collegamenti di una pagina | Un file del repository si apre accanto, al titolo o alla riga che il collegamento dice; una cartella si vede nell'albero; un indirizzo va al browser |
 | Vedere un HTML | Si apre come nel browser, con stile, immagini e script; una pagina più larga della colonna si rimpicciolisce. Si aggiorna quando cambia, lei o ciò di cui è fatta (fogli di stile, immagini, script), e resta dove si era. I collegamenti come in un Markdown; Ctrl+F cerca nella pagina; col destro anche «Apri nel browser». «Scrivi», o Ctrl+Maiusc+V, porta al codice. Un pezzo di pagina (un componente Angular, un modello) e il guscio vuoto di un sito restano codice |
+| Lavorare su un HTML | Il mirino in fondo alla pagina (o il tasto destro), un clic su un pezzo, e negli appunti c'è `docs/temi.html:34 «12:00»`: resta da dire che cosa. Due clic su una frase e la si corregge lì: Invio la scrive nel file, Esc la lascia com'era, Ctrl+Z la riprende |
 | Aprire un file | Un clic per guardarlo (il prossimo prende il suo posto), due per tenerlo, Invio dalla tastiera; anche da un nome nel terminale, alla sua riga |
 
 ## Che cosa chiede al framework
@@ -232,4 +233,5 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 - Nella pagina di un Markdown le immagini prese da un indirizzo non si vedono: c'è la loro didascalia, e un clic le apre.
 - Una pagina HTML alla volta, quella davanti: passando a un'altra si ricarica, e torna dov'era. Pesa circa 170 MB e sei processi del
   browser; trenta secondi dopo l'ultima non c'è più niente.
+- In una pagina si corregge ciò che è scritto nel file: non un testo messo da uno script, né quello dentro un disegno SVG o su un pulsante.
 - La ricerca nei file non entra nei sottomoduli, e si ferma a duemila righe.

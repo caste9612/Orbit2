@@ -184,7 +184,7 @@ bool page_tab(Str label, bool chosen, ui::Color color) {
     tab.main = ui::Align::Center;
     tab.ring = f.visible ? ui::Ring::Inside : ui::Ring::None;
     ui::begin(tab, id, "page_tab");
-    ui::access_describe(AccessRole::Tab, label, {}, static_cast<u16>(chosen ? Access_Selected : 0));
+    ui::access_describe(AccessRole::TabItem, label, {}, static_cast<u16>(chosen ? Access_Selected : 0));
     ui::TextStyle words;
     if (chosen) words.font = t.font_medium;
     words.color = chosen ? t.text : gfx::mix(t.text_muted, t.text, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));

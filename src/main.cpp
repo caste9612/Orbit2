@@ -701,7 +701,7 @@ void repo_tab(u32 index, f32 room, bool in_words) {
     if (s.pressed) take(State::Moves::Repo, index);
     if (would_take(State::Moves::Repo, index, s.rect)) tab.bg = gfx::mix(t.surface, repo_color(r.color), 0.25f);
     ui::begin(tab, id, "repo_tab");
-    ui::access_describe(AccessRole::Tab, r.name, waiting ? "ti aspetta" : working ? "lavora" : "", chosen ? Access_Selected : 0);
+    ui::access_describe(AccessRole::TabItem, r.name, waiting ? "ti aspetta" : working ? "lavora" : "", chosen ? Access_Selected : 0);
     const ui::Color color = repo_color(r.color);
     if (chosen) { // the cut mark that in every list of Celere says "this one", in the color of the repository
         ui::Color* ink = static_cast<ui::Color*>(ui::frame_alloc(sizeof(ui::Color), alignof(ui::Color)));
@@ -769,7 +769,7 @@ void all_tab(bool in_words) {
     tab.bg = chosen ? t.well : gfx::fade(t.control, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
     tab.ring = f.visible ? ui::Ring::Inside : ui::Ring::None;
     ui::begin(tab, id, "all_tab");
-    ui::access_describe(AccessRole::Tab, "Tutte le chat", {}, chosen ? Access_Selected : 0);
+    ui::access_describe(AccessRole::TabItem, "Tutte le chat", {}, chosen ? Access_Selected : 0);
     ui::icon(ui::Icon::List, chosen ? t.text : t.text_muted);
     ui::TextStyle name;
     name.color = chosen ? t.text : t.text_muted;
@@ -980,7 +980,7 @@ f32 chat_tabs(Repo* r, f32 width) {
         if (s.pressed) take(State::Moves::Chat, r->chats[i]);
         if (would_take(State::Moves::Chat, r->chats[i], s.rect)) tab.bg = gfx::mix(t.surface, repo_color(r->color), 0.25f);
         ui::begin(tab, id, "chat_tab");
-        ui::access_describe(AccessRole::Tab, chat_name(chat), {}, i == r->current ? Access_Selected : 0);
+        ui::access_describe(AccessRole::TabItem, chat_name(chat), {}, i == r->current ? Access_Selected : 0);
         ui::TextStyle name;
         name.ellipsis = true;
         name.color = is_moving(State::Moves::Chat, r->chats[i]) ? t.text_disabled : i == r->current ? t.text : t.text_muted;
@@ -1686,6 +1686,12 @@ void frame(void*) {
             if (g.beside.larger) text_larger(g.beside.larger, true);
             if (g.beside.send) send_notes(r);
             if (g.beside.link.len) open_page_link(r, g.beside.link);
+            if (g.beside.note.len) { // what is to be said of it one writes there
+                format(g.for_notes.text, sizeof(g.for_notes.text), "%s", g.beside.note);
+                format(g.for_notes.folder, sizeof(g.for_notes.folder), "%s", r->folder);
+                g.for_notes.at_pointer = false;
+                sheet_show(r->sheets, 0);
+            }
             if (g.beside.outside) open_in_browser(sheet_now(r->sheets)->text.path);
             if (g.beside.close) turn_beside(r);
             if (both)

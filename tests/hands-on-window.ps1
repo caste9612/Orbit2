@@ -1,4 +1,4 @@
-# For the tests of what a browser draws in the window (e2e.ps1 -Round html): the colour of a point as the system composes it, and
+# For the tests of what a browser draws in the window (e2e.ps1 -Round html, touches): the colour of a point as the system composes it, and
 # the mouse, by messages to that window only. The window is off the screen, and the real pointer and keyboard are never touched.
 Add-Type -TypeDefinition @'
 using System;
@@ -20,6 +20,10 @@ public static class OnWindow {
     [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hh, uint f);
     [DllImport("user32.dll")] static extern uint MapVirtualKey(uint code, uint how);
+    [DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool on);
+    [DllImport("user32.dll")] static extern bool GetKeyboardState(byte[] keys);
+    [DllImport("user32.dll")] static extern bool SetKeyboardState(byte[] keys);
+    [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
     [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h, IntPtr dc, uint f);
     [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h);
     [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr dc);
@@ -66,6 +70,16 @@ public static class OnWindow {
     }
     public static void Click(IntPtr h, int x, int y) { Press(h, x, y, 0x201, 1); }
     public static bool ClickPage(IntPtr h, int x, int y, bool right) { IntPtr p = Page(h, ref x, ref y); if (p == IntPtr.Zero) return false; Press(p, x, y, right ? 0x204u : 0x201u, right ? 2u : 1u); return true; }
+    public static void OverPage(IntPtr h, int x, int y) { IntPtr p = Page(h, ref x, ref y); PostMessage(p, 0x200, IntPtr.Zero, At(x, y)); }
+    public static void CtrlKeyPage(IntPtr h, int code) { // Ctrl is held for the threads of that window only, and not at the keyboard
+        uint p, page = GetWindowThreadProcessId(Inside(h, "Chrome_WidgetWin_1"), out p), me = GetCurrentThreadId(); var keys = new byte[256];
+        AttachThreadInput(me, page, true); GetKeyboardState(keys); keys[0x11] = keys[0xA2] = 0x80; SetKeyboardState(keys);
+        KeyPage(h, code); System.Threading.Thread.Sleep(250);
+        keys[0x11] = keys[0xA2] = 0; SetKeyboardState(keys); AttachThreadInput(me, page, false);
+    }
+    public static void DoublePage(IntPtr h, int x, int y) { IntPtr p = Page(h, ref x, ref y); Press(p, x, y, 0x201, 1); PostMessage(p, 0x203, (IntPtr)1, At(x, y)); PostMessage(p, 0x202, IntPtr.Zero, At(x, y)); }
+    public static void TypePage(IntPtr h, string text) { // not right after a key: the letters that are already waiting then, the browser takes for that key's
+        System.Threading.Thread.Sleep(200); IntPtr p = Inside(h, "Chrome_WidgetWin_1"); foreach (char c in text) PostMessage(p, 0x102, (IntPtr)c, (IntPtr)1); }
     public static void WheelPage(IntPtr h, int x, int y, int notches) {
         Place s; s.x = x; s.y = y; ClientToScreen(h, ref s); IntPtr p = Page(h, ref x, ref y); PostMessage(p, 0x20A, (IntPtr)((notches * 120) << 16), At(s.x, s.y));
     }
@@ -75,3 +89,44 @@ public static class OnWindow {
     }
 }
 '@
+
+# Orbit 2 with those files open beside, the first in front; then the functions below are about $p, its $window, and the point $x, $y.
+function OpenPages([string[]]$files, [string]$instance) {
+    "repo $work\Misure`nbeside 500 open`n$(($files | ForEach-Object { "file $_`n" }) -join '')sheet 1`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
+    $start = [Diagnostics.ProcessStartInfo]::new($exe)
+    foreach ($a in '--background', '--size', '1200x700', '--scale', '1', '--claude', $fake, '--data', "$work\data", '--instance', $instance) { $start.ArgumentList.Add($a) }
+    $start.UseShellExecute = $false
+    $start.Environment['CLAUDE_CONFIG_DIR'] = "$work\config"
+    [Diagnostics.Process]::Start($start)
+}
+$window = [IntPtr]::Zero
+$x = 500; $y = 200 # in the page, near its top
+function Sees([string]$colour, [double]$seconds = 6, [int]$atY = $y) { # a point of the page becomes of that colour
+    $until = [DateTime]::Now.AddSeconds($seconds)
+    do {
+        if ($script:window -eq [IntPtr]::Zero -and ($script:window = [OnWindow]::Of($p.Id)) -ne [IntPtr]::Zero) { [OnWindow]::Apart($script:window, $apart, $apart) }
+        if ($script:window -ne [IntPtr]::Zero -and ($script:seen = [OnWindow]::Colour($script:window, $x, $atY)) -eq $colour) { return $true }
+        Start-Sleep -Milliseconds 60
+    } while ([DateTime]::Now -lt $until -and -not $p.HasExited)
+    $false
+}
+function Tree { (& "$root\celere.ps1" access tree -ProcessId $p.Id 6>$null | Out-String) -replace '\x1b\[[0-9;]*m', '' }
+function Reads([string]$what, [double]$seconds = 5) { # the window says it, soon
+    $until = [DateTime]::Now.AddSeconds($seconds)
+    do { if ((Tree) -match $what) { return $true }; Start-Sleep -Milliseconds 100 } while ([DateTime]::Now -lt $until)
+    $false
+}
+function Holds([string]$file, [string]$what, [double]$seconds = 6) { # a file has it, soon
+    $until = [DateTime]::Now.AddSeconds($seconds)
+    do { if ((Test-Path $file) -and [IO.File]::ReadAllText((Get-Item $file)[0].FullName).Contains($what)) { return $true }; Start-Sleep -Milliseconds 100 } while ([DateTime]::Now -lt $until)
+    $false
+}
+function PressOn([string]$what, [string]$node, [string]$value = '') { & "$root\celere.ps1" access do $what $node $value -ProcessId $p.Id *>&1 | Out-Null }
+function EndsWell { # and no browser is left
+    [void]$p.CloseMainWindow()
+    Check 'it ends well' ($p.WaitForExit(8000) -and $p.ExitCode -eq 0)
+    if (-not $p.HasExited) { $p.Kill() }
+    Start-Sleep -Milliseconds 300
+    $left = @(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.CommandLine -like "*$Config-$Round*" })
+    Check 'and leaves no browser behind' (-not $left.Count)
+}

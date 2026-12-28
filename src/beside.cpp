@@ -61,7 +61,7 @@ void sheet_tab(Repo* r, u32 which, f32 room, bool in_words) {
     tab.bg = chosen ? t.well : gfx::fade(t.control, ui::animate(id, 0, signal.hovered ? 1.0f : 0.0f, 30.0f));
     tab.ring = focus.visible ? ui::Ring::Inside : ui::Ring::None;
     ui::begin(tab, id, "sheet_tab");
-    ui::access_describe(AccessRole::Tab, name, sheet_unsaved(*sheet) ? "da salvare" : "", chosen ? Access_Selected : 0);
+    ui::access_describe(AccessRole::TabItem, name, sheet_unsaved(*sheet) ? "da salvare" : "", chosen ? Access_Selected : 0);
     if (notes) ui::icon(ui::Icon::Edit, chosen ? t.text : t.text_muted, 14);
     else file_sign(name);
     ui::TextStyle words;
@@ -76,7 +76,7 @@ void sheet_tab(Repo* r, u32 which, f32 room, bool in_words) {
     ui::end();
     ui::pop_id();
     ui::divider();
-    if (signal.pressed || (focus.keys && ui::key_struck(Key::Enter))) {
+    if (signal.pressed || signal.clicked || (focus.keys && ui::key_struck(Key::Enter))) {
         if (chosen && signal.pressed) sheet->passing = false; // pressed again: it is to stay
         r->days = false;
         sheet_show(s, which);
@@ -101,14 +101,14 @@ void days_tab(Repo* r, bool in_words) {
     tab.bg = r->days ? t.well : gfx::fade(t.control, ui::animate(id, 0, signal.hovered ? 1.0f : 0.0f, 30.0f));
     tab.ring = focus.visible ? ui::Ring::Inside : ui::Ring::None;
     ui::begin(tab, id, "days_tab");
-    ui::access_describe(AccessRole::Tab, "Giorni", {}, r->days ? Access_Selected : 0);
+    ui::access_describe(AccessRole::TabItem, "Giorni", {}, r->days ? Access_Selected : 0);
     ui::icon(ui::Icon::Clock, r->days ? t.text : t.text_muted, 14);
     ui::TextStyle words;
     words.color = r->days ? t.text : t.text_muted;
     if (in_words) ui::text("Giorni", words);
     ui::end();
     ui::divider();
-    if (signal.pressed || (focus.keys && ui::key_struck(Key::Enter))) {
+    if (signal.pressed || signal.clicked || (focus.keys && ui::key_struck(Key::Enter))) {
         Sheet* sheet = sheet_now(r->sheets);
         if (!r->days && sheet->there) sheet_left(r->sheets, sheet);
         r->days = true;
@@ -267,6 +267,8 @@ void page_menu(Sheets* s, const Sheet& sheet, BesideSignal* out) {
 void html_menu(BesideSignal* out) {
     if (!ui::begin_context_menu("html_menu")) return;
     const web::Pointed at = html_pointed();
+    if (ui::menu_item(ui::Icon::Fit, "&Indica negli appunti")) html_point_there();
+    ui::menu_separator();
     if (ui::menu_item(ui::Icon::Copy, "&Copia", ui::keys_text({Key::C, Mod_Ctrl}), {.enabled = at.selection.len != 0})) ui::clipboard_set(at.selection);
     if (at.link.len && ui::menu_item(ui::Icon::None, "Copia il &collegamento")) ui::clipboard_set(at.link);
     if (ui::menu_item(ui::Icon::None, "Seleziona &tutto", ui::keys_text({Key::A, Mod_Ctrl}))) html_select_all();
@@ -417,11 +419,12 @@ BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
         find_look_html();
         bool found = false;
         const bool looking = find_strip({d, nullptr, true}, width, &found);
-        const HtmlSignal signal = html_show(sheet, r->folder, found || (s->take_focus && !s->wanted[0]));
+        const HtmlSignal signal = html_show(sheet, r->folder, repo_color(r->color), found || (s->take_focus && !s->wanted[0]));
         if (!s->wanted[0]) s->take_focus = false;
         html_menu(&out);
         here = (signal.focused || looking || found) && ui::window_active();
         out.link = signal.link;
+        out.note = signal.note;
     } else if (page) {
         ui::ReaderInput in;
         in.name = d->name;
@@ -532,6 +535,10 @@ BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
         ui::spacer();
         if (sheet_unsaved(*sheet)) ui::text("da salvare", ui::status_style());
         if (drawing && sheet->look.file_width) picture_size(*sheet);
+        if (html_shown(*sheet)) {
+            if (ui::icon_button(ui::Icon::Fit, "point", {.active = html_pointing()})) html_point(!html_pointing());
+            ui::tooltip("Indica un punto della pagina: va negli appunti");
+        }
         if (page_can(*sheet)) {
             const bool drawn = gfx::image_is_drawing(sheet->path) || html_is(sheet->path);
             if (ui::button(page ? ui::Icon::Edit : ui::Icon::Eye, page ? "Scrivi" : drawn ? "Guarda" : "Leggi", ui::ButtonKind::Ghost)) out.turn = page ? -1 : 1;

@@ -351,6 +351,7 @@ void sheets_update(Sheets* s, const Files* files, bool shown) {
     s->in_view = true;
     tell_pictures(s, files_told(files));
     html_told(s->repository, files_told(files));
+    html_hear(s);
     if (s->wanted[0]) open_wanted(s);
     if (shown) wake(s, sheet_now(s));
     for (u32 i = 0; i < s->count; ++i)
@@ -364,6 +365,15 @@ void sheets_update(Sheets* s, const Files* files, bool shown) {
 }
 
 bool sheet_unsaved(const Sheet& sheet) { return ready(sheet) && buffer_modified(sheet.text.buffer); }
+
+void sheet_rewritten(Sheets* s, Sheet* sheet) {
+    sheet->seen = sheet->text.buffer.revision;
+    sheet->edited = ui::now() - k_file_rest;
+    if (sheet->passing) s->changed = true;
+    sheet->passing = false;
+    if (sheet_unsaved(*sheet) && sheet->text.on_disk == OnDisk::Same) save(sheet, true);
+    app::request_frame();
+}
 
 void sheet_left(Sheets*, Sheet* sheet) {
     sheet->here = false;

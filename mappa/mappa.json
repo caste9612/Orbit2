@@ -209,12 +209,19 @@
           "decisione": "\u00abLa pagina vera\u00bb, con il motore di Edge che \u00e8 gi\u00e0 in Windows: 169 MB finch\u00e9 \u00e8 aperta, niente quando non c'\u00e8",
           "schermate": ["html"], "prove": ["e2e html"], "codice": ["src/html.*"],
           "filo": [ { "scena": "html", "misura": "1500x860", "azioni": "--frames 12", "ritaglio": ["beside"], "gesto": "Clic nell'explorer" } ] },
-        { "id": "file-html-indica", "nome": "Indicare un punto della pagina alla chat", "stato": "da-fare",
-          "cosa": "Un clic su un pezzo della pagina e finisce negli appunti, con file e riga. Prima la tavola 42.", "decisione": "Scelto dall'utente il 28 dicembre" },
+        { "id": "file-html-indica", "nome": "Indicare un punto della pagina alla chat", "da": "0.16.0", "stato": "da-provare",
+          "cosa": "Il mirino in fondo alla pagina, poi un clic su un pezzo: negli appunti c'\u00e8 gi\u00e0 scritto dove sta, con file e riga, e resta da dire che cosa cambiare. Anche dal tasto destro. Di ci\u00f2 che scrive uno script dice la riga del pezzo che lo contiene.",
+          "decisione": "Tavola 42, figura A1, scelta senza l'utente: le altre sono un fumetto sul punto (A2) e pi\u00f9 punti insieme (A3)",
+          "schermate": ["html-indica"], "prove": ["test_html_place", "e2e touches"], "codice": ["src/html_place.*", "src/html_hands.h"],
+          "filo": [ { "scena": "indica", "misura": "1500x860", "azioni": "--frames 12", "ritaglio": ["beside"], "gesto": "Il mirino in fondo, e il pezzo" },
+                    { "scena": "indica", "misura": "1500x860", "azioni": "--click @sheet_tab#0:40 --frames 12", "ritaglio": ["beside"], "gesto": "Un clic: \u00e8 negli appunti" } ] },
         { "id": "file-html-siti", "nome": "Vedere i siti in sviluppo", "stato": "da-fare",
           "cosa": "Un indirizzo di questo PC (localhost:4200) nella stessa colonna. Prima la tavola 42.", "decisione": "Scelto dall'utente il 28 dicembre" },
-        { "id": "file-html-ritocca", "nome": "Ritoccare il testo nella pagina", "stato": "da-fare",
-          "cosa": "Si corregge una frase dove la si legge, e cambia il file. Prima la tavola 42.", "decisione": "Scelto dall'utente il 28 dicembre" }
+        { "id": "file-html-ritocca", "nome": "Ritoccare il testo nella pagina", "da": "0.16.0", "stato": "da-provare",
+          "cosa": "Due clic su una frase e la si corregge l\u00ec. Invio la scrive nel file, Esc la lascia com'era, Ctrl+Z la riprende. Nel file cambiano solo quelle lettere. Un testo che lo scrive uno script non si tocca, e lo dice.",
+          "decisione": "Tavola 42, figura B1, scelta senza l'utente: l'altra \u00e8 la riga del file accanto (B2)",
+          "schermate": ["html-ritocca"], "prove": ["test_html_place", "e2e touches"], "codice": ["src/html_place.*", "src/html_hands.h"],
+          "filo": [ { "scena": "ritocca", "misura": "1500x860", "azioni": "--frames 12", "ritaglio": ["beside"], "gesto": "Due clic su una frase" } ] }
       ]
     },
     {
