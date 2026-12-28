@@ -46,6 +46,7 @@ struct Reading {
     u64 answer_is = 0;   // of which text
 
     char draft[16384] = ""; // what the user is writing
+    f64 draft_kept_at = 0; // it has changed, and is kept for the next start at that time; 0: it is
     bool draft_grown = false; // something was put at its end: one goes on from there
     bool at_end = true;    // it follows what comes
     i32 bring = -1;        // the question that was opened stays where it was, once it is laid out...

@@ -76,8 +76,8 @@ bool file_plate(const TurnFile& file) {
     return s.clicked;
 }
 
-void small_plate(ui::Icon icon, Str words, ui::Color color, Str tip) {
-    const u64 id = ui::make_id(icon == ui::Icon::Close ? "failed" : "ran");
+void small_plate(Str which, ui::Icon icon, Str words, ui::Color sign, ui::Color color, Str tip) {
+    const u64 id = ui::make_id(which);
     ui::interact(id);
     ui::Style plate;
     plate.dir = ui::Dir::Row;
@@ -86,7 +86,7 @@ void small_plate(ui::Icon icon, Str words, ui::Color color, Str tip) {
     plate.gap = 5;
     plate.cross = ui::Align::Baseline;
     ui::begin(plate, id, "plate");
-    ui::icon(icon, color, 13);
+    ui::icon(icon, sign, 13);
     ui::TextStyle look;
     look.size = k_plate_text;
     look.color = color;
@@ -211,6 +211,11 @@ Clicked one_stage(const Stage& stage, bool whole, bool first, bool last, bool go
             }
             taken += wide + k_between;
         };
+        const auto words_for = [&](Str words) {
+            ui::TextStyle look;
+            look.size = k_plate_text;
+            return min_of(ui::measure_text(words, look).width / ui::scale() + 24, room);
+        };
         for (u32 i = 0; i < min_of(stage.file_count, k_most_named); ++i) {
             place_for(plate_width(stage.files[i]));
             if (file_plate(stage.files[i])) clicked.file = stage.files[i].path;
@@ -220,14 +225,17 @@ Clicked one_stage(const Stage& stage, bool whole, bool first, bool last, bool go
             ui::textf(ui::status_style(), "+%u", stage.file_count - k_most_named);
         }
         if (stage.ends_badly) {
-            ui::TextStyle failure;
-            failure.size = k_plate_text;
-            place_for(min_of(ui::measure_text(stage.failure, failure).width / ui::scale() + 24, room));
-            small_plate(ui::Icon::Close, stage.failure, t.error, stage.failure);
+            place_for(words_for(stage.failure));
+            small_plate("failed", ui::Icon::Close, stage.failure, t.error, t.error, stage.failure);
         }
-        if (stage.commands) {
+        const bool runs = goes_on && stage.running.len; // (of a turn that was stopped it has not ended either)
+        if (runs) {
+            place_for(words_for(stage.running));
+            small_plate("runs", ui::Icon::Terminal, stage.running, color, t.text, stage.running);
+        }
+        if (const u32 ended = stage.commands - runs) {
             place_for(40);
-            small_plate(ui::Icon::Terminal, ui::number(stage.commands), t.text_muted, stage.did);
+            small_plate("ran", ui::Icon::Terminal, ui::number(ended), t.text_muted, t.text_muted, stage.did);
         }
         ui::end();
     }
@@ -378,7 +386,8 @@ void field_row(Reading* r, const Chat& chat, Str question, f32 height, f32 side,
         if (take_focus || now == field || now == waits)
             if (const u64 to = can ? field : waits; now != to) ui::set_focus(to);
         if (!can && ui::focusable(waits).keys && ui::key_struck(Key::Enter)) out->terminal = true;
-        if (can && r->draft_grown) {
+        const bool grown = can && r->draft_grown;
+        if (grown) {
             const u32 end = static_cast<u32>(std::strlen(r->draft));
             ui::field_focus(field, end, end);
             r->draft_grown = false;
@@ -393,7 +402,7 @@ void field_row(Reading* r, const Chat& chat, Str question, f32 height, f32 side,
         const usize before = std::strlen(r->draft);
         out->send = ui::text_area(k_field, r->draft, sizeof(r->draft), desc) && trimmed(Str(r->draft)).len;
         if (ui::field_ended() == Key::Enter) ui::set_focus(field); // one goes on writing, also when there was nothing to send
-        out->took_paste = std::strlen(r->draft) != before;
+        out->written = grown || std::strlen(r->draft) != before;
         ui::end_disabled();
         out->typing = ui::focus() == field || ui::focus() == waits;
     }

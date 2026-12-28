@@ -22,12 +22,38 @@ void name_into(Str name, char (&out)[N]) {
     format(out, sizeof(out), "%s", Str(name.ptr, length));
 }
 
+// On one line, and back.
+usize folded(Str text, char* out) {
+    usize at = 0;
+    for (usize i = 0; i < text.len; ++i) {
+        const char c = text.ptr[i];
+        if (c == '\r') continue;
+        if (c == '\n' || c == '\\') out[at++] = '\\';
+        out[at++] = c == '\n' ? 'n' : c;
+    }
+    return at;
+}
+
+Str unfolded(Str line, Arena* arena) {
+    char* const out = static_cast<char*>(arena_push(arena, line.len + 1, 1));
+    usize at = 0;
+    for (usize i = 0; i < line.len; ++i) {
+        const bool sign = line.ptr[i] == '\\' && i + 1 < line.len;
+        if (sign) ++i;
+        out[at++] = sign && line.ptr[i] == 'n' ? '\n' : line.ptr[i];
+    }
+    return Str(out, at);
+}
+
 } // namespace
 
 Str session_write(const SavedSession& s, Arena* arena) {
     constexpr usize k_line = 800;
     usize room = 256;
-    for (u32 r = 0; r < s.count; ++r) room += k_line * 2 + (s.repos[r].count + s.repos[r].file_count) * k_line;
+    for (u32 r = 0; r < s.count; ++r) {
+        room += k_line * 2 + (s.repos[r].count + s.repos[r].file_count) * k_line;
+        for (u32 c = 0; c < s.repos[r].count; ++c) room += s.repos[r].chats[c].writes.len * 2 + 16;
+    }
     char* out = static_cast<char*>(arena_push(arena, room, 1));
     usize at = 0;
     for (u32 r = 0; r < s.count; ++r) {
@@ -47,6 +73,11 @@ Str session_write(const SavedSession& s, Arena* arena) {
             else at += format(out + at, room - at, "shell\n");
             if (chat.own[0]) at += format(out + at, room - at, "named %s\n", chat.own);
             if (chat.reads) at += format(out + at, room - at, "reads\n");
+            if (chat.writes.len) {
+                at += format(out + at, room - at, "writes ");
+                at += folded(chat.writes, out + at);
+                out[at++] = '\n';
+            }
             if (chat.heard) at += format(out + at, room - at, "heard %08x\n", chat.heard);
             if (chat.asks[0]) at += format(out + at, room - at, "asks %s\n", chat.asks);
         }
@@ -67,7 +98,7 @@ Str session_write(const SavedSession& s, Arena* arena) {
     return Str(out, at);
 }
 
-void session_read(Str text, SavedSession* out) {
+void session_read(Str text, SavedSession* out, Arena* arena) {
     new (out) SavedSession(); // in its place: it is too large to go by the stack
     SavedRepo* repo = nullptr;
     for (Str line; next_line(&text, &line);) {
@@ -108,6 +139,8 @@ void session_read(Str text, SavedSession* out) {
             if (repo->count) name_into(line, repo->chats[repo->count - 1].asks);
         } else if (take_word(&line, "reads")) {
             if (repo->count) repo->chats[repo->count - 1].reads = true;
+        } else if (take_word(&line, "writes")) {
+            if (repo->count) repo->chats[repo->count - 1].writes = unfolded(line, arena);
         } else if (take_word(&line, "one")) {
             repo->one = true;
         } else if (take_word(&line, "shell")) {

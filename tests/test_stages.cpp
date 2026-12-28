@@ -116,3 +116,14 @@ TEST(stages_tell_the_last_of_many_commands) {
     CHECK(s.count == 1 && s.items[0].commands == 12);
     if (s.count == 1) CHECK(str_eq(s.items[0].did, "\xE2\x80\xA6\nnumero 4\nnumero 5\nnumero 6\nnumero 7\nnumero 8\nnumero 9\nnumero 10\nnumero 11"));
 }
+
+TEST(stages_tell_the_command_that_has_not_ended) {
+    Told t;
+    t.does("Bash", R"({"command":"ninja","description":"Compila"})", true);
+    t.line(R"({"type":"assistant","message":{"content":[{"type":"tool_use","id":"y","name":"Bash","input":{"command":"ctest","description":"Le prove"}}]}})");
+    Stages s = t.stages();
+    CHECK(s.count == 1 && s.items[0].commands == 2 && str_eq(s.items[0].running, "Le prove") && !s.items[0].ends_badly);
+    t.line(R"({"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"y"}]},"toolUseResult":{}})");
+    s = t.stages();
+    CHECK(s.count == 1 && s.items[0].commands == 2 && !s.items[0].running.len);
+}

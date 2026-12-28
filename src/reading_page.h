@@ -18,7 +18,7 @@ struct ReadingSignal {
     bool wake = false;
     bool typing = false;   // the keyboard is in the field
     bool pastes = false;   // Ctrl+V in it: what is in the clipboard may not be a text
-    bool took_paste = false; // and the field had room for the text
+    bool written = false;  // what is in the field has changed
 };
 
 // `width`, `height`: the room, in logical pixels. `take_focus`: the keyboard goes to the field.

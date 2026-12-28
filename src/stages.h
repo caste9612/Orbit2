@@ -22,6 +22,7 @@ struct Stage {
     Str failure; // the last command that went wrong: what it was for
     Str did;     // the commands, one on each line; the last ones, if they are many
     bool ends_badly = false; // nothing went well after that one
+    Str running; // a command that has not ended, the last one: what it is for
 };
 
 struct Stages {

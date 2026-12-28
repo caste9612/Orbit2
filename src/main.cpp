@@ -385,6 +385,8 @@ i32 chat_for_notes(const Repo& r) {
     return -1;
 }
 
+constexpr f64 k_draft_kept = 2; // seconds after the last letter
+
 // After what is there already, where one writes to a chat that is read. False: there is no room for all of it.
 bool add_to_draft(Reading* page, Str text, char between) {
     const usize at = std::strlen(page->draft);
@@ -1283,9 +1285,20 @@ void chat_reading(Repo* r, u32 place, f32 width) {
             g.model.changed = true;
         }
     }
+    if (signal.written) chat.page->draft_kept_at = ui::now() + k_draft_kept;
+    if (const f64 at = chat.page->draft_kept_at; at > 0) {
+        if (ui::now() >= at) {
+            chat.page->draft_kept_at = 0;
+            g.model.changed = true;
+        } else {
+            ui::request_frame_in(static_cast<f32>(at - ui::now()));
+        }
+    }
     if (signal.send) {
         if (chat_say(&chat, chat.page->draft)) {
             chat.page->draft[0] = 0;
+            chat.page->draft_kept_at = 0;
+            g.model.changed = true;
             chat.page->last = chat.page->at_end = true;
         } else {
             say_starting(); // it stays written
@@ -1295,7 +1308,7 @@ void chat_reading(Repo* r, u32 place, f32 width) {
     if (Scratch scratch; signal.pastes && !app::unattended()) {
         const usize given = os::clipboard_get(scratch.arena).len; // (the field takes it by itself, if there is room)
         if (!given) paste_other(slot); // a picture, or files: where they are
-        else if (!signal.took_paste && std::strlen(chat.page->draft) + given >= sizeof(chat.page->draft)) say_too_long();
+        else if (!signal.written && std::strlen(chat.page->draft) + given >= sizeof(chat.page->draft)) say_too_long();
     }
     if (signal.heard) chat_question_heard(&g.model, &chat);
     if (signal.wake) wake(slot);

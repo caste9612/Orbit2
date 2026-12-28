@@ -33,6 +33,7 @@ TEST(session_comes_back_as_it_was) {
     s->repos[1].chats[1].claude = false;
     s->repos[1].chats[2].heard = 0x0F20ABCD;
     s->repos[1].chats[2].reads = true;
+    s->repos[1].chats[2].writes = "S\xC3\xAC, in C:\\nuova\\:\n\n  le prove\\n";
     format(s->repos[1].chats[2].asks, sizeof(SavedChat::asks), "Lo aggiungo anche alle prove?");
     format(s->repos[1].chats[1].own, sizeof(s->repos[1].chats[1].own), "I turni");
     s->repos[1].one = true;
@@ -42,7 +43,7 @@ TEST(session_comes_back_as_it_was) {
     format(s->repos[1].files[0], sizeof(s->repos[1].files[0]), "src/con uno spazio.cpp");
     format(s->repos[1].files[1], sizeof(s->repos[1].files[1]), "LEGGIMI.md");
     s->repos[1].sheet = 2;
-    session_read(session_write(*s, scratch.arena), back);
+    session_read(session_write(*s, scratch.arena), back, scratch.arena);
     CHECK(back->count == 2 && back->current == 1 && back->explorer == 300);
     CHECK(back->lettering.size == 17 && str_eq(back->lettering.family, "JetBrains Mono"));
     CHECK(back->as_text && back->wrap);
@@ -56,6 +57,7 @@ TEST(session_comes_back_as_it_was) {
     CHECK(str_eq(back->repos[1].chats[2].session, k_id) && !back->repos[1].chats[2].name[0]);
     CHECK(str_eq(back->repos[1].chats[1].own, "I turni") && !back->repos[1].chats[0].own[0] && back->repos[1].one && !back->repos[0].one);
     CHECK(back->repos[1].chats[2].heard == 0x0F20ABCD && !back->repos[1].chats[0].heard && back->repos[1].chats[2].reads && !back->repos[1].chats[0].reads);
+    CHECK(str_eq(back->repos[1].chats[2].writes, s->repos[1].chats[2].writes) && !back->repos[1].chats[0].writes.len);
     CHECK(str_eq(back->repos[1].chats[2].asks, "Lo aggiungo anche alle prove?") && !back->repos[1].chats[0].asks[0]);
     CHECK(back->repos[1].beside == 420 && back->repos[1].beside_open && back->repos[1].file_count == 2 && back->repos[1].sheet == 2 && !back->repos[0].beside);
     CHECK(str_eq(back->repos[1].files[0], "src/con uno spazio.cpp") && str_eq(back->repos[1].files[1], "LEGGIMI.md"));
@@ -81,7 +83,7 @@ TEST(session_full_has_room) {
             chat.heard = 0xFFFFFFFF;
         }
     }
-    session_read(session_write(*s, scratch.arena), back);
+    session_read(session_write(*s, scratch.arena), back, scratch.arena);
     CHECK(back->count == k_most_repos);
     CHECK(str_eq(back->repos[k_most_repos - 1].chats[k_most_in_repo - 1].name, s->repos[0].chats[0].name));
     CHECK(str_eq(back->repos[k_most_repos - 1].files[k_most_files - 1], s->repos[0].files[0]) && back->repos[0].sheet == k_most_files);
@@ -92,10 +94,10 @@ TEST(session_touched_by_hand_does_no_harm) {
     SavedSession* s = push_new<SavedSession>(scratch.arena);
     session_read("chat 5f0c1a2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b senza repository\nrepo\nrepo D:\\a\r\nchat non-un-numero\nchat 5f0c1a2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b\n"
                  "altro\ncurrent 9\nfront -3\n",
-                 s);
+                 s, scratch.arena);
     CHECK(s->count == 1 && s->current == 0);
     CHECK(str_eq(s->repos[0].folder, "D:\\a"));
     CHECK(s->repos[0].count == 1 && s->repos[0].current == 0);
-    session_read("", s);
+    session_read("", s, scratch.arena);
     CHECK(s->count == 0);
 }

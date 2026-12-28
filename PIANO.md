@@ -122,7 +122,8 @@ programma nel terminale è lo stesso e va avanti. Si ricorda, chat per chat.
 - **Ogni domanda dell'utente è una riga**, con le righe cambiate e l'ora: di una conversazione di giorni resta un indice che si legge in una schermata.
   Se ne apre una alla volta; all'inizio è aperta l'ultima, e si segue ciò che arriva finché non si sale a leggere.
 - **Quella aperta** ha le frasi di Claude lungo un filo. Sotto ognuna: i file toccati fino alla frase dopo (un clic li apre sulla modifica), quanti
-  comandi (fermandosi sul numero si legge quali) e, in rosso, l'ultimo se è andato male. Poi la risposta intera, come pagina.
+  comandi (fermandosi sul numero si legge quali) e, in rosso, l'ultimo se è andato male. Mentre un comando gira c'è il suo nome (0.22.0). Poi la
+  risposta intera, come pagina.
 - Ciò che l'utente ha scritto mentre lavorava, e le scelte con la risposta data, sono tappe anch'esse, in evidenza.
 - **La domanda con cui finisce** sta in ambra sopra il campo in cui si risponde. Ciò che si scrive arriva al terminale come incollato, e l'Invio
   parte 0,15 s dopo: insieme, sarebbe preso per una parte del testo. Se intanto Claude chiede un permesso, l'Invio aspetta: lo accetterebbe.
@@ -135,9 +136,10 @@ job, `src/reading_page.*` la disegna. Provata su una conversazione vera di 388 M
 - **Il campo in cui si risponde** cresce con il testo, fino a dieci righe (0.21.0): Invio manda, Maiusc+Invio va a capo. Vi si incolla o vi si
   lascia una schermata o un file: ne resta il percorso, come nel terminale. «Manda alla chat» degli appunti mette lì il testo, senza lasciare la lettura.
   Si comincia a scrivere da dove si è, anche dopo un clic su una domanda o sulla risposta. Pagina su e giù fanno scorrere la conversazione.
+  Ciò che non è ancora mandato resta anche chiudendo Orbit (0.22.0): è in `session.txt`, chat per chat.
 - **Il tasto destro** su una domanda, una frase o la risposta: copiarla, o metterla negli appunti (di una risposta anche solo la parte scelta).
 
-Che cosa non fa: niente immagini nei messaggi; le righe che un comando ha cambiato ci sono solo se Claude Code le dice; ciò che si stava scrivendo nel campo non resta chiudendo Orbit.
+Che cosa non fa: niente immagini nei messaggi; le righe che un comando ha cambiato ci sono solo se Claude Code le dice.
 
 ## Registrare le modifiche
 

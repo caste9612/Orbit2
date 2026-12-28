@@ -599,6 +599,11 @@ if ($Round -eq 'again') {
     $typed = if (Test-Path "$work\config\typed.txt") { [IO.File]::ReadAllText("$work\config\typed.txt") } else { '' }
     Check 'one writes wherever one has clicked, on more lines' ($typed -match '^Una[\r\n]+due\r$')
     if ($typed -notmatch '^Una[\r\n]+due\r$') { "typed: '$($typed -replace "`r", '\r' -replace "`n", '\n')'" }
+    # What one was writing is there at the next start.
+    Run @('--wait', '3400', '--type', 'Domani', '--key', 'Shift+Enter', '--type', 'le prove', '--wait', '300') 'half' 0
+    Check 'what was being written is kept' ([IO.File]::ReadAllText("$work\data\session.txt") -cmatch '(?m)^writes Domani\\nle prove$')
+    Run @('--wait', '3400', '--key', 'Enter', '--wait', '900') 'whole' 0
+    Check 'and goes, at the next start' ([IO.File]::ReadAllText("$work\config\typed.txt") -match 'Domani[\r\n]+le prove\r$' -and [IO.File]::ReadAllText("$work\data\session.txt") -notmatch '(?m)^writes')
     # Back to the terminal, that is as it was, and there one types again.
     Remove-Item "$work\config\typed.txt" -ErrorAction SilentlyContinue
     Run @('--wait', '3400', '--key', 'Ctrl+Shift+D', '--wait', '400', '--type', 'x', '--wait', '700') 'back' 0

@@ -92,6 +92,7 @@ Stages stages_of(const Story& s, const Turn& turn, Arena* arena) {
             to->failure = step.text;
         }
         to->ends_badly = step.failed;
+        if (step.open) to->running = step.text;
     }
     end(count);
     // To have only looked around, without a word, is nothing to read.

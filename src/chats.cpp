@@ -272,6 +272,7 @@ void collect(const Model& m, SavedSession* s) {
             kept.heard = chat.heard;
             format(kept.asks, sizeof(kept.asks), "%s", chat.asks);
             kept.reads = chat.reads;
+            if (chat.page) kept.writes = Str(chat.page->draft);
         }
     }
     s->current = m.current;
@@ -360,7 +361,7 @@ void model_init(Model* m, const char* saved_in) {
     Str text;
     if (!os::file_read(saved_in, scratch.arena, &text)) return;
     SavedSession* s = push_new<SavedSession>(scratch.arena);
-    session_read(text, s);
+    session_read(text, s, scratch.arena);
     m->as_text = s->as_text; // (before their files are there)
     m->wrap = s->wrap;
     for (u32 r = 0; r < s->count; ++r) {
@@ -377,6 +378,11 @@ void model_init(Model* m, const char* saved_in) {
             chat.heard = from.chats[c].heard;
             format(chat.asks, sizeof(chat.asks), "%s", from.chats[c].asks);
             chat.reads = from.chats[c].reads;
+            if (const Str writes = from.chats[c].writes; writes.len && writes.len < sizeof(Reading::draft)) {
+                chat.page = reading_make();
+                std::memcpy(chat.page->draft, writes.ptr, writes.len);
+                chat.page->draft[writes.len] = 0;
+            }
         }
         m->repos[at].color = from.color;
         m->repos[at].one = from.one && m->repos[at].count > 1;
@@ -473,6 +479,8 @@ void model_update(Model* m) {
 void model_save_now(Model* m) {
     for (u32 r = 0; r < m->count; ++r)
         if (m->repos[r].sheets) sheets_save_now(m->repos[r].sheets);
+    for (const Chat& chat : m->chats)
+        if (chat.used && chat.page && chat.page->draft_kept_at > 0) m->changed = true;
     job_wait(g_saving.job);
     save(m);
     job_wait(g_saving.job);

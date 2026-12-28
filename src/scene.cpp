@@ -216,6 +216,8 @@ constexpr const char* k_story_theme = R"({"type":"user","timestamp":"2026-12-27T
     R"({"type":"assistant","timestamp":"2026-12-27T11:57:00.000Z","message":{"content":[{"type":"tool_use","id":"s15","name":"Edit","input":{"file_path":"C:/esempio/Ledge/src/tema_chiaro.cpp"}}]}}
 )"
     R"({"type":"user","timestamp":"2026-12-27T11:57:00.000Z","message":{"content":[{"type":"tool_result","tool_use_id":"s15"}]},"toolUseResult":{"structuredPatch":[{"lines":["+","+","+","-","-","-"]}]}}
+)"
+    R"({"type":"assistant","timestamp":"2026-12-27T11:58:00.000Z","message":{"content":[{"type":"tool_use","id":"s16","name":"Bash","input":{"command":"./celere.ps1 golden","description":"Fotografa la barra"}}]}}
 )";
 constexpr const char* k_history_lines = "\x01" "20261227\taaaa\tVolume: una riga per dispositivo\n:100644 100644 a b M\tsrc/pannelli/volume.cpp\n41\t12\tsrc/pannelli/volume.cpp\n"
                                         ":100644 100644 a b M\tsrc/barra.cpp\n6\t2\tsrc/barra.cpp\n"
