@@ -16,12 +16,21 @@ constexpr f64 k_file_rest = 15;   // ...and a file, which others read, when one 
 
 void whole_path(const Sheets& s, const Sheet& sheet, char (&out)[1200]) { format(out, sizeof(out), "%s/%s", s.repository, sheet.path); }
 
-// Where a text goes that could not be saved: its file has been written by others, or is gone. Opened again, it is there.
+// Where a text is until it is saved: also when it cannot be, since its file has been written by others or is gone. Opened again, it is there.
 bool draft_path(const Sheets& s, const Document& d, char (&out)[900]) {
     if (!s.kept_in[0] || !d.path[0]) return false;
     const u64 key = key_of_path(d.path);
     format(out, sizeof(out), "%s/unsaved-%08x%08x.txt", s.kept_in, static_cast<u32>(key >> 32), static_cast<u32>(key));
     return true;
+}
+
+// While one writes: if Orbit falls, or somebody ends it, what was written is there. True: it is to be looked at again.
+bool keep_draft(const Sheets& s, Document* d) {
+    char draft[900];
+    if (!draft_path(s, *d, draft)) return false;
+    const f64 wait = document_keep_draft(d, draft, 0, false, ui::now()); // (and when it is saved, it goes)
+    if (wait > 0) ui::request_frame_in(static_cast<f32>(wait));
+    return wait > 0 || d->keeping;
 }
 
 bool ready(const Sheet& sheet) { return sheet.there && !sheet.text.loading && sheet.text.state == DocState::Ready; }
@@ -107,7 +116,8 @@ void settle(Sheets* s, Sheet* sheet) {
         job_wait(d->save_job);
         document_saved(d);
     }
-    if (d->state != DocState::Ready || !buffer_modified(d->buffer)) return;
+    if (d->state != DocState::Ready) return;
+    if (!buffer_modified(d->buffer)) return document_drop_draft(d); // as it was again, a moment ago
     if (d->on_disk == OnDisk::Same && d->path[0]) {
         document_save(d, true);
         job_wait(d->save_job);
@@ -263,7 +273,7 @@ void update(Sheets* s, Sheet* sheet, const Files* files) {
     if (!ready(*sheet)) return;
     if (!d->watch && d->path[0] && !d->saving && !sheet->held) watch(sheet);
     document_follow(d);
-    if (d->draft[0] && !d->refreshing && !buffer_modified(d->buffer)) document_drop_draft(d); // what is on the disk was taken
+    keep_draft(*s, d);
     if (sheet->goes_back && (sheet->go_to >= 0 || sheet->go_change || sheet->page_heading[0])) { // one goes elsewhere in it
         sheet->goes_back = false;
         if (d->line_l == 1) d->line_l = 0;
@@ -490,7 +500,7 @@ void sheets_leave(Sheets* s) {
             sheet->diff = nullptr;
             sheet->diff_of = 0;
         }
-        busy = busy || d->saving || d->loading; // (a finished job gives a frame)
+        busy = keep_draft(*s, d) || busy || d->saving || d->loading; // (a finished job gives a frame)
         if (d->saving || d->loading) continue;
         os::watch_end(d->watch); // looked at again when it is back: document_watch says if it is another by then
         d->watch = 0;

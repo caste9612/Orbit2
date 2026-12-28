@@ -233,6 +233,7 @@ e le loro chat; dalla 0.27.0 tutto ciò che segue.
 | **Un `claude` avviato a mano in un terminale** | Finché gira è una chat come le altre: nome, domanda, file, «ti aspetta». La volta dopo riprende, nella cartella in cui era. Quando finisce, torna il terminale |
 | **Una conversazione che non c'è più** | La chat lo dice e tiene nome e posto: «Ricomincia» ne apre una nuova lì, «Riprova» guarda ancora. Prima se ne apriva una vuota senza dirlo. Claude Code cancella da sé quelle più vecchie di 30 giorni (`cleanupPeriodDays`) |
 | **Se ciò che era aperto non si legge** | Torna la copia dell'ultimo giorno buono, e un avviso lo dice. Le copie sono quelle degli ultimi 14 giorni in cui si è usato Orbit; il file che non si legge resta accanto (`session-unread.txt`) |
+| **Ciò che si sta scrivendo in un file** (0.27.1) | Se Orbit cade, o viene chiuso a forza, alla riapertura c'è: una bozza accanto agli appunti, un secondo dopo l'ultima lettera. Il file dell'utente non si tocca, e la bozza sparisce quando è salvato |
 | Quando si scrive | A ogni cambiamento, in un passo solo: il file è quello di prima o quello nuovo, mai mezzo. Il punto nei file si scrive con il cambiamento successivo e quando si chiude, non a ogni giro di rotella |
 
 ## Il terminale
@@ -332,6 +333,7 @@ nella 0.6.0, mai arrivata a lui; dalla 0.122.0 non la fa più neanche il framewo
 | Una pagina HTML dentro la finestra, con i menu sopra e i tasti che passano | 0.112.0: `web::view_box`, `ViewDesc::address`, `web::view_find` |
 | Una fotografia chiesta male apriva una finestra vera | corretto nella 0.106.0 |
 | Il numero del programma che gira in un terminale, per riconoscere un `claude` avviato a mano | 0.125.0: l'ultimo argomento di `term::terminal_running` |
+| Una bozza di ciò che si scrive, mentre lo si scrive | 0.126.0: `edit::document_keep_draft`; prima c'era solo per ciò che non si era potuto salvare |
 | Le virgolette dentro un argomento (`\"`) non sono lette | lasciato così: cambierebbe le applicazioni già installate |
 
 ## Limiti di oggi

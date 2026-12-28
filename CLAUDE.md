@@ -195,7 +195,7 @@ tests/                 i test; e2e.ps1, il giro intero con il finto Claude (in d
 ```
 
 Ciò che era aperto sta in `%LOCALAPPDATA%\orbit2\session.txt`; lì accanto, in `closed` i repository tolti, com'erano, in `copies` una copia per
-giorno, in `notes` gli appunti e ciò che non si è potuto salvare. Una riga nuova di `session.txt` si aggiunge in `session.cpp` (chi non la conosce la salta),
+giorno, in `notes` gli appunti e le bozze (`unsaved-…`) di ciò che non è ancora salvato. Una riga nuova di `session.txt` si aggiunge in `session.cpp` (chi non la conosce la salta),
 e «front» resta scritta dopo tutti i repository: è da lì che si capisce se il file è intero.
 
 ## Una modifica è finita quando

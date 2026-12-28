@@ -944,6 +944,17 @@ if ($Round -eq 'again') {
     Check 'and nothing else is put in its place' ((Kept) -match "(?m)^chat $id " -and -not (Conversations | Where-Object BaseName -ne $hand))
     if ($failed) { $tree; Kept }
 
+    # It is ended while one writes, before the file is saved: as when it falls.
+    $before = Kept; $file = "$work\Misure\docs\lungo.txt"
+    function Drafts { @(Get-ChildItem "$work\data\notes" -Filter 'unsaved-*.txt') }
+    "repo $work\Misure`nbeside 500 open`nfile docs/lungo.txt`nsheet 1`nfront 0`n" | Set-Content -NoNewline $kept
+    Run @('--wait', '1500', '--click', '307,91', '--type', 'Kilo', '--wait', '9000') 'it is ended while one writes' 0 4.5 { $p.Kill() }
+    Check 'what was being written is put aside, and the file is as it was' ((Drafts).Count -eq 1 -and [IO.File]::ReadAllText($file).StartsWith("riga 1`n"))
+    Run @('--wait', '1800', '--click', '60,500', '--wait', '1200') 'and it is there again'
+    Check 'it is there again, and is saved' ([IO.File]::ReadAllText($file).StartsWith("Kiloriga 1`nriga 2`n") -and (Drafts).Count -eq 0)
+    if ($failed) { $tree; [IO.File]::ReadAllText($file).Substring(0, 30) }
+    [IO.File]::WriteAllText($kept, $before)
+
     # What was kept is broken: as a disk leaves it when the power goes.
     $good = Kept
     [IO.File]::WriteAllText("$work\data\copies\session-20261201.txt", "repo $work\Altro`nfront 0`n")
