@@ -266,6 +266,8 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 
 ## Limiti di oggi
 
+- **Passando a Celere 0.118 o dopo** si cambiano prima tre punti che contano su due pezzi di un'arena uno attaccato all'altro: `turns` e `steps` in
+  `src/story.cpp`, `rows` in `src/reading.cpp`. Dopo il primo elemento vogliono `extend_array`, o la build `asan` si ferma. La release va bene com'è.
 - Che una frase sia una domanda lo dice il punto interrogativo, se dopo non c'è molto altro: una domanda retorica conta, e una
   fatta senza punto interrogativo no.
 - Sei chat per repository, sedici repository, 48 chat in tutto.
