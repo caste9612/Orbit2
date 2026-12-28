@@ -1,4 +1,5 @@
 #include "talk.h"
+#include "talk_line.h"
 #include "test.h"
 
 using namespace celere;
@@ -243,4 +244,18 @@ TEST(talk_says_what_is_running) {
     CHECK(t.running_count == 0);
     for (u32 i = 0; i < 20; ++i) runs((i % 2) ? "x" : "y", "Molti", ""); // no more than there is room for
     CHECK(t.running_count == k_most_running);
+}
+
+TEST(talk_words_without_the_signs_of_markdown) {
+    char out[200];
+    const auto plain = [&](Str text) {
+        one_line(text, out, sizeof(out), true);
+        return Str(out);
+    };
+    CHECK(str_eq(plain("Il **file** `a.cpp`\n  c'\xC3\xA8"), "Il file a.cpp c'\xC3\xA8"));
+    CHECK(str_eq(plain("*Prima* delle (*altre*), e *dopo*."), "Prima delle (altre), e dopo."));
+    CHECK(str_eq(plain("2*3 fa 6, a * b, *.cpp"), "2*3 fa 6, a * b, *.cpp"));
+    CHECK(str_eq(plain("In [tema.cpp](src/tema.cpp:12), e in [due](b)."), "In tema.cpp, e in due."));
+    CHECK(str_eq(plain("[x] fatto, a[1](2 e [solo questo"), "[x] fatto, a[1](2 e [solo questo"));
+    CHECK(str_eq(plain("[**uno**](u)"), "uno"));
 }

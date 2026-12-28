@@ -29,6 +29,14 @@ void time_ago(i64 when, char (&out)[40]) {
     else day_name(date_of(when), out);
 }
 
+void time_at(i64 when, char (&out)[40]) {
+    out[0] = 0;
+    if (!when) return;
+    if (date_of(when) != today()) return day_name(date_of(when), out);
+    const os::DateTime d = os::local_time(when);
+    format(out, sizeof(out), "%02d:%02d", d.hour, d.minute);
+}
+
 void time_for(i64 since, char (&out)[40]) {
     const i32 seconds = static_cast<i32>(clamp<i64>(time_now() - since, 0, 360000));
     if (seconds < 60) format(out, sizeof(out), "%d s", seconds);

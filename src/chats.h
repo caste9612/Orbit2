@@ -16,6 +16,7 @@ constexpr u32 k_most_chats = 48; // in all: each has a file watched, and there i
 constexpr u32 k_colors = 8;      // that a repository may be known by: repo_color in signs.h
 
 struct Conversation; // the file of a chat, read as it grows
+struct Reading;      // the chat as it is read, instead of its terminal: reading.h
 
 struct Chat {
     bool used = false;
@@ -47,6 +48,9 @@ struct Chat {
     bool read_ok = false;
     ClaudeNote read;
     Conversation* conversation = nullptr;
+    bool reads = false; // it is shown as it is read
+    Reading* page = nullptr; // from the first time it is
+    f64 enter_at = 0;   // what chat_say has written needs an Enter, then; 0: nothing does
 };
 
 struct Repo {
@@ -104,8 +108,11 @@ void chats_swap(Model* m, Repo* r, u32 a, u32 b); // places
 void repo_move(Model* m, u32 from, u32 to);
 inline Str chat_name(const Chat& c) { return c.own[0] ? Str(c.own) : c.name[0] ? Str(c.name) : c.claude ? Str("Nuova chat") : c.running[0] ? Str(c.running) : Str("Terminale"); }
 bool chat_runs(const Chat& chat, char* name, usize capacity); // a shell with a program in it, at this moment: closing it ends that
+bool chat_say(Chat* chat, Str words);   // written and sent, as the user would from its terminal. False: there is nobody to read it
 bool chat_new(const Chat& chat);        // nothing has ever been asked of it
 const Talk* chat_talk(const Chat& chat); // what it was asked last, and the files it has written since; null: not known
+// Its file, and a number that is another whenever that has got something; false: nothing is known of it yet.
+bool chat_conversation(const Chat& chat, const char** path, u32* grown);
 void chat_talk_invent(Chat* chat, Str lines); // for a picture
 // What the chat asks and nobody has answered: a question its last words end with, or a choice that is open. Empty: nothing.
 Str chat_question(const Chat& chat);

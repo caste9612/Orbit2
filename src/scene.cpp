@@ -4,6 +4,7 @@
 #include "html.h"
 
 #include "clock.h"
+#include "reading.h"
 #include "resume.h"
 
 namespace orbit {
@@ -127,6 +128,95 @@ constexpr const char* k_talk_terminal = R"({"type":"user","message":{"content":"
 {"type":"assistant","message":{"content":[{"type":"tool_use","id":"a","name":"Edit","input":{"file_path":"C:/esempio/Celere/src/tasti.cpp"}}]}}
 {"type":"assistant","timestamp":"2026-12-27T11:56:00.000Z","message":{"content":[{"type":"text","text":"Ora provo la tastiera italiana, e poi quella francese."}]}}
 )";
+// To be read from the beginning (tests/golden/scenes.psd1, "leggi").
+constexpr const char* k_story_clock = R"({"type":"user","timestamp":"2026-12-26T16:20:00.000Z","message":{"content":"Metti la data sotto l'orologio."}}
+)"
+    R"({"type":"assistant","timestamp":"2026-12-26T16:22:00.000Z","message":{"content":[{"type":"tool_use","id":"s1","name":"Edit","input":{"file_path":"C:/esempio/Ledge/src/barra.cpp"}}]}}
+)"
+    R"({"type":"user","timestamp":"2026-12-26T16:22:00.000Z","message":{"content":[{"type":"tool_result","tool_use_id":"s1"}]},"toolUseResult":{"structuredPatch":[{"lines":["+","+","+","+","+","+","+","+","+","-"]}]}}
+)"
+    R"({"type":"assistant","timestamp":"2026-12-26T16:24:00.000Z","message":{"content":[{"type":"text","text":"La data c'\u00e8, e segue la lingua di Windows."}],"stop_reason":"end_turn"}}
+)"
+    R"({"type":"user","timestamp":"2026-12-27T08:41:00.000Z","message":{"content":"Spostala a sinistra dell'ora quando la barra \u00e8 sottile."}}
+)"
+    R"({"type":"assistant","timestamp":"2026-12-27T08:44:00.000Z","message":{"content":[{"type":"tool_use","id":"s2","name":"Edit","input":{"file_path":"C:/esempio/Ledge/src/barra.cpp"}}]}}
+)"
+    R"({"type":"user","timestamp":"2026-12-27T08:44:00.000Z","message":{"content":[{"type":"tool_result","tool_use_id":"s2"}]},"toolUseResult":{"structuredPatch":[{"lines":["+","+","+","+","+","+","+","+","+","+","+","+","+","+","-","-","-","-","-","-"]}]}}
+)"
+    R"({"type":"assistant","timestamp":"2026-12-27T08:45:00.000Z","message":{"content":[{"type":"tool_use","id":"s3","name":"Edit","input":{"file_path":"C:/esempio/Ledge/src/impostazioni.cpp"}}]}}
+)"
+    R"({"type":"user","timestamp":"2026-12-27T08:45:00.000Z","message":{"content":[{"type":"tool_result","tool_use_id":"s3"}]},"toolUseResult":{"structuredPatch":[{"lines":["+","+","+","+","+","+","+","+"]}]}}
+)"
+    R"({"type":"assistant","timestamp":"2026-12-27T08:47:00.000Z","message":{"content":[{"type":"text","text":"Fatto: sotto i 30 pixel passa accanto all'ora."}],"stop_reason":"end_turn"}}
+)"
+    R"({"type":"user","timestamp":"2026-12-27T10:12:00.000Z","message":{"content":"Metti i secondi nell'orologio, e fai in modo che si possano togliere."}}
+)"
+    R"({"type":"assistant","timestamp":"2026-12-27T10:12:20.000Z","message":{"content":[{"type":"text","text":"Guardo com'\u00e8 fatto l'orologio, e chi lo ridisegna."}],"stop_reason":"tool_use"}}
+)"
+    R"({"type":"assistant","timestamp":"2026-12-27T10:12:30.000Z","message":{"content":[{"type":"tool_use","id":"s4","name":"Read","input":{"file_path":"C:/esempio/Ledge/src/barra.cpp"}}]}}
+)"
+    R"({"type":"user","timestamp":"2026-12-27T10:12:30.000Z","message":{"content":[{"type":"tool_result","tool_use_id":"s4"}]}}
+)"
+    R"({"type":"assistant","timestamp":"2026-12-27T10:14:00.000Z","message":{"content":[{"type":"text","text":"I secondi si disegnano da soli: la barra intera non si muove."}],"stop_reason":"tool_use"}}
+)"
+    R"({"type":"assistant","timestamp":"2026-12-27T10:15:00.000Z","message":{"content":[{"type":"tool_use","id":"s5","name":"Edit","input":{"file_path":"C:/esempio/Ledge/src/orologio.cpp"}}]}}
+)"
+    R"({"type":"user","timestamp":"2026-12-27T10:15:00.000Z","message":{"content":[{"type":"tool_result","tool_use_id":"s5"}]},"toolUseResult":{"structuredPatch":[{"lines":["+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","-","-","-","-","-","-","-","-","-","-","-","-"]}]}}
+)"
+    R"({"type":"assistant","timestamp":"2026-12-27T10:15:10.000Z","message":{"content":[{"type":"tool_use","id":"s6","name":"Edit","input":{"file_path":"C:/esempio/Ledge/src/orologio.h"}}]}}
+)"
+    R"({"type":"user","timestamp":"2026-12-27T10:15:10.000Z","message":{"content":[{"type":"tool_result","tool_use_id":"s6"}]},"toolUseResult":{"structuredPatch":[{"lines":["+","+","+","+","+","+"]}]}}
+)"
+    R"({"type":"assistant","timestamp":"2026-12-27T10:17:00.000Z","message":{"content":[{"type":"text","text":"Aggiungo l'interruttore alle **impostazioni**."}],"stop_reason":"tool_use"}}
+)"
+    R"({"type":"assistant","timestamp":"2026-12-27T10:18:00.000Z","message":{"content":[{"type":"tool_use","id":"s7","name":"Edit","input":{"file_path":"C:/esempio/Ledge/src/impostazioni.cpp"}}]}}
+)"
+    R"({"type":"user","timestamp":"2026-12-27T10:18:00.000Z","message":{"content":[{"type":"tool_result","tool_use_id":"s7"}]},"toolUseResult":{"structuredPatch":[{"lines":["+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","-","-"]}]}}
+)"
+    R"({"type":"assistant","timestamp":"2026-12-27T10:18:20.000Z","message":{"content":[{"type":"tool_use","id":"s8","name":"Edit","input":{"file_path":"C:/esempio/Ledge/src/barra.cpp"}}]}}
+)"
+    R"({"type":"user","timestamp":"2026-12-27T10:18:20.000Z","message":{"content":[{"type":"tool_result","tool_use_id":"s8"}]},"toolUseResult":{"structuredPatch":[{"lines":["+","+","+","+","+","-"]}]}}
+)"
+    R"({"type":"assistant","timestamp":"2026-12-27T10:19:00.000Z","message":{"content":[{"type":"tool_use","id":"s9","name":"PowerShell","input":{"command":"x","description":"Le prove dell'orologio"}}]}}
+)"
+    R"({"type":"user","timestamp":"2026-12-27T10:19:00.000Z","message":{"content":[{"type":"tool_result","tool_use_id":"s9","is_error":true}]}}
+)"
+    R"({"type":"assistant","timestamp":"2026-12-27T10:20:00.000Z","message":{"content":[{"type":"text","text":"Cadono per l'ora legale: il giorno del cambio un minuto dura il doppio. Lo sistemo."}],"stop_reason":"tool_use"}}
+)"
+    R"({"type":"assistant","timestamp":"2026-12-27T10:21:00.000Z","message":{"content":[{"type":"tool_use","id":"s10","name":"Edit","input":{"file_path":"C:/esempio/Ledge/src/orologio.cpp"}}]}}
+)"
+    R"({"type":"user","timestamp":"2026-12-27T10:21:00.000Z","message":{"content":[{"type":"tool_result","tool_use_id":"s10"}]},"toolUseResult":{"structuredPatch":[{"lines":["+","+","+","+","+","+","+","+","+","-","-","-"]}]}}
+)"
+    R"({"type":"assistant","timestamp":"2026-12-27T10:22:00.000Z","message":{"content":[{"type":"tool_use","id":"s11","name":"PowerShell","input":{"command":"x","description":"Le prove dell'orologio"}}]}}
+)"
+    R"({"type":"user","timestamp":"2026-12-27T10:22:00.000Z","message":{"content":[{"type":"tool_result","tool_use_id":"s11"}]}}
+)"
+    R"({"type":"assistant","timestamp":"2026-12-27T10:23:00.000Z","message":{"content":[{"type":"tool_use","id":"s12","name":"PowerShell","input":{"command":"x","description":"Tutte le prove"}}]}}
+)"
+    R"({"type":"user","timestamp":"2026-12-27T10:23:00.000Z","message":{"content":[{"type":"tool_result","tool_use_id":"s12"}]}}
+)"
+    R"({"type":"assistant","timestamp":"2026-12-27T10:24:00.000Z","message":{"content":[{"type":"text","text":"L'orologio ha i secondi. Si tolgono dalle impostazioni, **senza riavviare la barra**.\n\n| | prima | adesso |\n|---|---:|---:|\n| A riposo | 0 % | 0,1 % |\n| Senza secondi | 0 % | 0 % |\n\nIl disegno dei numeri \u00e8 in [orologio.cpp](src/orologio.cpp).\n\nLi faccio lampeggiare quando parte un timer?"}],"stop_reason":"end_turn"}}
+)";
+constexpr const char* k_story_theme = R"({"type":"user","timestamp":"2026-12-27T11:51:00.000Z","message":{"content":"Aggiungi un tema chiaro alla barra."}}
+)"
+    R"({"type":"assistant","timestamp":"2026-12-27T11:51:20.000Z","message":{"content":[{"type":"text","text":"Preparo i colori chiari, poi li collego alle impostazioni."}],"stop_reason":"tool_use"}}
+)"
+    R"({"type":"assistant","timestamp":"2026-12-27T11:53:00.000Z","message":{"content":[{"type":"tool_use","id":"s13","name":"Edit","input":{"file_path":"C:/esempio/Ledge/src/tema.cpp"}}]}}
+)"
+    R"({"type":"user","timestamp":"2026-12-27T11:53:00.000Z","message":{"content":[{"type":"tool_result","tool_use_id":"s13"}]},"toolUseResult":{"structuredPatch":[{"lines":["+","+","+","+","+","+","+","+","+","-","-","-","-","-","-","-","-","-"]}]}}
+)"
+    R"({"type":"assistant","timestamp":"2026-12-27T11:54:00.000Z","message":{"content":[{"type":"tool_use","id":"s14","name":"Write","input":{"file_path":"C:/esempio/Ledge/src/tema_chiaro.cpp"}}]}}
+)"
+    R"({"type":"user","timestamp":"2026-12-27T11:54:00.000Z","message":{"content":[{"type":"tool_result","tool_use_id":"s14"}]},"toolUseResult":{"structuredPatch":[{"lines":["+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+","+"]}]}}
+)"
+    R"({"type":"attachment","timestamp":"2026-12-27T11:55:00.000Z","attachment":{"type":"queued_command","commandMode":"prompt","prompt":"Il grigio dei bottoni un po' pi\u00f9 scuro."}}
+)"
+    R"({"type":"assistant","timestamp":"2026-12-27T11:56:00.000Z","message":{"content":[{"type":"text","text":"Scurisco i bottoni, e provo la barra con i due temi."}],"stop_reason":"tool_use"}}
+)"
+    R"({"type":"assistant","timestamp":"2026-12-27T11:57:00.000Z","message":{"content":[{"type":"tool_use","id":"s15","name":"Edit","input":{"file_path":"C:/esempio/Ledge/src/tema_chiaro.cpp"}}]}}
+)"
+    R"({"type":"user","timestamp":"2026-12-27T11:57:00.000Z","message":{"content":[{"type":"tool_result","tool_use_id":"s15"}]},"toolUseResult":{"structuredPatch":[{"lines":["+","+","+","-","-","-"]}]}}
+)";
 constexpr const char* k_history_lines = "\x01" "20261227\taaaa\tVolume: una riga per dispositivo\n:100644 100644 a b M\tsrc/pannelli/volume.cpp\n41\t12\tsrc/pannelli/volume.cpp\n"
                                         ":100644 100644 a b M\tsrc/barra.cpp\n6\t2\tsrc/barra.cpp\n"
                                         "\x01" "20261226\tbbbb\tDue monitor, una barra ciascuno\n:000000 100644 0 b A\tsrc/monitor.cpp\n118\t0\tsrc/monitor.cpp\n:100644 100644 a b M\tsrc/main.cpp\n22\t9\tsrc/main.cpp\n"
@@ -195,7 +285,7 @@ void scene_make(Model* m, Str name) {
     add_chat(m, 2, "Ricerca nei file", Doing::Resting);
     const bool all = str_eq(name, "tutte"), days = str_eq(name, "giorni"), notes = str_eq(name, "appunti"), picture = str_eq(name, "immagine"),
                page = str_eq(name, "pagina"), razor = str_eq(name, "razor"), drawing = str_eq(name, "disegno"), html = str_eq(name, "html") || str_eq(name, "indica") || str_eq(name, "ritocca") || str_eq(name, "sito"),
-               file = str_eq(name, "file") || str_eq(name, "scontro") || picture || page || razor || drawing || html, many = str_eq(name, "tanti"), runs = str_eq(name, "esegue");
+               file = str_eq(name, "file") || str_eq(name, "scontro") || picture || page || razor || drawing || html, many = str_eq(name, "tanti"), runs = str_eq(name, "esegue"), reads = str_eq(name, "leggi");
     if (str_eq(name, "molte")) { // more repositories than there is room for
         constexpr const char* k_more[] = {"microscopio.net", "Banco", "Tavolo luminoso", "dotfiles", "Compressore", "un-progetto-dal-nome-che-non-finisce-mai", "Appunti", "Sito"};
         for (const char* more : k_more) {
@@ -204,6 +294,13 @@ void scene_make(Model* m, Str name) {
         }
         add_chat(m, 4, "Misure", Doing::Resting, true);
         add_chat(m, 1, "Tema chiaro", Doing::Working);
+    } else if (reads) {
+        for (u32 i = 0; i < 2; ++i) {
+            Chat& chat = add_chat(m, 1, i ? "Tema chiaro" : "Orologio con i secondi", i ? Doing::Working : Doing::Resting, !i);
+            chat.reads = true;
+            chat.page = reading_make();
+            reading_invent(chat.page, i ? k_story_theme : k_story_clock);
+        }
     } else if (many) {
         add_chat(m, 1, "Tema chiaro", Doing::Resting);
         add_chat(m, 1, "Orologio con i secondi", Doing::Working);
@@ -300,6 +397,10 @@ void scene_make(Model* m, Str name) {
     for (u32 i = 0; i < min_of(m->repos[1].count, 2u); ++i) {
         Chat& chat = chat_at(m, 1, i);
         if (!chat.claude) continue;
+        if (reads) {
+            chat_talk_invent(&chat, i ? k_talk_theme : k_talk_clock_asks);
+            continue;
+        }
         if (runs) {
             chat_talk_invent(&chat, i ? k_talk_theme : k_talk_at_work);
             continue;

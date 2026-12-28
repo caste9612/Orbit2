@@ -41,7 +41,7 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | 5b | Il terminale: carattere e dimensione, scorrere, incollare immagini e file; che cosa ci gira | ◐ fatto, da provare con l'utente |
 | 5c | Explorer e file: cercare dentro i file, Ctrl+F in un file, sostituire, andare a una riga, commentare e spostare righe; creare, rinominare ed eliminare dall'albero; il rientro da solo, da una modifica all'altra (F7), le immagini, i colori del codice, un Markdown come pagina (0.11.0), un HTML come nel browser (0.15.0) | ◐ fatto, da provare con l'utente |
 | 5d | Aspetto e impostazioni: una finestra di impostazioni, il testo di file e appunti, l'icona di Orbit 2 (tavola 37) | ◐ fatto, da provare con l'utente |
-| 6 | Ciò che manca all'osservabilità (la tabella qui sotto): che cosa sta facendo ognuna (0.10.0), poi la vista a messaggi | ◐ la prima parte è fatta, da provare con l'utente |
+| 6 | Ciò che manca all'osservabilità (la tabella qui sotto): che cosa sta facendo ognuna (0.10.0), poi la chat da leggere (0.19.0) | ◐ fatto, da provare con l'utente |
 | 7 | Git: le modifiche con la spunta e il commit, nell'explorer (tavola 40, 0.18.0); la storia c'è in «Giorni» | ◐ fatto, da provare con l'utente |
 
 ## L'osservabilità: a che punto è
@@ -55,7 +55,7 @@ La bozza è approvata («Va bene così», 27 dicembre): poi l'utente ha voluto p
 | Quali file tocca, e quante righe | ☑ chat per chat, sotto-agenti compresi; il file si apre sulla modifica |
 | Che cosa è cambiato, giorno per giorno | ☑ «Giorni», e l'albero mostra i file di quel giorno |
 | Che cosa sta facendo, e da quanto | ☑ (0.10.0) accanto al nome, al posto di «lavora», quando dura più di quattro secondi: «Tutte le verifiche · 3 min». Anche ciò che va avanti da sé dopo il turno (un comando in sottofondo, un agente mandato a lavorare); «+1» se ce n'è un altro. Viene dalla conversazione (vedi sotto), non dai processi: sotto un `claude` vero restano programmi suoi che non sono comandi dell'agente |
-| Che cosa ha fatto in un turno, da leggere e non da scorrere | ◐ la vista a messaggi, passo 6. C'è chi legge la conversazione intera (`src/story.*`: turni, passi, file con le righe, scelte, messaggi scritti mentre lavora; 322 MB in 0,24 s, e ne resta meno di 1 MB). L'aspetto è scelto: le tappe (tavola 39) |
+| Che cosa ha fatto in un turno, da leggere e non da scorrere | ☑ (0.19.0) «Le tappe»: la sezione qui sotto |
 | Se ciò che ha fatto funziona (prove, compilazione) | ☐ non ancora disegnato |
 | Quale parte del programma sta cambiando, e non solo quali file | ☐ un'idea: la mappa dentro Orbit |
 
@@ -113,6 +113,26 @@ dedotto da ciò che si vede, non da un documento.
 Usandolo a mano un pomeriggio, il 27 dicembre (copie dei repository, un finto Claude: `./celere.ps1 hands start`), «Toccati adesso»
 è cambiato così: «scrive» solo sul file che la chat ha in mano; i file restano quando le si dice solo «vai avanti»; due con lo stesso
 nome hanno accanto la cartella; al massimo metà dell'explorer, gli altri con un clic; un clic apre il file sulla prima modifica.
+
+## Leggere una chat: le tappe
+
+L'occhio sull'intestazione di una chat, o Ctrl+Maiusc+D (0.19.0; tavola 39, la seconda). Al posto del terminale c'è la conversazione dall'inizio; il
+programma nel terminale è lo stesso e va avanti. Si ricorda, chat per chat.
+
+- **Ogni domanda dell'utente è una riga**, con le righe cambiate e l'ora: di una conversazione di giorni resta un indice che si legge in una schermata.
+  Se ne apre una alla volta; all'inizio è aperta l'ultima, e si segue ciò che arriva finché non si sale a leggere.
+- **Quella aperta** ha le frasi di Claude lungo un filo. Sotto ognuna: i file toccati fino alla frase dopo (un clic li apre sulla modifica), quanti
+  comandi (fermandosi sul numero si legge quali) e, in rosso, l'ultimo se è andato male. Poi la risposta intera, come pagina.
+- Ciò che l'utente ha scritto mentre lavorava, e le scelte con la risposta data, sono tappe anch'esse, in evidenza.
+- **La domanda con cui finisce** sta in ambra sopra il campo in cui si risponde. Ciò che si scrive arriva al terminale come incollato, e l'Invio
+  parte 0,15 s dopo: insieme, sarebbe preso per una parte del testo. Una scelta o un permesso si danno nel terminale.
+- Di un turno lungo si vedono le ultime 40 tappe; le altre con un clic. Una frase più lunga di 320 lettere si apre con un clic.
+
+`src/story.*` legge la conversazione, `src/stages.*` ne fa le tappe (tutti e due solo testo), `src/reading.*` la segue mentre cresce, con un
+job, `src/reading_page.*` la disegna. Provata su una conversazione vera di 388 MB.
+
+Che cosa non fa: niente immagini nei messaggi; di ciò che si scrive su più righe si fa una riga (i testi lunghi si preparano negli appunti, che
+portano al terminale); le righe che un comando ha cambiato ci sono solo se Claude Code le dice.
 
 ## Registrare le modifiche
 

@@ -293,8 +293,15 @@
           "cosa": "Alt e una freccia: si va alla chat che sta da quella parte. A sinistra di tutte ci sono gli appunti, e poi i file.",
           "comandi": ["k_to_left", "k_to_right", "k_to_above", "k_to_below"], "schermate": [], "prove": ["e2e names", "e2e indents", "test_layout"],
           "filo": [ { "scena": "aspetta", "ritaglio": ["chats"], "gesto": "Sei nella grande" }, { "scena": "aspetta", "azioni": "--click @terminal#0 --key Alt+Right", "ritaglio": ["chats"], "gesto": "Alt+\u2192" } ] },
-        { "id": "chat-messaggi", "nome": "La vista a messaggi", "stato": "da-fare", "cosa": "La stessa chat come conversazione da leggere, con un tasto per tornare al terminale. C'è già chi legge la conversazione intera; l'aspetto è da scegliere.",
-          "prove": ["test_story"], "codice": ["src/story.*"] }
+        { "id": "chat-messaggi", "nome": "Leggere una chat: le tappe", "da": "0.19.0", "stato": "da-provare",
+          "cosa": "L'occhio sull'intestazione, o Ctrl+Maiusc+D: al posto del terminale ogni tua domanda \u00e8 una riga, con le righe cambiate. Quella aperta ha le frasi di Claude lungo un filo, sotto ognuna i file toccati, poi la risposta. Un clic apre un'altra domanda, o un file sulla modifica. Il terminale resta com'era.",
+          "decisione": "Tavola 39, la seconda: \u00abLe tappe\u00bb",
+          "comandi": ["k_reading"], "schermate": ["leggi", "leggi-sola"], "prove": ["e2e reads", "test_stages", "test_story", "test_session"], "codice": ["src/story.*", "src/stages.*", "src/reading.*", "src/reading_page.*"],
+          "filo": [ { "scena": "aspetta", "ritaglio": ["chat_header#0"], "gesto": "L'occhio, o Ctrl+Maiusc+D" }, { "scena": "leggi", "ritaglio": ["reading_place#0"], "gesto": "Dall'inizio, domanda per domanda" } ] },
+        { "id": "chat-scrivi", "nome": "Rispondere mentre la leggi", "da": "0.19.0", "stato": "da-provare",
+          "cosa": "Scrivi in fondo e premi Invio: arriva alla chat come dal terminale. Se domanda qualcosa, la domanda \u00e8 l\u00ec sopra. Una scelta o un permesso si danno nel terminale: \u00abRispondi\u00bb, o Invio, ti ci porta.",
+          "schermate": ["leggi-scelta"], "prove": ["e2e reads"], "codice": ["src/reading_page.*"],
+          "filo": [ { "scena": "leggi", "azioni": "--type D'accordo.", "ritaglio": ["asks_whole#0", "write#0"], "margine": 6, "gesto": "Scrivi, e Invio" }, { "scena": "aspetta", "azioni": "--key Ctrl+3 --key Alt+Right --key Ctrl+Shift+D", "ritaglio": ["asks_whole#0", "write#0"], "margine": 6, "gesto": "Una scelta: nel terminale" } ] }
       ]
     },
     {

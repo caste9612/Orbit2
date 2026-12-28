@@ -37,6 +37,9 @@
     @{ Name = 'nome-file'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--click', '90,450', '--key', 'F2') } # what comes before the extension is chosen
     @{ Name = 'nome-doppio'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--click', '90,450', '--key', 'F2', '--type', 'main', '--key', 'Enter') }
     @{ Name = 'nuovo-file'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--right-click', '60,330', '--click', '100,368', '--type', 'colori.h') }
+    @{ Name = 'leggi'; Args = @('--scene', 'leggi', '--size', '1500x900') } # two chats to be read: one asks at the end of its answer, the other is at work
+    @{ Name = 'leggi-sola'; Args = @('--scene', 'leggi', '--size', '1100x900', '--key', 'F11', '--mouse', '700,400', '--wheel', '30') } # one, from its first question
+    @{ Name = 'leggi-scelta'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--key', 'Ctrl+3', '--key', 'Alt+Right', '--key', 'Ctrl+Shift+D', '--key', 'Alt+Down', '--key', 'Ctrl+Shift+D') } # a choice, and a permission: they are answered in the terminal
     @{ Name = 'registra'; Args = @('--scene', 'file', '--size', '1200x700', '--key', 'Ctrl+Shift+K') } # what there is to commit, chat by chat: that of the one in front is ticked, and its name is the message
     @{ Name = 'registra-2x'; Args = @('--scene', 'aspetta', '--size', '2400x1400', '--scale', '2', '--key', 'Ctrl+Shift+K', '--mouse', '60,400') }
     @{ Name = 'elimina-file'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--click', '90,450', '--key', 'Delete') }

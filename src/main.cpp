@@ -19,6 +19,7 @@
 #include "link_path.h"
 #include "page.h"
 #include "paste.h"
+#include "reading_page.h"
 #include "resume.h"
 #include "scene.h"
 #include "signs.h"
@@ -97,6 +98,7 @@ constexpr ui::Command k_to_right = {.label = "Alla chat di destra", .keys = {Key
 constexpr ui::Command k_to_above = {.label = "Alla chat di sopra", .keys = {Key::Up, Mod_Alt}};
 constexpr ui::Command k_to_below = {.label = "Alla chat di sotto", .keys = {Key::Down, Mod_Alt}};
 constexpr ui::Command k_all = {"&Tutte le chat", ui::Icon::List, {Key::A, Mod_Ctrl | Mod_Shift}};
+constexpr ui::Command k_reading = {"Leggi la c&hat", ui::Icon::Eye, {Key::D, Mod_Ctrl | Mod_Shift}}; // and back to its terminal
 constexpr ui::Command k_days = {"&Giorni", ui::Icon::Clock, {Key::G, Mod_Ctrl | Mod_Shift}};
 constexpr ui::Command k_commit = {"Registra &le modifiche", ui::Icon::Check, {Key::K, Mod_Ctrl | Mod_Shift}};
 constexpr ui::Command k_beside = {"A&ppunti e file", ui::Icon::Note, {Key::E, Mod_Ctrl | Mod_Shift}};
@@ -115,7 +117,7 @@ constexpr ui::Command k_settings = {"I&mpostazioni\xE2\x80\xA6", ui::Icon::Adjus
 constexpr ui::Command k_send = {"&Manda alla chat", ui::Icon::ArrowRight, {Key::Enter, Mod_Ctrl}}; // while one is in the notes
 constexpr ui::Command k_save = {"&Salva", ui::Icon::Save, {Key::S, Mod_Ctrl}};                       // in a file, or in the notes
 // What the terminals leave to the application.
-constexpr ui::Keys k_kept[] = {k_all.keys, k_days.keys, k_commit.keys, k_beside.keys, k_new_chat.keys, k_new_shell.keys, k_open.keys, k_one.keys, k_arrange.keys, k_next.keys, k_previous.keys, {Key::F12, 0}, {Key::F12, Mod_Ctrl},
+constexpr ui::Keys k_kept[] = {k_all.keys, k_reading.keys, k_days.keys, k_commit.keys, k_beside.keys, k_new_chat.keys, k_new_shell.keys, k_open.keys, k_one.keys, k_arrange.keys, k_next.keys, k_previous.keys, {Key::F12, 0}, {Key::F12, Mod_Ctrl},
                               k_resume.keys, k_waiting.keys, k_to_left.keys, k_to_right.keys, k_to_above.keys, k_to_below.keys,
                               {Key::Num1, Mod_Ctrl}, {Key::Num2, Mod_Ctrl}, {Key::Num3, Mod_Ctrl}, {Key::Num4, Mod_Ctrl}, {Key::Num5, Mod_Ctrl}, {Key::Num6, Mod_Ctrl}, {Key::Num7, Mod_Ctrl}, {Key::Num8, Mod_Ctrl}, {Key::Num9, Mod_Ctrl},
                               {Key::Plus, Mod_Ctrl}, {Key::Minus, Mod_Ctrl}, {Key::Num0, Mod_Ctrl},
@@ -395,6 +397,7 @@ void send_notes(Repo* r) {
     Scratch scratch;
     const Str text = beside_take(r, scratch.arena);
     if (!text.len || !term::terminal_paste(chat.terminal, text)) return;
+    chat.reads = false; // it is there that it is read again, and sent
     r->current = static_cast<u32>(place);
     g.focus = r->chats[place];
     ui::spend_keys(); // the Enter of the command is not also one for the chat
@@ -410,6 +413,17 @@ void turn_beside(Repo* r) {
         g.beside = {};
         if (r->count) g.focus = r->chats[r->current];
     }
+    g.model.changed = true;
+    app::request_frame();
+}
+
+// The chat as it is read, and back to its terminal: the program in it is the same, and goes on.
+void turn_reading(Repo* r, u32 place) {
+    Chat& chat = g.model.chats[r->chats[place]];
+    chat.reads = !chat.reads;
+    if (chat.reads && chat.terminal) term::terminal_focus(chat.terminal, false);
+    r->current = place;
+    g.focus = r->chats[place];
     g.model.changed = true;
     app::request_frame();
 }
@@ -445,6 +459,13 @@ void give_text(u32 slot, Str text) {
     if (!text.len || !chat.used || !chat.terminal || chat.ended) return;
     if (chat.claude && chat.doing == Doing::Asking) {
         ui::toast("La chat ti sta chiedendo qualcosa: prima rispondi", ui::TagKind::Warn);
+        return;
+    }
+    if (chat.reads && chat.page) { // where one is writing
+        const usize at = std::strlen(chat.page->draft);
+        format(chat.page->draft + at, sizeof(chat.page->draft) - at, "%s%s", at && chat.page->draft[at - 1] != ' ' ? " " : "", text);
+        g.focus = slot;
+        app::request_frame();
         return;
     }
     if (app::option("--scene")) term::terminal_feed(chat.terminal, text); // no program is there to write it
@@ -594,6 +615,7 @@ void commands() {
     }
     if (ui::command(k_one, {.enabled = r && !g.model.all && r->count > 1, .checked = r && r->one}) && r) r->one = !r->one;
     if (ui::command(k_arrange, {.enabled = r && !g.model.all && r->count > 1}) && r) arrange_next(&g.model, r);
+    if (const Chat* const now = r && !g.model.all && r->count ? &g.model.chats[r->chats[r->current]] : nullptr; ui::command(k_reading, {.enabled = now && now->claude && now->terminal, .checked = now && now->reads}) && r) turn_reading(r, r->current);
     if (ui::command(k_all, {.enabled = r != nullptr, .checked = g.model.all}) && r) turn_all();
     if (g.model.all) r = nullptr; // what follows is of a repository that is in view
     const bool in_git = r && r->files && files_in_git(r->files);
@@ -846,6 +868,7 @@ void top_bar() {
             ui::menu_item(k_new_shell);
             ui::menu_item(k_resume);
             ui::menu_item(k_beside);
+            ui::menu_item(k_reading);
             ui::menu_item(k_days);
             ui::menu_item(k_commit);
             ui::menu_item(k_search_name);
@@ -1200,6 +1223,56 @@ void chat_terminal(Repo* r, u32 place) {
     if (term::terminal_take_copied(chat.terminal, scratch.arena, &copied)) ui::clipboard_set(copied);
 }
 
+// The same chat, to be read: what is written there goes to the terminal, that is not in view.
+void chat_reading(Repo* r, u32 place, f32 width) {
+    const u32 slot = r->chats[place];
+    Chat& chat = g.model.chats[slot];
+    if (!chat.page) chat.page = reading_make();
+    const char* path = nullptr;
+    u32 grown = 0;
+    if (!chat_conversation(chat, &path, &grown)) path = nullptr;
+    reading_update(chat.page, path, grown);
+    const u64 id = ui::make_id("reading_place");
+    ui::Style all;
+    all.w = all.h = ui::grow();
+    ui::begin(all, id, "reading_place");
+    const bool focus = g.focus == slot;
+    if (focus) g.focus = k_none;
+    const ReadingSignal signal = reading_page(chat.page, chat, *r, g.model.editor, width, focus);
+    ui::end();
+    const ui::Input& in = ui::input();
+    const bool pressed = in.pressed[0] && gfx::rect_contains(ui::last_rect(id), in.mouse_x, in.mouse_y);
+    if (signal.typing) g.typing_in = slot;
+    if ((signal.typing || pressed) && ui::window_active()) {
+        chat.unseen = false;
+        if (r->current != place) {
+            r->current = place;
+            g.model.changed = true;
+        }
+    }
+    if (signal.send) {
+        if (chat_say(&chat, chat.page->draft)) {
+            chat.page->draft[0] = 0;
+            chat.page->last = chat.page->at_end = true;
+        }
+        g.focus = slot; // one goes on writing
+    }
+    if (signal.heard) chat_question_heard(&g.model, &chat);
+    if (signal.wake) wake(slot);
+    if (signal.terminal) turn_reading(r, place);
+    char inside[600], whole[1400];
+    if (signal.file.len) {
+        if (r->files && path_inside(r->folder, signal.file, inside, sizeof(inside))) repo_show_change(&g.model, r, inside);
+        else open_outside(signal.file, true);
+    }
+    if (signal.link.len) {
+        ui::TerminalSignal to;
+        to.link = signal.link;
+        to.is_file = file_of(*r, signal.link, whole);
+        open_link(r, to);
+    }
+}
+
 // What the user asked last, always in sight: in a long turn it has gone far up.
 void asked_last(const Talk& talk) {
     const ui::Theme& t = ui::theme();
@@ -1335,6 +1408,10 @@ void show_chat(Repo* r, u32 place, Room room) {
         ui::text(question.len ? question : Str(talk->asked), words);
         ui::end();
     }
+    if (chat.claude && chat.terminal && (chat.reads || room.width >= 300)) { // (in less, the name has more need of the room: it is in the menu)
+        if (ui::icon_button(chat.reads ? ui::Icon::Terminal : ui::Icon::Eye, "reads")) turn_reading(r, place);
+        ui::tooltip(chat.reads ? "Il terminale (Ctrl Maiusc D)" : "Leggi la chat (Ctrl Maiusc D)");
+    }
     if (!chat.terminal) {
         if (ui::icon_button(ui::Icon::Refresh, "wake")) wake(slot);
         ui::tooltip(chat.claude ? "Riprende la chat" : "Riapre il terminale");
@@ -1355,10 +1432,14 @@ void show_chat(Repo* r, u32 place, Room room) {
         if (clicked_twice(grip)) rename(slot);
         else if (g.renaming != slot) go_to_chat(r, place);
     }
-    if (question.len && all_of_it) asks_now(&chat, question);
+    const bool reads = chat.reads && chat.claude && chat.terminal;
+    if (reads) { // it has all of this in its own place
+    } else if (question.len && all_of_it) asks_now(&chat, question);
     else if (talk && talk->asked[0] && all_of_it) asked_last(*talk);
 
-    if (chat.terminal) {
+    if (reads) {
+        chat_reading(r, place, room.width);
+    } else if (chat.terminal) {
         chat_terminal(r, place);
     } else {
         ui::Style body;
@@ -1382,9 +1463,9 @@ void show_chat(Repo* r, u32 place, Room room) {
         border.border_color = waits ? t.accent : repo_color(r->color);
         ui::box(border, 0, "lit_border");
     }
-    const bool reads = chat.terminal && !chat.ended && would_take(State::Moves::File, slot, ui::last_rect(id));
-    if (reads || !r->one) {
-        const bool onto = reads || would_take(State::Moves::Chat, slot, ui::last_rect(id)), moving = is_moving(State::Moves::Chat, slot);
+    const bool takes = chat.terminal && !chat.ended && would_take(State::Moves::File, slot, ui::last_rect(id));
+    if (takes || !r->one) {
+        const bool onto = takes || would_take(State::Moves::Chat, slot, ui::last_rect(id)), moving = is_moving(State::Moves::Chat, slot);
         if (onto) {
             takes_veil(repo_color(r->color));
         } else if (moving) { // what is taken is left faint

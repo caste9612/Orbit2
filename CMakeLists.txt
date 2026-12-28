@@ -25,6 +25,7 @@ celere_add_tests(orbit2_tests
     tests/test_paste.cpp
     tests/test_session.cpp
     tests/test_site_address.cpp
+    tests/test_stages.cpp
     tests/test_story.cpp
     tests/test_talk.cpp
     src/claude_files.cpp
@@ -41,6 +42,7 @@ celere_add_tests(orbit2_tests
     src/paste.cpp
     src/session.cpp
     src/site_address.cpp
+    src/stages.cpp
     src/story.cpp
     src/talk.cpp
     src/wrote_line.cpp)

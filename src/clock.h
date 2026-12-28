@@ -16,6 +16,7 @@ inline i32 today() { return date_of(time_now()); }
 
 void day_name(i32 date, char (&out)[40]);  // "Oggi", "Ieri", "Giovedì", "18 dicembre"
 void time_ago(i64 when, char (&out)[40]);  // "12 min", "3 h", then the day. Nothing for 0
+void time_at(i64 when, char (&out)[40]);  // "10:12" of today, and then the day. Nothing for 0
 void time_for(i64 since, char (&out)[40]); // how long it has been: "24 s", "12 min", "1 h 05"
 
 } // namespace orbit

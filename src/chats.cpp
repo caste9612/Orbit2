@@ -2,6 +2,7 @@
 
 #include "clock.h"
 #include "lines_in.h"
+#include "reading.h"
 
 #include <algorithm>
 #include <atomic>
@@ -66,6 +67,7 @@ struct Conversation {
     JobHandle reading;
     bool asked = false, going = false;
     bool known = false; // it has been read
+    u32 grown = 0;    // how many times it has been read
     u64 at = 0;       // from here on the job's, while it is going
     Helper helper[k_most_helpers];
     u32 helper_count = 0;
@@ -155,6 +157,7 @@ void conversation_update(Conversation* c, bool follow) {
     if (c->going && job_done(c->reading)) {
         c->going = false;
         c->known = true;
+        ++c->grown;
         c->talk = c->next;
     }
     if (c->asked && !c->going) {
@@ -206,6 +209,11 @@ void forget_program(Chat* chat) {
     chat->looked_at = 0;
     chat->doing = Doing::Unknown;
     chat->view = ui::TerminalState{};
+}
+
+void reading_end(Chat* chat) {
+    reading_free(chat->page);
+    chat->page = nullptr;
 }
 
 void take_note(Model* m, Chat* chat) {
@@ -262,6 +270,7 @@ void collect(const Model& m, SavedSession* s) {
             format(kept.own, sizeof(kept.own), "%s", chat.own);
             kept.heard = chat.heard;
             format(kept.asks, sizeof(kept.asks), "%s", chat.asks);
+            kept.reads = chat.reads;
         }
     }
     s->current = m.current;
@@ -366,6 +375,7 @@ void model_init(Model* m, const char* saved_in) {
             format(chat.own, sizeof(chat.own), "%s", from.chats[c].own);
             chat.heard = from.chats[c].heard;
             format(chat.asks, sizeof(chat.asks), "%s", from.chats[c].asks);
+            chat.reads = from.chats[c].reads;
         }
         m->repos[at].color = from.color;
         m->repos[at].one = from.one && m->repos[at].count > 1;
@@ -392,6 +402,14 @@ void model_init(Model* m, const char* saved_in) {
 void model_update(Model* m) {
     for (Chat& chat : m->chats) {
         if (!chat.used || !chat.terminal) continue;
+        if (chat.enter_at > 0) {
+            if (ui::now() >= chat.enter_at) {
+                chat.enter_at = 0;
+                if (!chat.ended) term::terminal_send(chat.terminal, "\r");
+            } else {
+                ui::request_frame_in(static_cast<f32>(chat.enter_at - ui::now()));
+            }
+        }
         if (!chat.ended && term::terminal_ended(chat.terminal, &chat.exit_code)) {
             chat.ended = true;
             chat.unseen = false;
@@ -458,7 +476,10 @@ void model_save_now(Model* m) {
 
 void model_close(Model* m) {
     for (Chat& chat : m->chats)
-        if (chat.used) forget_program(&chat);
+        if (chat.used) {
+            forget_program(&chat);
+            reading_end(&chat);
+        }
     for (u32 r = 0; r < m->count; ++r) {
         if (m->repos[r].files) files_close(m->repos[r].files);
         if (m->repos[r].sheets) sheets_free(m->repos[r].sheets);
@@ -541,6 +562,7 @@ void chat_close(Model* m, u32 repo, u32 place) {
     Repo& r = m->repos[repo];
     Chat& chat = chat_at(m, repo, place);
     forget_program(&chat);
+    reading_end(&chat);
     chat.used = false;
     for (u32 i = place; i + 1 < r.count; ++i) r.chats[i] = r.chats[i + 1];
     --r.count;
@@ -612,12 +634,28 @@ void repo_move(Model* m, u32 from, u32 to) {
     m->changed = true;
 }
 
+bool chat_say(Chat* chat, Str words) {
+    if (!chat->terminal || chat->ended || !term::terminal_paste(chat->terminal, words)) return false;
+    // Together with the text, the Enter would be taken for a part of what is pasted.
+    chat->enter_at = ui::now() + 0.15;
+    ui::request_frame_in(0.15f);
+    return true;
+}
+
 bool chat_new(const Chat& chat) {
     const Conversation* c = chat.conversation;
     return chat.claude && c && c->known && !c->talk.asked[0] && !c->talk.said[0] && !c->talk.recap[0] && !chat_works(chat);
 }
 
 const Talk* chat_talk(const Chat& chat) { return chat.conversation ? &chat.conversation->talk : nullptr; }
+
+bool chat_conversation(const Chat& chat, const char** path, u32* grown) {
+    const Conversation* c = chat.conversation;
+    if (!c || !c->path[0]) return false;
+    *path = c->path;
+    *grown = c->grown;
+    return true;
+}
 
 Str chat_question(const Chat& chat) {
     if (chat.ended) return {};

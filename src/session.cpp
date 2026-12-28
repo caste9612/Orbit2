@@ -46,6 +46,7 @@ Str session_write(const SavedSession& s, Arena* arena) {
             if (chat.claude) at += format(out + at, room - at, "chat %s %s\n", chat.session, chat.name);
             else at += format(out + at, room - at, "shell\n");
             if (chat.own[0]) at += format(out + at, room - at, "named %s\n", chat.own);
+            if (chat.reads) at += format(out + at, room - at, "reads\n");
             if (chat.heard) at += format(out + at, room - at, "heard %08x\n", chat.heard);
             if (chat.asks[0]) at += format(out + at, room - at, "asks %s\n", chat.asks);
         }
@@ -105,6 +106,8 @@ void session_read(Str text, SavedSession* out) {
             if (repo->count) name_into(line, repo->chats[repo->count - 1].own);
         } else if (take_word(&line, "asks")) {
             if (repo->count) name_into(line, repo->chats[repo->count - 1].asks);
+        } else if (take_word(&line, "reads")) {
+            if (repo->count) repo->chats[repo->count - 1].reads = true;
         } else if (take_word(&line, "one")) {
             repo->one = true;
         } else if (take_word(&line, "shell")) {

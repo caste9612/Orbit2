@@ -8,6 +8,7 @@
 //     chat 5f0c...-... La tabella dei turni
 //     heard 3f205e07
 //     asks Lo aggiungo anche alle prove?
+//     reads
 //     named I turni
 //     shell
 //     current 1
@@ -25,7 +26,7 @@
 // "color" is the one the repository is known by; "wide" and "tall", how the window is shared among the columns of its chats, and
 // each column among the chats in it: a thousand is an equal part. "current" is the place of the chat that was in front in its repository, "front" that of the repository. Counted from 0.
 // "heard" is of the chat before it: the question it ended with, which the user has said needs no answer (a number made from its text);
-// "asks", the one that is waiting for an answer; "named", the name the user has given it. "one": the chats of that repository are seen one at a time.
+// "asks", the one that is waiting for an answer; "named", the name the user has given it; "reads": it is shown to be read, and not as a terminal. "one": the chats of that repository are seen one at a time.
 // "beside" is the share of the room that notes and files have, in thousandths, and whether they are there; "file" one that is
 // open, "sheet" which is in front (0: the notes). "text" and "font" are of all the terminals, "editor" and "editor-font" of files and notes,
 // where they are not as they come. "markdown text": those files are opened as they are written, and not as pages.
@@ -50,6 +51,7 @@ struct SavedChat {
     char own[128] = "";  // what the user calls it
     u32 heard = 0;
     char asks[400] = "";
+    bool reads = false; // it is shown to be read, and not as a terminal
 };
 struct SavedRepo {
     char folder[600] = "";

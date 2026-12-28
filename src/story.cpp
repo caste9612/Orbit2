@@ -99,9 +99,14 @@ void sets_out(Story* s, Str block, i64 when) {
     StepKind kind = StepKind::Ran;
     if (str_eq(name, "AskUserQuestion")) {
         Str questions, question;
-        if (!json_member(input, "questions", &questions) || !json_next(&questions, &question)) return;
-        kind = StepKind::Chose;
-        what = json_string(question, "question", scratch.arena);
+        if (!json_member(input, "questions", &questions)) return;
+        while (json_next(&questions, &question)) { // each is a step, all of the same request
+            Step* step = step_add(s, StepKind::Chose, when);
+            step->text = push_str_copy(&s->words, trimmed(json_string(question, "question", scratch.arena)));
+            step->call = push_str_copy(&s->words, call);
+            step->open = true;
+        }
+        return;
     } else if (str_eq(name, "ExitPlanMode")) {
         kind = StepKind::Chose;
         what = json_string(input, "plan", scratch.arena);
@@ -131,9 +136,11 @@ void count_lines(Str hunks, Step* step) {
 
 // What a command has written while it ran, file by file: Claude Code looks for it by itself.
 void command_wrote(Story* s, Str result, i64 when) {
-    Str diff, files, file;
-    if (!json_member(result, "bashEditDiff", &diff) || !json_member(diff, "files", &files)) return;
-    while (json_next(&files, &file)) {
+    Str diff, files, file, names, name;
+    if (!json_member(result, "bashEditDiff", &diff)) return;
+    const u32 before = s->step_count;
+    bool some = json_member(diff, "files", &files);
+    while (some && json_next(&files, &file)) {
         Scratch scratch;
         const Str path = json_string(file, "filePath", scratch.arena);
         Str hunks;
@@ -141,6 +148,14 @@ void command_wrote(Story* s, Str result, i64 when) {
         Step* step = step_add(s, StepKind::Wrote, when);
         step->text = push_str_copy(&s->words, path);
         if (json_member(file, "hunks", &hunks)) count_lines(hunks, step);
+    }
+    some = json_member(diff, "changedFiles", &names); // of some it says only which they are
+    while (some && json_next(&names, &name)) {
+        Scratch scratch;
+        const Str path = json_string(push_strf(scratch.arena, "{\"p\":\"%s\"}", name), "p", scratch.arena); // as a member, whose escapes are resolved
+        bool there = !path.len;
+        for (u32 i = before; i < s->step_count && !there; ++i) there = str_eq(s->steps[i].text, path);
+        if (!there) step_add(s, StepKind::Wrote, when)->text = push_str_copy(&s->words, path);
     }
 }
 
@@ -158,10 +173,16 @@ void answered(Story* s, Str line, Str block, i64 when) {
                 const Str content = json_string(result, "content", scratch.arena);
                 for (usize i = 0; i < content.len; ++i) step->added += content.ptr[i] == '\n' || i + 1 == content.len;
             }
-        } else if (step->kind == StepKind::Chose && known) {
+        } else if (step->kind == StepKind::Chose) {
+            const Step* const end = s->steps + s->step_count;
             Str answers, questions, question; // an answer goes by the question, written as it is there
-            if (json_member(result, "answers", &answers) && json_member(result, "questions", &questions) && json_next(&questions, &question))
-                step->reply = on_one_line(s, json_string(answers, json_string(question, "question"), scratch.arena));
+            const bool replied = known && json_member(result, "answers", &answers) && json_member(result, "questions", &questions);
+            const Str of = step->call; // a step for each question: from the first of them
+            while (step > s->steps + s->turns[s->turn_count - 1].first && str_eq(step[-1].call, of)) --step;
+            for (; step < end && str_eq(step->call, of); ++step) {
+                step->open = false;
+                if (replied && json_next(&questions, &question)) step->reply = on_one_line(s, json_string(answers, json_string(question, "question"), scratch.arena));
+            }
         }
     }
     if (known) command_wrote(s, result, when);

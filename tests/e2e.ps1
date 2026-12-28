@@ -5,12 +5,12 @@
 #
 # In debug, where the assertions are: a text given a number it does not use shows only there.
 #
-#     ./tests/e2e.ps1 [-Config release] [-Round again|arranges|commits|days|files|helpers|html|indents|names|pictures|returns|shells|sites|terminal|touches|waits|writes]
-param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'commits', 'days', 'files', 'helpers', 'html', 'indents', 'names', 'pages', 'pictures', 'returns', 'shells', 'sites', 'terminal', 'touches', 'waits', 'writes')][string]$Round = '')
+#     ./tests/e2e.ps1 [-Config release] [-Round again|arranges|commits|days|files|helpers|html|indents|names|pictures|reads|returns|shells|sites|terminal|touches|waits|writes]
+param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'commits', 'days', 'files', 'helpers', 'html', 'indents', 'names', 'pages', 'pictures', 'reads', 'returns', 'shells', 'sites', 'terminal', 'touches', 'waits', 'writes')][string]$Round = '')
 $ErrorActionPreference = 'Stop'
 if (-not $Round) {
     $me = $PSCommandPath
-    $rounds = 'again', 'arranges', 'commits', 'days', 'files', 'helpers', 'html', 'indents', 'names', 'pages', 'pictures', 'returns', 'shells', 'sites', 'terminal', 'touches', 'waits', 'writes'
+    $rounds = 'again', 'arranges', 'commits', 'days', 'files', 'helpers', 'html', 'indents', 'names', 'pages', 'pictures', 'reads', 'returns', 'shells', 'sites', 'terminal', 'touches', 'waits', 'writes'
     $results = $rounds | ForEach-Object -ThrottleLimit 10 -Parallel {
         $said = & (Get-Process -Id $PID).Path -NoProfile -File $using:me -Config $using:Config -Round $_ 2>&1 | Out-String
         [pscustomobject]@{ Round = $_; Said = $said; Code = $LASTEXITCODE }
@@ -578,6 +578,24 @@ if ($Round -eq 'again') {
     Check 'one writes in its text, and goes back to what is drawn' ([IO.File]::ReadAllText($drawing).StartsWith(' <svg') -and $seen -match '"Scrivi"' -and $seen -notmatch 'editor_text')
     Check 'which says nothing of how a Markdown is wanted' ([IO.File]::ReadAllText("$work\data\session.txt") -notmatch 'markdown')
     if ($failed) { [IO.File]::ReadAllText($drawing); $seen }
+} elseif ($Round -eq 'reads') {
+    # The chat is read instead of its terminal, and one writes to it from there: the words and then an Enter, as from the terminal.
+    Run @('--wait', '300', '--key', 'Ctrl+Shift+N', '--wait', '300', '--key', 'Ctrl+Shift+D', '--wait', '3000', '--type', 'Va bene, aggiungilo.', '--key', 'Enter', '--wait', '1600', "$work\Misure") 'read' 3.1 -lookFor 'Risposta'
+    Check 'what was asked is there, with what was done for it' ($tree -match 'Aggiungi il file nuovo\.' -and $tree -match 'button "nuovo\.h"' -and $tree -match 'button "comando\.cpp"')
+    Check 'the answer, and the question it ends with' ($tree -match 'document "Risposta"' -and $tree -match 'Lo aggiungo anche alle prove\?')
+    if ($failed) { $tree }
+    $typed = if (Test-Path "$work\config\typed.txt") { [IO.File]::ReadAllText("$work\config\typed.txt") } else { '' }
+    Check 'what is written goes to the chat, with its Enter' ($typed -ceq "Va bene, aggiungilo.`r")
+    if ($typed -cne "Va bene, aggiungilo.`r") { "typed: '$typed'" }
+    Check 'it is kept that one reads it' ("$(Get-Content "$work\data\session.txt")" -match 'chat \S{36} Prova del titolo reads')
+    Check 'it ends well' ($code -eq 0)
+    # Back to the terminal, that is as it was, and there one types again.
+    Remove-Item "$work\config\typed.txt" -ErrorAction SilentlyContinue
+    Run @('--wait', '3400', '--key', 'Ctrl+Shift+D', '--wait', '400', '--type', 'x', '--wait', '700') 'back' 0
+    $typed = if (Test-Path "$work\config\typed.txt") { [IO.File]::ReadAllText("$work\config\typed.txt") } else { '' }
+    Check 'and back to the terminal' ($typed -ceq 'x' -and [IO.File]::ReadAllText("$work\data\session.txt") -notmatch '(?m)^reads')
+    if ($typed -cne 'x') { "typed: '$typed'" }
+    Check 'it ends well again' ($code -eq 0)
 } elseif ($Round -eq 'returns') {
     # One goes to another repository while git answers for this one, and a file comes meanwhile: git is slow here, it waits for a program that sleeps, twice.
     [IO.File]::WriteAllText("$work\slow.sh", "#!/bin/sh`nsleep 0.4`nexit 1`n")
