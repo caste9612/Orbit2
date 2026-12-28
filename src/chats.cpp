@@ -404,7 +404,9 @@ void model_update(Model* m) {
     for (Chat& chat : m->chats) {
         if (!chat.used || !chat.terminal) continue;
         if (chat.enter_at > 0) {
-            if (ui::now() >= chat.enter_at) {
+            if (chat.doing == Doing::Asking && !chat.ended) {
+                // It would answer what Claude has asked meanwhile: it goes after that.
+            } else if (ui::now() >= chat.enter_at) {
                 chat.enter_at = 0;
                 if (!chat.ended) term::terminal_send(chat.terminal, "\r");
             } else {
@@ -636,8 +638,16 @@ void repo_move(Model* m, u32 from, u32 to) {
     m->changed = true;
 }
 
+bool chat_listens(const Chat& chat) {
+    if (!chat.terminal || chat.ended) return false;
+    if (!chat.claude || chat.doing != Doing::Unknown) return true;
+    const bool marks = term::screen_state(term::terminal_lock(chat.terminal)).bracketed_paste;
+    term::terminal_unlock(chat.terminal);
+    return marks;
+}
+
 bool chat_say(Chat* chat, Str words) {
-    if (!chat->terminal || chat->ended || !term::terminal_paste(chat->terminal, words)) return false;
+    if (!chat_listens(*chat) || !term::terminal_paste(chat->terminal, words)) return false;
     // Together with the text, the Enter would be taken for a part of what is pasted.
     chat->enter_at = ui::now() + 0.15;
     ui::request_frame_in(0.15f);

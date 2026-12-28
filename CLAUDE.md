@@ -109,7 +109,7 @@ $s = 0; [void](Add-Type -PassThru -Name Q -Namespace T -MemberDefinition '[DllIm
 - **Ciò che migliora l'editor si fa nel framework**, mai in una copia: lo prende anche Stilo.
 - **Le novità di aspetto si mostrano con poche figure ferme**, su forme già note, senza niente che chieda una
   legenda. La base sono le sei figure della tavola 32. Le tavole sono pagine in
-  `D:\Progetti\Github\Celere\design` (`proposte-NN.html`; la prossima è la 43), e non si registrano in git.
+  `D:\Progetti\Github\Celere\design` (`proposte-NN.html`; la prossima è la 44), e non si registrano in git.
 - **Mai avviare `claude` in una prova:** consuma. C'è `tests/fake-claude.ps1`, con una `CLAUDE_CONFIG_DIR` fatta apposta.
 - **Le chat aperte sono lavoro dell'utente.** `preview` chiude la finestra aperta prima, e con lei le chat che
   ci girano dentro: non si rilancia senza chiederlo («Per cominciare», sopra).

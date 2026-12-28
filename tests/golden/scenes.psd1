@@ -39,6 +39,7 @@
     @{ Name = 'nuovo-file'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--right-click', '60,330', '--click', '100,368', '--type', 'colori.h') }
     @{ Name = 'leggi'; Args = @('--scene', 'leggi', '--size', '1500x900') } # two chats to be read: one asks at the end of its answer, the other is at work
     @{ Name = 'leggi-sola'; Args = @('--scene', 'leggi', '--size', '1100x900', '--key', 'F11', '--mouse', '700,400', '--wheel', '30') } # one, from its first question
+    @{ Name = 'leggi-scrive'; Args = @('--scene', 'leggi', '--size', '1200x700', '--key', 'F11', '--click', '700,651', '--type', 'Sì, ma solo se lo si chiede.', '--key', 'Shift+Enter', '--key', 'Shift+Enter', '--type', 'E prima fammi vedere come viene: due disegni, uno con i numeri che lampeggiano e uno con la barra che cambia colore, sulla barra sottile e su quella alta.') } # an answer of more than one line
     @{ Name = 'leggi-scelta'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--key', 'Ctrl+3', '--key', 'Alt+Right', '--key', 'Ctrl+Shift+D', '--key', 'Alt+Down', '--key', 'Ctrl+Shift+D') } # a choice, and a permission: they are answered in the terminal
     @{ Name = 'registra'; Args = @('--scene', 'file', '--size', '1200x700', '--key', 'Ctrl+Shift+K') } # what there is to commit, chat by chat: that of the one in front is ticked, and its name is the message
     @{ Name = 'registra-2x'; Args = @('--scene', 'aspetta', '--size', '2400x1400', '--scale', '2', '--key', 'Ctrl+Shift+K', '--mouse', '60,400') }

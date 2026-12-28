@@ -4,7 +4,7 @@ project(orbit2 LANGUAGES CXX RC)
 # The framework: where it is, and the version this application was written against. (The same
 # path is in CMakePresets.json and in celere.ps1: scripts/new-app.ps1 -Relink writes all three.)
 include("celere/cmake/celere.cmake")
-celere_requires(0.115)
+celere_requires(0.116)
 
 # The application: app.cmake says what it is (name, title, version, icon, source files).
 celere_add_app(.)
@@ -19,6 +19,7 @@ celere_add_tests(orbit2_tests
     tests/test_git_news.cpp
     tests/test_inside.cpp
     tests/test_layout.cpp
+    tests/test_lines_in.cpp
     tests/test_html_place.cpp
     tests/test_link_path.cpp
     tests/test_notes.cpp

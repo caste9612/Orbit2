@@ -126,7 +126,10 @@ function EndsWell { # and no browser is left
     [void]$p.CloseMainWindow()
     Check 'it ends well' ($p.WaitForExit(8000) -and $p.ExitCode -eq 0)
     if (-not $p.HasExited) { $p.Kill() }
-    Start-Sleep -Milliseconds 300
-    $left = @(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.CommandLine -like "*$Config-$Round*" })
+    $until = [DateTime]::Now.AddSeconds(5) # its processes end one after the other, later when the machine is busy
+    do {
+        Start-Sleep -Milliseconds 200
+        $left = @(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.CommandLine -like "*$Config-$Round*" })
+    } while ($left.Count -and [DateTime]::Now -lt $until)
     Check 'and leaves no browser behind' (-not $left.Count)
 }

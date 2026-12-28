@@ -185,11 +185,17 @@ void show_gone(Sheet* sheet, bool shown) {
     sheet->gone_asked = shown;
     if (!shown || !file_diff_has_gone(diff)) return document_set_gone(&sheet->text, nullptr, 0);
     Scratch scratch;
+    const Str* lines = diff.gone; // as the bytes of the file are
+    if (sheet->text.encoding == Encoding::Windows1252) {
+        Str* const read = push_array<Str>(scratch.arena, diff.gone_count);
+        for (u32 i = 0; i < diff.gone_count; ++i) read[i] = from_1252(diff.gone[i], scratch.arena);
+        lines = read;
+    }
     GoneLines* gone = push_array<GoneLines>(scratch.arena, diff.count);
     u32 count = 0, at = 0;
     for (u32 i = 0; i < diff.count; ++i) {
         const LineHunk& h = diff.hunks[i];
-        if (h.removed) gone[count++] = {min_of(h.line, sheet->text.buffer.line_count), diff.gone + at, h.removed};
+        if (h.removed) gone[count++] = {min_of(h.line, sheet->text.buffer.line_count), lines + at, h.removed};
         at += h.removed;
     }
     document_set_gone(&sheet->text, gone, count);

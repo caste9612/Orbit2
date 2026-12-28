@@ -108,6 +108,7 @@ void chats_swap(Model* m, Repo* r, u32 a, u32 b); // places
 void repo_move(Model* m, u32 from, u32 to);
 inline Str chat_name(const Chat& c) { return c.own[0] ? Str(c.own) : c.name[0] ? Str(c.name) : c.claude ? Str("Nuova chat") : c.running[0] ? Str(c.running) : Str("Terminale"); }
 bool chat_runs(const Chat& chat, char* name, usize capacity); // a shell with a program in it, at this moment: closing it ends that
+bool chat_listens(const Chat& chat);     // Claude has started, and what is pasted is one text for it: before, every line would be an Enter
 bool chat_say(Chat* chat, Str words);   // written and sent, as the user would from its terminal. False: there is nobody to read it
 bool chat_new(const Chat& chat);        // nothing has ever been asked of it
 const Talk* chat_talk(const Chat& chat); // what it was asked last, and the files it has written since; null: not known

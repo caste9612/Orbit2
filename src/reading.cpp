@@ -11,7 +11,12 @@ namespace {
 void read_story(void* user) {
     Reading* r = static_cast<Reading*>(user);
     const u64 before = r->at;
-    lines_in(r->path, &r->at, 0, [r](Str line) { story_line(&r->story, line); });
+    r->another = file_is_another(r->path, before);
+    if (r->another) return;
+    const auto take = [r](Str line) {
+        if (!r->stop) story_line(&r->story, line);
+    };
+    lines_in(r->path, &r->at, 0, take, &r->stop);
     r->more = r->at != before;
 }
 
@@ -90,6 +95,7 @@ Reading* reading_make() {
 
 void reading_free(Reading* r) {
     if (!r) return;
+    r->stop = true;
     if (r->going) job_wait(r->job);
     if (r->story.words.base) story_close(&r->story);
     ui::reader_destroy(&r->answer);
@@ -103,6 +109,11 @@ void reading_update(Reading* r, const char* path, u32 grown) {
     if (r->going) {
         if (!job_done(r->job)) return; // (its end makes a frame)
         r->going = false;
+        if (r->another) {
+            start_over(r);
+            r->wanted = true;
+            r->more = r->another = false;
+        }
         if (r->more || !r->known) {
             make_rows(r);
             if (r->last || !r->known) make_open(r);

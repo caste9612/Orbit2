@@ -1,5 +1,6 @@
 #include "reading_page.h"
 
+#include "celere/core/utf8.h"
 #include "clock.h"
 #include "signs.h"
 #include "talk_line.h"
@@ -11,6 +12,7 @@ namespace orbit {
 namespace {
 
 constexpr f32 k_row = 34;
+constexpr Str k_field = "Scrivi a Claude##write";
 constexpr u32 k_most_named = 8;  // files of a stage; the others are counted
 constexpr u32 k_most_words = 320; // of a stage, until one asks for all of them
 
@@ -124,9 +126,19 @@ bool plain_words(Str text, char* out, usize capacity) {
 }
 
 struct Clicked {
-    Str file;
+    Str file, note;
     bool whole = false;
 };
+
+// Of the words just declared. `picked`: those of them that are selected, where one can.
+void words_menu(Str whole, Str copies, Str* note, const Str* picked = nullptr) {
+    if (!whole.len || !ui::begin_context_menu("words_menu")) return;
+    const Str said = picked && picked->len ? *picked : whole;
+    if (picked && ui::menu_item(ui::Icon::Copy, "&Copia", ui::keys_text({Key::C, Mod_Ctrl}), {.enabled = picked->len != 0})) ui::clipboard_set(*picked);
+    if (ui::menu_item(picked ? ui::Icon::None : ui::Icon::Copy, copies)) ui::clipboard_set(whole);
+    if (ui::menu_item(ui::Icon::Note, "Metti negli &appunti", {}, {.enabled = said.len < k_most_note})) *note = ui::frame_str(said);
+    ui::end_menu();
+}
 
 Clicked one_stage(const Stage& stage, bool whole, bool first, bool last, bool goes_on, ui::Color color, f32 width) {
     const ui::Theme& t = ui::theme();
@@ -162,13 +174,14 @@ Clicked one_stage(const Stage& stage, bool whole, bool first, bool last, bool go
         const u64 id = ui::make_id("said");
         ui::Style box;
         box.w = ui::grow();
-        const ui::Signal s = cut ? ui::interact(id) : ui::Signal{};
-        ui::begin(box, cut ? id : 0, "said");
+        const ui::Signal s = ui::interact(id);
+        ui::begin(box, id, "said");
         if (cut) std::memcpy(words + std::strlen(words), " \xE2\x80\xA6", 5); // (there is room: it was cut there)
         ui::text(Str(words), look);
         ui::end();
+        words_menu(stage.said, "&Copia", &clicked.note);
         if (cut && s.hovered) ui::set_cursor(ui::Cursor::Hand);
-        clicked.whole = s.clicked;
+        clicked.whole = cut && s.clicked;
     }
     if (stage.reply.len) {
         ui::Style reply;
@@ -258,10 +271,33 @@ bool closed_row(const TurnRow& turn, f32 side) {
     ui::text(ui::frame_str(time), ui::status_style());
     ui::end();
     ui::end();
-    return s.clicked;
+    return s.clicked || (f.keys && ui::key_struck(Key::Enter));
 }
 
-bool asked_band(const Reading& r, f32 side) {
+// As it was written, line by line. Of several empty lines one is left; `capacity` cuts it, not inside a letter.
+void as_written(Str text, char* out, usize capacity) {
+    const auto inside = [](char c) { return (static_cast<u8>(c) & 0xC0) == 0x80; }; // a letter of more than one byte
+    usize length = 0;
+    u32 breaks = 0;
+    text = trimmed(text);
+    for (usize i = 0; i < text.len; ++i) {
+        const char c = text.ptr[i];
+        if (c == '\r') continue;
+        breaks = c == '\n' ? breaks + 1 : 0;
+        if (breaks > 2) continue;
+        if (length + 5 > capacity) { // (three for the sign that it goes on, and the end)
+            if (inside(c))
+                while (length && inside(out[--length])) {} // and the first of its bytes
+            std::memcpy(out + length, "\xE2\x80\xA6", 3);
+            length += 3;
+            break;
+        }
+        out[length++] = c == '\t' ? ' ' : c;
+    }
+    out[length] = 0;
+}
+
+bool asked_band(const Reading& r, f32 side, Str* note) {
     const ui::Theme& t = ui::theme();
     const u64 id = ui::make_id("open_turn");
     const ui::Signal s = ui::interact(id);
@@ -278,7 +314,7 @@ bool asked_band(const Reading& r, f32 side) {
     words.color_emoji = true;
     constexpr usize k_most = 3000; // a whole file may have been pasted there
     char* text = static_cast<char*>(ui::frame_alloc(k_most, 1));
-    one_line(r.asked.len ? r.asked : Str("Prima"), text, k_most);
+    as_written(r.asked.len ? r.asked : Str("Prima"), text, k_most);
     ui::text(Str(text), words);
     char time[40];
     time_at(r.began, time);
@@ -288,10 +324,11 @@ bool asked_band(const Reading& r, f32 side) {
     ui::text(ui::frame_str(time), ui::status_style());
     ui::end();
     ui::end();
+    words_menu(r.asked, "&Copia", note);
     return s.clicked;
 }
 
-void field_row(Reading* r, const Chat& chat, Str question, ui::Color color, f32 side, bool take_focus, ReadingSignal* out) {
+void field_row(Reading* r, const Chat& chat, Str question, f32 height, f32 side, bool take_focus, ReadingSignal* out) {
     const ui::Theme& t = ui::theme();
     const Talk* const talk = chat_talk(chat);
     const bool chooses = talk && talk->chooses && question.len, allows = !question.len && chat.doing == Doing::Asking && chat.terminal;
@@ -337,23 +374,56 @@ void field_row(Reading* r, const Chat& chat, Str question, ui::Color color, f32 
     } else {
         // While there is something to answer in the terminal the keyboard is here all the same, and its Enter goes there.
         const bool can = !chooses && !allows;
-        const u64 field = ui::make_id("##write"), waits = ui::make_id("answers"), now = ui::focus();
+        const u64 field = ui::make_id(k_field), waits = ui::make_id("answers"), now = ui::focus();
         if (take_focus || now == field || now == waits)
             if (const u64 to = can ? field : waits; now != to) ui::set_focus(to);
         if (!can && ui::focusable(waits).keys && ui::key_struck(Key::Enter)) out->terminal = true;
+        if (can && r->draft_grown) {
+            const u32 end = static_cast<u32>(std::strlen(r->draft));
+            ui::field_focus(field, end, end);
+            r->draft_grown = false;
+        }
+        out->pastes = can && ui::focus() == field && ui::key_pressed(Key::V, Mod_Ctrl); // (a text the field takes by itself)
         ui::begin_disabled(!can);
-        ui::text_field("##write", r->draft, sizeof(r->draft), "Scrivi a Claude");
-        out->send = ui::field_ended() == Key::Enter && r->draft[0];
+        ui::AreaDesc desc; // it grows with what is written, and leaves most of the place to what one reads
+        desc.rows = 1;
+        desc.most_rows = clamp(std::floor(height * 0.4f / 19), 2.0f, 10.0f);
+        desc.enter_confirms = true;
+        desc.placeholder = "Scrivi a Claude";
+        const usize before = std::strlen(r->draft);
+        out->send = ui::text_area(k_field, r->draft, sizeof(r->draft), desc) && trimmed(Str(r->draft)).len;
+        if (ui::field_ended() == Key::Enter) ui::set_focus(field); // one goes on writing, also when there was nothing to send
+        out->took_paste = std::strlen(r->draft) != before;
         ui::end_disabled();
         out->typing = ui::focus() == field || ui::focus() == waits;
     }
     ui::end();
-    (void)color;
+}
+
+// The keyboard is on something of the page: a question, the answer one was copying from.
+bool keyboard_in(const ui::Rect& page) {
+    const u64 now = ui::focus();
+    if (!now || now == ui::make_id(k_field) || now == ui::make_id("answers")) return false;
+    const ui::Rect on = ui::last_rect(now);
+    return gfx::rect_h(on) > 0 && on.x0 >= page.x0 && on.x1 <= page.x1 && on.y0 < page.y1 && on.y1 > page.y0;
+}
+
+// The keyboard is there and one begins to write: it is an answer,
+// wherever one had clicked. The letters of this frame would be of nobody: they are put there. A space is for what the keyboard is on.
+bool writes_from(Reading* r, const ui::Rect& page) {
+    const ui::Input& in = ui::input(); // (nothing, under a menu that is open)
+    if (!in.char_count || in.chars[0] <= ' ' || !keyboard_in(page)) return false;
+    usize at = std::strlen(r->draft);
+    for (u32 i = 0; i < in.char_count && at + 5 < sizeof(r->draft); ++i)
+        if (in.chars[i] >= ' ') at += utf8_put(in.chars[i], r->draft + at);
+    r->draft[at] = 0;
+    r->draft_grown = true;
+    return true;
 }
 
 } // namespace
 
-ReadingSignal reading_page(Reading* r, const Chat& chat, const Repo& repo, const Lettering& text, f32 width, bool take_focus) {
+ReadingSignal reading_page(Reading* r, const Chat& chat, const Repo& repo, const Lettering& text, f32 width, f32 height, bool take_focus) {
     const ui::Theme& t = ui::theme();
     ReadingSignal out;
     const ui::Color color = repo_color(repo.color);
@@ -365,7 +435,7 @@ ReadingSignal reading_page(Reading* r, const Chat& chat, const Repo& repo, const
         const ui::Input& in = ui::input();
         const bool wheel = in.wheel > 0 && gfx::rect_contains(view, in.mouse_x, in.mouse_y), same = std::abs(gfx::rect_h(content) - r->height) < 1;
         if (wheel || (!end && content.y0 > r->top + 1 && same)) r->at_end = false;
-        else if (end) r->at_end = true;
+        else if (end && !r->bring_for) r->at_end = true; // (a question that was just opened is not laid out yet)
         const f64 high = static_cast<f64>(gfx::rect_h(content) / ui::scale());
         if (r->at_end && !end) ui::scroll_to("reading", high - 1, high);
         if (r->bring_for && !r->turned) { // what was open above it has closed: the others have moved
@@ -373,8 +443,8 @@ ReadingSignal reading_page(Reading* r, const Chat& chat, const Repo& repo, const
             ui::scroll_to("reading", max_of(at, 0.0), max_of(at, 0.0) + static_cast<f64>(gfx::rect_h(view) / ui::scale()));
             if (--r->bring_for) app::request_frame();
         }
-        const u64 field = ui::make_id("##write"); // one reads with the keys of the pages, without leaving what one writes
-        const i32 page = ui::focus() != field ? 0 : ui::key_pressed(Key::PageDown) ? 1 : ui::key_pressed(Key::PageUp) ? -1 : 0;
+        const u64 field = ui::make_id(k_field); // one reads with the keys of the pages, without leaving what one writes
+        const i32 page = ui::focus() != field && !keyboard_in(view) ? 0 : ui::key_pressed(Key::PageDown) ? 1 : ui::key_pressed(Key::PageUp) ? -1 : 0;
         if (page) {
             const f64 k = static_cast<f64>(ui::scale()), seen = static_cast<f64>(gfx::rect_h(view)) / k, at = max_of(0.0, static_cast<f64>(view.y0 - content.y0) / k + page * seen * 0.9);
             ui::scroll_to("reading", at, at + seen);
@@ -426,7 +496,7 @@ ReadingSignal reading_page(Reading* r, const Chat& chat, const Repo& repo, const
     if (before) rows(0, before);
     if (r->open >= 0 && r->open < static_cast<i32>(r->row_count)) {
         ui::push_id(static_cast<u64>(r->open) + 1);
-        if (asked_band(*r, side) && r->row_count > 1) opens = r->open;
+        if (asked_band(*r, side, &out.note) && r->row_count > 1) opens = r->open;
         const Stages& stages = r->stages;
         const bool works = chat_works(chat) && r->last;
         if (stages.count) {
@@ -448,6 +518,7 @@ ReadingSignal reading_page(Reading* r, const Chat& chat, const Repo& repo, const
                 const bool last = i + 1 == stages.count;
                 const Clicked c = one_stage(stages.items[i], r->whole == static_cast<i32>(i), i == r->from, last, last && works, color, room);
                 if (c.file.len) out.file = c.file;
+                if (c.note.len) out.note = c.note;
                 if (c.whole) {
                     r->whole = static_cast<i32>(i);
                     app::request_frame();
@@ -470,6 +541,8 @@ ReadingSignal reading_page(Reading* r, const Chat& chat, const Repo& repo, const
             if (r->answer.height != was) ui::request_frame_in(0);
             if (s.link.len) out.link = s.link;
             ui::end();
+            const Str picked = ui::reader_selected(r->answer);
+            words_menu(stages.answer, "Copia &tutta la risposta", &out.note, &picked);
         }
         const Str asks = stages.question;
         if (asks.len && (!r->last || !chat_question(chat).len)) { // it has been answered, or needs no answer: a line as the others
@@ -504,7 +577,10 @@ ReadingSignal reading_page(Reading* r, const Chat& chat, const Repo& repo, const
     ui::end();
     ui::end_scroll();
     if (opens >= 0) reading_open(r, opens);
-    field_row(r, chat, chat_question(chat), color, side, take_focus, &out);
+    const bool can_write = chat.terminal && !chat.ended && chat.doing != Doing::Asking;
+    if (opens >= 0) ui::spend_keys(); // the Enter that opens it does not send what is written
+    take_focus = take_focus || opens >= 0 || (can_write && writes_from(r, view));
+    field_row(r, chat, chat_question(chat), height, side, take_focus, &out);
     return out;
 }
 

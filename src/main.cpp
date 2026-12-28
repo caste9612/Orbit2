@@ -49,7 +49,7 @@ constexpr u32 k_none = ~0u, k_the_notes = k_none - 1; // in the place of a chat
 struct State {
     Model model;
     struct { // what goes in the notes of a repository, when they are next on the screen
-        char folder[600] = "", text[8192] = "";
+        char folder[600] = "", text[k_most_note] = "";
         bool at_pointer = false;
     } for_notes;
     // What was asked for in a frame is done at the start of the next, when nothing draws the terminals any more.
@@ -385,6 +385,22 @@ i32 chat_for_notes(const Repo& r) {
     return -1;
 }
 
+// After what is there already, where one writes to a chat that is read. False: there is no room for all of it.
+bool add_to_draft(Reading* page, Str text, char between) {
+    const usize at = std::strlen(page->draft);
+    if (at + text.len + 2 > sizeof(page->draft)) return false;
+    const bool apart = at && page->draft[at - 1] != ' ' && page->draft[at - 1] != '\n';
+    char* const end = page->draft + at + apart;
+    if (apart) page->draft[at] = between;
+    std::memcpy(end, text.ptr, text.len);
+    end[text.len] = 0;
+    page->draft_grown = true;
+    return true;
+}
+
+void say_too_long() { ui::toast("\xC3\x88 troppo lungo per stare qui: dallo a Claude come file", ui::TagKind::Warn); }
+void say_starting() { ui::toast("Claude sta partendo: riprova tra un momento", ui::TagKind::Warn); }
+
 // Written where one types, as a text that is pasted: whether it goes is for the user, who gives the Enter.
 void send_notes(Repo* r) {
     const i32 place = chat_for_notes(*r);
@@ -394,13 +410,31 @@ void send_notes(Repo* r) {
         ui::toast("La chat ti sta chiedendo qualcosa: prima rispondi", ui::TagKind::Warn);
         return;
     }
+    const bool reads = chat.reads && chat.page;
+    if (!reads && !chat_listens(chat)) return say_starting();
     Scratch scratch;
     const Str text = beside_take(r, scratch.arena);
-    if (!text.len || !term::terminal_paste(chat.terminal, text)) return;
-    chat.reads = false; // it is there that it is read again, and sent
+    if (!text.len) return;
+    if (!reads || !add_to_draft(chat.page, text, '\n')) {
+        if (!term::terminal_paste(chat.terminal, text)) return;
+        chat.reads = false;
+    }
     r->current = static_cast<u32>(place);
     g.focus = r->chats[place];
     ui::spend_keys(); // the Enter of the command is not also one for the chat
+    app::request_frame();
+}
+
+// What one wants to say of it, or to say again, is written there.
+void put_in_notes(Repo* r, Str text) {
+    Sheets* const sheets = repo_sheets(&g.model, r);
+    format(g.for_notes.text, sizeof(g.for_notes.text), "%s", text);
+    format(g.for_notes.folder, sizeof(g.for_notes.folder), "%s", r->folder);
+    g.for_notes.at_pointer = false;
+    if (!r->beside) g.model.changed = true;
+    r->beside = true;
+    r->days = false;
+    sheet_show(sheets, 0);
     app::request_frame();
 }
 
@@ -462,8 +496,7 @@ void give_text(u32 slot, Str text) {
         return;
     }
     if (chat.reads && chat.page) { // where one is writing
-        const usize at = std::strlen(chat.page->draft);
-        format(chat.page->draft + at, sizeof(chat.page->draft) - at, "%s%s", at && chat.page->draft[at - 1] != ' ' ? " " : "", text);
+        if (!add_to_draft(chat.page, text, ' ')) return say_too_long();
         g.focus = slot;
         app::request_frame();
         return;
@@ -1238,7 +1271,7 @@ void chat_reading(Repo* r, u32 place, f32 width) {
     ui::begin(all, id, "reading_place");
     const bool focus = g.focus == slot;
     if (focus) g.focus = k_none;
-    const ReadingSignal signal = reading_page(chat.page, chat, *r, g.model.editor, width, focus);
+    const ReadingSignal signal = reading_page(chat.page, chat, *r, g.model.editor, width, gfx::rect_h(ui::last_rect(id)) / ui::scale(), focus);
     ui::end();
     const ui::Input& in = ui::input();
     const bool pressed = in.pressed[0] && gfx::rect_contains(ui::last_rect(id), in.mouse_x, in.mouse_y);
@@ -1254,12 +1287,20 @@ void chat_reading(Repo* r, u32 place, f32 width) {
         if (chat_say(&chat, chat.page->draft)) {
             chat.page->draft[0] = 0;
             chat.page->last = chat.page->at_end = true;
+        } else {
+            say_starting(); // it stays written
         }
         g.focus = slot; // one goes on writing
+    }
+    if (Scratch scratch; signal.pastes && !app::unattended()) {
+        const usize given = os::clipboard_get(scratch.arena).len; // (the field takes it by itself, if there is room)
+        if (!given) paste_other(slot); // a picture, or files: where they are
+        else if (!signal.took_paste && std::strlen(chat.page->draft) + given >= sizeof(chat.page->draft)) say_too_long();
     }
     if (signal.heard) chat_question_heard(&g.model, &chat);
     if (signal.wake) wake(slot);
     if (signal.terminal) turn_reading(r, place);
+    if (signal.note.len) put_in_notes(r, signal.note);
     char inside[600], whole[1400];
     if (signal.file.len) {
         if (r->files && path_inside(r->folder, signal.file, inside, sizeof(inside))) repo_show_change(&g.model, r, inside);
@@ -1787,12 +1828,7 @@ void frame(void*) {
             if (g.beside.larger) text_larger(g.beside.larger, true);
             if (g.beside.send) send_notes(r);
             if (g.beside.link.len) open_page_link(r, g.beside.link);
-            if (g.beside.note.len) { // what is to be said of it one writes there
-                format(g.for_notes.text, sizeof(g.for_notes.text), "%s", g.beside.note);
-                format(g.for_notes.folder, sizeof(g.for_notes.folder), "%s", r->folder);
-                g.for_notes.at_pointer = false;
-                sheet_show(r->sheets, 0);
-            }
+            if (g.beside.note.len) put_in_notes(r, g.beside.note);
             if (g.beside.outside) open_in_browser(is_site(*sheet_now(r->sheets)) ? sheet_now(r->sheets)->path : sheet_now(r->sheets)->text.path);
             if (g.beside.close) turn_beside(r);
             if (both)

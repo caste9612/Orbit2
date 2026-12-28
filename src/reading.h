@@ -6,6 +6,8 @@
 #include "celere/ui/reader.h"
 #include "stages.h"
 
+#include <atomic>
+
 namespace orbit {
 
 struct TurnRow { // a question
@@ -22,6 +24,8 @@ struct Reading {
     JobHandle job;
     bool going = false, known = false, wanted = false;
     bool more = false;   // the job has got something
+    bool another = false; // the job has found another conversation by the same name: from the beginning
+    std::atomic<bool> stop = false; // the job ends as soon as it can: this goes
     u64 at = 0;          // the job's while it goes, with `story`
     Story story;
     Arena row_memory, open_memory;
@@ -41,7 +45,8 @@ struct Reading {
     ui::Reader answer;
     u64 answer_is = 0;   // of which text
 
-    char draft[4000] = ""; // what the user is writing
+    char draft[16384] = ""; // what the user is writing
+    bool draft_grown = false; // something was put at its end: one goes on from there
     bool at_end = true;    // it follows what comes
     i32 bring = -1;        // the question that was opened stays where it was, once it is laid out...
     f32 bring_at = 0;      // ...this far from the top: logical pixels

@@ -589,6 +589,16 @@ if ($Round -eq 'again') {
     if ($typed -cne "Va bene, aggiungilo.`r") { "typed: '$typed'" }
     Check 'it is kept that one reads it' ("$(Get-Content "$work\data\session.txt")" -match 'chat \S{36} Prova del titolo reads')
     Check 'it ends well' ($code -eq 0)
+    # What was asked goes in the notes, to say it again otherwise: the right button on it, and the letter of the command.
+    Run @('--wait', '3400', '--right-click', '900,126', '--wait', '300', '--key', 'A', '--wait', '900', '--key', 'Ctrl+S', '--wait', '500') 'noted' 0
+    $notes = Get-ChildItem "$work\data" -Recurse -File | Where-Object { [IO.File]::ReadAllText($_.FullName) -match 'Aggiungi il file nuovo\.' -and $_.Name -ne 'session.txt' }
+    Check 'what was asked goes in the notes' ($notes.Count -ge 1)
+    # A question of before is opened, and one writes from there, in two lines: they go to the chat together.
+    Remove-Item "$work\config\typed.txt" -ErrorAction SilentlyContinue
+    Run @('--wait', '3400', '--click', '900,90', '--wait', '300', '--type', 'Una', '--key', 'Shift+Enter', '--type', 'due', '--key', 'Enter', '--wait', '900') 'two lines' 0
+    $typed = if (Test-Path "$work\config\typed.txt") { [IO.File]::ReadAllText("$work\config\typed.txt") } else { '' }
+    Check 'one writes wherever one has clicked, on more lines' ($typed -match '^Una[\r\n]+due\r$')
+    if ($typed -notmatch '^Una[\r\n]+due\r$') { "typed: '$($typed -replace "`r", '\r' -replace "`n", '\n')'" }
     # Back to the terminal, that is as it was, and there one types again.
     Remove-Item "$work\config\typed.txt" -ErrorAction SilentlyContinue
     Run @('--wait', '3400', '--key', 'Ctrl+Shift+D', '--wait', '400', '--type', 'x', '--wait', '700') 'back' 0

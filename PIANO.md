@@ -56,7 +56,7 @@ La bozza è approvata («Va bene così», 27 dicembre): poi l'utente ha voluto p
 | Che cosa è cambiato, giorno per giorno | ☑ «Giorni», e l'albero mostra i file di quel giorno |
 | Che cosa sta facendo, e da quanto | ☑ (0.10.0) accanto al nome, al posto di «lavora», quando dura più di quattro secondi: «Tutte le verifiche · 3 min». Anche ciò che va avanti da sé dopo il turno (un comando in sottofondo, un agente mandato a lavorare); «+1» se ce n'è un altro. Viene dalla conversazione (vedi sotto), non dai processi: sotto un `claude` vero restano programmi suoi che non sono comandi dell'agente |
 | Che cosa ha fatto in un turno, da leggere e non da scorrere | ☑ (0.19.0) «Le tappe»: la sezione qui sotto |
-| Se ciò che ha fatto funziona (prove, compilazione) | ☐ non ancora disegnato |
+| Se ciò che ha fatto funziona (prove, compilazione) | ☐ tre disegni da scegliere: tavola 43. I dati ci sono già tutti nella conversazione: i comandi, com'è finito ognuno, i file scritti dopo |
 | Quale parte del programma sta cambiando, e non solo quali file | ☐ un'idea: la mappa dentro Orbit |
 
 ## La mappa
@@ -125,14 +125,19 @@ programma nel terminale è lo stesso e va avanti. Si ricorda, chat per chat.
   comandi (fermandosi sul numero si legge quali) e, in rosso, l'ultimo se è andato male. Poi la risposta intera, come pagina.
 - Ciò che l'utente ha scritto mentre lavorava, e le scelte con la risposta data, sono tappe anch'esse, in evidenza.
 - **La domanda con cui finisce** sta in ambra sopra il campo in cui si risponde. Ciò che si scrive arriva al terminale come incollato, e l'Invio
-  parte 0,15 s dopo: insieme, sarebbe preso per una parte del testo. Una scelta o un permesso si danno nel terminale.
+  parte 0,15 s dopo: insieme, sarebbe preso per una parte del testo. Se intanto Claude chiede un permesso, l'Invio aspetta: lo accetterebbe.
+  Mentre Claude sta partendo non si manda niente, e il testo resta nel campo. Una scelta o un permesso si danno nel terminale.
 - Di un turno lungo si vedono le ultime 40 tappe; le altre con un clic. Una frase più lunga di 320 lettere si apre con un clic.
 
 `src/story.*` legge la conversazione, `src/stages.*` ne fa le tappe (tutti e due solo testo), `src/reading.*` la segue mentre cresce, con un
 job, `src/reading_page.*` la disegna. Provata su una conversazione vera di 388 MB.
 
-Che cosa non fa: niente immagini nei messaggi; di ciò che si scrive su più righe si fa una riga (i testi lunghi si preparano negli appunti, che
-portano al terminale); le righe che un comando ha cambiato ci sono solo se Claude Code le dice.
+- **Il campo in cui si risponde** cresce con il testo, fino a dieci righe (0.21.0): Invio manda, Maiusc+Invio va a capo. Vi si incolla o vi si
+  lascia una schermata o un file: ne resta il percorso, come nel terminale. «Manda alla chat» degli appunti mette lì il testo, senza lasciare la lettura.
+  Si comincia a scrivere da dove si è, anche dopo un clic su una domanda o sulla risposta. Pagina su e giù fanno scorrere la conversazione.
+- **Il tasto destro** su una domanda, una frase o la risposta: copiarla, o metterla negli appunti (di una risposta anche solo la parte scelta).
+
+Che cosa non fa: niente immagini nei messaggi; le righe che un comando ha cambiato ci sono solo se Claude Code le dice; ciò che si stava scrivendo nel campo non resta chiudendo Orbit.
 
 ## Registrare le modifiche
 
