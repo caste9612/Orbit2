@@ -1,6 +1,6 @@
 {
   "nome": "Orbit 2",
-  "adesso": "Il nucleo \u00e8 scritto, e ogni chat dice che cosa sta facendo. Da provare per primi: come disporre le chat, sostituire in un file, e il comando accanto al nome.",
+  "adesso": "Un Markdown si legge come una pagina, e ogni chat dice che cosa sta facendo. Da provare per primi: aprire un .md dall'albero, come disporre le chat, sostituire in un file.",
   "versioni": [
     { "numero": "0.1.0", "commit": "9be0712", "cosa": "Repository e chat affiancate", "stato": "approvata" },
     { "numero": "0.2.0", "commit": "ccd473c", "cosa": "L'explorer a colori, il terminale \u00aba filo\u00bb", "stato": "approvata" },
@@ -26,7 +26,8 @@
     { "numero": "0.8.13", "commit": "81bf591", "cosa": "Le chat appena aperte stanno sotto \u00abDa cominciare\u00bb", "stato": "da-provare", "schermata": "tutte" },
     { "numero": "0.8.14", "commit": "1bb2f56", "cosa": "L'albero non si sposta sotto il puntatore mentre una chat scrive", "stato": "da-provare", "schermata": "aspetta" },
     { "numero": "0.9.0", "commit": "d69679a", "cosa": "Le chat come vuoi tu, e il codice a colori", "stato": "da-provare", "schermata": "file-affiancate" },
-    { "numero": "0.10.0", "commit": "d9b7c31", "cosa": "Ogni chat dice che cosa sta facendo; nei file si sostituisce, si va a una riga, si commenta", "stato": "da-provare", "schermata": "esegue" }
+    { "numero": "0.10.0", "commit": "d9b7c31", "cosa": "Ogni chat dice che cosa sta facendo; nei file si sostituisce, si va a una riga, si commenta", "stato": "da-provare", "schermata": "esegue" },
+    { "numero": "0.11.0", "commit": "fb42349", "cosa": "Un Markdown si apre come una pagina da leggere", "stato": "da-provare", "schermata": "pagina" }
   ],
   "parti": [
     {
