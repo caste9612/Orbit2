@@ -1,6 +1,6 @@
 {
   "nome": "Orbit 2",
-  "adesso": "Ogni cosa al suo posto: le chat hanno la loro barra, Git sta accanto ai File e non pi\u00f9 tra gli appunti, e \u00abAppunti e file\u00bb non c'\u00e8 pi\u00f9. Da provare per primi: \u00abGit\u00bb a sinistra (Ctrl+Maiusc+G) e un clic su un file da committare; il disegno a destra nella barra delle chat; l'occhio su una chat.",
+  "adesso": "Orbit si ricorda di pi\u00f9, e meglio. Da provare: togli un repository e riaprilo, e ci sono le sue chat; chiudi Orbit con un file aperto a met\u00e0, e torna l\u00ec; scrivi \u00abclaude\u00bb in un terminale, e diventa una chat che la volta dopo riprende.",
   "versioni": [
     { "numero": "0.1.0", "commit": "9be0712", "cosa": "Repository e chat affiancate", "stato": "approvata" },
     { "numero": "0.2.0", "commit": "ccd473c", "cosa": "L'explorer a colori, il terminale \u00aba filo\u00bb", "stato": "approvata" },
@@ -47,7 +47,8 @@
     { "numero": "0.24.1", "commit": "41c611f", "cosa": "Cercando, una maiuscola accentata vale come la minuscola; nell'albero file2 viene prima di file10", "stato": "da-provare", "schermata": "git" },
     { "numero": "0.25.0", "commit": "2627ec2", "cosa": "Se ci\u00f2 che ha fatto funziona: com'\u00e8 finita l'ultima prova, in fondo alla chat", "stato": "da-provare", "schermata": "prove" },
     { "numero": "0.25.1", "commit": "7b5c88c", "cosa": "Gli elenchi si scorrono tutti allo stesso modo, e il tasto destro accende la riga di cui parla il menu", "stato": "da-provare", "schermata": "menu-file" },
-    { "numero": "0.26.0", "commit": "3a7f7a6", "cosa": "Le chat hanno la loro barra, Git sta accanto ai File, e \u00abAppunti e file\u00bb non c'\u00e8 pi\u00f9", "stato": "da-provare", "schermata": "git" }
+    { "numero": "0.26.0", "commit": "3a7f7a6", "cosa": "Le chat hanno la loro barra, Git sta accanto ai File, e \u00abAppunti e file\u00bb non c'\u00e8 pi\u00f9", "stato": "da-provare", "schermata": "git" },
+    { "numero": "0.27.0", "commit": "b538359", "cosa": "Ci\u00f2 che era aperto torna com'era: un repository tolto, le cartelle, il punto nei file, un claude avviato a mano", "stato": "da-provare", "schermata": "persa" }
   ],
   "parti": [
     {
@@ -268,6 +269,18 @@
           "cosa": "Chiudi Orbit e lo riapri: ogni chat ricomincia da dov'era, quando guardi il suo repository. Se ti aveva chiesto qualcosa, ti aspetta ancora.",
           "schermate": [], "prove": ["e2e again", "test_session"],
           "filo": [ { "scena": "tutte", "misura": "1500x860", "ritaglio": ["title#4", "chat_row#8"], "margine": 6, "taglio": [0, 0, 0.62, 1], "gesto": "In attesa di essere guardate" } ] },
+        { "id": "chat-torna", "nome": "Un repository tolto ritorna com'era", "da": "0.27.0", "stato": "da-provare",
+          "cosa": "Lo togli da Orbit, e quando riapri la cartella ci sono le sue chat, i file aperti, il punto in cui eri in ognuno, le cartelle dell'albero. Il punto nei file e le cartelle tornano anche chiudendo Orbit.",
+          "schermate": [], "prove": ["e2e remembers", "test_session"], "codice": ["src/session.*"],
+          "filo": [ { "scena": "aspetta", "azioni": "--right-click @repo_tab#0:40 --key T", "ritaglio": ["dialog"], "margine": 24, "gesto": "Lo togli" }, { "scena": "file", "misura": "1500x860", "ritaglio": ["explorer", "beside"], "gesto": "Lo riapri: cartelle, file, righe" } ] },
+        { "id": "chat-persa", "nome": "Una conversazione che non c'\u00e8 pi\u00f9", "da": "0.27.0", "stato": "da-provare",
+          "cosa": "La chat lo dice e tiene nome e posto; prima se ne apriva una vuota senza dirlo. \u00abRicomincia\u00bb ne apre una nuova l\u00ec, \u00abRiprova\u00bb guarda ancora. Claude Code cancella da s\u00e9 quelle pi\u00f9 vecchie di 30 giorni.",
+          "schermate": ["persa"], "prove": ["e2e remembers"],
+          "filo": [ { "scena": "persa", "misura": "1200x700", "ritaglio": ["chat#1"], "gesto": "Lo dice" } ] },
+        { "id": "chat-copia", "nome": "Se ci\u00f2 che era aperto non si legge", "da": "0.27.0", "stato": "da-provare",
+          "cosa": "Un disco pieno, la corrente che va via: Orbit prende la copia dell'ultimo giorno buono, e lo dice. Ne tiene quattordici.",
+          "schermate": ["copia"], "prove": ["e2e remembers", "test_session"],
+          "filo": [ { "scena": "copia", "misura": "1200x700", "azioni": "--frames 4", "ritaglio": ["toast"], "margine": 8, "gesto": "All'avvio" } ] },
         { "id": "chat-finita", "nome": "Quando il suo programma finisce", "da": "0.8.3", "stato": "da-provare",
           "cosa": "Lo dice, e il cursore non c'\u00e8 pi\u00f9. Invio, o \u00abRiprendi\u00bb, e va avanti da dov'era; un terminale si riapre.",
           "schermate": [], "prove": ["e2e terminal"],
@@ -331,6 +344,10 @@
           "cosa": "PowerShell, nella cartella del repository.",
           "schermate": [], "prove": ["e2e shells"],
           "filo": [ { "scena": "aspetta", "ritaglio": ["chat#2"], "taglio": [0, 0, 1, 0.6], "gesto": "Ctrl+Maiusc+T" } ] },
+        { "id": "term-claude", "nome": "Un claude avviato a mano", "da": "0.27.0", "stato": "da-provare",
+          "cosa": "Scrivi \u00abclaude\u00bb in un terminale: finch\u00e9 gira \u00e8 una chat come le altre, con nome, domanda e file toccati, e la volta dopo riprende. Quando finisce torna il terminale.",
+          "schermate": [], "prove": ["e2e remembers", "test_claude_files"],
+          "filo": [ { "scena": "aspetta", "ritaglio": ["chat#2"], "taglio": [0, 0, 1, 0.6], "gesto": "Un terminale" }, { "scena": "aspetta", "ritaglio": ["chat#1"], "taglio": [0, 0, 1, 0.6], "gesto": "Con claude dentro, una chat" } ] },
         { "id": "term-copia", "nome": "Copiare e incollare", "da": "0.2.0", "stato": "approvata",
           "cosa": "Selezionare copia. Il tasto destro incolla.",
           "schermate": [], "prove": [],
@@ -406,6 +423,7 @@
           "schermate": ["prove", "prove-quando", "tutte"], "prove": ["e2e tries", "test_trial", "test_talk"],
           "codice": ["src/trial.*"],
           "filo": [ { "scena": "prove", "misura": "1500x620", "ritaglio": ["chat_footer#0"], "taglio": [0.6, 0, 1, 1], "gesto": "Passate" }, { "scena": "prove", "misura": "1500x620", "ritaglio": ["chat_footer#1"], "taglio": [0.4, 0, 1, 1], "gesto": "Poi ha scritto altro" }, { "scena": "prove", "misura": "1500x620", "ritaglio": ["chat_footer#2"], "taglio": [0.4, 0, 1, 1], "gesto": "Non passate" }, { "scena": "tutte", "misura": "1500x860", "ritaglio": ["chat_row#2"], "gesto": "In tutte le chat" } ] },
+        { "id": "att-foglio", "nome": "Il foglio dell'agente", "stato": "idea", "cosa": "Lo scopo, i passi e che cosa resta, scritti da lui. Costa token a ogni richiesta." },
         { "id": "att-mappa", "nome": "Questa mappa, dentro Orbit", "stato": "idea", "cosa": "Per ogni repository. Quando una chat tocca un file, si accende la funzione a cui appartiene." }
       ]
     },
