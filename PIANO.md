@@ -266,8 +266,11 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 
 ## Limiti di oggi
 
-- **Passando a Celere 0.118 o dopo** si cambiano prima tre punti che contano su due pezzi di un'arena uno attaccato all'altro: `turns` e `steps` in
-  `src/story.cpp`, `rows` in `src/reading.cpp`. Dopo il primo elemento vogliono `extend_array`, o la build `asan` si ferma. La release va bene com'è.
+- **Passando a Celere 0.118 o dopo** si cambiano insieme tre righe, che contano su due pezzi di un'arena uno attaccato all'altro: senza, la build
+  `asan` si ferma (la release va bene com'è). Provate dalla chat del framework il 28 dicembre 2026 con 71 test e 97 schermate; `tests/e2e.ps1` no.
+  - `src/story.cpp`, `turn_begin`: `Turn* t = new (arena_extend(&s->turn_memory, sizeof(Turn))) Turn();`
+  - `src/story.cpp`, `step_add`: `Step* step = new (arena_extend(&s->step_memory, sizeof(Step))) Step();`
+  - `src/reading.cpp`, `make_rows`: `extend_array<TurnRow>` al posto di `push_array<TurnRow>`.
 - Che una frase sia una domanda lo dice il punto interrogativo, se dopo non c'è molto altro: una domanda retorica conta, e una
   fatta senza punto interrogativo no.
 - Sei chat per repository, sedici repository, 48 chat in tutto.
