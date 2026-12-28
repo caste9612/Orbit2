@@ -160,7 +160,7 @@ void paint_map(void* user, gfx::DrawList* list, ui::Rect r) {
         }
         const f32 x = px(g.map.x[i]), y = py(static_cast<f32>(level) * k_level);
         if (!there || x < r.x0 - 10 * k || x > r.x1 + 10 * k) continue;
-        const f32 half = (c.parent_count > 1 ? 4.0f : 5.5f) * k, edge = 2.4f * k;
+        const f32 half = 5.5f * k, edge = 2.4f * k;
         const bool hollow = graph.server && !c.sent;
         gfx::draw_rect(list, ui::Rect{x - half, y - half, x + half, y + half}, color_of(c.line), half);
         gfx::draw_rect(list, ui::Rect{x - half + edge, y - half + edge, x + half - edge, y + half - edge}, hollow ? look.ground : gfx::mix(gfx::hex(0xF2F2F5), look.ground, c.line == g.hot ? 0.0f : look.fade), half - edge);
