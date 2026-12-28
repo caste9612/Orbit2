@@ -396,9 +396,13 @@ BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
             in.take_focus = s->take_focus;
             s->take_focus = false;
         }
+        find_look(page_ready(sheet));
+        bool found = false;
+        const bool looking = find_strip({d, &sheet->page}, width, &found);
+        in.take_focus = in.take_focus || found;
         const ui::ReaderSignal signal = page_show(sheet, r->folder, text, repo_color(r->color), in);
         page_menu(s, *sheet, &out);
-        here = signal.focused && ui::window_active();
+        here = (signal.focused || looking || found) && ui::window_active();
         if (signal.link.len) out.link = ui::frame_str(signal.link);
         if (signal.zoom != 0) out.larger = signal.zoom > 0 ? 1 : -1;
     } else {
@@ -441,7 +445,7 @@ BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
         }
         find_look(d, &look, &in, repo_color(r->color));
         bool found = false;
-        bool looking = find_strip(d, width, &found), gone = false;
+        bool looking = find_strip({d}, width, &found), gone = false;
         looking = line_strip(d, &gone) || looking;
         found = found || gone;
         in.take_focus = in.take_focus || found; // the keyboard goes back to the text, where one has come to

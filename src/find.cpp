@@ -8,7 +8,7 @@ constexpr f32 k_strip = 34;
 struct Find {
     edit::Finder finder;
     edit::Finder everywhere;      // find_light
-    edit::Document* of = nullptr; // the text it was opened on
+    const void* of = nullptr;     // the text it was opened on, or the page
     char typed[256] = "";         // what the last jump was for
     bool open = false, opens = false;
     bool jumps = false;           // something else has been written: to the first one from where one was
@@ -33,16 +33,39 @@ Line g_line;
 u32 selected_from(const edit::Document& d) { return min_of(d.caret.at, d.caret.anchor); }
 u32 selected_to(const edit::Document& d) { return max_of(d.caret.at, d.caret.anchor); }
 
+u32 selected_from(const Searched& in) { return in.page ? min_of(in.page->caret, in.page->anchor) : selected_from(*in.text); }
+
 i32 one_at(const edit::Document& d) { // the place that is selected, if what is selected is one
     if (!g.valid || !g.finder.count || selected_to(d) - selected_from(d) != g.finder.needle_len) return -1;
     const i32 at = edit::finder_step(g.finder, selected_from(d), 1);
     return at >= 0 && g.finder.hits[at] == selected_from(d) ? at : -1;
 }
 
-void go_to(edit::Document* d, i32 which) {
-    if (which < 0) return;
-    ui::editor_select(d, g.finder.hits[which], g.finder.hits[which] + g.finder.needle_len);
+i32 one_at(const Searched& in) { return in.page ? ui::reader_found(*in.page) : one_at(*in.text); }
+u32 total(const Searched& in) { return in.page ? in.page->found_total : g.finder.total; }
+
+// To the first one from where one was, or to the one after or before the one that is selected.
+void move(const Searched& in) {
+    if (!g.jumps && !g.step) return;
+    const u32 from = g.jumps ? g.from : selected_from(in) + (g.step > 0 && one_at(in) >= 0 ? 1u : 0u);
+    const i32 by = g.jumps ? 1 : g.step;
+    g.jumps = false;
+    g.step = 0;
+    if (!g.finder.needle[0]) return;
+    const i32 to = in.page ? ui::reader_find_step(*in.page, from, by) : edit::finder_step(g.finder, from, by);
+    if (to < 0) return;
+    if (in.page) ui::reader_select(in.page, in.page->found[to], in.page->found[to] + in.page->found_len);
+    else ui::editor_select(in.text, g.finder.hits[to], g.finder.hits[to] + g.finder.needle_len);
     app::request_frame(); // what is around the text goes by where one is
+}
+
+// Where one is looking from: what is selected, or else, on a page, the first words in view.
+u32 place(const Searched& in) {
+    if (!in.page || in.page->caret != in.page->anchor) return selected_from(in);
+    const u32 line = ui::reader_line(*in.page);
+    for (u32 i = 0; i < in.page->page.count; ++i)
+        if (in.page->page.blocks[i].line >= line) return in.page->page.blocks[i].from;
+    return 0;
 }
 
 // The one that is selected becomes the other text, and one goes to the next. None is: to the next, and it is seen before it is changed.
@@ -159,16 +182,19 @@ bool line_strip(edit::Document* d, bool* leaves) {
     return here && !*leaves;
 }
 
-void find_open(edit::Document* d, bool replacing) {
+void find_open(const Searched& in, bool replacing) {
     g_line.of = nullptr;
     g.replacing = replacing;
     g.opens = g.open = true;
-    g.of = d;
-    g.from = selected_from(*d);
-    const u32 length = selected_to(*d) - selected_from(*d);
-    if (length && length < sizeof(g.finder.needle) && edit::buffer_line_of(d->buffer, selected_from(*d)) == edit::buffer_line_of(d->buffer, selected_to(*d))) {
-        Scratch scratch;
-        format(g.finder.needle, sizeof(g.finder.needle), "%s", edit::buffer_range(d->buffer, selected_from(*d), selected_to(*d), scratch.arena));
+    g.of = in.page ? static_cast<const void*>(in.page) : in.text;
+    g.from = place(in);
+    Scratch scratch;
+    const edit::Document& d = *in.text;
+    const Str selected = in.page ? ui::reader_selected(*in.page) : edit::buffer_range(d.buffer, selected_from(d), min_of(selected_to(d), selected_from(d) + 256), scratch.arena);
+    bool one_line = selected.len && selected.len < sizeof(g.finder.needle);
+    for (usize i = 0; i < selected.len && one_line; ++i) one_line = selected.ptr[i] != '\n';
+    if (one_line) {
+        format(g.finder.needle, sizeof(g.finder.needle), "%s", selected);
         format(g.typed, sizeof(g.typed), "%s", g.finder.needle); // it is there already
     }
     app::request_frame();
@@ -195,20 +221,29 @@ void find_look(edit::Document* d, ui::EditorLook* look, ui::EditorInput* in, ui:
         g.of = d;
         g.from = selected_from(*d);
     }
-    if (g.valid && (g.jumps || g.step)) {
-        if (g.jumps) go_to(d, edit::finder_step(g.finder, g.from, 1));
-        else go_to(d, edit::finder_step(g.finder, g.step > 0 && one_at(*d) >= 0 ? selected_from(*d) + 1 : selected_from(*d), g.step));
-        g.jumps = false;
-        g.step = 0;
-    }
-    if (!g.finder.needle[0]) g.jumps = false, g.step = 0;
+    if (g.valid || !g.finder.needle[0]) move({d});
     look->found = color;
     in->finder = g.valid ? &g.finder : nullptr;
     in->current_hit = one_at(*d);
 }
 
-bool find_strip(edit::Document* d, f32 width, bool* closed) {
+void find_look(ui::Reader* page) {
+    edit::finder_update(&g.finder, nullptr); // they are for the text
+    edit::finder_update(&g.everywhere, nullptr);
+    ui::reader_find(page, g.open ? g.finder.needle : g.everywhere.needle, g.open && g.finder.match_case);
+    if (!g.open) return;
+    g.valid = true;
+    g.replacing = false; // that is of the text
+    if (g.of != page) {
+        g.of = page;
+        g.from = place({nullptr, page});
+    }
+    move({nullptr, page});
+}
+
+bool find_strip(const Searched& in, f32 width, bool* closed) {
     if (!g.open) return false;
+    edit::Document* const d = in.text;
     // The fields one under the other, and beside each what can be done with it: so Tab goes from what is looked for to what is
     // to take its place, and not through the arrows.
     ui::Style both;
@@ -249,13 +284,13 @@ bool find_strip(edit::Document* d, f32 width, bool* closed) {
     }
     if (ended == Key::Enter) {
         i32 by = 1;
-        const ui::Input& in = ui::input();
-        for (u32 i = 0; i < in.key_count; ++i)
-            if (in.keys[i].key == Key::Enter && (in.keys[i].mods & Mod_Shift)) by = -1;
+        const ui::Input& keys = ui::input();
+        for (u32 i = 0; i < keys.key_count; ++i)
+            if (keys.keys[i].key == Key::Enter && (keys.keys[i].mods & Mod_Shift)) by = -1;
         find_step(by);
         ui::set_focus(field);
     }
-    const bool any = g.valid && g.finder.count && g.finder.needle[0];
+    const bool any = g.valid && total(in) && g.finder.needle[0];
     if (done == Key::Enter) {
         if (any) replace_one(d);
         ui::set_focus(other);
@@ -270,11 +305,11 @@ bool find_strip(edit::Document* d, f32 width, bool* closed) {
         room.pad = ui::pad(6, 0);
         room.cross = ui::Align::End;
         ui::begin(room, 0, "found");
-        const i32 at = one_at(*d);
+        const i32 at = one_at(in);
         const ui::TextStyle words = ui::status_style();
-        if (!g.finder.total) ui::text("nessuno", words);
-        else if (at >= 0) ui::textf(words, "%d di %u", at + 1, g.finder.total);
-        else ui::textf(words, "%u", g.finder.total);
+        if (!total(in)) ui::text("nessuno", words);
+        else if (at >= 0) ui::textf(words, "%d di %u", at + 1, total(in));
+        else ui::textf(words, "%u", total(in));
         ui::end();
     }
     if (ui::icon_button(ui::Icon::ArrowUp, "up", {.enabled = any})) find_step(-1);
@@ -283,12 +318,14 @@ bool find_strip(edit::Document* d, f32 width, bool* closed) {
     ui::tooltip("Dopo (Invio)");
     ui::spacer();
     if (roomy) case_switch();
-    if (ui::icon_button(ui::Icon::Edit, "replacing")) {
-        g.replacing = !g.replacing;
-        g.to_with = g.replacing;
-        app::request_frame();
+    if (!in.page) {
+        if (ui::icon_button(ui::Icon::Edit, "replacing")) {
+            g.replacing = !g.replacing;
+            g.to_with = g.replacing;
+            app::request_frame();
+        }
+        ui::tooltip("Sostituisci (Ctrl H)");
     }
-    ui::tooltip("Sostituisci (Ctrl H)");
     *closed = ui::icon_button(ui::Icon::Close, "close") || ended == Key::Escape || done == Key::Escape;
     ui::end();
     if (g.replacing) {

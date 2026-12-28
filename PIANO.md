@@ -151,7 +151,7 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 | Cercare dentro i file | Ctrl+Maiusc+F, o la lente e «Testo»: lo fa `git grep`, che lascia fuori ciò che dice `.gitignore`. Ciò che è selezionato nel file è già la parola da cercare |
 | Scorrere ciò che si è trovato | Le frecce: il file accanto si apre su ogni punto. Invio ci va a scrivere; un clic sul nome di un file ne chiude le righe |
 | Se intanto una chat scrive | Si cerca di nuovo, al più ogni due secondi; l'elenco cambia quando la risposta è intera |
-| Cercare nel file aperto, o negli appunti | Ctrl+F, o la lente in fondo; «Aa» distingue le maiuscole. In un terminale quel tasto resta del programma |
+| Cercare nel file aperto, o negli appunti | Ctrl+F, o la lente in fondo; «Aa» distingue le maiuscole. Un Markdown letto come pagina resta una pagina. In un terminale quel tasto resta del programma |
 | Sostituire | Ctrl+H: una seconda riga sotto la ricerca, e Tab va dall'una all'altra. Invio cambia quello scelto e va al prossimo; «Tutti» in un solo passo di Ctrl+Z |
 | Andare a una riga | Ctrl+G: il testo è già lì mentre si scrive il numero; Esc torna dov'era |
 | Le righe intere | Ctrl+/ commenta, Ctrl+D duplica, Ctrl+Maiusc+Su e Giù spostano, Ctrl+C senza selezione prende la riga. Anche dal tasto destro sul testo |
@@ -204,10 +204,11 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 | Un file lasciato sugli appunti, un'immagine incollata lì | 0.102.0: `EditorInput::insert`, `EditorSignal::paste_other` |
 | Il conto delle schede quando non ci stanno tutte, ora anche di Stilo | 0.97.0: `ui::tabs_fit` |
 | Il codice a colori; i file di Arduino | 0.103.0: `EditorLook::code` |
+| Rust, Java, Lua, SQL, shell, TOML; il programma dentro Razor, Svelte e Astro | 0.108.0 |
 | Commentare, spostare, duplicare righe; la parentesi compagna; sostituire | 0.104.0: `ui::EditorCommand`, `edit::finder_replace_all` |
 | Dopo un menu aperto con Alt ciò che si scriveva andava perso | corretto nella 0.104.0 |
 | Un menu col tasto destro nel testo | 0.105.0: `ui::begin_context_menu()` dopo `ui::editor()` |
-| Un Markdown come una pagina da leggere, con le sue immagini | 0.106.0 e 0.107.0: `ui::reader`, `app::page_picture`. Servirà anche a una chat vista a messaggi |
+| Un Markdown come una pagina da leggere, con le sue immagini | 0.106.0 e 0.107.0: `ui::reader`, `app::page_picture`; 0.109.0: `ui::reader_find`. Servirà anche a una chat vista a messaggi |
 | Una fotografia chiesta male apriva una finestra vera | corretto nella 0.106.0 |
 | Le virgolette dentro un argomento (`\"`) non sono lette | lasciato così: cambierebbe le applicazioni già installate |
 

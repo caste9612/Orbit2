@@ -146,6 +146,11 @@ constexpr const char* k_readme = "<p align=\"center\"><img src=\"assets/orbit2.p
                                  "| Pannello | Memoria | Si apre in |\n|---|--:|--:|\n| Orologio | 1,2 MB | 8 ms |\n| Volume | 1,9 MB | 11 ms |\n\n> La barra non si aggiorna mentre c'\xC3\xA8 un gioco a tutto schermo.\n\n"
                                  "## Le regole\n\n1. Un pannello alla volta\n2. Ci\xC3\xB2 che si apre si chiude con `Esc`\n   - anche il calendario\n   - anche il volume\n3. *Niente* di pi\xC3\xB9 largo dello schermo\n";
 constexpr const char* k_readme_hunks = "@@ -20,0 +20,1 @@\n@@ -25,0 +26,2 @@\n";
+constexpr const char* k_razor = "@page \"/misure\"\n@using Officina.Misure\n@inject Archivio Dati\n\n<h1 class=\"titolo\">Misure</h1>\n\n<div class=\"filtri\">\n"
+                                "    @foreach (var stato in Stati.Tutti)\n    {\n        <button class=\"chip @(scelto == stato ? \"attivo\" : \"\")\" @onclick=\"() => Scegli(stato)\">@stato.Nome</button>\n    }\n</div>\n\n"
+                                "@if (righe.Count == 0)\n{\n    <p>Nessuna misura.</p>\n}\nelse\n{\n    <Tabella Righe=\"@righe\" />\n}\n\n"
+                                "@code {\n    List<Misura> righe = [];\n    Stato? scelto;\n\n    // Solo quelle dello stato scelto.\n    async Task Scegli(Stato stato)\n    {\n        scelto = stato;\n"
+                                "        righe = await Dati.Leggi(stato, massimo: 300);\n    }\n}\n";
 constexpr const char* k_hunks = "@@ -3,0 +4,3 @@\n@@ -9 +12 @@\n@@ -16,2 +18,0 @@\n";
 
 constexpr const char* k_inside = "docs/temi.md:1:3:# Tema chiaro e tema scuro\n"
@@ -180,8 +185,8 @@ void scene_make(Model* m, Str name) {
     add_chat(m, 0, "Terminale", Doing::Working);
     add_chat(m, 2, "Ricerca nei file", Doing::Resting);
     const bool all = str_eq(name, "tutte"), days = str_eq(name, "giorni"), notes = str_eq(name, "appunti"), picture = str_eq(name, "immagine"),
-               page = str_eq(name, "pagina"),
-               file = str_eq(name, "file") || str_eq(name, "scontro") || picture || page, many = str_eq(name, "tanti"), runs = str_eq(name, "esegue");
+               page = str_eq(name, "pagina"), razor = str_eq(name, "razor"),
+               file = str_eq(name, "file") || str_eq(name, "scontro") || picture || page || razor, many = str_eq(name, "tanti"), runs = str_eq(name, "esegue");
     if (str_eq(name, "molte")) { // more repositories than there is room for
         constexpr const char* k_more[] = {"microscopio.net", "Banco", "Tavolo luminoso", "dotfiles", "Compressore", "un-progetto-dal-nome-che-non-finisce-mai", "Appunti", "Sito"};
         for (const char* more : k_more) {
@@ -263,6 +268,7 @@ void scene_make(Model* m, Str name) {
         m->repos[1].days = days;
         Sheets* sheets = repo_sheets(m, &m->repos[1]);
         if (page) sheets_invent(sheets, k_notes, "README.md", k_readme, k_readme_hunks);
+        else if (razor) sheets_invent(sheets, k_notes, "src/Misure.razor", k_razor, "");
         else sheets_invent(sheets, k_notes, "src/tema.cpp", k_code, k_hunks);
         if (picture) sheets_invent_picture(sheets, "assets/orbit2.png");
         sheets->current = file ? sheets->count - 1 : 0;

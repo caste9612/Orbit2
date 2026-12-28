@@ -607,16 +607,14 @@ void commands() {
             g.model.changed |= g.model.as_text != sheet->writing;
             r->sheets->as_text = g.model.as_text = sheet->writing; // and so the next ones
             if (!page_shown(*sheet) || g.beside.in_file) r->sheets->take_focus = true;
-            if (page_shown(*sheet)) find_close();
         }
-        // What is looked for, or changed, is in the text.
+        // A page is searched as it is read; what is changed is in the text.
         if (text && (((g.beside.in_notes || g.beside.in_file || elsewhere) && ui::command(k_find)) || g.beside.find)) {
-            page_turn(sheet, false);
-            find_open(&sheet->text);
+            find_open({&sheet->text, page_shown(*sheet) ? &sheet->page : nullptr});
         }
         if (text && (((g.beside.in_notes || g.beside.in_file || elsewhere) && ui::command(k_replace)) || g.beside.replace)) {
             page_turn(sheet, false);
-            find_open(&sheet->text, true);
+            find_open({&sheet->text}, true);
         }
         if (text && sheet->path[0] && (((g.beside.in_file || elsewhere) && ui::command(k_line)) || g.beside.line)) {
             page_turn(sheet, false);

@@ -131,10 +131,11 @@
           "schermate": ["file"], "prove": ["e2e writes"],
           "filo": [ { "scena": "file", "misura": "1500x860", "ritaglio": ["beside"], "taglio": [0, 0, 1, 0.62], "gesto": "Clic nell'explorer" } ] },
         { "id": "file-colori", "nome": "I colori del codice", "da": "0.9.0", "stato": "da-provare",
-          "cosa": "Parole del linguaggio, nomi, testi, numeri e commenti, ognuno con il suo. Anche nei file di Arduino, e nello stile dentro una pagina HTML.",
+          "cosa": "Parole del linguaggio, nomi, testi, numeri e commenti, ognuno con il suo. Ventuno linguaggi: anche Rust, Java, Lua, SQL, shell e TOML, e il C# o il TypeScript dentro Razor, Svelte e Astro.",
           "decisione": "Tavola 38: \u00abmi piacciono i colori di Visual Studio 2026\u00bb",
-          "schermate": ["codice"], "prove": [], "codice": ["src/signs.*"],
-          "filo": [ { "scena": "file", "misura": "1500x860", "ritaglio": ["beside"], "taglio": [0, 0, 1, 0.62], "gesto": "Un file aperto" } ] },
+          "schermate": ["codice", "razor"], "prove": [], "codice": ["src/signs.*"],
+          "filo": [ { "scena": "file", "misura": "1500x860", "ritaglio": ["beside"], "taglio": [0, 0, 1, 0.62], "gesto": "Un file aperto" },
+                    { "scena": "razor", "misura": "1500x860", "ritaglio": ["beside"], "taglio": [0, 0, 1, 0.9], "gesto": "Uno con due linguaggi" } ] },
         { "id": "file-schede", "nome": "Tanti file aperti", "da": "0.8.3", "stato": "da-provare",
           "cosa": "Fino a quindici: quelli che non ci stanno sono in un menu, sotto il loro numero. Il tasto destro chiude, chiude gli altri, mostra nell'albero. Ctrl+W chiude quello davanti.",
           "comandi": ["k_close"], "schermate": ["scheda-menu"], "prove": ["e2e writes"],
@@ -186,9 +187,10 @@
         { "id": "file-leggi", "nome": "Un Markdown come pagina", "da": "0.11.0", "stato": "da-provare",
           "cosa": "Un .md si apre da leggere: titoli, tabelle, immagini, caselle, codice a colori, una barra verde dove \u00e8 cambiato. I collegamenti aprono i file del repository. \u00abScrivi\u00bb in fondo porta al testo nello stesso punto, e la scelta resta.",
           "decisione": "Tra le cose volute dall'inizio: \u00abFile e Markdown\u00bb",
-          "comandi": ["k_read"], "schermate": ["pagina", "pagina-testo", "pagina-menu"], "prove": ["test_link_path", "e2e pages"], "codice": ["src/page.*", "src/link_path.*"],
+          "comandi": ["k_read"], "schermate": ["pagina", "pagina-cerca", "pagina-testo", "pagina-menu"], "prove": ["test_link_path", "e2e pages"], "codice": ["src/page.*", "src/link_path.*"],
           "filo": [ { "scena": "pagina", "misura": "1500x860", "ritaglio": ["beside"], "gesto": "Clic nell'explorer" },
-                    { "scena": "pagina", "misura": "1500x860", "azioni": "--key Ctrl+Shift+V", "ritaglio": ["beside"], "gesto": "\u00abScrivi\u00bb, o Ctrl+Maiusc+V" } ] }
+                    { "scena": "pagina", "misura": "1500x860", "azioni": "--key Ctrl+Shift+V", "ritaglio": ["beside"], "gesto": "\u00abScrivi\u00bb, o Ctrl+Maiusc+V" },
+                    { "scena": "pagina", "misura": "1500x860", "azioni": "--click 600,300 --key Ctrl+F --type volume --key Enter", "ritaglio": ["beside"], "gesto": "Ctrl+F cerca ci\u00f2 che si legge" } ] }
       ]
     },
     {

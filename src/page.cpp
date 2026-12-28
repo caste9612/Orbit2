@@ -35,7 +35,7 @@ void page_turn(Sheet* sheet, bool as_page) {
     d->scroll_y = d->shown_y = static_cast<f64>(document_row_of_line(*d, line)) * static_cast<f64>(d->line_l);
 }
 
-ui::ReaderSignal page_show(Sheet* sheet, const char* repository, const Lettering& text, ui::Color color, const ui::ReaderInput& in) {
+ui::Reader* page_ready(Sheet* sheet) {
     Document* d = &sheet->text;
     if (!sheet->paged) {
         ui::reader_init(&sheet->page);
@@ -46,6 +46,11 @@ ui::ReaderSignal page_show(Sheet* sheet, const char* repository, const Lettering
         ui::reader_set(&sheet->page, buffer_text(&d->buffer));
         sheet->page_of = d->buffer.revision;
     }
+    return &sheet->page;
+}
+
+ui::ReaderSignal page_show(Sheet* sheet, const char* repository, const Lettering& text, ui::Color color, const ui::ReaderInput& in) {
+    page_ready(sheet);
     if (sheet->page_line >= 0) ui::reader_show_line(&sheet->page, static_cast<u32>(sheet->page_line));
     if (sheet->page_heading[0]) ui::reader_show_heading(&sheet->page, sheet->page_heading);
     sheet->page_line = -1;
@@ -53,10 +58,10 @@ ui::ReaderSignal page_show(Sheet* sheet, const char* repository, const Lettering
     ui::ReaderLook look;
     look.font_mono = lettering_font(text);
     look.size = static_cast<f32>(text.size + 1);
-    look.link = color;
+    look.link = look.found = color;
     look.code = code_colors();
     look.marked = added_color();
-    look.changes = d;
+    look.changes = &sheet->text;
     struct Whose {
         Sheet* sheet;
         const char* repository;

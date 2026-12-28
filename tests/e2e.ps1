@@ -263,6 +263,13 @@ if ($Round -eq 'again') {
     Check 'and the other way round' ([IO.File]::ReadAllText("$work\data\session.txt") -notmatch 'markdown')
     if ($failed) { $tree }
 
+    # It is searched as it is read, and not turned into its text.
+    "repo $work\Misure`nbeside 500 open`nfile docs/uso.md`nsheet 1`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
+    Run @('--wait', '1500', '--click', '500,300', '--key', 'Ctrl+F', '--type', 'si parte', '--key', 'Enter', '--wait', '900', '--look', "$work\seen.txt") 'a search in the page'
+    $seen = [IO.File]::ReadAllText("$work\seen.txt")
+    Check 'a page is searched, and stays a page' ($seen -match '1 di 1' -and $seen -match '"Scrivi"')
+    if ($failed) { $seen }
+
     # The pictures of the repository, from where the file is; one from outside of it is not looked for.
     Add-Type -AssemblyName System.Drawing
     foreach ($one in @("$work\Misure\docs\verde.png", 'Lime'), @("$work\fuori.png", 'Red')) {
