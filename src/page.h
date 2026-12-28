@@ -10,6 +10,6 @@ bool page_can(const Sheet& sheet);   // it is a Markdown, and there is something
 bool page_shown(const Sheet& sheet); // and it is on the screen as a page
 void page_turn(Sheet* sheet, bool as_page);
 // Declares it. What was clicked in it is for who asks (link_path).
-ui::ReaderSignal page_show(Sheet* sheet, const Lettering& text, ui::Color color, const ui::ReaderInput& in);
+ui::ReaderSignal page_show(Sheet* sheet, const char* repository, const Lettering& text, ui::Color color, const ui::ReaderInput& in);
 
 } // namespace orbit

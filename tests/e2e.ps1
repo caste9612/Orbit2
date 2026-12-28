@@ -262,6 +262,24 @@ if ($Round -eq 'again') {
     Run @('--wait', '1500', '--click', '500,300', '--key', 'Ctrl+Shift+V', '--wait', '700') 'back to the page' 1.9 -lookFor 'button "Scrivi"'
     Check 'and the other way round' ([IO.File]::ReadAllText("$work\data\session.txt") -notmatch 'markdown')
     if ($failed) { $tree }
+
+    # The pictures of the repository, from where the file is; one from outside of it is not looked for.
+    Add-Type -AssemblyName System.Drawing
+    foreach ($one in @("$work\Misure\docs\verde.png", 'Lime'), @("$work\fuori.png", 'Red')) {
+        $picture = [System.Drawing.Bitmap]::new(200, 100)
+        $g = [System.Drawing.Graphics]::FromImage($picture); $g.Clear([System.Drawing.Color]::FromName($one[1])); $g.Dispose()
+        $picture.Save($one[0]); $picture.Dispose()
+    }
+    [IO.File]::WriteAllText("$work\Misure\docs\uso.md", "# Uso`n`n![verde](verde.png)`n`n![fuori](../../fuori.png)`n")
+    "repo $work\Misure`nbeside 500 open`nfile docs/uso.md`nsheet 1`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
+    $shot = Start-Process $exe -ArgumentList '--data', "$work\data", '--size', '1200x700', '--scale', '1', '--frames', '40', '--screenshot', "$work\page.png" -PassThru -WindowStyle Hidden
+    if (-not $shot.WaitForExit(20000)) { $shot.Kill() }
+    $green = $red = 0
+    $picture = [System.Drawing.Bitmap]::new("$work\page.png")
+    for ($x = 0; $x -lt $picture.Width; $x += 10) { for ($y = 0; $y -lt $picture.Height; $y += 10) { $c = $picture.GetPixel($x, $y); $green += $c.G -gt 240 -and $c.R -lt 20; $red += $c.R -gt 240 -and $c.G -lt 20 } }
+    $picture.Dispose()
+    Check 'a page has the pictures of its repository, as large as they are, and no others' ($green -ge 190 -and $green -le 210 -and $red -eq 0)
+    if ($failed) { "$green $red" }
 } elseif ($Round -eq 'pictures') {
     # A picture is looked at, and is the one that is on the disk: another program draws it again meanwhile.
     Copy-Item "$root\assets\orbit2.png" "$work\Misure\segno.png"

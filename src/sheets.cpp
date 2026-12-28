@@ -34,16 +34,6 @@ bool ready(const Sheet& sheet) { return sheet.there && !sheet.text.loading && sh
 
 void watch(Sheet* sheet) { document_watch(&sheet->text, app::window()); }
 
-bool is_picture(Str path) {
-    constexpr const char* k_ends[] = {".png", ".jpg", ".jpeg", ".gif", ".bmp", ".ico", ".webp", ".tif", ".tiff"};
-    for (const Str end : k_ends) {
-        usize same = 0;
-        while (same < end.len && path.len > end.len && lower(path.ptr[path.len - end.len + same]) == end.ptr[same]) ++same;
-        if (same == end.len) return true;
-    }
-    return false;
-}
-
 void picture_watch(Sheet* sheet) {
     sheet->text.stamp = os::file_stamp(sheet->text.path);
     watch(sheet);
@@ -129,6 +119,7 @@ void let_go(Sheet* sheet) {
     if (sheet->hunks_arena.base) arena_destroy(&sheet->hunks_arena);
     app::picture_view_close(&sheet->look);
     if (sheet->paged) ui::reader_destroy(&sheet->page);
+    app::page_pictures_close(&sheet->pictures);
     if (sheet->there) document_destroy(&sheet->text);
     *sheet = Sheet{};
 }
@@ -301,6 +292,16 @@ void open_wanted(Sheets* s) {
 }
 
 } // namespace
+
+bool is_picture(Str path) {
+    constexpr const char* k_ends[] = {".png", ".jpg", ".jpeg", ".gif", ".bmp", ".ico", ".webp", ".tif", ".tiff"};
+    for (const Str end : k_ends) {
+        usize same = 0;
+        while (same < end.len && path.len > end.len && lower(path.ptr[path.len - end.len + same]) == end.ptr[same]) ++same;
+        if (same == end.len) return true;
+    }
+    return false;
+}
 
 Sheets* sheets_make(const char* repository, const char* kept_in) {
     Sheets* s = arena_new_root<Sheets>(CELERE_MB(4));

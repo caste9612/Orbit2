@@ -52,7 +52,7 @@ La bozza è approvata («Va bene così», 27 dicembre): poi l'utente ha voluto p
 | Quali file tocca, e quante righe | ☑ chat per chat, sotto-agenti compresi; il file si apre sulla modifica |
 | Che cosa è cambiato, giorno per giorno | ☑ «Giorni», e l'albero mostra i file di quel giorno |
 | Che cosa sta facendo, e da quanto | ☑ (0.10.0) accanto al nome, al posto di «lavora», quando dura più di quattro secondi: «Tutte le verifiche · 3 min». Anche ciò che va avanti da sé dopo il turno (un comando in sottofondo, un agente mandato a lavorare); «+1» se ce n'è un altro. Viene dalla conversazione (vedi sotto), non dai processi: sotto un `claude` vero restano programmi suoi che non sono comandi dell'agente |
-| Che cosa ha fatto in un turno, da leggere e non da scorrere | ☐ la vista a messaggi, passo 6 |
+| Che cosa ha fatto in un turno, da leggere e non da scorrere | ◐ la vista a messaggi, passo 6. C'è chi legge la conversazione intera (`src/story.*`: turni, passi, file con le righe, scelte, messaggi scritti mentre lavora; 322 MB in 0,24 s, e ne resta meno di 1 MB). L'aspetto è da scegliere: tavola 39 |
 | Se ciò che ha fatto funziona (prove, compilazione) | ☐ non ancora disegnato |
 | Quale parte del programma sta cambiando, e non solo quali file | ☐ un'idea: la mappa dentro Orbit |
 
@@ -171,7 +171,7 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 | Quando si salvano gli appunti | Un secondo e mezzo dopo l'ultima lettera |
 | Se intanto l'ha scritto una chat | Salvando da sé non si copre mai: si chiede «Tieni il mio» o «Prendi quello». Finché non si sceglie, il testo resta da parte, anche chiudendo Orbit |
 | Righe cambiate | `git diff -U0`, dall'ultimo commit o, se nell'albero è scelto un giorno, da prima di quel giorno: verdi quelle nuove o cambiate, un segno rosso dove ne sono state tolte |
-| Leggere un Markdown | Si apre come una pagina: titoli, tabelle, codice a colori, una barra verde accanto a ciò che è cambiato. «Scrivi» in fondo, o Ctrl+Maiusc+V, porta al testo nello stesso punto, e di nuovo alla pagina; l'ultima scelta vale per i prossimi, e resta |
+| Leggere un Markdown | Si apre come una pagina: titoli, tabelle, immagini, codice a colori, una barra verde accanto a ciò che è cambiato. «Scrivi» in fondo, o Ctrl+Maiusc+V, porta al testo nello stesso punto, e di nuovo alla pagina; l'ultima scelta vale per i prossimi, e resta |
 | I collegamenti di una pagina | Un file del repository si apre accanto, al titolo o alla riga che il collegamento dice; una cartella si vede nell'albero; un indirizzo va al browser |
 | Aprire un file | Un clic per guardarlo (il prossimo prende il suo posto), due per tenerlo, Invio dalla tastiera; anche da un nome nel terminale, alla sua riga |
 
@@ -207,7 +207,7 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 | Commentare, spostare, duplicare righe; la parentesi compagna; sostituire | 0.104.0: `ui::EditorCommand`, `edit::finder_replace_all` |
 | Dopo un menu aperto con Alt ciò che si scriveva andava perso | corretto nella 0.104.0 |
 | Un menu col tasto destro nel testo | 0.105.0: `ui::begin_context_menu()` dopo `ui::editor()` |
-| Un Markdown come una pagina da leggere | 0.106.0: `ui::reader`. Servirà anche a una chat vista a messaggi |
+| Un Markdown come una pagina da leggere, con le sue immagini | 0.106.0 e 0.107.0: `ui::reader`, `app::page_picture`. Servirà anche a una chat vista a messaggi |
 | Una fotografia chiesta male apriva una finestra vera | corretto nella 0.106.0 |
 | Le virgolette dentro un argomento (`\"`) non sono lette | lasciato così: cambierebbe le applicazioni già installate |
 
@@ -220,5 +220,5 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 - Le righe +/− sono quelle che git conta nel file: se due chat toccano lo stesso, le vedono tutte e due.
 - Chiudendo Orbit le chat si fermano; riaprendolo riprendono la conversazione, quando il loro repository è davanti.
 - Quindici file aperti per repository, oltre agli appunti; il prossimo prende il posto di quello aperto da più tempo.
-- Nella pagina di un Markdown le immagini non si vedono: c'è la loro didascalia, e un clic le apre.
+- Nella pagina di un Markdown le immagini SVG e quelle prese da un indirizzo non si vedono: c'è la loro didascalia, e un clic le apre. Una ridisegnata da un altro programma si vede nuova quando si riapre il file.
 - La ricerca nei file non entra nei sottomoduli, e si ferma a duemila righe.

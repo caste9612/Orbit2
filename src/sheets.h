@@ -4,6 +4,7 @@
 // What another program has written meanwhile is never covered: the user chooses. Everything here is for the interface thread.
 
 #include "celere/celere.h"
+#include "celere/app/page_pictures.h"
 #include "celere/ui/reader.h"
 #include "files.h"
 
@@ -35,6 +36,7 @@ struct Sheet {
     f64 edited = 0;          // when it was changed last
     bool writing = false;    // of a Markdown: its text is on the screen, and not the page it is (page.h)
     ui::Reader page;
+    app::PagePictures pictures; // those of the page
     bool paged = false;      // there is one
     u64 page_of = 0;         // the revision of the text it was made of
     i32 page_line = -1;      // a line of the text it is to be at, and a heading
@@ -69,6 +71,7 @@ struct Sheets {
     char wanted_heading[200] = ""; // of a page
 };
 
+bool is_picture(Str path); // by its name
 Sheets* sheets_make(const char* repository, const char* kept_in);
 void sheets_restore(Sheets* s, const char (*files)[520], u32 count, u32 current); // those of the last time: read when they are looked at
 void sheets_free(Sheets* s);                             // saved

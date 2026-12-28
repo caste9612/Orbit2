@@ -1,5 +1,6 @@
 #include "page.h"
 
+#include "link_path.h"
 #include "signs.h"
 
 namespace orbit {
@@ -34,7 +35,7 @@ void page_turn(Sheet* sheet, bool as_page) {
     d->scroll_y = d->shown_y = static_cast<f64>(document_row_of_line(*d, line)) * static_cast<f64>(d->line_l);
 }
 
-ui::ReaderSignal page_show(Sheet* sheet, const Lettering& text, ui::Color color, const ui::ReaderInput& in) {
+ui::ReaderSignal page_show(Sheet* sheet, const char* repository, const Lettering& text, ui::Color color, const ui::ReaderInput& in) {
     Document* d = &sheet->text;
     if (!sheet->paged) {
         ui::reader_init(&sheet->page);
@@ -56,6 +57,20 @@ ui::ReaderSignal page_show(Sheet* sheet, const Lettering& text, ui::Color color,
     look.code = code_colors();
     look.marked = added_color();
     look.changes = d;
+    struct Whose {
+        Sheet* sheet;
+        const char* repository;
+    } whose{sheet, repository};
+    look.user = &whose;
+    look.picture = [](void* user, Str source, i32 side) { // those of the repository; nothing is taken from the net
+        const Whose& of = *static_cast<const Whose*>(user);
+        LinkPath to;
+        if (!link_path(of.sheet->path, source, &to) || !is_picture(to.path)) return ui::ReaderPicture{.failed = true};
+        char path[1200];
+        if (of.sheet->invented) format(path, sizeof(path), "%s", to.path);
+        else format(path, sizeof(path), "%s/%s", of.repository, to.path);
+        return app::page_picture(&of.sheet->pictures, path, side);
+    };
     return ui::reader(&sheet->page, look, in);
 }
 

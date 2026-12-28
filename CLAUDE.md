@@ -133,6 +133,7 @@ src/main.cpp           l'interfaccia: la barra con i repository, le chat, le dom
 src/chats.*            i repository aperti e le loro chat: avvio, stato, ripresa, ciò che si salva
 src/claude_files.*     che cosa si legge dei file di Claude Code (solo testo: si prova senza finestra)
 src/talk.*             l'ultimo turno di una conversazione: la richiesta, i file, che cosa ha detto e se domanda qualcosa (solo testo)
+src/story.*            la conversazione intera, turno per turno e passo per passo, per la vista a messaggi; oggi la usano solo le prove (solo testo)
 src/home.*             tutte le chat in una lista, prima chi aspetta
 src/resume.*           le conversazioni vecchie di un repository, per riprenderne una
 src/lettering.*        le impostazioni: carattere e grandezza del testo dei terminali, e di file e appunti

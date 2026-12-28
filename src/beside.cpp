@@ -396,7 +396,7 @@ BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
             in.take_focus = s->take_focus;
             s->take_focus = false;
         }
-        const ui::ReaderSignal signal = page_show(sheet, text, repo_color(r->color), in);
+        const ui::ReaderSignal signal = page_show(sheet, r->folder, text, repo_color(r->color), in);
         page_menu(s, *sheet, &out);
         here = signal.focused && ui::window_active();
         if (signal.link.len) out.link = ui::frame_str(signal.link);
