@@ -159,6 +159,29 @@ bool git_hunk(Str line, LineHunk* out) { // "@@ -12,3 +14,2 @@ what is around": 
     return true;
 }
 
+void file_diff_line(FileDiff* diff, Arena* arena, Str line) {
+    constexpr u32 k_most_hunks = 200000, k_most_gone = 20000;
+    constexpr usize k_longest = 4000, k_most_text = CELERE_MB(6);
+    LineHunk hunk;
+    if (git_hunk(line, &hunk)) {
+        if (diff->count < k_most_hunks) *add_one(&diff->hunks, &diff->count, &diff->room, arena) = hunk;
+    } else if (diff->count && begins(line, "-")) { // (before the first hunk it is "--- a/file")
+        diff->whole = diff->whole && diff->gone_count < k_most_gone && arena->pos < k_most_text;
+        if (!diff->whole) return;
+        line = from(line, 1);
+        if (line.len && line.ptr[line.len - 1] == '\r') --line.len;
+        usize length = min_of(line.len, k_longest);
+        while (length && length < line.len && (static_cast<u8>(line.ptr[length]) & 0xC0) == 0x80) --length; // not inside a letter
+        *add_one(&diff->gone, &diff->gone_count, &diff->gone_room, arena) = push_str_copy(arena, Str(line.ptr, length));
+    }
+}
+
+bool file_diff_has_gone(const FileDiff& diff) {
+    u64 told = 0;
+    for (u32 i = 0; i < diff.count; ++i) told += diff.hunks[i].removed;
+    return diff.whole && told && told == diff.gone_count;
+}
+
 FileChange* git_find(const GitNews& news, Str path) {
     FileChange* const end = news.files + news.count;
     FileChange* const at = std::lower_bound(news.files, end, path, [](const FileChange& f, Str p) { return path_order(f.path, p) < 0; });

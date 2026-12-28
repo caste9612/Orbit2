@@ -127,7 +127,7 @@ void settle(Sheets* s, Sheet* sheet) {
 
 void let_go(Sheet* sheet) {
     if (sheet->diff) os::command_close(sheet->diff);
-    if (sheet->hunks_arena.base) arena_destroy(&sheet->hunks_arena);
+    if (sheet->lines_arena.base) arena_destroy(&sheet->lines_arena);
     app::picture_view_close(&sheet->look);
     if (sheet->paged) ui::reader_destroy(&sheet->page);
     app::page_pictures_close(&sheet->pictures);
@@ -156,55 +156,57 @@ void ask_git(Sheets* s, Sheet* sheet, const Files* files) {
     const u64 key = hash_bytes(since.ptr, since.len, hash_bytes(what, sizeof(what), hash_mix(d.bytes_key))) | 1;
     if (key == sheet->diff_of) return;
     sheet->diff_of = key;
-    sheet->hunks = nullptr;
-    sheet->hunk_count = sheet->hunk_room = 0;
+    sheet->lines = {};
     if (!change || sheet->new_file) {
         document_clear_marks(&sheet->text);
+        document_set_gone(&sheet->text, nullptr, 0);
         return;
     }
     char arguments[700];
     format(arguments, sizeof(arguments), "--literal-pathspecs diff -U0 --no-color --no-ext-diff --no-renames --relative %s -- \"%s\"", since, sheet->path);
     sheet->diff = git_start(s->repository, arguments);
-    if (!sheet->hunks_arena.base) sheet->hunks_arena = arena_create(CELERE_MB(16));
-    arena_reset(&sheet->hunks_arena);
-}
-
-void keep_hunk(Sheet* sheet, Str line) {
-    LineHunk hunk;
-    if (!git_hunk(line, &hunk)) return;
-    if (sheet->hunk_count == sheet->hunk_room) {
-        const u32 room = max_of(sheet->hunk_room * 2, 64u);
-        if (static_cast<u64>(room) * sizeof(LineHunk) > CELERE_MB(4)) return;
-        LineHunk* larger = push_array<LineHunk>(&sheet->hunks_arena, room);
-        if (sheet->hunk_count) std::memcpy(larger, sheet->hunks, sheet->hunk_count * sizeof(LineHunk));
-        sheet->hunks = larger;
-        sheet->hunk_room = room;
-    }
-    sheet->hunks[sheet->hunk_count++] = hunk;
+    if (!sheet->lines_arena.base) sheet->lines_arena = arena_create(CELERE_MB(16));
+    arena_reset(&sheet->lines_arena);
 }
 
 void mark(Sheet* sheet) {
     Document* d = &sheet->text;
     document_clear_marks(d);
-    for (u32 i = 0; i < sheet->hunk_count; ++i) {
-        const LineHunk& h = sheet->hunks[i];
+    for (u32 i = 0; i < sheet->lines.count; ++i) {
+        const LineHunk& h = sheet->lines.hunks[i];
         for (u32 k = 0; k < h.added && h.line + k < d->buffer.line_count; ++k) document_mark(d, h.line + k, Info_Marked);
         if (!h.added) document_mark(d, min_of(h.line, d->buffer.line_count - 1), Info_Cut);
     }
 }
 
-void hear_git(Sheet* sheet) {
+// Between the lines of the text those that are no longer there. They move with it: given again only when git has told others.
+void show_gone(Sheet* sheet, bool shown) {
+    const FileDiff& diff = sheet->lines;
+    sheet->gone_asked = shown;
+    if (!shown || !file_diff_has_gone(diff)) return document_set_gone(&sheet->text, nullptr, 0);
+    Scratch scratch;
+    GoneLines* gone = push_array<GoneLines>(scratch.arena, diff.count);
+    u32 count = 0, at = 0;
+    for (u32 i = 0; i < diff.count; ++i) {
+        const LineHunk& h = diff.hunks[i];
+        if (h.removed) gone[count++] = {min_of(h.line, sheet->text.buffer.line_count), diff.gone + at, h.removed};
+        at += h.removed;
+    }
+    document_set_gone(&sheet->text, gone, count);
+}
+
+void hear_git(Sheet* sheet, bool with_gone) {
     if (!sheet->diff) return;
     Scratch scratch;
     Str* lines = nullptr;
     const u32 count = os::command_lines(sheet->diff, scratch.arena, &lines);
-    for (u32 i = 0; i < count; ++i) keep_hunk(sheet, lines[i]);
+    for (u32 i = 0; i < count; ++i) file_diff_line(&sheet->lines, &sheet->lines_arena, lines[i]);
     i32 code = 0;
     if (!os::command_ended(sheet->diff, &code)) return;
     os::command_close(sheet->diff);
     sheet->diff = nullptr;
     if (buffer_modified(sheet->text.buffer)) sheet->diff_of = 0; // the lines are others by now: asked again when it is saved
-    else if (code == 0) mark(sheet);
+    else if (code == 0) mark(sheet), show_gone(sheet, with_gone);
 }
 
 void update(Sheets* s, Sheet* sheet, const Files* files) {
@@ -258,7 +260,8 @@ void update(Sheets* s, Sheet* sheet, const Files* files) {
         if (left <= 0) save(sheet, true);
         else ui::request_frame_in(static_cast<f32>(left) + 0.01f);
     }
-    hear_git(sheet);
+    hear_git(sheet, s->with_gone);
+    if (s->with_gone != sheet->gone_asked && (!s->with_gone || !buffer_modified(d->buffer))) show_gone(sheet, s->with_gone); // (else when it is saved: git is asked again)
     if (!sheet->held) ask_git(s, sheet, files);
     if (sheet->go_change && !sheet->diff && sheet->diff_of) { // git has said which lines (or that the file is as it was)
         sheet->go_change = false;
@@ -566,8 +569,8 @@ void sheets_invent(Sheets* s, Str notes, Str path, Str text, Str hunks) {
     while (from && path.ptr[from - 1] != '/') --from;
     document_new(&sheet->text, sheet->path + from);
     document_set_text(&sheet->text, text);
-    sheet->hunks_arena = arena_create(CELERE_KB(64));
-    for (Str line; next_line(&hunks, &line);) keep_hunk(sheet, line);
+    sheet->lines_arena = arena_create(CELERE_KB(64));
+    for (Str line; next_line(&hunks, &line);) file_diff_line(&sheet->lines, &sheet->lines_arena, line);
     mark(sheet);
     sheet->invented = true;
 }

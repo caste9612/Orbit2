@@ -84,3 +84,32 @@ TEST(git_says_where_a_file_differs) {
     const char* const others[] = {"", "@@", "@@ -", "@@ -1", "@@ -1 +", "@@ -1 +2", "@@ -a +2 @@", "@@ -1,x +2 @@", "+@@ -1 +2 @@", "--- a/file", "@@ -99999999999 +1 @@"};
     for (const char* other : others) CHECK(!git_hunk(other, &h));
 }
+
+TEST(git_says_which_lines_are_gone) {
+    Arena arena = arena_create(CELERE_MB(16));
+    FileDiff d;
+    const char* const lines[] = {"diff --git a/x.sql b/x.sql", "--- a/x.sql", "+++ b/x.sql", "@@ -3,2 +3 @@ create", "--- un commento", "-  id int,\r", "+  id bigint,", "\\ No newline at end of file",
+                                 "@@ -9,0 +9 @@", "+@@ -1 +1 @@", "@@ -12 +12,0 @@", "-"};
+    for (const char* line : lines) file_diff_line(&d, &arena, line);
+    CHECK(d.count == 3 && d.gone_count == 3 && file_diff_has_gone(d));
+    CHECK(str_eq(d.gone[0], "-- un commento") && str_eq(d.gone[1], "  id int,") && !d.gone[2].len);
+
+    FileDiff cut; // it says two, and has one
+    file_diff_line(&cut, &arena, "@@ -3,2 +3 @@");
+    file_diff_line(&cut, &arena, "-uno");
+    CHECK(cut.count == 1 && !file_diff_has_gone(cut));
+
+    FileDiff many; // of too many none is shown; the lines that are new are lit all the same
+    file_diff_line(&many, &arena, "@@ -1,30000 +1,2 @@");
+    for (u32 i = 0; i < 30000; ++i) file_diff_line(&many, &arena, "-x");
+    file_diff_line(&many, &arena, "@@ -30009 +11 @@");
+    CHECK(many.count == 2 && !file_diff_has_gone(many));
+
+    char line[4200] = "-a"; // a very long one is cut, not inside a letter
+    for (u32 i = 2; i + 1 < sizeof(line); i += 2) line[i] = '\xC3', line[i + 1] = '\xA8';
+    FileDiff one;
+    file_diff_line(&one, &arena, "@@ -1 +1 @@");
+    file_diff_line(&one, &arena, Str(line, sizeof(line)));
+    CHECK(one.gone_count == 1 && one.gone[0].len == 3999);
+    arena_destroy(&arena);
+}

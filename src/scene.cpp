@@ -250,7 +250,7 @@ constexpr const char* k_razor = "@page \"/misure\"\n@using Officina.Misure\n@inj
                                 "@if (righe.Count == 0)\n{\n    <p>Nessuna misura.</p>\n}\nelse\n{\n    <Tabella Righe=\"@righe\" />\n}\n\n"
                                 "@code {\n    List<Misura> righe = [];\n    Stato? scelto;\n\n    // Solo quelle dello stato scelto.\n    async Task Scegli(Stato stato)\n    {\n        scelto = stato;\n"
                                 "        righe = await Dati.Leggi(stato, massimo: 300);\n    }\n}\n";
-constexpr const char* k_hunks = "@@ -3,0 +4,3 @@\n@@ -9 +12 @@\n@@ -16,2 +18,0 @@\n";
+constexpr const char* k_hunks = "@@ -3,0 +4,3 @@\n@@ -9 +12 @@\n-    barra_colora(t.fondo);\n@@ -16,2 +18,0 @@\n-    t.bordo = 0x2A2A2E; // uno solo, per tutti e due\n-    t.ombra = 0;\n";
 
 constexpr const char* k_inside = "docs/temi.md:1:3:# Tema chiaro e tema scuro\n"
                                  "docs/temi.md:5:6:Ogni tema \xC3\xA8 una Tema, e si sceglie dalle impostazioni.\n"

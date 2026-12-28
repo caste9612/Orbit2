@@ -46,6 +46,16 @@ struct LineHunk {
 };
 bool git_hunk(Str line, LineHunk* out);
 
+struct FileDiff { // of one file, as `git diff -U0` tells it
+    LineHunk* hunks = nullptr;
+    u32 count = 0, room = 0;
+    Str* gone = nullptr; // the lines that are no longer there, those of a hunk after those of the one before
+    u32 gone_count = 0, gone_room = 0;
+    bool whole = true;   // `gone` has them all: of too many it has some
+};
+void file_diff_line(FileDiff* diff, Arena* arena, Str line); // one line of what git writes, after the other
+bool file_diff_has_gone(const FileDiff& diff); // there are some, and they are as many as the hunks say
+
 FileChange* git_find(const GitNews& news, Str path); // null: as in the last commit, or not known to git
 bool git_changed_below(const GitNews& news, Str folder); // some file in it, however deep
 bool git_ignores(const GitNews& news, Str path); // it, or a folder it is in

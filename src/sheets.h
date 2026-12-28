@@ -46,9 +46,9 @@ struct Sheet {
     char page_heading[200] = "";
     os::Command* diff = nullptr;
     u64 diff_of = 0;         // what was asked to git: a file, as it was
-    Arena hunks_arena;
-    LineHunk* hunks = nullptr;
-    u32 hunk_count = 0, hunk_room = 0;
+    Arena lines_arena;
+    FileDiff lines;          // which are not as in the last commit
+    bool gone_asked = false; // they are to be seen: Sheets::with_gone, when it was last looked at
 };
 
 struct Sheets {
@@ -59,6 +59,7 @@ struct Sheets {
     u32 count = 0, current = 0;
     u32 first_tab = 0; // of the files, the first there is room for
     bool in_view = false;
+    bool with_gone = false;  // among the lines of a file those that are no longer there are shown too: while one looks at what to commit
     bool take_focus = false; // the keyboard goes to the one on the screen
     Str insert;              // for the notes, in this frame: beside() takes it
     ui::EditorCommand command = ui::EditorCommand::None; // chosen in the menu, for the text in front at the next frame

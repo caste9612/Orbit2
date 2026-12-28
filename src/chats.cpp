@@ -1,6 +1,7 @@
 #include "chats.h"
 
 #include "clock.h"
+#include "commit.h"
 #include "lines_in.h"
 #include "reading.h"
 
@@ -458,6 +459,7 @@ void model_update(Model* m) {
         if (!repo.files) repo.files = files_open(repo.folder);
         files_update(repo.files);
         if (repo.sheets) {
+            repo.sheets->with_gone = commit_on(repo);
             sheets_update(repo.sheets, repo.files, repo.beside);
             m->changed = m->changed || repo.sheets->changed;
             repo.sheets->changed = false;

@@ -524,16 +524,16 @@ BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
             ui::text("nuovo", fresh);
         } else if (change) {
             u32 added = change->added, removed = change->removed;
-            if (files_day(r->files) && sheet->hunk_count) { // the lines that are lit are those of that day and of what came after it
+            if (files_day(r->files) && sheet->lines.count) { // the lines that are lit are those of that day and of what came after it
                 added = removed = 0;
-                for (u32 i = 0; i < sheet->hunk_count; ++i) {
-                    added += sheet->hunks[i].added;
-                    removed += sheet->hunks[i].removed;
+                for (u32 i = 0; i < sheet->lines.count; ++i) {
+                    added += sheet->lines.hunks[i].added;
+                    removed += sheet->lines.hunks[i].removed;
                 }
             }
             line_counts(added, removed);
         }
-        if (sheet->hunk_count && sheet->there && d->state == edit::DocState::Ready && !d->loading) { // from one to the other
+        if (sheet->lines.count && sheet->there && d->state == edit::DocState::Ready && !d->loading) { // from one to the other
             if (ui::icon_button(ui::Icon::ArrowUp, "change_before")) out.change = -1;
             ui::tooltip("Le righe cambiate prima (Maiusc F7)");
             if (ui::icon_button(ui::Icon::ArrowDown, "change_after")) out.change = 1;

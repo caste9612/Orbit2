@@ -145,6 +145,7 @@ portano al terminale); le righe che un comando ha cambiato ci sono solo se Claud
 | Il messaggio | Il nome della chat di cui sono i file spuntati, già scelto tutto: si scrive sopra, o si preme Invio |
 | Che cosa entra | Solo ciò che ha la spunta (`git commit --only`, i nomi in un file: nessun limite, nessun carattere speciale). Ciò che era già nell'indice resta com'era. Un file aperto e non salvato si salva prima |
 | Se non riesce | Si legge perché, con le parole di git o della prova del repository che lo ha fermato, sopra il messaggio; spunte e messaggio restano |
+| Che cosa è cambiato | Il file si apre sulla prima modifica. Tra le sue righe ci sono anche quelle tolte, in rosso e senza numero (0.20.0), finché il pannello è aperto; la tastiera le salta. Di un file con più di 20 000 righe tolte resta solo il segno sul bordo. In un Markdown aperto come pagina non si vedono: «Scrivi» mostra il testo |
 | Che cosa non fa | Mandare (push), annullare una modifica, scegliere solo alcune righe di un file. Un file in conflitto non si spunta |
 
 ## Le chat
