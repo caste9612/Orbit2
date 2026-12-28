@@ -172,6 +172,7 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 | Se intanto l'ha scritto una chat | Salvando da sé non si copre mai: si chiede «Tieni il mio» o «Prendi quello». Finché non si sceglie, il testo resta da parte, anche chiudendo Orbit |
 | Righe cambiate | `git diff -U0`, dall'ultimo commit o, se nell'albero è scelto un giorno, da prima di quel giorno: verdi quelle nuove o cambiate, un segno rosso dove ne sono state tolte |
 | Guardare un'immagine, o un disegno SVG | Si apre com'è, con le sue misure in fondo; la rotella la ingrandisce. Di un SVG «Scrivi», o Ctrl+Maiusc+V, porta al testo, e «Guarda» riporta al disegno |
+| Le righe lunghe del codice | Alt+Z, o il tasto destro: vanno a capo nella colonna, e di nuovo no; vale per tutti i file, e resta. Markdown, testi e appunti vanno a capo sempre |
 | Leggere un Markdown | Si apre come una pagina: titoli, tabelle, immagini, codice a colori, una barra verde accanto a ciò che è cambiato. «Scrivi» in fondo, o Ctrl+Maiusc+V, porta al testo nello stesso punto, e di nuovo alla pagina; l'ultima scelta vale per i prossimi, e resta |
 | I collegamenti di una pagina | Un file del repository si apre accanto, al titolo o alla riga che il collegamento dice; una cartella si vede nell'albero; un indirizzo va al browser |
 | Aprire un file | Un clic per guardarlo (il prossimo prende il suo posto), due per tenerlo, Invio dalla tastiera; anche da un nome nel terminale, alla sua riga |

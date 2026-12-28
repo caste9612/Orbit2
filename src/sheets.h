@@ -63,6 +63,7 @@ struct Sheets {
     bool would_take = false;        // a file is being dragged over the notes
     bool insert_at_pointer = false; // the caret goes there first, and the text at the next frame
     bool as_text = false;    // a Markdown opens as it is written, and not as a page (Model::as_text)
+    bool wrap = false;       // a long line of code goes on in the row below (Model::wrap)
     bool changed = false;    // others are open, or another is in front: for who keeps the session
     char wanted[520] = "";   // a file to open at the start of the next frame, when nothing draws the sheets any more
     i32 wanted_line = -1;

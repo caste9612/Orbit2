@@ -215,6 +215,8 @@ Str as_a_word(const edit::Document& d, Str text) {
 
 bool selects(const Sheet& notes) { return notes.text.caret.at != notes.text.caret.anchor; }
 
+bool for_people(const Sheet& sheet) { return edit::habits_of(sheet.text.language).lists; }
+
 // Of the right button, on the text declared just before.
 void text_menu(Sheets* s, const Sheet& sheet, BesideSignal* out) {
     if (!ui::begin_context_menu("text_menu")) return;
@@ -237,6 +239,10 @@ void text_menu(Sheets* s, const Sheet& sheet, BesideSignal* out) {
     out->find = ui::menu_item(ui::Icon::Search, "C&erca", ui::keys_text({Key::F, Mod_Ctrl}));
     out->replace = ui::menu_item(ui::Icon::Edit, "S&ostituisci", ui::keys_text({Key::H, Mod_Ctrl}));
     if (!notes) out->line = ui::menu_item(ui::Icon::None, "Vai alla &riga", ui::keys_text({Key::G, Mod_Ctrl}));
+    if (!notes && !for_people(sheet)) {
+        ui::menu_separator();
+        out->wrap = ui::menu_item(ui::Icon::None, "Righe lunghe a ca&po", ui::keys_text(k_wrap_lines), {.checked = s->wrap});
+    }
     ui::end_menu();
 }
 
@@ -446,7 +452,7 @@ BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
                 in.block = repo_color(r->color);
             }
         } else {
-            in.wrap = edit::habits_of(d->language).lists; // what is written for people
+            in.wrap = s->wrap || for_people(*sheet);
             look.marked = added_color();
             look.cut = removed_color();
         }

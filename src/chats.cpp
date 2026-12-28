@@ -300,6 +300,7 @@ void collect(const Model& m, SavedSession* s) {
     s->lettering = m.lettering;
     s->editor = m.editor;
     s->as_text = m.as_text;
+    s->wrap = m.wrap;
 }
 
 void save(Model* m) {
@@ -382,6 +383,7 @@ void model_init(Model* m, const char* saved_in) {
     SavedSession* s = push_new<SavedSession>(scratch.arena);
     session_read(text, s);
     m->as_text = s->as_text; // (before their files are there)
+    m->wrap = s->wrap;
     for (u32 r = 0; r < s->count; ++r) {
         const SavedRepo& from = s->repos[r];
         const i32 at = repo_add(m, from.folder);
@@ -700,6 +702,7 @@ void chat_talk_invent(Chat* chat, Str lines) {
 Sheets* repo_sheets(Model* m, Repo* r) {
     if (!r->sheets) r->sheets = sheets_make(r->folder, m->notes_in);
     r->sheets->as_text = m->as_text;
+    r->sheets->wrap = m->wrap;
     return r->sheets;
 }
 

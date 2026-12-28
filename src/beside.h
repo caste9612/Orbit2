@@ -6,6 +6,7 @@
 namespace orbit {
 
 constexpr ui::Keys k_turn_page = {Key::V, Mod_Ctrl | Mod_Shift}; // of a Markdown: the page, or its text
+constexpr ui::Keys k_wrap_lines = {Key::Z, Mod_Alt}; // of a text for a machine: those of one for people always go on in the row below
 constexpr ui::Keys k_close_file = {Key::W, Mod_Ctrl}; // the one in front; in a terminal it is of the program
 
 struct BesideSignal {
@@ -13,6 +14,7 @@ struct BesideSignal {
     bool close = false; // the panel
     bool find = false;  // a text is looked for in the one in front
     bool replace = false, line = false; // the same, to change it; a line to go to
+    bool wrap = false;  // the long lines: in the row below, or no longer
     bool in_notes = false, in_file = false; // the keyboard is there
     bool paste_other = false; // in the notes, files or a picture
     i32 turn = 0;   // of a Markdown: to read it as a page (1), or to write in it (-1)

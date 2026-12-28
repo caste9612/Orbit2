@@ -73,6 +73,7 @@ struct SavedSession {
     u32 explorer = 0; // how wide it is; 0: as it comes
     Lettering lettering, editor;
     bool as_text = false;
+    bool wrap = false;
 };
 Str session_write(const SavedSession& s, Arena* arena);
 void session_read(Str text, SavedSession* out); // lines it does not understand are left out

@@ -145,6 +145,21 @@ if ($Round -eq 'again') {
     Check 'a block goes in and comes back by itself' ([IO.File]::ReadAllText("$work\Misure\src\misure.cpp") -ceq "a {`n    x;`n}`nB`nc`nd`n")
     Check 'it ends well' ($code -eq 0)
 
+    # A long line of code goes on in the row below, when it is asked: one goes down in it, and it is remembered. Then no longer.
+    $lines = @(('int a = 1; ' + ('/* e poi ancora */ ' * 12)), 'int b = 2;', '')
+    [IO.File]::WriteAllText("$work\Misure\src\misure.cpp", $lines -join "`n")
+    "repo $work\Misure`nbeside 500 open`nfile src/misure.cpp`nsheet 1`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
+    Run @('--wait', '1500', '--click', '307,91', '--key', 'Home', '--key', 'Alt+Z', '--wait', '200', '--key', 'Down', '--type', 'Z', '--key', 'Ctrl+S', '--wait', '900') 'long lines'
+    $now = [IO.File]::ReadAllText("$work\Misure\src\misure.cpp") -split "`n"
+    Check 'Alt+Z: a long line goes on in the row below' ($now[0].IndexOf('Z') -gt 20 -and $now[1] -ceq 'int b = 2;')
+    Check 'and so it is the next time' ([IO.File]::ReadAllText("$work\data\session.txt") -match '(?m)^lines wrapped$')
+    if ($failed) { $now; Get-Content "$work\data\session.txt" }
+    [IO.File]::WriteAllText("$work\Misure\src\misure.cpp", $lines -join "`n")
+    Run @('--wait', '1500', '--click', '307,91', '--key', 'Home', '--key', 'Alt+Z', '--wait', '200', '--key', 'Down', '--type', 'Z', '--key', 'Ctrl+S', '--wait', '900') 'whole lines again'
+    $now = [IO.File]::ReadAllText("$work\Misure\src\misure.cpp") -split "`n"
+    Check 'once more, and the lines are whole again' ($now[0] -ceq $lines[0] -and $now[1] -ceq 'Zint b = 2;' -and [IO.File]::ReadAllText("$work\data\session.txt") -notmatch 'wrapped')
+    if ($failed) { $now }
+
     # The keyboard: looked for and not found, one goes on writing where one was; with the arrows to the files, and back.
     "repo $work\Misure`nbeside 500 open`nsheet 0`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
     Run @('--wait', '1500', '--click', '500,400', '--key', 'Ctrl+End', '--key', 'Enter', '--type', 'ciao', '--key', 'Ctrl+Shift+F', '--type', 'xyz', '--wait', '300', '--key', 'Escape', '--wait', '100', '--type', 'mondo', '--key', 'Alt+Left', '--wait', '100', '--key', 'Down', '--type', 'zz', '--key', 'Alt+Right', '--wait', '100', '--type', 'eccomi', '--wait', '900') 'the keyboard'

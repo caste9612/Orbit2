@@ -59,6 +59,7 @@
     @{ Name = 'file-sostituisce-stretto'; Args = @('--scene', 'file', '--size', '640x500', '--click', '200,300', '--key', 'Ctrl+H', '--type', 'Tema', '--click', '304,124') } # capital letters told apart
     @{ Name = 'file-riga'; Args = @('--scene', 'file', '--size', '1200x700', '--click', '500,300', '--key', 'Ctrl+G', '--type', '12') } # the text is there while the number is written
     @{ Name = 'testo-menu'; Args = @('--scene', 'file', '--size', '1200x700', '--right-click', '700,300') }
+    @{ Name = 'righe-a-capo'; Args = @('--scene', 'file', '--size', '1000x700', '--click', '600,158', '--key', 'Alt+Z') } # the long lines of the code go on in the row below
     @{ Name = 'testo-commento'; Args = @('--scene', 'file', '--size', '1200x700', '--click', '700,158', '--key', 'Shift+Down', '--key', 'Shift+Down', '--key', 'Ctrl+Slash') } # lines that become a comment, and the bracket beside the caret
     @{ Name = 'rientro'; Args = @('--scene', 'file', '--size', '1200x700', '--click', '700,158', '--key', 'End', '--key', 'Enter', '--type', 'prova(', '--key', 'Enter', '--type', 'uno,', '--key', 'Enter', '--type', ')') } # it goes in and comes back by itself
     @{ Name = 'rientro-elenco'; Args = @('--scene', 'appunti', '--size', '1200x700', '--click', '600,477', '--key', 'End', '--key', 'Enter', '--type', 'una voce molto lunga, che va a capo e resta sotto il suo testo invece di tornare al margine', '--key', 'Enter', '--type', 'figlia', '--key', 'Tab', '--key', 'Enter', '--type', 'altra figlia') } # a list goes on, and its rows hang under their text

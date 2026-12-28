@@ -82,6 +82,7 @@ struct Model {
     Lettering lettering;         // of all the terminals
     Lettering editor;            // of files and notes
     bool as_text = false;        // a Markdown is opened as it is written, and not as a page: the last way it was wanted
+    bool wrap = false;           // the long lines of the files go on in the row below
     bool starts_programs = true; // false: nobody is at the window, and no program is started for nobody
     bool changed = false;        // the session is not as it was written last
 };

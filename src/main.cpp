@@ -99,6 +99,7 @@ constexpr ui::Command k_find = {"&Cerca nel file", ui::Icon::Search, {Key::F, Mo
 constexpr ui::Command k_replace = {"S&ostituisci nel file", ui::Icon::Edit, {Key::H, Mod_Ctrl}};
 constexpr ui::Command k_line = {.label = "Vai alla ri&ga", .keys = {Key::G, Mod_Ctrl}};
 constexpr ui::Command k_read = {.label = "Leggi come &pagina", .icon = ui::Icon::Eye, .keys = k_turn_page}; // a Markdown; and back to its text
+constexpr ui::Command k_wrap = {.label = "Righe lunghe a ca&po", .keys = k_wrap_lines};
 constexpr ui::Command k_change_next = {.label = "Alle righe cambiate &dopo", .icon = ui::Icon::ArrowDown, .keys = {Key::F7}, .repeats = true}; // in a file
 constexpr ui::Command k_change_before = {.label = "Alle righe cambiate p&rima", .icon = ui::Icon::ArrowUp, .keys = {Key::F7, Mod_Shift}, .repeats = true};
 constexpr ui::Command k_close = {"Chiudi il fi&le", ui::Icon::Close, k_close_file};
@@ -609,6 +610,12 @@ void commands() {
                 r->sheets->as_text = g.model.as_text = sheet->writing; // and so the next ones
             }
             if (!page_shown(*sheet) || g.beside.in_file) r->sheets->take_focus = true;
+        }
+        // Of every file, from here on. Those for people have their lines so already.
+        const bool code = text && sheet->path[0] && !page_shown(*sheet) && !edit::habits_of(sheet->text.language).lists;
+        if ((code && (g.beside.in_file || elsewhere) && ui::command(k_wrap, {.checked = g.model.wrap})) || g.beside.wrap) {
+            r->sheets->wrap = g.model.wrap = !g.model.wrap;
+            g.model.changed = true;
         }
         // A page is searched as it is read; what is changed is in the text.
         if (text && (((g.beside.in_notes || g.beside.in_file || elsewhere) && ui::command(k_find)) || g.beside.find)) {
