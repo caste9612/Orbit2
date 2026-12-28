@@ -353,7 +353,7 @@ void update_git(Files* f) {
     } else if (f->step == Step::Status) {
         git_news_sort(&f->next);
         f->step = Step::Lines;
-        f->command = git_start(f->repository, "diff --numstat --no-renames HEAD");
+        f->command = git_start(f->repository, "diff --numstat --no-renames --ignore-cr-at-eol HEAD");
     } else {
         f->step = Step::Count;
         f->counting = job_start(count_new_lines, f);

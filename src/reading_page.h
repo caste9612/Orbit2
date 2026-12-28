@@ -13,12 +13,14 @@ struct ReadingSignal {
     Str file;              // or one of those it has changed: its path, whole
     Str note;              // words of it one wants in the notes, to say them again or to say something of them
     bool send = false;     // Reading::draft is to go to the chat
+    bool stop = false;     // Claude is to leave what it is doing, as with Esc in its terminal
     bool terminal = false; // what there is to answer is answered there
     bool heard = false;    // the question needs no answer
     bool wake = false;
     bool typing = false;   // the keyboard is in the field
     bool pastes = false;   // Ctrl+V in it: what is in the clipboard may not be a text
     bool written = false;  // what is in the field has changed
+    bool full = false;     // there was no room for what was written or pasted there
 };
 
 // `width`, `height`: the room, in logical pixels. `take_focus`: the keyboard goes to the field.

@@ -58,7 +58,14 @@ if (Test-Path "$PWD/src/agente.md") {
     Theirs @{ type = 'assistant'; message = @{ content = @(@{ type = 'text'; text = 'Va bene?' }, @{ type = 'tool_use'; id = 'aiuto'; name = 'Write'; input = @{ file_path = "$PWD\src\aiuto.h" } }) } } ([DateTime]::UtcNow)
     [IO.File]::WriteAllText("$PWD/src/aiuto.h", "uno`ndue`ntre`nquattro`n")
     Theirs @{ type = 'user'; message = @{ content = @(@{ type = 'tool_result'; tool_use_id = 'aiuto'; content = 'fatto' }) } } ([DateTime]::UtcNow)
-    Start-Sleep -Seconds 60
+    for ($i = 0; $i -lt 600; $i++) { # it works for a minute, or until it is stopped
+        if ([Console]::KeyAvailable) {
+            $key = [Console]::ReadKey($true).KeyChar
+            [IO.File]::AppendAllText("$config/typed.txt", [string]$key)
+            if ([int]$key -eq 27) { Tell @{ type = 'user'; message = @{ role = 'user'; content = @(@{ type = 'text'; text = '[Request interrupted by user]' }) } }; Say 'idle'; break }
+        }
+        Start-Sleep -Milliseconds 100
+    }
 }
 Start-Sleep -Milliseconds 900
 Tell @{ type = 'assistant'; message = @{ content = @(@{ type = 'text'; text = "Il file nuovo funziona.`n`nLo aggiungo anche alle **prove**?" }); stop_reason = 'end_turn' } }

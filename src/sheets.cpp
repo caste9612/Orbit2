@@ -162,8 +162,8 @@ void ask_git(Sheets* s, Sheet* sheet, const Files* files) {
         document_set_gone(&sheet->text, nullptr, 0);
         return;
     }
-    char arguments[700];
-    format(arguments, sizeof(arguments), "--literal-pathspecs diff -U0 --no-color --no-ext-diff --no-renames --relative %s -- \"%s\"", since, sheet->path);
+    char arguments[900];
+    format(arguments, sizeof(arguments), "--literal-pathspecs diff -U0 --no-color --no-ext-diff --no-renames --ignore-cr-at-eol --relative %s -- \"%s\"", since, sheet->path);
     sheet->diff = git_start(s->repository, arguments);
     if (!sheet->lines_arena.base) sheet->lines_arena = arena_create(CELERE_MB(16));
     arena_reset(&sheet->lines_arena);

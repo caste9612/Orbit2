@@ -126,7 +126,7 @@ if ($Round -eq 'again') {
 } elseif ($Round -eq 'days') {
     # Its own page, and one of the days is chosen: the explorer has the files of that one only.
     "repo $work\Misure`nshell`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
-    Run @('--wait', '900', '--key', 'Ctrl+Shift+G', '--wait', '1300', '--click', '400,212', '--wait', '1800') 'the days' 2.6
+    Run @('--wait', '900', '--key', 'Ctrl+Shift+G', '--wait', '2600', '--click', '400,212', '--wait', '2200') 'the days' 4.2
     Check 'today, with what is not committed yet' ($tree -match 'listitem "Oggi: 2 file, 1 non ancora in un commit. La prima"')
     Check 'and the day of another month' ($tree -match 'listitem "[^"]+: 1 file. Quella di prima" \[[^\]]*selected')
     Check 'the explorer has the files of the day that is chosen' ($tree -match 'Torna a tutti i file' -and $tree -match 'listitem "vecchio\.cpp"' -and $tree -notmatch 'listitem "misure\.cpp"')
@@ -687,6 +687,12 @@ if ($Round -eq 'again') {
     Check 'the head of the chat says what it waits for, and for how long' ($tree -match 'text "Compila tutto"[^\n]*\n[^\n]*text "\d+ s"')
     Check 'nor are its words those of the chat' ($tree -notmatch 'Va bene\?')
     if ($failed) { $tree }
+    # It is stopped from where it is read, with Esc as in its terminal, and what one was writing stays.
+    Run @('--wait', '5000', '--key', 'Ctrl+Shift+D', '--wait', '500', '--type', 'Aspetta', '--key', 'Escape', '--wait', '2500') 'stopped' 6.6 -lookFor 'Aspetta'
+    $typed = if (Test-Path "$work\config\typed.txt") { [IO.File]::ReadAllText("$work\config\typed.txt") } else { '' }
+    Check 'Esc stops it, once' ($typed -ceq "$([char]27)")
+    Check 'and what one was writing stays' ([IO.File]::ReadAllText("$work\data\session.txt") -cmatch '(?m)^writes Aspetta$')
+    if ($failed) { "typed: '$($typed -replace [char]27, '<esc>')'"; $tree }
 } elseif ($Round -eq 'writes') {
     $file = "$work\Misure\src\misure.cpp"
     $chat = [guid]::NewGuid()

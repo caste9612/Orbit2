@@ -372,7 +372,7 @@ void field_row(Reading* r, const Chat& chat, Str question, f32 height, f32 side,
     foot.w = ui::grow();
     foot.pad = ui::Edges{side - 8, 9, side - 8, 9};
     foot.gap = 8;
-    foot.cross = ui::Align::Center;
+    foot.cross = ui::Align::End;
     foot.bg = t.surface;
     ui::begin(foot, 0, "write");
     if (!chat.terminal || chat.ended) {
@@ -401,7 +401,19 @@ void field_row(Reading* r, const Chat& chat, Str question, f32 height, f32 side,
         desc.placeholder = "Scrivi a Claude";
         const usize before = std::strlen(r->draft);
         out->send = ui::text_area(k_field, r->draft, sizeof(r->draft), desc) && trimmed(Str(r->draft)).len;
+        out->full = ui::field_full();
+        const bool works = can && chat.doing == Doing::Working, empty = !trimmed(Str(r->draft)).len;
+        if (ui::field_ended() == Key::Escape && works) out->stop = true;
         if (ui::field_ended() == Key::Enter) ui::set_focus(field); // one goes on writing, also when there was nothing to send
+        if (works && empty) { // in the place of the other: there is nothing to send, and the field is as wide as before
+            if (ui::icon_button(ui::Icon::Stop, "stop")) out->stop = true;
+            ui::tooltip("Ferma (Esc)");
+        } else {
+            ui::begin_disabled(empty);
+            if (ui::icon_button(ui::Icon::ArrowRight, "send")) out->send = true;
+            ui::end_disabled();
+            if (!empty) ui::tooltip("Manda (Invio)");
+        }
         out->written = grown || std::strlen(r->draft) != before;
         ui::end_disabled();
         out->typing = ui::focus() == field || ui::focus() == waits;

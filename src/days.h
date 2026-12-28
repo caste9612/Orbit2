@@ -32,10 +32,10 @@ struct History {
 };
 
 // The arguments that make git write what is read here. From the folder that was opened: what is outside of it is left out.
-constexpr const char* k_history = "log --since=90.days --max-count=2000 --relative --no-renames --raw --numstat --date=format-local:%Y%m%d --pretty=tformat:%x01%cd%x09%P%x09%s";
+constexpr const char* k_history = "log --since=90.days --max-count=2000 --relative --no-renames --ignore-cr-at-eol --raw --numstat --date=format-local:%Y%m%d --pretty=tformat:%x01%cd%x09%P%x09%s";
 
 // The same from a moment on, as one day: %d is its time, in seconds since 1970.
-constexpr const char* k_history_since = "log --since=%d --max-count=2000 --relative --no-renames --raw --numstat --pretty=tformat:%%x0110000101%%x09%%P%%x09%%s";
+constexpr const char* k_history_since = "log --since=%d --max-count=2000 --relative --no-renames --ignore-cr-at-eol --raw --numstat --pretty=tformat:%%x0110000101%%x09%%P%%x09%%s";
 
 void history_line(History* h, Arena* arena, Str line); // one of its lines, in their order
 void history_end(History* h, Arena* arena);            // there are no others

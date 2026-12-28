@@ -1294,6 +1294,10 @@ void chat_reading(Repo* r, u32 place, f32 width) {
             ui::request_frame_in(static_cast<f32>(at - ui::now()));
         }
     }
+    if (signal.stop && chat.terminal && !chat.ended) {
+        term::terminal_send(chat.terminal, "\x1b");
+        g.focus = slot;
+    }
     if (signal.send) {
         if (chat_say(&chat, chat.page->draft)) {
             chat.page->draft[0] = 0;
@@ -1305,11 +1309,8 @@ void chat_reading(Repo* r, u32 place, f32 width) {
         }
         g.focus = slot; // one goes on writing
     }
-    if (Scratch scratch; signal.pastes && !app::unattended()) {
-        const usize given = os::clipboard_get(scratch.arena).len; // (the field takes it by itself, if there is room)
-        if (!given) paste_other(slot); // a picture, or files: where they are
-        else if (!signal.written && std::strlen(chat.page->draft) + given >= sizeof(chat.page->draft)) say_too_long();
-    }
+    if (signal.full) say_too_long();
+    if (Scratch scratch; signal.pastes && !app::unattended() && !os::clipboard_get(scratch.arena).len) paste_other(slot); // a picture, or files: where they are
     if (signal.heard) chat_question_heard(&g.model, &chat);
     if (signal.wake) wake(slot);
     if (signal.terminal) turn_reading(r, place);
