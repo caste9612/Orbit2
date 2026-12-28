@@ -1,8 +1,7 @@
 #include "chats.h"
 
 #include "clock.h"
-
-#include "celere/core/parse.h"
+#include "lines_in.h"
 
 #include <algorithm>
 #include <atomic>
@@ -79,41 +78,11 @@ namespace {
 Arena g_conversations;
 Conversation* g_free_conversations = nullptr;
 
-// The lines that have come since `at`, those that are whole.
-void read_on(const char* path, u64* at, Talk* talk, void (*take)(Talk*, Str)) {
-    constexpr u64 k_first = CELERE_MB(8), k_piece = CELERE_MB(32);
-    os::FileIn file = os::file_in_open(path);
-    if (!file.handle) return;
-    if (file.size < *at) *at = 0; // another file by the same name
-    bool whole_line = true;
-    if (!*at && file.size > k_first) {
-        *at = file.size - k_first;
-        whole_line = false;
-    }
-    while (*at < file.size) {
-        Scratch scratch;
-        const usize size = static_cast<usize>(min_of(file.size - *at, k_piece));
-        char* text = static_cast<char*>(arena_push(scratch.arena, size, 1));
-        if (!os::file_in_read(&file, *at, text, size)) break;
-        usize end = size;
-        while (end && text[end - 1] != '\n') --end;
-        if (!end) { // half a line: the rest will come. One that is longer than a piece is left out
-            if (size == k_piece) *at += size;
-            break;
-        }
-        Str rest(text, end);
-        for (Str line; next_line(&rest, &line);) {
-            if (whole_line) take(talk, line);
-            whole_line = true;
-        }
-        *at += end;
-    }
-    os::file_in_close(&file);
-}
+constexpr u64 k_first = CELERE_MB(8); // of a conversation, the first time
 
 void read_conversation(void* user) {
     Conversation* c = static_cast<Conversation*>(user);
-    read_on(c->path, &c->at, &c->next, talk_line);
+    lines_in(c->path, &c->at, k_first, [c](Str line) { talk_line(&c->next, line); });
     if (!c->next.began) return;
     if (c->helpers_since != c->next.began) { // asked anew: those of before are of no interest, and one that goes on is read again
         c->helpers_since = c->next.began;
@@ -132,7 +101,7 @@ void read_conversation(void* user) {
         if (h == c->helper_count) c->helper[c->helper_count++] = Helper{name, 0};
         char path[1500];
         format(path, sizeof(path), "%s/%s", c->helpers, entry.name);
-        read_on(path, &c->helper[h].at, &c->next, helper_line);
+        lines_in(path, &c->helper[h].at, k_first, [c](Str line) { helper_line(&c->next, line); });
     }
 }
 
@@ -708,6 +677,13 @@ Sheets* repo_sheets(Model* m, Repo* r) {
 
 void repo_show_file(Model* m, Repo* r, Str path, i32 line, bool stays, Stretch piece) {
     sheet_open(repo_sheets(m, r), path, line, stays, piece);
+    if (!r->beside) m->changed = true;
+    r->beside = true;
+    r->days = false;
+}
+
+void repo_show_site(Model* m, Repo* r, Str address) {
+    sheet_open_site(repo_sheets(m, r), address);
     if (!r->beside) m->changed = true;
     r->beside = true;
     r->days = false;

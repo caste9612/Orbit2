@@ -5,6 +5,7 @@
 #include "files.h"
 #include "html_hands.h"
 #include "html_place.h"
+#include "site_address.h"
 
 namespace orbit {
 
@@ -25,7 +26,11 @@ struct {
     u64 id = 0;              // of its box
     f32 px = 0;              // and how wide it is
     char repository[600] = "";
-    char file[1200] = "";    // the page, on the disk
+    char file[1200] = "";    // the page, on the disk; or the address of a site
+    bool site = false;
+    char went[520] = "";     // of a site: where it is now, when it went there by itself
+    u32 loads = 0;           // how many pages the view has read: at another one what was put in it is no longer there
+    u32 tries = 0;           // a site that does not answer may be about to
     char page[520] = "";     // from the repository
     os::FileStamp stamp;     // as it was when it was read
     bool declared = false;   // in this frame
@@ -153,25 +158,31 @@ void note_of(Sheet* sheet, Str elements) {
     for (Str json; !found && json_next(&elements, &json); one = true) {
         const HtmlElement e = element_of(json, scratch.arena);
         if (!one) first = e;
-        found = html_place(source, e, &place);
+        found = !g.site && html_place(source, e, &place);
     }
-    usize n = format(g.note, sizeof(g.note), found ? "%s:%u " : "%s ", sheet->path, place.line + 1);
+    usize n = format(g.note, sizeof(g.note), "%s", sheet->path);
+    if (found) n += format(g.note + n, sizeof(g.note) - n, ":%u", place.line + 1);
+    n += format(g.note + n, sizeof(g.note) - n, " ");
     if (first.words.len) {
         constexpr usize k_most = 60;
         usize len = min_of(first.words.len, k_most);
         while (len < first.words.len && len && (static_cast<u8>(first.words.ptr[len]) & 0xC0) == 0x80) --len;
         n += format(g.note + n, sizeof(g.note) - n, "\xC2\xAB%s%s\xC2\xBB ", Str(first.words.ptr, len), len < first.words.len ? "\xE2\x80\xA6" : "");
-    } else if (first.name.len) {
-        n += format(g.note + n, sizeof(g.note) - n, first.classes.len ? "<%s class=\"%s\"> " : "<%s> ", first.name, first.classes);
+    }
+    if (first.name.len && (g.site || !first.words.len)) { // (where a site is written, the chat looks for)
+        n += format(g.note + n, sizeof(g.note) - n, "<%s", first.name);
+        if (first.classes.len) n += format(g.note + n, sizeof(g.note) - n, " class=\"%s\"", first.classes);
+        n += format(g.note + n, sizeof(g.note) - n, "> ");
     }
 }
 
 // A link was followed. Its file opens as any other, in a tab; an address, in the browser of the user.
 bool leaves(void*, const web::Leaving& to) {
-    if (!to.by_user) return false;
     Scratch scratch;
     web::FilePlace place;
     char inside[600];
+    if (g.site && !to.new_window && site_here(to.address, inside, sizeof(inside))) return true; // in a site one goes around
+    if (!to.by_user) return false;
     if (!web::address_file(scratch.arena, to.address, &place)) {
         format(g.link, sizeof(g.link), "%s", to.address);
     } else if (!path_inside(g.repository, place.path, inside, sizeof(inside))) {
@@ -199,7 +210,11 @@ void begins() { // it is read, or it is read again: what was being done in it is
     g.told = g.pointing_told = g.point_there = g.editing = g.edit = false;
 }
 
+const char* where_is(const Sheet& sheet) { return is_site(sheet) ? sheet.path : sheet.text.path; }
+
 void go(const Sheet& sheet, const char* repository) {
+    g.site = is_site(sheet);
+    g.went[0] = 0;
     g.natural = 0;
     g.pointing = false;
     g.mine = 0;
@@ -207,12 +222,12 @@ void go(const Sheet& sheet, const char* repository) {
     g.looked[0] = 0;
     Scratch scratch;
     format(g.repository, sizeof(g.repository), "%s", repository);
-    format(g.file, sizeof(g.file), "%s", sheet.text.path);
+    format(g.file, sizeof(g.file), "%s", where_is(sheet));
     format(g.page, sizeof(g.page), "%s", sheet.path);
     g.stamp = sheet.text.stamp;
     g.again = 0;
     g.parts[0] = 0;
-    Str address = web::file_address(scratch.arena, g.file);
+    Str address = g.site ? Str(g.file) : web::file_address(scratch.arena, g.file);
     if (sheet.page_heading[0]) address = push_strf(scratch.arena, "%.*s#%s", static_cast<int>(address.len), address.ptr, sheet.page_heading);
     if (g.view) return web::view_go(g.view, address.ptr);
     web::ViewDesc desc;
@@ -276,17 +291,31 @@ HtmlSignal html_show(Sheet* sheet, const char* repository, ui::Color color, bool
         ui::end();
         return out;
     }
-    if (g.view && web::view_state(g.view) == web::State::Failed && g.told) { // it died, or the file is not there: again when it changes
+    if (g.view && !g.site && web::view_state(g.view) == web::State::Failed && g.told) { // it died, or the file is not there: again when it changes
         if (!(g.stamp == sheet->text.stamp)) close_view();
     }
-    if (!g.view || !str_eq(g.file, sheet->text.path) || sheet->page_heading[0]) {
+    if (!g.view || !str_eq(g.file, where_is(*sheet)) || sheet->page_heading[0]) {
+        g.tries = 0;
         go(*sheet, repository);
-    } else if (!(g.stamp == sheet->text.stamp)) { // written here, or by somebody else
+    } else if (!g.site && !(g.stamp == sheet->text.stamp)) { // written here, or by somebody else
         g.stamp = sheet->text.stamp;
         if (g.mine != sheet->text.buffer.revision + 1) g.again = ui::now();
     }
     sheet->page_heading[0] = 0;
     const web::State state = web::view_state(g.view);
+    if (state == web::State::Ready) g.tries = 0;
+    if (g.loads != web::view_loads(g.view)) {
+        g.loads = web::view_loads(g.view);
+        begins();
+    }
+    if (g.site && state == web::State::Ready) { // one goes around in it: the tab goes too
+        Scratch scratch;
+        const Str now = web::view_address(g.view, scratch.arena);
+        if (now.len && now.len < sizeof(g.went) && str_eq(site_origin(now), site_origin(g.file)) && !str_eq(now, g.file)) {
+            format(g.went, sizeof(g.went), "%s", now);
+            app::request_frame(); // html_hear has already been
+        }
+    }
     if (state == web::State::Ready && !g.told) {
         const Read* before = read_of(key(), false);
         char script[sizeof(k_hands) + sizeof(k_script) + 120], rgb[40];
@@ -301,7 +330,7 @@ HtmlSignal html_show(Sheet* sheet, const char* repository, ui::Color color, bool
         if (g.point_there) web::view_run(g.view, "__orbit2.menu()");
         if (g.edit && web::view_run(g.view, "__orbit2.edit()")) g.edit = false;
     }
-    if (g.again > 0 && state != web::State::Starting && !g.editing) {
+    if (g.again > 0 && state != web::State::Starting && !g.editing && !(g.site && state == web::State::Failed)) {
         if (const f64 left = g.again - ui::now(); left > 0) {
             ui::request_frame_in(static_cast<f32>(left));
         } else {
@@ -310,6 +339,28 @@ HtmlSignal html_show(Sheet* sheet, const char* repository, ui::Color color, bool
             g.looked[0] = 0;
             web::view_reload(g.view);
         }
+    }
+    if (g.site && (state == web::State::Failed || g.tries)) { // its server is not there yet, or is starting again
+        constexpr f32 k_wait = 1.5f;
+        constexpr u32 k_most_tries = 200;
+        page.gap = 14;
+        ui::begin(page, id, "html");
+        ui::TextStyle words;
+        words.color = ui::theme().text_muted;
+        ui::textf(words, "%s non risponde", site_name(g.file));
+        const bool now = ui::button(ui::Icon::Refresh, "Riprova");
+        ui::end();
+        web::view_hide(g.view);
+        if (state != web::State::Failed) return out;
+        if (g.again <= 0) g.again = ui::now() + static_cast<f64>(k_wait);
+        if (now || (g.again <= ui::now() && g.tries < k_most_tries)) {
+            const u32 tries = now ? 1 : g.tries + 1;
+            go(*sheet, repository);
+            g.tries = tries;
+        } else if (g.tries < k_most_tries) {
+            ui::request_frame_in(static_cast<f32>(g.again - ui::now()));
+        }
+        return out;
     }
     if (state == web::State::Failed) {
         page.gap = 14;
@@ -352,12 +403,30 @@ void html_point_there() {
 }
 
 void html_hear(Sheets* s) {
+    if (g.went[0] && str_eq(s->repository, g.repository)) { // the tab is where one has gone in it, also the next time
+        for (u32 i = 1; i < s->count; ++i) {
+            Sheet* sheet = s->items[i];
+            if (!is_site(*sheet) || !str_eq(sheet->path, g.file)) continue;
+            format(sheet->path, sizeof(sheet->path), "%s", g.went);
+            format(g.file, sizeof(g.file), "%s", g.went);
+            format(g.page, sizeof(g.page), "%s", g.went);
+            s->changed = true;
+        }
+        g.went[0] = 0;
+    }
     if (!g.heard[0]) return;
     Scratch scratch;
     const Str json = push_str_copy(scratch.arena, g.heard);
     g.heard[0] = 0;
     web::FilePlace file;
     char inside[600];
+    if (g.site && str_eq(s->repository, g.repository)) {
+        Str elements;
+        if (!json_member(json, "pick", &elements)) return;
+        for (u32 i = 1; i < s->count; ++i)
+            if (is_site(*s->items[i]) && s->items[i]->there && str_eq(s->items[i]->path, g.file)) return note_of(s->items[i], elements);
+        return;
+    }
     if (!str_eq(s->repository, g.repository) || !web::address_file(scratch.arena, json_string(json, "page", scratch.arena), &file) ||
         !path_inside(g.repository, file.path, inside, sizeof(inside)))
         return;
@@ -407,6 +476,12 @@ void html_hear(Sheets* s) {
 }
 
 web::Pointed html_pointed() { return web::view_pointed(g.view); }
+void html_again() {
+    if (!g.view) return;
+    g.again = ui::now();
+    app::request_frame();
+}
+void html_back() { web::view_run(g.view, "history.back()"); }
 void html_select_all() { web::view_run(g.view, "getSelection().selectAllChildren(document.body)"); }
 
 void html_find(Str words, bool match_case) {
@@ -419,7 +494,7 @@ void html_find_step(i32 by) { web::view_find_step(g.view, by); }
 web::Found html_found() { return web::view_found(g.view); }
 
 void html_told(const char* repository, const FilesTold& told) {
-    if (!g.view || !str_eq(repository, g.repository)) return;
+    if (!g.view || g.site || !str_eq(repository, g.repository)) return; // (a site says by itself that it has changed)
     bool changed = told.lost;
     for (u32 i = 0; i < told.count && !changed; ++i) changed = is_part(told.paths[i]);
     if (changed) g.again = ui::now() + k_settled;

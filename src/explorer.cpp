@@ -1,6 +1,7 @@
 #include "explorer.h"
 
 #include "clock.h"
+#include "commit_page.h"
 #include "find.h"
 #include "found.h"
 #include "inside.h"
@@ -119,19 +120,6 @@ ui::Color name_color(const FileRow& row) {
     }
 }
 
-void being_written() { // the pen, and the word for it
-    ui::Style pair;
-    pair.dir = ui::Dir::Row;
-    pair.gap = 4;
-    pair.cross = ui::Align::Baseline;
-    ui::begin(pair, 0, "being_written");
-    ui::icon(ui::Icon::Edit, added_color(), 13);
-    ui::TextStyle word = ui::status_style();
-    word.color = added_color();
-    ui::text("scrive", word);
-    ui::end();
-}
-
 void lit_line() { // on the left of a row, of what is being written
     ui::Style line;
     line.floating = true;
@@ -180,30 +168,9 @@ void menu_of(Model* m, Repo* repo, Str path, bool folder, bool gone = false) {
 
 // ---- what the chats are writing ---------------------------------------------------------------------------
 
-// "examples/pannello", of "src/examples/pannello/main.cpp": which of those that have the same name.
-Str last_folders(Str path) {
-    usize end = path.len;
-    while (end && path.ptr[end - 1] != '/') --end;
-    if (!end) return "/";
-    usize from = end - 1;
-    for (u32 seen = 0; from && (seen += path.ptr[from - 1] == '/' ? 1 : 0) < 2;) --from;
-    return Str(path.ptr + from, end - 1 - from);
-}
-
 // It is at that file now: the one it is writing, or the last it has written, while it is still warm. One for each chat.
 bool chat_writes(const Repo& r, const Chat& chat, const Talk& talk, u32 file, Str inside) {
     return chat_works(chat) && !talk.before && (talk.files[file].writing() || (!file && file_lit(r.files, inside)));
-}
-
-bool is_written(const Model& m, const Repo& r, Str path) {
-    for (u32 i = 0; i < r.count; ++i) {
-        const Chat& chat = m.chats[r.chats[i]];
-        const Talk* talk = chat_talk(chat);
-        char inside[520];
-        for (u32 f = 0; talk && f < talk->count; ++f)
-            if (chat_writes(r, chat, *talk, f, path) && path_inside(r.folder, talk->files[f].path, inside, sizeof(inside)) && str_eq(inside, path)) return true;
-    }
-    return false;
 }
 
 u32 g_whole = 0; // the chat (its slot and one) all of whose files are shown; 0: none
@@ -631,7 +598,60 @@ void tree(Model* m, Repo* r, bool enter, bool down) { // `enter`, `down`: struck
     ui::end();
 }
 
+// At the end of the foot: a word, since a tick by itself would say that all is well.
+bool to_commit() {
+    const ui::Theme& t = ui::theme();
+    const u64 id = ui::make_id("commit");
+    const ui::Signal s = ui::interact(id);
+    ui::Style place;
+    place.pad = ui::pad(8, 3);
+    place.radius = t.radius;
+    place.bg = gfx::mix(t.control, t.control_hover, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
+    ui::begin(place, id, "to_commit");
+    ui::access_describe(AccessRole::Button, "Registra");
+    ui::TextStyle word = ui::status_style();
+    word.color = t.text;
+    ui::text("Registra", word);
+    ui::end();
+    ui::tooltip("In un commit (Ctrl Maiusc K)");
+    if (s.hovered) ui::set_cursor(ui::Cursor::Hand);
+    return s.clicked;
+}
+
 } // namespace
+
+void being_written() {
+    ui::Style pair;
+    pair.dir = ui::Dir::Row;
+    pair.gap = 4;
+    pair.cross = ui::Align::Baseline;
+    ui::begin(pair, 0, "being_written");
+    ui::icon(ui::Icon::Edit, added_color(), 13);
+    ui::TextStyle word = ui::status_style();
+    word.color = added_color();
+    ui::text("scrive", word);
+    ui::end();
+}
+
+Str last_folders(Str path) {
+    usize end = path.len;
+    while (end && path.ptr[end - 1] != '/') --end;
+    if (!end) return "/";
+    usize from = end - 1;
+    for (u32 seen = 0; from && (seen += path.ptr[from - 1] == '/' ? 1 : 0) < 2;) --from;
+    return Str(path.ptr + from, end - 1 - from);
+}
+
+bool is_written(const Model& m, const Repo& r, Str path) {
+    for (u32 i = 0; i < r.count; ++i) {
+        const Chat& chat = m.chats[r.chats[i]];
+        const Talk* talk = chat_talk(chat);
+        char inside[520];
+        for (u32 f = 0; talk && f < talk->count; ++f)
+            if (chat_writes(r, chat, *talk, f, path) && path_inside(r.folder, talk->files[f].path, inside, sizeof(inside)) && str_eq(inside, path)) return true;
+    }
+    return false;
+}
 
 void folder_arrow(bool open) {
     ui::Style arrow;
@@ -658,6 +678,12 @@ void search_opens(int where) {
 }
 
 void explorer_search_name() { search_opens(0); }
+
+void explorer_search_ends() {
+    g_searching = false;
+    g_words[0] = 0;
+    g_search_from = 0;
+}
 
 void explorer_search(const Repo& r) {
     search_opens(1);
@@ -784,7 +810,7 @@ void explorer(Model* m, f32 width) {
         app::request_frame();
     }
     ui::tooltip(g_searching ? "Torna ai file" : "Cerca (Ctrl Maiusc P)");
-    if (!g_searching) {
+    if (!g_searching && !commit_on(*r)) {
         if (ui::icon_button(ui::Icon::Collapse, "close_all")) folders_close(r->files);
         ui::tooltip("Chiude tutte le cartelle");
     }
@@ -810,6 +836,15 @@ void explorer(Model* m, f32 width) {
         ui::spacer();
         if (g_where) ui::text(found_count(), ui::status_style());
         ui::end();
+    }
+    if (!g_searching && commit_on(*r)) {
+        files_find(r->files, {});
+        find_light({});
+        inside_stop();
+        commit_page(m, r, color);
+        ui::end();
+        ui::pop_id();
+        return;
     }
     const bool inside = g_searching && g_where;
     files_find(r->files, g_searching && !g_where ? Str(g_words) : Str());
@@ -860,17 +895,23 @@ void explorer(Model* m, f32 width) {
         foot.dir = ui::Dir::Row;
         foot.w = ui::grow();
         foot.h = ui::px(27);
-        foot.pad = ui::Edges{14, 0, 12, 0};
+        const bool commits = !day && news.count;
+        foot.pad = ui::Edges{14, 0, commits ? 4.0f : 12.0f, 0};
         foot.gap = 8;
         foot.cross = ui::Align::Baseline;
         ui::begin(foot, 0, "explorer_footer");
         const u32 changed = day ? day->count : news.count;
-        if (!changed) ui::text("Niente di cambiato", ui::status_style());
-        else if (changed == 1) ui::text("Un file cambiato", ui::status_style());
-        else ui::textf(ui::status_style(), "%u file cambiati", changed);
+        ui::TextStyle words = ui::status_style();
+        words.ellipsis = true;
+        if (!changed) ui::text("Niente di cambiato", words);
+        else if (changed == 1) ui::text("Un file cambiato", words);
+        else ui::textf(words, "%u file cambiati", changed);
         ui::spacer();
         if (day) line_counts(day->added, day->removed);
         else if (!news.partial) line_counts(news.added, news.removed);
+        if (commits) {
+            if (to_commit()) commit_open(*r);
+        }
         ui::end();
     }
     ui::end();

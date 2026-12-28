@@ -5,12 +5,12 @@
 #
 # In debug, where the assertions are: a text given a number it does not use shows only there.
 #
-#     ./tests/e2e.ps1 [-Config release] [-Round again|arranges|days|files|helpers|html|indents|names|pictures|returns|shells|terminal|touches|waits|writes]
-param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'days', 'files', 'helpers', 'html', 'indents', 'names', 'pages', 'pictures', 'returns', 'shells', 'terminal', 'touches', 'waits', 'writes')][string]$Round = '')
+#     ./tests/e2e.ps1 [-Config release] [-Round again|arranges|commits|days|files|helpers|html|indents|names|pictures|returns|shells|sites|terminal|touches|waits|writes]
+param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'commits', 'days', 'files', 'helpers', 'html', 'indents', 'names', 'pages', 'pictures', 'returns', 'shells', 'sites', 'terminal', 'touches', 'waits', 'writes')][string]$Round = '')
 $ErrorActionPreference = 'Stop'
 if (-not $Round) {
     $me = $PSCommandPath
-    $rounds = 'again', 'arranges', 'days', 'files', 'helpers', 'html', 'indents', 'names', 'pages', 'pictures', 'returns', 'shells', 'terminal', 'touches', 'waits', 'writes'
+    $rounds = 'again', 'arranges', 'commits', 'days', 'files', 'helpers', 'html', 'indents', 'names', 'pages', 'pictures', 'returns', 'shells', 'sites', 'terminal', 'touches', 'waits', 'writes'
     $results = $rounds | ForEach-Object -ThrottleLimit 10 -Parallel {
         $said = & (Get-Process -Id $PID).Path -NoProfile -File $using:me -Config $using:Config -Round $_ 2>&1 | Out-String
         [pscustomobject]@{ Round = $_; Said = $said; Code = $LASTEXITCODE }
@@ -232,6 +232,12 @@ if ($Round -eq 'again') {
     $null = Sees '804020' 5 ($top + 90)
     PressOn invoke 'Indica un punto'
     Start-Sleep -Milliseconds 400
+    $null = [OnWindow]::ClickPage($window, ($left + 200), ($top + 330), $false)
+    Check 'and one that has no words, by what it is' (Holds $notes 'docs/temi.html:9 <div> ')
+    PressOn select 'temi.html'
+    $null = Sees '804020' 5 ($top + 90)
+    PressOn invoke 'Indica un punto'
+    Start-Sleep -Milliseconds 400
     $null = [OnWindow]::ClickPage($window, ($left + 200), ($top + 250), $false)
     Check 'also what a script has written, at the line where it goes' (Holds $notes 'docs/temi.html:8 «Di uno script» ')
     PressOn select 'temi.html'
@@ -263,6 +269,109 @@ if ($Round -eq 'again') {
     Check 'what a script has written is not changed, and it is said' (Reads 'lo scrive uno script')
     Check 'it is still a page' ((Tree) -match 'button "Scrivi"')
     EndsWell
+    $titles = @(); $log = ''
+} elseif ($Round -eq 'commits') {
+    # What there is to commit, chat by chat: that of the one in front is ticked, and only that goes in. Another chat has asked for
+    # its own long ago, and what it wrote then is known from its conversation; something of nobody is left, and so is what git
+    # had been told before. Then one more, that a hook of the repository refuses, and says why.
+    $one = [guid]::NewGuid(); $two = [guid]::NewGuid()
+    $talks = "$work\config\projects\" + ("$work\Misure" -replace '[^A-Za-z0-9]', '-')
+    $null = New-Item -ItemType Directory -Force $talks
+    function Wrote([string]$file) { (@{ type = 'user'; message = @{ content = @(@{ type = 'tool_result'; tool_use_id = 'x'; content = 'fatto' }) }; toolUseResult = @{ type = 'create'; filePath = "$work\Misure\$file"; structuredPatch = @() }; timestamp = '2026-12-01T10:00:00.000Z' } | ConvertTo-Json -Compress -Depth 9) + "`n" }
+    [IO.File]::WriteAllText("$talks\$two.jsonl", (Wrote 'src\misure.cpp') + (Wrote "pi$([char]0xF9) [1].txt"))
+    [IO.File]::WriteAllText("$work\Misure\pi$([char]0xF9) [1].txt", "uno`n")
+    [IO.File]::WriteAllText("$work\Misure\suo.txt", "uno`n")
+    Push-Location "$work\Misure"
+    git config user.name prova; git config user.email prova@example.invalid; git config core.autocrlf false; git config commit.gpgsign false
+    git add suo.txt # by the user, for later
+    Pop-Location
+    "repo $work\Misure`nchat $two Le misure`nchat $one Il file nuovo`ncurrent 1`none`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
+    $go = @('--wait', '3500', '--key', 'Ctrl+Shift+K', '--wait', '900')
+    Run ($go + @('--type', 'Il primo', '--key', 'Enter', '--wait', '2500')) 'the first one' 4.2 -lookFor 'Registra 2 file'
+    $said = git -C "$work\Misure" -c core.quotePath=false log -1 --format=%s --name-only | Where-Object { $_ }
+    Check 'what the chat in front has written goes in, and only that' (($said -join '|') -ceq 'Il primo|src/comando.cpp|src/nuovo.h')
+    Check 'what git had been told before is as it was' ((git -C "$work\Misure" status --porcelain suo.txt) -ceq 'A  suo.txt')
+    if ($failed) { $said; $tree; git -C "$work\Misure" status --porcelain }
+
+    $hook = "$work\Misure\.git\hooks\pre-commit"
+    $null = New-Item -ItemType Directory -Force (Split-Path $hook)
+    [IO.File]::WriteAllText($hook, "#!/bin/sh`necho 'Le prove sono rosse' >&2`nexit 1`n")
+    Run ($go + @('--click', '60,126', '--wait', '500', '--click', '120,677', '--wait', '2600', '--click', '120,677', '--wait', '2500')) 'the others' 5.2 6.6 { Remove-Item $hook } 'Le prove sono rosse'
+    Check 'each file is under the chat that wrote it, also long ago' ($tree -match 'checkbox "Le misure"[\s\S]*listitem "misure\.cpp"[\s\S]*checkbox "Altri file"[\s\S]*listitem "suo\.txt"')
+    Check 'a hook that refuses it is told in its own words, and nothing is lost' ($tree -match 'Le prove sono rosse' -and $tree -match 'checkbox "misure\.cpp" \[ on' -and $tree -match 'checkbox "suo\.txt" \[ off' -and $tree -match 'Registra 2 file')
+    $said = git -C "$work\Misure" -c core.quotePath=false log -1 --format=%s --name-only | Where-Object { $_ }
+    Check 'then all of that chat goes in, under its name' ($said.Count -eq 3 -and $said[0] -ceq 'Le misure' -and $said -contains 'src/misure.cpp' -and "$said" -match '\[1\]\.txt')
+    Check 'and what is of nobody is still there' ((@(git -C "$work\Misure" status --porcelain) -join '|') -ceq 'A  suo.txt')
+    Check 'nothing is left of the work' (-not (Get-ChildItem "$work\data" -Filter 'commit-*'))
+    if ($failed) { $said; $tree; git -C "$work\Misure" status --porcelain; $log }
+
+} elseif ($Round -eq 'sites') {
+    # A site that is being made, on this computer: its address in a terminal opens it beside the chat. Its server is not there yet,
+    # then it is; one goes around in it, its errors are read, and a piece of it is pointed at.
+    . "$PSScriptRoot\hands-on-window.ps1"
+    $free = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0); $free.Start(); $port = $free.LocalEndpoint.Port; $free.Stop()
+    $site = "http://localhost:$port"
+    [IO.File]::WriteAllText("$work\Misure\sito.txt", "  Local:   $site/`n")
+    "repo $work\Misure`nchat $([guid]::NewGuid()) Il sito`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
+    $server = {
+        param($listener)
+        $row = { param($c, $more) "<div style='height:100px;background:#$c'>$more</div>" }
+        $page = { param($rows) "<!DOCTYPE html><html><head><title>x</title><style>*{margin:0}</style></head><body>$($rows -join '')</body></html>" }
+        while ($listener.IsListening) {
+            try { $c = $listener.GetContext() } catch { break } # it is over
+            $path = $c.Request.Url.AbsolutePath
+            $html = switch ($path) {
+                '/' { & $page @((& $row '204060' "<h1 class='titolo'>Un sito</h1>"), (& $row '804020' "<a href='/due' style='display:block;height:100px'></a>"), (& $row '208040' "<a href='/rotto' style='display:block;height:100px'></a>")) }
+                '/due' { & $page @((& $row 'a0a020' ''), "<button style='display:block;width:100%;height:100px;border:0;background:#602080' onclick=`"history.pushState({},'','/tre');this.style.background='#206080'`">x</button>") }
+                default { $c.Response.StatusCode = 500; & $page @(& $row 'c02020' '') }
+            }
+            $bytes = [Text.Encoding]::UTF8.GetBytes($html)
+            $c.Response.ContentType = 'text/html; charset=utf-8'
+            $c.Response.OutputStream.Write($bytes, 0, $bytes.Length); $c.Response.Close()
+        }
+    }
+    $apart = -16000
+    $start = [Diagnostics.ProcessStartInfo]::new($exe)
+    foreach ($a in '--background', '--size', '1200x700', '--scale', '1', '--claude', $fake, '--data', "$work\data", '--instance', 'e2e-sites') { $start.ArgumentList.Add($a) }
+    $start.UseShellExecute = $false
+    $start.Environment['CLAUDE_CONFIG_DIR'] = "$work\config"
+    $p = [Diagnostics.Process]::Start($start)
+    $null = Reads 'text "Aggiungi il file nuovo' 15
+    $null = Sees 'nessuno' 0.1 # it has its place
+    $there = $false
+    for ($at = 100; $at -lt 260 -and -not $there; $at += 9) { # the row of the address
+        [OnWindow]::Click($window, 420, $at)
+        $there = Reads "tab `"localhost:$port`"" 0.3
+    }
+    Check 'its address in a terminal opens it beside the chat' $there
+    Check 'its server is not there yet, and it says so' (Reads "localhost:$port non risponde")
+    $listener = [Net.HttpListener]::new(); $listener.Prefixes.Add("$site/"); $listener.Start()
+    $job = Start-ThreadJob $server -ArgumentList $listener
+    $tree = Tree
+    $null = $tree -match 'tab "localhost:\d+" \[[^\]]*\] \((-?\d+),(-?\d+) (\d+)x(\d+)\)'
+    $x = [int]$Matches[1] - $apart + 60; $top = [int]$Matches[2] - $apart + [int]$Matches[4]
+    Check 'the server starts, and the page comes by itself' (Sees '204060' 8 ($top + 70))
+    PressOn invoke 'Indica un punto'
+    Start-Sleep -Milliseconds 500
+    $null = [OnWindow]::ClickPage($window, $x, ($top + 18), $false)
+    Check 'a piece of it is pointed at: its words, and what it is' (Holds "$work\data\notes\*.md" "$site/ $([char]0xAB)Un sito$([char]0xBB) <h1 class=`"titolo`"> ")
+    PressOn select "localhost:$port"
+    $null = Sees '804020' 6 ($top + 150)
+    $null = [OnWindow]::ClickPage($window, $x, ($top + 150), $false)
+    Check 'one goes around in it' (Sees 'a0a020' 6 ($top + 50))
+    Check 'and the foot says where one is' (Reads "text `"localhost:$port/due`"")
+    $null = [OnWindow]::ClickPage($window, $x, ($top + 150), $false)
+    Check 'also when only the page knows that it has gone elsewhere' ((Sees '206080' 4 ($top + 150)) -and (Reads "text `"localhost:$port/tre`""))
+    PressOn invoke 'Alla pagina di prima'
+    Check 'and back' (Reads "text `"localhost:$port/due`"")
+    PressOn invoke 'Alla pagina di prima'
+    $null = Sees '208040' 5 ($top + 250)
+    $null = [OnWindow]::ClickPage($window, $x, ($top + 250), $false)
+    Check 'the page of an error is seen, as in a browser' (Sees 'c02020' 5 ($top + 50))
+    EndsWell
+    Check 'the next time it is still open' ([IO.File]::ReadAllText("$work\data\session.txt") -match "(?m)^file $site/")
+    $listener.Stop()
+    $null = Wait-Job $job -Timeout 5
     $titles = @(); $log = ''
 } elseif ($Round -eq 'indents') {
     "repo $work\Misure`nchat $([guid]::NewGuid()) Prova del titolo`nbeside 500 open`nfile src/misure.cpp`nsheet 1`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"

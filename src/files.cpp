@@ -103,6 +103,7 @@ struct Files {
     char below[520] = ""; // the folder that was opened, from the root of its repository
     bool where_known = false;
     f64 git_started = 0, git_due = 0;
+    u32 answered = 0;
     JobHandle counting;
 
     // the days
@@ -289,6 +290,7 @@ void count_new_lines(void* user) {
 void git_finished(Files* f, bool in_git) {
     f->in_git = in_git;
     f->asked_once = true;
+    ++f->answered;
     f->step = Step::None;
     if (in_git) {
         const Arena was = f->news_arena;
@@ -600,12 +602,7 @@ void files_update(Files* f) {
             f->in_view = true;
             f->watch = os::tree_watch(app::window(), f->repository, {k_unwatched, CELERE_ARRAY_COUNT(k_unwatched)});
             all_old(f);
-            if (f->command) { // it was answering when one left, of how it was then
-                os::command_close(f->command);
-                f->command = nullptr;
-                f->step = Step::None;
-            }
-            f->git_due = 0;
+            files_ask_again(f); // (it may have been answering when one left, of how it was then)
         }
         take_changes(f);
         update_folders(f);
@@ -630,6 +627,19 @@ u32 files_rows(const Files* f, const FileRow** rows) {
     return f->row_count;
 }
 const GitNews& files_news(const Files* f) { return f->news; }
+u32 files_answered(const Files* f) { return f->answered; }
+
+void files_ask_again(Files* f) {
+    if (f->command) {
+        os::command_close(f->command);
+        f->command = nullptr;
+        f->step = Step::None;
+    }
+    f->git_old = true;
+    f->git_due = 0;
+    app::request_frame();
+}
+
 bool files_in_git(const Files* f) { return f->in_git; }
 bool files_gone(const Files* f) { return f->folders[0]->ready && f->folders[0]->gone; }
 bool files_reading(const Files* f) { return f->words[0] ? f->naming != nullptr && !f->row_count : !f->folders[0]->ready; }

@@ -37,6 +37,8 @@
     @{ Name = 'nome-file'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--click', '90,450', '--key', 'F2') } # what comes before the extension is chosen
     @{ Name = 'nome-doppio'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--click', '90,450', '--key', 'F2', '--type', 'main', '--key', 'Enter') }
     @{ Name = 'nuovo-file'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--right-click', '60,330', '--click', '100,368', '--type', 'colori.h') }
+    @{ Name = 'registra'; Args = @('--scene', 'file', '--size', '1200x700', '--key', 'Ctrl+Shift+K') } # what there is to commit, chat by chat: that of the one in front is ticked, and its name is the message
+    @{ Name = 'registra-2x'; Args = @('--scene', 'aspetta', '--size', '2400x1400', '--scale', '2', '--key', 'Ctrl+Shift+K', '--mouse', '60,400') }
     @{ Name = 'elimina-file'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--click', '90,450', '--key', 'Delete') }
     @{ Name = 'menu-albero'; Args = @('--scene', 'aspetta', '--size', '1200x800', '--right-click', '90,740') } # where there are no files
     @{ Name = 'menu-file'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--right-click', '100,379') }
@@ -73,6 +75,7 @@
     @{ Name = 'html'; Args = @('--scene', 'html', '--size', '1200x700', '--frames', '12') }     # an HTML, as the browser of Windows shows it (what it drew once: temi.html)
     @{ Name = 'html-indica'; Args = @('--scene', 'indica', '--size', '1200x700', '--frames', '12') } # a piece of it is pointed at
     @{ Name = 'html-ritocca'; Args = @('--scene', 'ritocca', '--size', '1200x700', '--frames', '12') } # and a text of it is changed where it is
+    @{ Name = 'html-sito'; Args = @('--scene', 'sito', '--size', '1200x700', '--frames', '12') } # a site of this computer, that is being made
     @{ Name = 'immagine'; Args = @('--scene', 'immagine', '--size', '1200x700', '--frames', '6') }    # a file that is not a text, and is looked at
     @{ Name = 'scheda-menu'; Args = @('--scene', 'immagine', '--size', '1100x460', '--right-click', '480,56', '--frames', '6') } # what can be done with a file that is open
     @{ Name = 'schede-strette'; Args = @('--scene', 'immagine', '--size', '640x420', '--frames', '6') } # where there is no room for the names, the one in front has its own

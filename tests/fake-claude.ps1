@@ -36,11 +36,12 @@ Start-Sleep -Milliseconds 400
 [Console]::Write("$e]0;$([char]0x2802) Prova del titolo$([char]7)")
 Say 'busy'
 Tell @{ type = 'user'; origin = @{ kind = 'human' }; message = @{ role = 'user'; content = 'Aggiungi il file nuovo.' } }
+if (Test-Path "$PWD/sito.txt") { Get-Content "$PWD/sito.txt" } # as a server that has started says where it is
 if (Test-Path "$PWD/src") {
     Tell @{ type = 'assistant'; message = @{ content = @(@{ type = 'tool_use'; id = 'uno'; name = 'Write'; input = @{ file_path = "$PWD\src\nuovo.h" } }) } }
     Start-Sleep -Milliseconds 300
     [IO.File]::WriteAllText("$PWD/src/nuovo.h", "uno`ndue`ntre`n")
-    Tell @{ type = 'user'; message = @{ content = @(@{ type = 'tool_result'; tool_use_id = 'uno'; content = 'fatto' }) } }
+    Tell @{ type = 'user'; message = @{ content = @(@{ type = 'tool_result'; tool_use_id = 'uno'; content = 'fatto' }) }; toolUseResult = @{ type = 'create'; filePath = "$PWD\src\nuovo.h"; structuredPatch = @() } }
     'scritto src/nuovo.h:2'
     [IO.File]::WriteAllText("$PWD/src/comando.cpp", "uno`ndue`n")
     Tell @{ type = 'user'; message = @{ content = @(@{ type = 'tool_result'; tool_use_id = 'due'; content = 'fatto' }) }; toolUseResult = @{ bashEditDiff = @{ changedFiles = @("$PWD\src\comando.cpp"); createdFiles = @("$PWD\src\comando.cpp") } } }

@@ -3,7 +3,7 @@
 namespace orbit {
 
 os::Command* git_start(const char* folder, const char* arguments) {
-    char line[1000];
+    char line[2600];
     format(line, sizeof(line), "git.exe --no-optional-locks -c core.quotePath=false %s", arguments);
     os::CommandStart start;
     start.folder = folder;

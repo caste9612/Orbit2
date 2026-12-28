@@ -9,6 +9,7 @@
 #include "beside.h"
 #include "chats.h"
 #include "clock.h"
+#include "commit_page.h"
 #include "explorer.h"
 #include "find.h"
 #include "home.h"
@@ -21,7 +22,9 @@
 #include "resume.h"
 #include "scene.h"
 #include "signs.h"
+#include "site_address.h"
 #include "tree_work.h"
+#include "wrote.h"
 
 #include "celere/core/parse.h"
 
@@ -95,11 +98,13 @@ constexpr ui::Command k_to_above = {.label = "Alla chat di sopra", .keys = {Key:
 constexpr ui::Command k_to_below = {.label = "Alla chat di sotto", .keys = {Key::Down, Mod_Alt}};
 constexpr ui::Command k_all = {"&Tutte le chat", ui::Icon::List, {Key::A, Mod_Ctrl | Mod_Shift}};
 constexpr ui::Command k_days = {"&Giorni", ui::Icon::Clock, {Key::G, Mod_Ctrl | Mod_Shift}};
+constexpr ui::Command k_commit = {"Registra &le modifiche", ui::Icon::Check, {Key::K, Mod_Ctrl | Mod_Shift}};
 constexpr ui::Command k_beside = {"A&ppunti e file", ui::Icon::Note, {Key::E, Mod_Ctrl | Mod_Shift}};
 constexpr ui::Command k_find = {"&Cerca nel file", ui::Icon::Search, {Key::F, Mod_Ctrl}}; // or in the notes: whichever is in front
 constexpr ui::Command k_replace = {"S&ostituisci nel file", ui::Icon::Edit, {Key::H, Mod_Ctrl}};
 constexpr ui::Command k_line = {.label = "Vai alla ri&ga", .keys = {Key::G, Mod_Ctrl}};
 constexpr ui::Command k_read = {.label = "Leggi come &pagina", .icon = ui::Icon::Eye, .keys = k_turn_page}; // a Markdown; and back to its text
+constexpr ui::Command k_again = {.label = "Ricarica la pagina", .icon = ui::Icon::Refresh, .keys = k_read_again}; // an HTML, or a site
 constexpr ui::Command k_wrap = {.label = "Righe lunghe a ca&po", .keys = k_wrap_lines};
 constexpr ui::Command k_change_next = {.label = "Alle righe cambiate &dopo", .icon = ui::Icon::ArrowDown, .keys = {Key::F7}, .repeats = true}; // in a file
 constexpr ui::Command k_change_before = {.label = "Alle righe cambiate p&rima", .icon = ui::Icon::ArrowUp, .keys = {Key::F7, Mod_Shift}, .repeats = true};
@@ -110,7 +115,7 @@ constexpr ui::Command k_settings = {"I&mpostazioni\xE2\x80\xA6", ui::Icon::Adjus
 constexpr ui::Command k_send = {"&Manda alla chat", ui::Icon::ArrowRight, {Key::Enter, Mod_Ctrl}}; // while one is in the notes
 constexpr ui::Command k_save = {"&Salva", ui::Icon::Save, {Key::S, Mod_Ctrl}};                       // in a file, or in the notes
 // What the terminals leave to the application.
-constexpr ui::Keys k_kept[] = {k_all.keys, k_days.keys, k_beside.keys, k_new_chat.keys, k_new_shell.keys, k_open.keys, k_one.keys, k_arrange.keys, k_next.keys, k_previous.keys, {Key::F12, 0}, {Key::F12, Mod_Ctrl},
+constexpr ui::Keys k_kept[] = {k_all.keys, k_days.keys, k_commit.keys, k_beside.keys, k_new_chat.keys, k_new_shell.keys, k_open.keys, k_one.keys, k_arrange.keys, k_next.keys, k_previous.keys, {Key::F12, 0}, {Key::F12, Mod_Ctrl},
                               k_resume.keys, k_waiting.keys, k_to_left.keys, k_to_right.keys, k_to_above.keys, k_to_below.keys,
                               {Key::Num1, Mod_Ctrl}, {Key::Num2, Mod_Ctrl}, {Key::Num3, Mod_Ctrl}, {Key::Num4, Mod_Ctrl}, {Key::Num5, Mod_Ctrl}, {Key::Num6, Mod_Ctrl}, {Key::Num7, Mod_Ctrl}, {Key::Num8, Mod_Ctrl}, {Key::Num9, Mod_Ctrl},
                               {Key::Plus, Mod_Ctrl}, {Key::Minus, Mod_Ctrl}, {Key::Num0, Mod_Ctrl},
@@ -592,9 +597,15 @@ void commands() {
     if (ui::command(k_all, {.enabled = r != nullptr, .checked = g.model.all}) && r) turn_all();
     if (g.model.all) r = nullptr; // what follows is of a repository that is in view
     const bool in_git = r && r->files && files_in_git(r->files);
-    if (r && r->files && !in_git && !files_reading(r->files) && (struck(k_days) || struck(k_search))) ui::toast("Solo in un repository git");
+    if (r && r->files && !in_git && !files_reading(r->files) && (struck(k_days) || struck(k_search) || struck(k_commit))) ui::toast("Solo in un repository git");
     if (ui::command(k_beside, {.enabled = r != nullptr, .checked = r && r->beside}) && r) turn_beside(r);
     if (ui::command(k_days, {.enabled = in_git, .checked = r && r->beside && r->days}) && r) turn_days(r);
+    const bool to_commit = in_git && (commit_on(*r) || files_news(r->files).count) && window_room().width >= k_with_files;
+    if (in_git && !to_commit && struck(k_commit)) ui::toast("Niente da registrare");
+    if (ui::command(k_commit, {.enabled = to_commit, .checked = r && commit_on(*r)}) && r) {
+        explorer_search_ends(); // it takes the place of the tree
+        commit_open(*r);
+    }
     if (ui::command(k_search, {.enabled = in_git && window_room().width >= k_with_files}) && r) explorer_search(*r);
     if (ui::command(k_search_name, {.enabled = r && r->files && window_room().width >= k_with_files})) explorer_search_name();
     if (r && r->beside && r->sheets) { // their keys are of the programs in the terminals, when one is there
@@ -604,7 +615,9 @@ void commands() {
         const bool text = !r->days && sheet->there && sheet->text.state == edit::DocState::Ready && !sheet->text.loading;
         const bool elsewhere = g.typing_in == k_none && !g.beside.in_notes && !g.beside.in_file; // in the tree, where it was opened: they are for the one in front
         const bool page = text && page_shown(*sheet);
-        if (page_can(*sheet) && (((g.beside.in_file || elsewhere) && ui::command(k_read, {.checked = page})) || g.beside.turn)) {
+        const bool site = is_site(*sheet); // there is no text of it here
+        if (!r->days && html_shown(*sheet) && (g.beside.in_file || elsewhere) && ui::command(k_again)) html_again();
+        if (page_can(*sheet) && !site && (((g.beside.in_file || elsewhere) && ui::command(k_read, {.checked = page})) || g.beside.turn)) {
             page_turn(sheet, g.beside.turn ? g.beside.turn > 0 : !page);
             if (!gfx::image_is_drawing(sheet->path)) {
                 g.model.changed |= g.model.as_text != sheet->writing;
@@ -623,11 +636,11 @@ void commands() {
             if (drawing_shown(*sheet)) page_turn(sheet, false); // there are no words in it
             find_open({&sheet->text, page_shown(*sheet) && !html_shown(*sheet) ? &sheet->page : nullptr, html_shown(*sheet)});
         }
-        if (text && (((g.beside.in_notes || g.beside.in_file || elsewhere) && ui::command(k_replace)) || g.beside.replace)) {
+        if (text && !site && (((g.beside.in_notes || g.beside.in_file || elsewhere) && ui::command(k_replace)) || g.beside.replace)) {
             page_turn(sheet, false);
             find_open({&sheet->text}, true);
         }
-        if (text && sheet->path[0] && (((g.beside.in_file || elsewhere) && ui::command(k_line)) || g.beside.line)) {
+        if (text && !site && sheet->path[0] && (((g.beside.in_file || elsewhere) && ui::command(k_line)) || g.beside.line)) {
             page_turn(sheet, false);
             line_open(&sheet->text);
         }
@@ -636,7 +649,7 @@ void commands() {
             r->sheets->take_focus = true;
             sheet = sheet_now(r->sheets);
         }
-        const bool in_file = text && sheet->path[0] && (g.beside.in_file || elsewhere);
+        const bool in_file = text && !is_site(*sheet) && sheet->path[0] && (g.beside.in_file || elsewhere);
         const bool after = (in_file && ui::command(k_change_next)) || (text && g.beside.change > 0);
         const bool before = (in_file && ui::command(k_change_before)) || (text && g.beside.change < 0);
         if ((after || before) && (drawing_shown(*sheet) || html_shown(*sheet))) page_turn(sheet, false); // the lines that have changed are in its text
@@ -834,6 +847,7 @@ void top_bar() {
             ui::menu_item(k_resume);
             ui::menu_item(k_beside);
             ui::menu_item(k_days);
+            ui::menu_item(k_commit);
             ui::menu_item(k_search_name);
             ui::menu_item(k_search);
             ui::menu_item(k_arrange);
@@ -1046,24 +1060,29 @@ void open_outside(Str what, bool is_file, bool is_page = false) {
 
 void open_link(Repo* repo, const ui::TerminalSignal& signal) {
     const Repo& r = *repo;
-    char path[1400], inside[600];
+    char path[1400], inside[600], site[520];
     if (signal.is_file && file_of(r, signal.link, path) && r.files && path_inside(r.folder, path, inside, sizeof(inside))) {
         files_reveal(r.files, inside);
         repo_show_file(&g.model, repo, inside, line_of(signal.link), false);
         return;
     }
-    if (!signal.is_file) open_outside(signal.link, false);
-    else if (file_of(r, signal.link, path)) open_outside(path, true);
+    if (!signal.is_file) {
+        if (site_here(signal.link, site, sizeof(site))) return repo_show_site(&g.model, repo, site); // that is being made: beside who makes it
+        open_outside(signal.link, false);
+    }
+    if (signal.is_file && file_of(r, signal.link, path)) open_outside(path, true);
 }
 
 // A page of the disk, where the user reads those of the web: only from the menu of that page.
 void open_in_browser(const char* file) {
-    if (html_is(file)) open_outside(file, false, true);
+    if (html_is(file) || site_is(file)) open_outside(file, false, true);
 }
 
 // The same, for one of a page: a file is opened beside it, a folder is found in the tree.
 void open_page_link(Repo* r, Str link) {
     LinkPath to;
+    char site[520];
+    if (site_here(link, site, sizeof(site))) return sheet_open_site(r->sheets, site);
     if (!link_path(sheet_now(r->sheets)->path, link, &to)) {
         if (std::memchr(link.ptr, ':', link.len)) return open_outside(link, false);
         return ui::toast("\xC3\x88 fuori da questo repository");
@@ -1625,6 +1644,7 @@ void frame(void*) {
     move_on();
     do_what_was_asked();
     disk_update(&g.model);
+    commit_update(&g.model);
     model_update(&g.model);
     commands();
     ui::Style root;
@@ -1692,7 +1712,7 @@ void frame(void*) {
                 g.for_notes.at_pointer = false;
                 sheet_show(r->sheets, 0);
             }
-            if (g.beside.outside) open_in_browser(sheet_now(r->sheets)->text.path);
+            if (g.beside.outside) open_in_browser(is_site(*sheet_now(r->sheets)) ? sheet_now(r->sheets)->path : sheet_now(r->sheets)->text.path);
             if (g.beside.close) turn_beside(r);
             if (both)
                 if (const Drag* drag = border_line(other, true, wide, 0)) {
@@ -1734,6 +1754,8 @@ void shutdown(void*) {
     find_close();
     inside_close();
     disk_close();
+    commit_close();
+    wrote_close();
     paste_close();
     model_save_now(&g.model);
     model_close(&g.model);

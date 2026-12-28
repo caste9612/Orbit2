@@ -76,6 +76,7 @@ struct Sheets {
 };
 
 bool is_picture(Str path); // by its name
+bool is_site(const Sheet& sheet); // not a file: its path is the address of a site of this computer (site_address.h)
 Sheets* sheets_make(const char* repository, const char* kept_in);
 void sheets_restore(Sheets* s, const char (*files)[520], u32 count, u32 current); // those of the last time: read when they are looked at
 void sheets_free(Sheets* s);                             // saved
@@ -87,6 +88,7 @@ inline Sheet* sheet_now(const Sheets* s) { return s->items[s->current]; }
 void sheet_show(Sheets* s, u32 which);
 // A file of the repository; `line`, from 0, to go to it, or -1. `stays`: false, it is only to have a look.
 void sheet_open(Sheets* s, Str path, i32 line, bool stays, Stretch piece = {});
+void sheet_open_site(Sheets* s, Str address);            // the one of that server, if it is open; it goes to that page
 void sheet_open_heading(Sheets* s, Str path, i32 line, Str heading); // from a link of another page, or of this one
 void sheet_open_change(Sheets* s, Str path);             // at the first line that has changed, to have a look
 bool sheet_next_change(Sheet* sheet, bool forward);      // to the one after (before) where one is; false: there is none
@@ -100,6 +102,7 @@ bool sheet_unsaved(const Sheet& sheet);
 // next frame while it answers Waits; No: there is one that cannot be saved without the user. Then one of the three.
 enum class Hold : u8 { Yes, Waits, No };
 Hold sheets_hold(Sheets* s, Str path);
+Hold sheets_saved(Sheets* s, Str path);        // only the first half: they are as on the screen, and nothing is held
 void sheets_moved(Sheets* s, Str from, Str to); // they go on there
 void sheets_gone(Sheets* s, Str path);          // they close
 void sheets_release(Sheets* s);                 // nothing has happened

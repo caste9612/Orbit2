@@ -35,6 +35,8 @@ void files_leave(Files* f);  // no longer in view: nothing is watched, and all i
 u32 files_rows(const Files* f, const FileRow** rows); // the tree, or with a search what it has found
 const GitNews& files_news(const Files* f);
 bool files_in_git(const Files* f);
+u32 files_answered(const Files* f); // how many times git has: another number, and the news may be others
+void files_ask_again(Files* f);     // something has been done to the repository from here: what git was saying is of before
 bool files_reading(const Files* f); // nothing to show yet
 bool files_gone(const Files* f);    // the folder of the repository is not there any more
 bool file_lit(const Files* f, Str path);

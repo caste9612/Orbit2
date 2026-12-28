@@ -3,6 +3,7 @@
 #include "celere/core/parse.h"
 #include "disk.h"
 #include "html.h"
+#include "site_address.h"
 
 namespace orbit {
 namespace {
@@ -47,6 +48,15 @@ void wake(Sheets* s, Sheet* sheet) {
     sheet->writing = s->as_text && !gfx::image_is_drawing(sheet->path);
     Document* d = &sheet->text;
     document_init(d);
+    if (is_site(*sheet)) {
+        sheet->writing = false;
+        const Str name = site_name(sheet->path);
+        char its[200];
+        format(its, sizeof(its), "%s", name);
+        document_new(d, its);
+        d->path[0] = 0;
+        return;
+    }
     char path[1200], draft[900];
     if (sheet->path[0]) {
         whole_path(*s, *sheet, path);
@@ -138,7 +148,7 @@ void take_away(Sheets* s, u32 which) {
 
 void ask_git(Sheets* s, Sheet* sheet, const Files* files) {
     const Document& d = sheet->text;
-    if (sheet->diff || sheet->invented || !sheet->path[0] || !files || !files_in_git(files) || d.saving || d.refreshing || d.on_disk != OnDisk::Same || buffer_modified(d.buffer)) return;
+    if (sheet->diff || sheet->invented || !sheet->path[0] || is_site(*sheet) || !files || !files_in_git(files) || d.saving || d.refreshing || d.on_disk != OnDisk::Same || buffer_modified(d.buffer)) return;
     const FileChange* change = files_change(files, sheet->path);
     const Str since = files_since(files); // the last commit, or the one a day began from
     sheet->new_file = change && change->change == Change::New;
@@ -268,7 +278,9 @@ Sheet* add(Sheets* s) {
 void open_wanted(Sheets* s) {
     const Str path = s->wanted;
     u32 at = 1;
-    while (at < s->count && !str_eq(s->items[at]->path, path)) ++at;
+    const bool site = site_is(path);
+    const auto same = [&](const Sheet& sheet) { return site && is_site(sheet) ? str_eq(site_origin(sheet.path), site_origin(path)) : str_eq(sheet.path, path); };
+    while (at < s->count && !same(*s->items[at])) ++at;
     if (at == s->count) {
         // In the place of the one opened to have a look; or, when there are too many, of the one that has been there longest.
         u32 out = 0;
@@ -286,6 +298,7 @@ void open_wanted(Sheets* s) {
     }
     Sheet* sheet = s->items[at];
     sheet->closing = false;
+    if (site && path.len > site_origin(path).len + 1) format(sheet->path, sizeof(sheet->path), "%s", path); // else it is that server, wherever one is in it
     if (s->wanted_stays) sheet->passing = false;
     if (s->wanted_line >= 0) sheet->go_to = s->wanted_line;
     sheet->go_piece = s->wanted_piece;
@@ -308,6 +321,8 @@ bool is_picture(Str path) {
     }
     return false;
 }
+
+bool is_site(const Sheet& sheet) { return site_is(sheet.path); }
 
 Sheets* sheets_make(const char* repository, const char* kept_in) {
     Sheets* s = arena_new_root<Sheets>(CELERE_MB(4));
@@ -429,6 +444,8 @@ void sheet_open(Sheets* s, Str path, i32 line, bool stays, Stretch piece) {
     app::request_frame();
 }
 
+void sheet_open_site(Sheets* s, Str address) { sheet_open(s, address, -1, true); }
+
 void sheet_open_heading(Sheets* s, Str path, i32 line, Str heading) {
     sheet_open(s, path, line, true);
     format(s->wanted_heading, sizeof(s->wanted_heading), "%s", heading);
@@ -472,7 +489,7 @@ bool is_at(const Sheet& sheet, Str path) { // that file, or one in that folder
 }
 } // namespace
 
-Hold sheets_hold(Sheets* s, Str path) {
+Hold sheets_saved(Sheets* s, Str path) {
     Hold answer = Hold::Yes;
     for (u32 i = 1; i < s->count; ++i) {
         Sheet* sheet = s->items[i];
@@ -484,6 +501,11 @@ Hold sheets_hold(Sheets* s, Str path) {
         }
         if (d->saving || d->loading || d->refreshing) answer = Hold::Waits;
     }
+    return answer;
+}
+
+Hold sheets_hold(Sheets* s, Str path) {
+    const Hold answer = sheets_saved(s, path);
     if (answer != Hold::Yes) return answer;
     for (u32 i = 1; i < s->count; ++i) {
         Sheet* sheet = s->items[i];

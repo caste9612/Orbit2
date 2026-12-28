@@ -7,6 +7,7 @@
 #include "notes.h"
 #include "page.h"
 #include "signs.h"
+#include "site_address.h"
 
 namespace orbit {
 namespace {
@@ -15,6 +16,7 @@ constexpr f32 k_header = 34;
 constexpr f32 k_foot = 27;
 
 Str file_name(const Sheet& sheet) {
+    if (is_site(sheet)) return site_name(sheet.path);
     usize from = std::strlen(sheet.path);
     while (from && sheet.path[from - 1] != '/') --from;
     return sheet.path + from;
@@ -30,7 +32,8 @@ void sheet_tab(Repo* r, u32 which, f32 room, bool in_words) {
     Sheet* sheet = s->items[which];
     const bool chosen = which == s->current && !r->days, notes = !which;
     const Str name = notes ? Str("Appunti") : file_name(*sheet);
-    ui::push_id(notes ? 1 : ui::make_id(sheet->path));
+    const bool site = is_site(*sheet);
+    ui::push_id(notes ? 1 : ui::make_id(site ? site_origin(sheet->path) : Str(sheet->path)));
     const u64 id = ui::make_id("sheet");
     const ui::Signal signal = ui::interact(id);
     const ui::Focus focus = ui::focusable(id);
@@ -44,9 +47,10 @@ void sheet_tab(Repo* r, u32 which, f32 room, bool in_words) {
                 if (i != which) sheet_close(s, i);
         }
         ui::menu_separator();
-        if (ui::menu_item(ui::Icon::File, "Mostra nell'al&bero")) files_reveal(r->files, sheet->path);
-        if (ui::menu_item(ui::Icon::Copy, "C&opia il percorso")) copy_path(*r, sheet->path, true);
-        if (ui::menu_item(ui::Icon::Folder, "Mostra in Win&dows")) show_outside(*r, sheet->path);
+        if (site && ui::menu_item(ui::Icon::Copy, "C&opia l'indirizzo")) ui::clipboard_set(sheet->path);
+        if (!site && ui::menu_item(ui::Icon::File, "Mostra nell'al&bero")) files_reveal(r->files, sheet->path);
+        if (!site && ui::menu_item(ui::Icon::Copy, "C&opia il percorso")) copy_path(*r, sheet->path, true);
+        if (!site && ui::menu_item(ui::Icon::Folder, "Mostra in Win&dows")) show_outside(*r, sheet->path);
         ui::end_menu();
     }
     ui::Style tab;
@@ -63,6 +67,7 @@ void sheet_tab(Repo* r, u32 which, f32 room, bool in_words) {
     ui::begin(tab, id, "sheet_tab");
     ui::access_describe(AccessRole::TabItem, name, sheet_unsaved(*sheet) ? "da salvare" : "", chosen ? Access_Selected : 0);
     if (notes) ui::icon(ui::Icon::Edit, chosen ? t.text : t.text_muted, 14);
+    else if (site) ui::icon(ui::Icon::Globe, chosen ? t.text : t.text_muted, 14);
     else file_sign(name);
     ui::TextStyle words;
     words.ellipsis = !notes;
@@ -264,16 +269,17 @@ void page_menu(Sheets* s, const Sheet& sheet, BesideSignal* out) {
 }
 
 // And on one that the browser shows: what is copied is what was chosen in it, or the link that was pointed at.
-void html_menu(BesideSignal* out) {
+void html_menu(BesideSignal* out, bool site) {
     if (!ui::begin_context_menu("html_menu")) return;
     const web::Pointed at = html_pointed();
-    if (ui::menu_item(ui::Icon::Fit, "&Indica negli appunti")) html_point_there();
+    if (ui::menu_item(ui::Icon::Aim, "&Indica negli appunti")) html_point_there();
     ui::menu_separator();
     if (ui::menu_item(ui::Icon::Copy, "&Copia", ui::keys_text({Key::C, Mod_Ctrl}), {.enabled = at.selection.len != 0})) ui::clipboard_set(at.selection);
     if (at.link.len && ui::menu_item(ui::Icon::None, "Copia il &collegamento")) ui::clipboard_set(at.link);
     if (ui::menu_item(ui::Icon::None, "Seleziona &tutto", ui::keys_text({Key::A, Mod_Ctrl}))) html_select_all();
     ui::menu_separator();
-    if (ui::menu_item(ui::Icon::Edit, "&Scrivi", ui::keys_text(k_turn_page))) out->turn = -1;
+    if (ui::menu_item(ui::Icon::Refresh, "Rica&rica", ui::keys_text(k_read_again))) html_again();
+    if (!site && ui::menu_item(ui::Icon::Edit, "&Scrivi", ui::keys_text(k_turn_page))) out->turn = -1;
     out->outside = ui::menu_item(ui::Icon::None, "Apri nel &browser");
     ui::end_menu();
 }
@@ -421,7 +427,7 @@ BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
         const bool looking = find_strip({d, nullptr, true}, width, &found);
         const HtmlSignal signal = html_show(sheet, r->folder, repo_color(r->color), found || (s->take_focus && !s->wanted[0]));
         if (!s->wanted[0]) s->take_focus = false;
-        html_menu(&out);
+        html_menu(&out, is_site(*sheet));
         here = (signal.focused || looking || found) && ui::window_active();
         out.link = signal.link;
         out.note = signal.note;
@@ -509,7 +515,8 @@ BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
     } else {
         ui::TextStyle where = ui::status_style();
         where.ellipsis = true;
-        ui::text(sheet->path, where);
+        const bool site = is_site(*sheet);
+        ui::text(site ? Str(sheet->path + (site_origin(sheet->path).len - site_name(sheet->path).len)) : Str(sheet->path), where);
         const FileChange* change = r->files && files_in_git(r->files) ? files_change(r->files, sheet->path) : nullptr;
         if (change && change->change == Change::New) {
             ui::TextStyle fresh = ui::status_style();
@@ -535,15 +542,21 @@ BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
         ui::spacer();
         if (sheet_unsaved(*sheet)) ui::text("da salvare", ui::status_style());
         if (drawing && sheet->look.file_width) picture_size(*sheet);
+        if (site) {
+            if (ui::icon_button(ui::Icon::ArrowLeft, "back")) html_back();
+            ui::tooltip("Alla pagina di prima");
+            if (ui::icon_button(ui::Icon::Refresh, "again")) html_again();
+            ui::tooltip("Ricarica (F5)");
+        }
         if (html_shown(*sheet)) {
-            if (ui::icon_button(ui::Icon::Fit, "point", {.active = html_pointing()})) html_point(!html_pointing());
+            if (ui::icon_button(ui::Icon::Aim, "point", {.active = html_pointing()})) html_point(!html_pointing());
             ui::tooltip("Indica un punto della pagina: va negli appunti");
         }
-        if (page_can(*sheet)) {
+        if (page_can(*sheet) && !site) {
             const bool drawn = gfx::image_is_drawing(sheet->path) || html_is(sheet->path);
             if (ui::button(page ? ui::Icon::Edit : ui::Icon::Eye, page ? "Scrivi" : drawn ? "Guarda" : "Leggi", ui::ButtonKind::Ghost)) out.turn = page ? -1 : 1;
             ui::tooltip(page ? "Il testo com'\xC3\xA8 scritto (Ctrl Maiusc V)" : html_is(sheet->path) ? "La pagina, come in un browser (Ctrl Maiusc V)" : drawn ? "Il disegno (Ctrl Maiusc V)" : "Come una pagina (Ctrl Maiusc V)");
-        } else if (sheet->there && d->state == edit::DocState::Ready && !d->loading) {
+        } else if (!site && sheet->there && d->state == edit::DocState::Ready && !d->loading) {
             u32 line = 0, column = 0;
             ui::editor_position(*d, &line, &column);
             char number[32]; // a name, and not a quantity: no gap in it

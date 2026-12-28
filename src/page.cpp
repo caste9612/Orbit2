@@ -9,23 +9,25 @@ namespace orbit {
 using namespace edit;
 
 namespace {
+bool drawing(const Sheet& sheet) { return gfx::image_is_drawing(sheet.path) && !is_site(sheet); }
 constexpr u32 k_longest_page = 2u << 20; // past it, it is a text: nobody reads that much, and it would take a while to lay out
 }
 
 bool page_can(const Sheet& sheet) {
     const Document& d = sheet.text;
+    if (is_site(sheet)) return sheet.there;
     return sheet.path[0] && sheet.there && !sheet.picture && !d.loading && d.state == DocState::Ready && buffer_len(d.buffer) &&
-           (gfx::image_is_drawing(sheet.path) || (sheet.whole && html_is(sheet.path)) || (d.language == Language::Markdown && buffer_len(d.buffer) <= k_longest_page));
+           (drawing(sheet) || (sheet.whole && html_is(sheet.path)) || (d.language == Language::Markdown && buffer_len(d.buffer) <= k_longest_page));
 }
 
 bool page_shown(const Sheet& sheet) { return !sheet.writing && page_can(sheet); }
 
-bool drawing_shown(const Sheet& sheet) { return page_shown(sheet) && gfx::image_is_drawing(sheet.path); }
+bool drawing_shown(const Sheet& sheet) { return page_shown(sheet) && drawing(sheet); }
 
-bool html_shown(const Sheet& sheet) { return page_shown(sheet) && html_is(sheet.path); }
+bool html_shown(const Sheet& sheet) { return page_shown(sheet) && (html_is(sheet.path) || is_site(sheet)); }
 
 void page_turn(Sheet* sheet, bool as_page) {
-    if (as_page == page_shown(*sheet)) return;
+    if (as_page == page_shown(*sheet) || is_site(*sheet)) return;
     Document* d = &sheet->text;
     sheet->writing = !as_page;
     app::request_frame();

@@ -23,6 +23,8 @@ void html_point_there();                      // ...or that is the one where the
 void html_hear(Sheets* s);                    // what was done in the page: a text of it was changed, and is written in its file
 web::Pointed html_pointed();                  // where the right button was pressed
 void html_select_all();
+void html_again();                            // it is read again
+void html_back();                             // of a site: to the page before
 void html_find(Str words, bool match_case);   // at every frame; empty: nothing is looked for
 void html_find_step(i32 by);
 web::Found html_found();

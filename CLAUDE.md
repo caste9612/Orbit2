@@ -118,10 +118,13 @@ $s = 0; [void](Add-Type -PassThru -Name Q -Namespace T -MemberDefinition '[DllIm
   solo se lì c'era proprio quello di prima, e solo come testo. Un file del disco si apre nel browser solo dal suo menu.
 - **Dei file di Claude si legge solo ciò che serve:** `sessions/<processo>.json` e, delle chat aperte, l'ultimo turno
   della conversazione (che cosa è stato chiesto, che cosa ha detto o domandato, quali file). Delle altre conversazioni dello stesso repository
-  il nome e l'ultima richiesta, e solo quando l'utente apre «Riprendi una chat». Niente ne esce né si salva. I file `.key` accanto e le
+  il nome e l'ultima richiesta, e solo quando l'utente apre «Riprendi una chat». Mentre è aperto «Da registrare», delle chat del repository
+  si legge la conversazione intera, ma solo i nomi dei file che hanno scritto (`wrote_line`). Niente ne esce né si salva. I file `.key` accanto e le
   credenziali non si aprono mai.
 - **Un file dell'utente non si copre mai senza che lo dica:** ciò che si salva da sé passa per `document_save(d, true)`, e ciò che non
   si può salvare va da parte (`settle` in `sheets.cpp`). `e2e.ps1` lo prova (`-Round writes`).
+- **Nel git dell'utente si scrive solo quando preme «Registra»:** un commit dei soli file spuntati (`git commit --only`), con il suo messaggio.
+  Ciò che era già nell'indice resta com'era. Niente push, niente reset, niente che annulli una modifica.
 - **L'ambra vuol dire una cosa sola: ti aspetta** (qui vince sulla regola del framework, dove è "scelto" o "attivo"; restano il cursore e la
   tastiera). Una chat che lavora ha il colore del suo repository
   (`repo_color`), ciò che è nuovo il verde, ciò che è tolto il rosso: sono dati, non decorazione.
@@ -153,14 +156,19 @@ src/git_news.*         ciò che dice git, letto (solo testo)
 src/days.*             che cosa è cambiato, giorno per giorno: la storia di git, letta (solo testo)
 src/git_log.*          i commit, chiesti a git quando l'ultimo è un altro
 src/explorer.*         il pannello a sinistra: i file, o quelli del giorno scelto
+src/commit.*           ciò che c'è da registrare, chat per chat, le spunte, e git avviato un passo dopo l'altro; commit_rows.cpp è la parte di solo testo
+src/commit_page.*      lo stesso, nel pannello a sinistra, al posto dell'albero
+src/wrote.*            quale chat ha scritto un file per ultima, dall'inizio delle conversazioni; wrote_line.cpp è la parte di solo testo
+src/lines_in.h         le righe nuove di un file che cresce
 src/beside.*           il pannello in mezzo: gli appunti, i giorni e i file aperti
 src/days_page.*        la pagina dei giorni
 src/clock.*            che ora è, e come si dice; nelle fotografie sta ferma
 src/sheets.*           i fogli di un repository: aprire, salvare, seguire chi altro li scrive, le righe cambiate
 src/page.*             un Markdown letto come pagina, al posto del suo testo
-src/html.*             un HTML come nel browser, al posto del suo testo: il motore di Windows, avviato con la prima pagina e chiuso 30 s dopo l'ultima
+src/html.*             un HTML come nel browser, al posto del suo testo, o un sito di questo PC: il motore di Windows, avviato con la prima pagina e chiuso 30 s dopo l'ultima
 src/html_hands.h       lo script che indica un pezzo della pagina e corregge un testo dove sta
 src/html_place.*       da un pezzo della pagina a dov'è scritto nel file, e che cosa cambiare lì (solo testo)
+src/site_address.*     un indirizzo di questo PC (localhost), che si apre accanto alle chat; gli altri vanno nel browser (solo testo)
 src/link_path.*        dove porta un collegamento scritto in un file (solo testo)
 src/notes.*            quale pezzo degli appunti va alla chat (solo testo)
 src/signs.*            i segni, uguali dappertutto: colori, targa, chi lavora, tipo di file

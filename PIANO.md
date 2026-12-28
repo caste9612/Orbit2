@@ -42,7 +42,7 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | 5c | Explorer e file: cercare dentro i file, Ctrl+F in un file, sostituire, andare a una riga, commentare e spostare righe; creare, rinominare ed eliminare dall'albero; il rientro da solo, da una modifica all'altra (F7), le immagini, i colori del codice, un Markdown come pagina (0.11.0), un HTML come nel browser (0.15.0) | ◐ fatto, da provare con l'utente |
 | 5d | Aspetto e impostazioni: una finestra di impostazioni, il testo di file e appunti, l'icona di Orbit 2 (tavola 37) | ◐ fatto, da provare con l'utente |
 | 6 | Ciò che manca all'osservabilità (la tabella qui sotto): che cosa sta facendo ognuna (0.10.0), poi la vista a messaggi | ◐ la prima parte è fatta, da provare con l'utente |
-| 7 | Git: le modifiche con la spunta e il commit, nell'explorer (tavola 40); la storia c'è in «Giorni» | ☐ |
+| 7 | Git: le modifiche con la spunta e il commit, nell'explorer (tavola 40, 0.18.0); la storia c'è in «Giorni» | ◐ fatto, da provare con l'utente |
 
 ## L'osservabilità: a che punto è
 
@@ -103,7 +103,7 @@ dedotto da ciò che si vede, non da un documento.
 |---|---|
 | L'albero, e ciò che si accende | Windows avvisa quando qualcosa cambia nella cartella: niente controlli a intervalli |
 | Nuovo, cambiato, eliminato; +12 −4 | `git status` e `git diff --numstat`, chiesti dopo un cambiamento, mai a orario |
-| Quale chat tocca quale file, e l'ultima richiesta | La conversazione che Claude Code scrive su disco (`projects/…/<chat>.jsonl`): solo l'ultimo turno, solo delle chat accese |
+| Quale chat tocca quale file, e l'ultima richiesta | La conversazione che Claude Code scrive su disco (`projects/…/<chat>.jsonl`): solo l'ultimo turno, solo delle chat accese. In «Da registrare» tutta, e di tutte quelle del repository |
 | Che cosa sta facendo | La richiesta di uno strumento nella conversazione, con la descrizione che Claude ne dà e l'ora, finché non c'è la risposta. Se la risposta dice che va avanti da sé (`backgroundTaskId`, `agentId`), finché non arriva l'avviso che è finito (`queue-operation`, `<task-notification>`) o lo si ferma. Di un programma chiuso e ripreso non vale più niente: conta solo ciò che è cominciato dopo l'avvio |
 | I file di un sotto-agente | La conversazione che scrive accanto a quella della chat (`…/<chat>/subagents/`): dei suoi passi contano solo i file, e solo dalla richiesta in poi |
 | Le conversazioni vecchie | L'ultima parte di ogni conversazione di quel repository (nome, ultima richiesta), letta quando si apre la lista |
@@ -113,6 +113,19 @@ dedotto da ciò che si vede, non da un documento.
 Usandolo a mano un pomeriggio, il 27 dicembre (copie dei repository, un finto Claude: `./celere.ps1 hands start`), «Toccati adesso»
 è cambiato così: «scrive» solo sul file che la chat ha in mano; i file restano quando le si dice solo «vai avanti»; due con lo stesso
 nome hanno accanto la cartella; al massimo metà dell'explorer, gli altri con un clic; un clic apre il file sulla prima modifica.
+
+## Registrare le modifiche
+
+«Registra», in fondo all'explorer (o Ctrl+Maiusc+K): al posto dell'albero, i file cambiati chat per chat, con la spunta.
+
+| Che cosa | Come |
+|---|---|
+| Che cosa è già spuntato | I file della chat in cui si è. Se una sola chat ha cambiato qualcosa, i suoi. Un file che arriva dopo non toglie né mette spunte agli altri |
+| Di chi è un file | Della chat che lo ha scritto per ultima, anche giorni fa e anche con un comando o un sotto-agente: lo dicono le conversazioni delle chat aperte in quel repository, lette dall'inizio finché il pannello è aperto (`src/wrote.*`). Di nessuna: «Altri file», in fondo |
+| Il messaggio | Il nome della chat di cui sono i file spuntati, già scelto tutto: si scrive sopra, o si preme Invio |
+| Che cosa entra | Solo ciò che ha la spunta (`git commit --only`, i nomi in un file: nessun limite, nessun carattere speciale). Ciò che era già nell'indice resta com'era. Un file aperto e non salvato si salva prima |
+| Se non riesce | Si legge perché, con le parole di git o della prova del repository che lo ha fermato, sopra il messaggio; spunte e messaggio restano |
+| Che cosa non fa | Mandare (push), annullare una modifica, scegliere solo alcune righe di un file. Un file in conflitto non si spunta |
 
 ## Le chat
 
@@ -180,6 +193,7 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 | I collegamenti di una pagina | Un file del repository si apre accanto, al titolo o alla riga che il collegamento dice; una cartella si vede nell'albero; un indirizzo va al browser |
 | Vedere un HTML | Si apre come nel browser, con stile, immagini e script; una pagina più larga della colonna si rimpicciolisce. Si aggiorna quando cambia, lei o ciò di cui è fatta (fogli di stile, immagini, script), e resta dove si era. I collegamenti come in un Markdown; Ctrl+F cerca nella pagina; col destro anche «Apri nel browser». «Scrivi», o Ctrl+Maiusc+V, porta al codice. Un pezzo di pagina (un componente Angular, un modello) e il guscio vuoto di un sito restano codice |
 | Lavorare su un HTML | Il mirino in fondo alla pagina (o il tasto destro), un clic su un pezzo, e negli appunti c'è `docs/temi.html:34 «12:00»`: resta da dire che cosa. Due clic su una frase e la si corregge lì: Invio la scrive nel file, Esc la lascia com'era, Ctrl+Z la riprende |
+| Un sito in sviluppo | Un clic su `http://localhost:4200` in un terminale (o in una pagina) lo apre nella colonna: una scheda per server, che resta aperta anche la volta dopo. Vi si naviga; in fondo c'è dove si è, con indietro, ricarica (F5) e il mirino, che negli appunti scrive indirizzo, parole e pezzo. Se il server non risponde lo dice, e la pagina arriva da sola quando parte. Fuori da questo PC si va nel browser |
 | Aprire un file | Un clic per guardarlo (il prossimo prende il suo posto), due per tenerlo, Invio dalla tastiera; anche da un nome nel terminale, alla sua riga |
 
 ## Che cosa chiede al framework
@@ -234,4 +248,6 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 - Una pagina HTML alla volta, quella davanti: passando a un'altra si ricarica, e torna dov'era. Pesa circa 170 MB e sei processi del
   browser; trenta secondi dopo l'ultima non c'è più niente.
 - In una pagina si corregge ciò che è scritto nel file: non un testo messo da uno script, né quello dentro un disegno SVG o su un pulsante.
+- Un sito si vede se è di questo PC (`localhost`, `127.…`, `*.localhost`); un indirizzo della rete, come 192.168.…, va nel browser. Di ciò
+  che vi si indica si sa che cos'è e non dov'è scritto: lo cerca la chat.
 - La ricerca nei file non entra nei sottomoduli, e si ferma a duemila righe.
