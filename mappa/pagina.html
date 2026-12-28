@@ -197,10 +197,17 @@ for (const p of byArea) {
 }
 const side = make('div');
 side.append(add(make('div', 'now'), make('small', '', 'Adesso'), make('div', '', M.adesso)));
-for (const v of [...M.versioni].reverse()) {
+const older = make('div'); older.hidden = true; // the last ones are in sight, the rest is a click away: the threads below stay near
+const shownVersions = 5;
+for (const [i, v] of [...M.versioni].reverse().entries()) {
   const day = new Date(v.quando).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-  side.append(add(make('div', 'version ' + v.stato), make('i', 'node ' + v.stato), picture(v.file, 'Versione ' + v.numero),
+  (i < shownVersions ? side : older).append(add(make('div', 'version ' + v.stato), make('i', 'node ' + v.stato), picture(v.file, 'Versione ' + v.numero),
     add(make('div'), add(make('div'), make('b', '', v.numero + ' '), make('small', '', day)), make('div', '', v.cosa), make('small', 'state', names[v.stato][0]))));
+}
+if (M.versioni.length > shownVersions) {
+  const more = make('button', '', `Le altre ${M.versioni.length - shownVersions}`);
+  more.onclick = () => { older.hidden = false; more.remove(); };
+  side.append(more, older);
 }
 map.append(add(top_, win, side));
 

@@ -35,11 +35,26 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | 4 | L'osservabilità, com'è nella tavola 32: la domanda in evidenza, tutte le chat in una lista, un giorno e l'albero dice che cosa è cambiato | ☑ «Va bene così» (27 dicembre) |
 | 5 | **Il nucleo, limato con l'utente** finché è una base solida: «iterare sul nuovo nucleo dell'app per affinare il tutto». Quattro parti, scelte tutte da lui e in quest'ordine: | ◐ |
 | 5a | Le chat: spostarle, rinominarle, riprenderne una vecchia, passare dall'una all'altra dalla tastiera, saltare a chi ti aspetta | ☑ «Per ora vanno bene così, poi ci ritorniamo» (27 dicembre) |
-| 5b | Il terminale: carattere e dimensione, scorrere, incollare immagini e file; che cosa ci gira | ◐ fatto (0.8.5), da provare con l'utente |
-| 5c | Explorer e file: cercare dentro i file, Ctrl+F in un file, creare, rinominare ed eliminare dall'albero; il rientro da solo, da una modifica all'altra (F7), le immagini | ◐ fatto (0.8.4), da provare con l'utente |
-| 5d | Aspetto e impostazioni: una finestra di impostazioni, il testo di file e appunti, l'icona di Orbit 2 (tavola 37) | ◐ fatto (0.8.4), da provare con l'utente |
+| 5b | Il terminale: carattere e dimensione, scorrere, incollare immagini e file; che cosa ci gira | ◐ fatto, da provare con l'utente |
+| 5c | Explorer e file: cercare dentro i file, Ctrl+F in un file, creare, rinominare ed eliminare dall'albero; il rientro da solo, da una modifica all'altra (F7), le immagini, i colori del codice | ◐ fatto, da provare con l'utente |
+| 5d | Aspetto e impostazioni: una finestra di impostazioni, il testo di file e appunti, l'icona di Orbit 2 (tavola 37) | ◐ fatto, da provare con l'utente |
 | 6 | La vista a messaggi | ☐ |
 | 7 | Git: modifiche, commit, storia | ☐ |
+
+## L'osservabilità: a che punto è
+
+La bozza è approvata («Va bene così», 27 dicembre): poi l'utente ha voluto prima un nucleo solido. Si riprende dopo il passo 5.
+
+| Si vuole sapere | Oggi |
+|---|---|
+| Chi lavora, chi aspetta, chi ha finito | ☑ nella scheda, sulla chat, in «Tutte le chat» e sulla barra di Windows |
+| Che cosa mi chiede | ☑ la domanda, le scelte o il permesso, in cima alla chat |
+| Quali file tocca, e quante righe | ☑ chat per chat, sotto-agenti compresi; il file si apre sulla modifica |
+| Che cosa è cambiato, giorno per giorno | ☑ «Giorni», e l'albero mostra i file di quel giorno |
+| Che comando sta eseguendo | ☐ il framework lo sa già (`term::terminal_running`); passo 6 |
+| Che cosa ha fatto in un turno, da leggere e non da scorrere | ☐ la vista a messaggi, passo 6 |
+| Se ciò che ha fatto funziona (prove, compilazione) | ☐ non ancora disegnato |
+| Quale parte del programma sta cambiando, e non solo quali file | ☐ un'idea: la mappa dentro Orbit |
 
 ## La mappa
 
@@ -101,6 +116,7 @@ nome hanno accanto la cartella; al massimo metà dell'explorer, gli altri con un
 |---|---|
 | Spostare una chat | Si prende dal nome e si lascia su un'altra: si scambiano il posto. Lo stesso con le schede, quando se ne vede una alla volta; o col tasto destro sul nome. Esc lascia tutto com'era |
 | Spostare un repository | Si trascina la sua scheda, o tasto destro |
+| Disporle | Il disegno in alto, accanto ad «Appunti e file»: affiancate, su più colonne, una sopra l'altra, secondo lo spazio. Ctrl+Maiusc+L: la prossima. Resta per ogni repository |
 | Rinominare | Due clic sul nome, F2 dalla chat, o tasto destro. Il nome dell'utente vince su quello che la chat si dà; cancellandolo torna quello |
 | Un tasto che non può fare niente | Dice perché, in un angolo: «Qui ci sono già sei chat», «Nessuna chat ti aspetta», «Solo in un repository git» |
 | Riprendere una conversazione vecchia | Ctrl+Maiusc+R: quelle di questo repository, dall'ultima, con una ricerca nel nome e nell'ultima richiesta. Quelle già aperte qui non ci sono; quelle aperte in un altro programma lo dicono. Compaiono man mano che si leggono, le ultime per prime: la prima volta dopo l'accensione l'antivirus guarda ogni file, e con centinaia di chat servono secondi |
@@ -181,6 +197,7 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 | Una prova in sottofondo leggeva gli appunti di chi lavora, e glieli cambiava | corretto nella 0.101.2: ne ha di suoi |
 | Un file lasciato sugli appunti, un'immagine incollata lì | 0.102.0: `EditorInput::insert`, `EditorSignal::paste_other` |
 | Il conto delle schede quando non ci stanno tutte, ora anche di Stilo | 0.97.0: `ui::tabs_fit` |
+| Il codice a colori; i file di Arduino | 0.103.0: `EditorLook::code` |
 | Le virgolette dentro un argomento (`\"`) non sono lette | lasciato così: cambierebbe le applicazioni già installate |
 
 ## Limiti di oggi

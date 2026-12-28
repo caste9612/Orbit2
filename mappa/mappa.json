@@ -312,6 +312,7 @@
           "cosa": "Un tasto ti porta alla prossima chat che ha bisogno di te, in qualunque repository.",
           "comandi": ["k_waiting"], "schermate": [], "prove": [],
           "filo": [ { "scena": "aspetta", "azioni": "--key Ctrl+Shift+J", "ritaglio": ["chat#1"], "gesto": "Ctrl+Maiusc+J" } ] },
+        { "id": "att-comando", "nome": "Che comando sta eseguendo", "stato": "da-fare", "cosa": "Una compilazione, una prova, git: il nome accanto a \u00ablavora\u00bb. Il framework lo sa gi\u00e0 dire. Con la vista a messaggi." },
         { "id": "att-mappa", "nome": "Questa mappa, dentro Orbit", "stato": "idea", "cosa": "Per ogni repository. Quando una chat tocca un file, si accende la funzione a cui appartiene." }
       ]
     },
