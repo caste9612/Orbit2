@@ -17,9 +17,7 @@ bool take_word(Str* line, Str word) { // "chat ..." -> "...", for the word "chat
 
 template <usize N>
 void name_into(Str name, char (&out)[N]) {
-    usize length = min_of(name.len, sizeof(out) - 1);
-    while (length && name.len > length && (static_cast<u8>(name.ptr[length]) & 0xC0) == 0x80) --length; // not in the middle of a letter
-    format(out, sizeof(out), "%s", Str(name.ptr, length));
+    format(out, sizeof(out), "%s", name);
 }
 
 // On one line, and back.

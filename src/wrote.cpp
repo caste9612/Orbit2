@@ -39,15 +39,6 @@ struct State {
 };
 State g;
 
-template <typename T> void make_room(T** items, u32 count, u32* room) {
-    if (count < *room) return;
-    const u32 more = max_of(*room * 2, 32u);
-    T* wider = push_array<T>(&g.arena, more);
-    for (u32 i = 0; i < count; ++i) wider[i] = (*items)[i];
-    *items = wider;
-    *room = more;
-}
-
 u64 key_of(Str inside) { // Windows makes no difference between "Main.cpp" and "main.cpp"
     u64 key = k_hash_seed;
     for (usize i = 0; i < inside.len; ++i) {
@@ -64,8 +55,7 @@ void take_file(void*, Str path, i64 when) {
     u32 i = 0;
     while (i < g.file_count && g.files[i].file != key) ++i;
     if (i == g.file_count) {
-        make_room(&g.files, g.file_count, &g.file_room);
-        g.files[g.file_count++] = {key, 0, -1};
+        push_grow(&g.arena, &g.files, &g.file_count, &g.file_room, {key, 0, -1});
     }
     if (when < g.files[i].when) return;
     g.files[i].when = when;
@@ -86,8 +76,7 @@ void read_all(void*) {
             u32 p = 0;
             while (p < r.count && r.parts[p].name != key) ++p;
             if (p == r.count) {
-                make_room(&r.parts, r.count, &r.room);
-                r.parts[r.count++] = {key, 0};
+                push_grow(&g.arena, &r.parts, &r.count, &r.room, {key, 0});
             }
             char path[1500];
             format(path, sizeof(path), "%s/%s", r.helpers, name);

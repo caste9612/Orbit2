@@ -309,7 +309,7 @@ char* commit_message(usize* capacity) {
     return g.c.message;
 }
 
-bool commit_can() { return g.c.on && g.c.work == CommitWork::None && g.c.ticked && trimmed(g.c.message).len; }
+bool commit_can() { return g.c.on && g.c.work == CommitWork::None && g.c.ticked && str_trim(g.c.message).len; }
 
 void commit_go(const Model& m, const Repo& r) {
     if (!commit_can() || !commit_on(r) || app::capturing() || !m.notes_in[0]) return;

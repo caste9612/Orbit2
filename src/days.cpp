@@ -2,24 +2,12 @@
 
 #include "celere/core/arena.h"
 #include "celere/core/parse.h"
+#include "celere/core/text.h"
 
 #include <algorithm>
 
 namespace orbit {
 namespace {
-
-Str from(Str text, usize at) { return at < text.len ? Str(text.ptr + at, text.len - at) : Str(); }
-
-template <class T> T* add_one(T** items, u32* count, u32* room, Arena* arena) {
-    if (*count == *room) {
-        const u32 more = max_of(*room * 2, 32u);
-        T* wider = push_array<T>(arena, more);
-        for (u32 i = 0; i < *count; ++i) wider[i] = (*items)[i];
-        *items = wider;
-        *room = more;
-    }
-    return &((*items)[(*count)++] = T{});
-}
 
 usize tab_in(Str text) {
     usize at = 0;
@@ -72,14 +60,14 @@ void history_line(History* h, Arena* arena, Str line) {
     if (!line.len) return;
     if (line.ptr[0] == '\x01') { // the date, what it comes from, what it is called
         i64 date = 0;
-        line = from(line, 1);
+        line = str_part(line, 1);
         if (parse_i64(line, &date) != 8 || line.len < 9 || line.ptr[8] != '\t') return;
-        const Str rest = from(line, 9);
+        const Str rest = str_part(line, 9);
         const usize parents = tab_in(rest);
         // (Commits brought from another branch may not be in the order of their dates: they go with the day being read.)
         if (!h->count || h->days[h->count - 1].date > date) {
             fold(h, arena);
-            add_one(&h->days, &h->count, &h->room, arena)->date = static_cast<i32>(date);
+            push_grow(arena, &h->days, &h->count, &h->room)->date = static_cast<i32>(date);
             h->commit_room = 0;
         }
         Day* day = &h->days[h->count - 1];
@@ -87,28 +75,28 @@ void history_line(History* h, Arena* arena, Str line) {
         while (first < parents && rest.ptr[first] != ' ') ++first;
         // The first commit of all comes from nothing: git has a name for that too.
         format(day->before, sizeof(day->before), "%s", first ? Str(rest.ptr, first) : Str("4b825dc642cb6eb9a060e54bf8d69288fbee4904"));
-        *add_one(&day->commits, &day->commit_count, &h->commit_room, arena) = push_str_copy(arena, from(rest, parents + 1));
+        push_grow(arena, &day->commits, &day->commit_count, &h->commit_room, push_str_copy(arena, str_part(rest, parents + 1)));
         return;
     }
     if (!h->count) return;
     if (line.ptr[0] == ':') { // ":100644 100644 a1b2 c3d4 M<tab>path"
         const usize tab = tab_in(line);
         if (tab == line.len || tab < 2) return;
-        DayFile* t = add_one(&h->touched, &h->touched_count, &h->touched_room, arena);
+        DayFile* t = push_grow(arena, &h->touched, &h->touched_count, &h->touched_room);
         t->kind = line.ptr[tab - 1];
-        t->path = git_plain_path(from(line, tab + 1), arena);
+        t->path = git_plain_path(str_part(line, tab + 1), arena);
         return;
     }
     i64 added = 0, removed = 0;
     const usize first = parse_i64(line, &added);
     if (!first || first >= line.len || line.ptr[first] != '\t') return; // "-": not a text
-    const Str rest = from(line, first + 1);
+    const Str rest = str_part(line, first + 1);
     const usize second = parse_i64(rest, &removed);
     if (!second || second >= rest.len || rest.ptr[second] != '\t') return;
-    DayFile* t = add_one(&h->touched, &h->touched_count, &h->touched_room, arena);
+    DayFile* t = push_grow(arena, &h->touched, &h->touched_count, &h->touched_room);
     t->added = static_cast<u32>(clamp<i64>(added, 0, 99999999));
     t->removed = static_cast<u32>(clamp<i64>(removed, 0, 99999999));
-    t->path = git_plain_path(from(rest, second + 1), arena);
+    t->path = git_plain_path(str_part(rest, second + 1), arena);
 }
 
 void history_end(History* h, Arena* arena) { fold(h, arena); }

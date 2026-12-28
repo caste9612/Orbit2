@@ -1,6 +1,7 @@
 #include "html_place.h"
 
 #include "celere/core/arena.h"
+#include "celere/core/text.h"
 
 namespace orbit {
 
@@ -10,17 +11,11 @@ bool space(char c) { return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c
 char low(char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; }
 bool letter(char c) { return low(c) >= 'a' && low(c) <= 'z'; }
 
-bool same(Str a, Str b) { // in any case
-    if (a.len != b.len) return false;
-    for (usize i = 0; i < a.len; ++i)
-        if (low(a.ptr[i]) != low(b.ptr[i])) return false;
-    return true;
-}
 bool one_of(Str name, Str list) { // "li p td"
     for (usize i = 0; i < list.len;) {
         usize to = i;
         while (to < list.len && list.ptr[to] != ' ') ++to;
-        if (same(name, Str(list.ptr + i, to - i))) return true;
+        if (str_same(name, Str(list.ptr + i, to - i))) return true;
         i = to + 1;
     }
     return false;
@@ -40,7 +35,7 @@ Token next(Str s, u32 at, Str within) {
     const u32 len = static_cast<u32>(s.len);
     t.at = t.end = at;
     if (at >= len) return t;
-    const auto begins = [&](u32 i, Str word) { return i + word.len <= len && same(Str(s.ptr + i, word.len), word); };
+    const auto begins = [&](u32 i, Str word) { return i + word.len <= len && str_same(Str(s.ptr + i, word.len), word); };
     const bool raw = one_of(within, "script style textarea title");
     const auto tag_at = [&](u32 i) {
         if (s.ptr[i] != '<' || i + 1 >= len) return false;
@@ -96,7 +91,7 @@ Str attribute(Str inside, Str name) {
         } else if (!key.len) {
             ++i;
         }
-        if (same(key, name)) return value;
+        if (str_same(key, name)) return value;
     }
     return {};
 }
@@ -198,12 +193,12 @@ bool reads(Str source, u32 at, Str name, Str words) {
 
 // "<li>" ends the one before it, that nobody had closed.
 bool ends(Str open, Str by) {
-    if (same(open, "li")) return same(by, "li");
-    if (same(open, "p")) return one_of(by, "p div ul ol dl table pre blockquote section article header footer main nav aside figure form hr h1 h2 h3 h4 h5 h6");
+    if (str_same(open, "li")) return str_same(by, "li");
+    if (str_same(open, "p")) return one_of(by, "p div ul ol dl table pre blockquote section article header footer main nav aside figure form hr h1 h2 h3 h4 h5 h6");
     if (one_of(open, "dt dd")) return one_of(by, "dt dd");
     if (one_of(open, "td th")) return one_of(by, "td th tr tbody tfoot");
-    if (same(open, "tr")) return one_of(by, "tr tbody tfoot");
-    return same(open, "option") && same(by, "option");
+    if (str_same(open, "tr")) return one_of(by, "tr tbody tfoot");
+    return str_same(open, "option") && str_same(by, "option");
 }
 
 } // namespace
@@ -218,7 +213,7 @@ bool html_place(Str source, const HtmlElement& e, HtmlPlace* out) {
     Str within;
     for (Token t = next(source, 0, {}); t.kind != Kind::End && count < k_most; t = next(source, t.end, within)) {
         within = t.kind == Kind::Open && !t.alone ? t.name : t.kind == Kind::Text ? within : Str();
-        if (t.kind != Kind::Open || !same(t.name, e.name)) continue;
+        if (t.kind != Kind::Open || !str_same(t.name, e.name)) continue;
         const bool exact = str_eq(attribute(t.inside, "id"), e.id) && str_eq(attribute(t.inside, "class"), e.classes);
         alike += exact;
         all[count++] = {t.at, t.end, exact, false};
@@ -289,9 +284,9 @@ bool html_change(Str source, const HtmlPlace& place, u32 nth, Str was, Str now, 
         }
         if (t.kind == Kind::Close) {
             u32 to = depth;
-            while (to && !same(open[to - 1], t.name)) --to;
+            while (to && !str_same(open[to - 1], t.name)) --to;
             if (to) depth = to - 1;
-            else if (same(t.name, tag.name)) return false; // its end
+            else if (str_same(t.name, tag.name)) return false; // its end
             within = {};
         } else if (t.kind == Kind::Open) {
             if (depth && ends(open[depth - 1], t.name)) --depth;

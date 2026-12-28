@@ -71,8 +71,6 @@ Read* read_of(u64 page, bool make) {
     return &r;
 }
 
-char low(char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; }
-
 u64 key() { return hash_str(g.file, k_hash_seed); }
 
 void fit() { // a little smaller, rather than cut: down to half
@@ -111,9 +109,7 @@ bool is_part(Str path) { // the page itself is followed by its text
     for (const char* at = g.parts; *at;) {
         const char* end = at;
         while (*end && *end != '\n') ++end;
-        usize same = 0;
-        while (same < path.len && at + same < end && low(at[same]) == low(path.ptr[same])) ++same;
-        if (same == path.len && at + same == end) return true;
+        if (str_same(Str(at, static_cast<usize>(end - at)), path)) return true;
         at = *end ? end + 1 : end;
     }
     return false;
@@ -164,14 +160,13 @@ void note_of(Sheet* sheet, Str elements) {
     if (found) n += format(g.note + n, sizeof(g.note) - n, ":%u", place.line + 1);
     n += format(g.note + n, sizeof(g.note) - n, " ");
     if (first.words.len) {
-        constexpr usize k_most = 60;
-        usize len = min_of(first.words.len, k_most);
-        while (len < first.words.len && len && (static_cast<u8>(first.words.ptr[len]) & 0xC0) == 0x80) --len;
-        n += format(g.note + n, sizeof(g.note) - n, "\xC2\xAB%s%s\xC2\xBB ", Str(first.words.ptr, len), len < first.words.len ? "\xE2\x80\xA6" : "");
+        const Str words = str_first(first.words, 60);
+        n += format(g.note + n, sizeof(g.note) - n, "\xC2\xAB%s%s\xC2\xBB ", words, words.len < first.words.len ? "\xE2\x80\xA6" : "");
     }
     if (first.name.len && (g.site || !first.words.len)) { // (where a site is written, the chat looks for)
         n += format(g.note + n, sizeof(g.note) - n, "<%s", first.name);
-        if (first.classes.len) n += format(g.note + n, sizeof(g.note) - n, " class=\"%s\"", first.classes);
+        const Str classes = str_first(first.classes, 120); // some pages have dozens on each piece: these are enough to look for it
+        if (classes.len) n += format(g.note + n, sizeof(g.note) - n, " class=\"%s%s\"", classes, classes.len < first.classes.len ? "\xE2\x80\xA6" : "");
         n += format(g.note + n, sizeof(g.note) - n, "> ");
     }
 }
@@ -240,15 +235,6 @@ void go(const Sheet& sheet, const char* repository) {
     g.view = web::view_create(app::window(), desc);
 }
 
-bool has(Str text, Str word) { // in any case; the word is in lower case
-    for (usize i = 0; i + word.len <= text.len; ++i) {
-        usize same = 0;
-        while (same < word.len && low(text.ptr[i + same]) == word.ptr[same]) ++same;
-        if (same == word.len) return true;
-    }
-    return false;
-}
-
 } // namespace
 
 void html_invent(const char* picture) { g.invented = picture; }
@@ -257,15 +243,15 @@ void html_init(const char* data_folder) { format(g.data, sizeof(g.data), "%s", d
 bool html_is(Str path) {
     constexpr const char* k_ends[] = {".html", ".htm", ".xhtml"};
     for (const Str end : k_ends)
-        if (path.len > end.len && has(Str(path.ptr + path.len - end.len, end.len), end)) return true;
+        if (str_ends(path, end, Case::Any)) return true;
     return false;
 }
 
 bool html_whole(const edit::Document& d) {
     Scratch scratch;
     const Str start = edit::buffer_range(d.buffer, 0, min_of(static_cast<u32>(edit::buffer_len(d.buffer)), 16u << 10), scratch.arena);
-    if (!has(start, "<html") && !has(start, "<!doctype html")) return false;
-    return !has(start, "<app-root") && !has(start, "src=\"/src/");
+    if (!str_has(start, "<html", Case::Any) && !str_has(start, "<!doctype html", Case::Any)) return false;
+    return !str_has(start, "<app-root", Case::Any) && !str_has(start, "src=\"/src/", Case::Any);
 }
 
 HtmlSignal html_show(Sheet* sheet, const char* repository, ui::Color color, bool take_focus) {

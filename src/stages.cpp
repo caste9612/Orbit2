@@ -42,10 +42,10 @@ Stages stages_of(const Story& s, const Turn& turn, Arena* arena) {
         const Step& last = s.steps[turn.first + count - 1];
         if (last.kind == StepKind::Said && last.last) {
             --count;
-            out.answer = trimmed(last.text);
+            out.answer = str_trim(last.text);
             const Str asks = closing_question(out.answer);
             if (asks.len && asks.ptr + asks.len == out.answer.ptr + out.answer.len) {
-                const Str before = trimmed(Str(out.answer.ptr, static_cast<usize>(asks.ptr - out.answer.ptr)));
+                const Str before = str_trim(Str(out.answer.ptr, static_cast<usize>(asks.ptr - out.answer.ptr)));
                 usize line = before.len;
                 while (line && before.ptr[line - 1] != '\n') --line;
                 // A question that is a line of its own; in the middle of one, or in a list, it stays where it was written.
@@ -72,7 +72,7 @@ Stages stages_of(const Story& s, const Turn& turn, Arena* arena) {
         since = step;
         now = new (&out.items[out.count++]) Stage();
         now->kind = kind;
-        now->said = trimmed(said);
+        now->said = str_trim(said);
         return now;
     };
     for (u32 i = 0; i < count; ++i) {

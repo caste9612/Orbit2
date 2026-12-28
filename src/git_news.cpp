@@ -9,8 +9,6 @@
 namespace orbit {
 namespace {
 
-Str from(Str text, usize at) { return at < text.len ? Str(text.ptr + at, text.len - at) : Str(); }
-
 // What is after the first `fields` words.
 Str after_words(Str line, u32 fields) {
     usize at = 0;
@@ -18,27 +16,16 @@ Str after_words(Str line, u32 fields) {
         while (at < line.len && line.ptr[at] != ' ') ++at;
         ++at;
     }
-    return from(line, at);
-}
-
-template <class T> T* add_one(T** items, u32* count, u32* room, Arena* arena) {
-    if (*count == *room) {
-        const u32 more = max_of(*room * 2, 64u);
-        T* wider = push_array<T>(arena, more);
-        for (u32 i = 0; i < *count; ++i) wider[i] = (*items)[i];
-        *items = wider;
-        *room = more;
-    }
-    return &(*items)[(*count)++];
+    return str_part(line, at);
 }
 
 void add_file(GitNews* news, Arena* arena, Str path, Change change, Str below) {
     path = git_plain_path(path, arena);
-    if (!begins(path, below)) return;
-    path = from(path, below.len);
+    if (!str_begins(path, below)) return;
+    path = str_part(path, below.len);
     if (path.len && path.ptr[path.len - 1] == '/') --path.len; // a repository inside this one
     if (!path.len) return;
-    *add_one(&news->files, &news->count, &news->room, arena) = FileChange{path, change};
+    push_grow(arena, &news->files, &news->count, &news->room, FileChange{path, change});
 }
 
 } // namespace
@@ -77,12 +64,12 @@ void git_status_line(GitNews* news, Arena* arena, Str line, Str below) {
     if (line.len < 3 || line.ptr[1] != ' ') return;
     switch (line.ptr[0]) {
     case '#':
-        if (begins(line, "# branch.head ")) format(news->branch, sizeof(news->branch), "%s", from(line, 14));
-        else if (begins(line, "# branch.oid ")) format(news->last, sizeof(news->last), "%s", from(line, 13));
-        else if (begins(line, "# branch.ab +")) { // "+2 -1"
+        if (str_begins(line, "# branch.head ")) format(news->branch, sizeof(news->branch), "%s", str_part(line, 14));
+        else if (str_begins(line, "# branch.oid ")) format(news->last, sizeof(news->last), "%s", str_part(line, 13));
+        else if (str_begins(line, "# branch.ab +")) { // "+2 -1"
             i64 ahead = 0, behind = 0;
-            const usize n = parse_i64(from(line, 13), &ahead);
-            const Str rest = from(line, min_of(13 + n + 2, line.len));
+            const usize n = parse_i64(str_part(line, 13), &ahead);
+            const Str rest = str_part(line, min_of(13 + n + 2, line.len));
             news->follows = n && parse_i64(rest, &behind);
             news->ahead = static_cast<u32>(clamp<i64>(ahead, 0, 99999));
             news->behind = static_cast<u32>(clamp<i64>(behind, 0, 99999));
@@ -96,13 +83,13 @@ void git_status_line(GitNews* news, Arena* arena, Str line, Str below) {
         break;
     }
     case 'u': add_file(news, arena, after_words(line, 10), Change::Conflict, below); break;
-    case '?': add_file(news, arena, from(line, 2), Change::New, below); break;
+    case '?': add_file(news, arena, str_part(line, 2), Change::New, below); break;
     case '!': {
-        Str path = git_plain_path(from(line, 2), arena);
-        if (!begins(path, below)) break;
-        path = from(path, below.len);
+        Str path = git_plain_path(str_part(line, 2), arena);
+        if (!str_begins(path, below)) break;
+        path = str_part(path, below.len);
         if (path.len && path.ptr[path.len - 1] == '/') --path.len;
-        if (path.len) *add_one(&news->ignored, &news->ignored_count, &news->ignored_room, arena) = path;
+        if (path.len) push_grow(arena, &news->ignored, &news->ignored_count, &news->ignored_room, path);
         break;
     }
     default: break;
@@ -125,13 +112,13 @@ void git_numstat_line(GitNews* news, Str line, Str below) {
     i64 added = 0, removed = 0;
     const usize first = parse_i64(line, &added);
     if (!first || first >= line.len || line.ptr[first] != '\t') return; // "-": not a text
-    Str rest = from(line, first + 1);
+    Str rest = str_part(line, first + 1);
     const usize second = parse_i64(rest, &removed);
     if (!second || second >= rest.len || rest.ptr[second] != '\t') return;
     Scratch scratch;
-    const Str path = git_plain_path(from(rest, second + 1), scratch.arena);
-    if (!begins(path, below)) return;
-    if (FileChange* file = git_find(*news, from(path, below.len))) {
+    const Str path = git_plain_path(str_part(rest, second + 1), scratch.arena);
+    if (!str_begins(path, below)) return;
+    if (FileChange* file = git_find(*news, str_part(path, below.len))) {
         file->added = static_cast<u32>(clamp<i64>(added, 0, 99999999));
         file->removed = static_cast<u32>(clamp<i64>(removed, 0, 99999999));
         file->counted = true;
@@ -147,19 +134,19 @@ void git_news_total(GitNews* news) {
 }
 
 bool git_hunk(Str line, LineHunk* out) { // "@@ -12,3 +14,2 @@ what is around": a number alone is of one line
-    if (!begins(line, "@@ -")) return false;
+    if (!str_begins(line, "@@ -")) return false;
     i64 numbers[4] = {0, 1, 0, 1};
-    Str rest = from(line, 4);
+    Str rest = str_part(line, 4);
     for (u32 side = 0; side < 2; ++side) {
         for (u32 k = 0; k < 2; ++k) {
             if (k && (!rest.len || rest.ptr[0] != ',')) break;
-            if (k) rest = from(rest, 1);
+            if (k) rest = str_part(rest, 1);
             const usize length = parse_i64(rest, &numbers[side * 2 + k]);
             if (!length || numbers[side * 2 + k] < 0 || numbers[side * 2 + k] > 0x7FFFFFFF) return false;
-            rest = from(rest, length);
+            rest = str_part(rest, length);
         }
-        if (!begins(rest, side ? " @@" : " +")) return false;
-        rest = from(rest, 2);
+        if (!str_begins(rest, side ? " @@" : " +")) return false;
+        rest = str_part(rest, 2);
     }
     out->removed = static_cast<u32>(numbers[1]);
     out->added = static_cast<u32>(numbers[3]);
@@ -172,15 +159,13 @@ void file_diff_line(FileDiff* diff, Arena* arena, Str line) {
     constexpr usize k_longest = 4000, k_most_text = CELERE_MB(6);
     LineHunk hunk;
     if (git_hunk(line, &hunk)) {
-        if (diff->count < k_most_hunks) *add_one(&diff->hunks, &diff->count, &diff->room, arena) = hunk;
-    } else if (diff->count && begins(line, "-")) { // (before the first hunk it is "--- a/file")
+        if (diff->count < k_most_hunks) push_grow(arena, &diff->hunks, &diff->count, &diff->room, hunk);
+    } else if (diff->count && str_begins(line, "-")) { // (before the first hunk it is "--- a/file")
         diff->whole = diff->whole && diff->gone_count < k_most_gone && arena->pos < k_most_text;
         if (!diff->whole) return;
-        line = from(line, 1);
+        line = str_part(line, 1);
         if (line.len && line.ptr[line.len - 1] == '\r') --line.len;
-        usize length = min_of(line.len, k_longest);
-        while (length && length < line.len && (static_cast<u8>(line.ptr[length]) & 0xC0) == 0x80) --length; // not inside a letter
-        *add_one(&diff->gone, &diff->gone_count, &diff->gone_room, arena) = push_str_copy(arena, Str(line.ptr, length));
+        push_grow(arena, &diff->gone, &diff->gone_count, &diff->gone_room, push_str_copy(arena, str_first(line, k_longest)));
     }
 }
 
@@ -210,7 +195,7 @@ bool git_changed_below(const GitNews& news, Str folder) {
         if (before(news.files[middle].path)) low = middle + 1;
         else high = middle;
     }
-    return low < news.count && news.files[low].path.len > folder.len && begins(news.files[low].path, folder) && news.files[low].path.ptr[folder.len] == '/';
+    return low < news.count && news.files[low].path.len > folder.len && str_begins(news.files[low].path, folder) && news.files[low].path.ptr[folder.len] == '/';
 }
 
 bool git_ignores(const GitNews& news, Str path) {
@@ -223,7 +208,7 @@ bool git_ignores(const GitNews& news, Str path) {
 
 bool branch_name_ok(Str name) { // the rules of git check-ref-format, and nothing that a command line would read in another way
     if (!name.len || name.len > 120 || name.ptr[0] == '-' || name.ptr[0] == '/' || name.ptr[0] == '.' || name.ptr[name.len - 1] == '/' || name.ptr[name.len - 1] == '.') return false;
-    if (str_eq(name, "HEAD") || str_eq(name, "@") || contains(name, "..") || contains(name, "//") || contains(name, "/.") || contains(name, "@{") || contains(name, ".lock/")) return false;
+    if (str_eq(name, "HEAD") || str_eq(name, "@") || str_has(name, "..") || str_has(name, "//") || str_has(name, "/.") || str_has(name, "@{") || str_has(name, ".lock/")) return false;
     if (name.len >= 5 && str_eq(Str(name.ptr + name.len - 5, 5), ".lock")) return false;
     for (usize i = 0; i < name.len; ++i) {
         const u8 c = static_cast<u8>(name.ptr[i]);

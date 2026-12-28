@@ -49,9 +49,9 @@ void nothing_open(Story* s) {
 
 // The user's words, of which Claude Code writes some by itself.
 void user_says(Story* s, Str text, i64 when, bool meanwhile) {
-    text = trimmed(text);
+    text = str_trim(text);
     if (!text.len || text.ptr[0] == '<') return;
-    if (begins(text, "[Request interrupted")) {
+    if (str_begins(text, "[Request interrupted")) {
         nothing_open(s);
         if (s->turn_count) s->turns[s->turn_count - 1].stopped = true;
         return;
@@ -102,7 +102,7 @@ void sets_out(Story* s, Str block, i64 when) {
         if (!json_member(input, "questions", &questions)) return;
         while (json_next(&questions, &question)) { // each is a step, all of the same request
             Step* step = step_add(s, StepKind::Chose, when);
-            step->text = push_str_copy(&s->words, trimmed(json_string(question, "question", scratch.arena)));
+            step->text = push_str_copy(&s->words, str_trim(json_string(question, "question", scratch.arena)));
             step->call = push_str_copy(&s->words, call);
             step->open = true;
         }
@@ -117,7 +117,7 @@ void sets_out(Story* s, Str block, i64 when) {
         return; // what it does for itself: its list of things to do, the tools it looks for
     }
     Step* step = step_add(s, kind, when);
-    step->text = kind == StepKind::Chose ? push_str_copy(&s->words, trimmed(what)) : on_one_line(s, what.len ? what : name);
+    step->text = kind == StepKind::Chose ? push_str_copy(&s->words, str_trim(what)) : on_one_line(s, what.len ? what : name);
     step->call = push_str_copy(&s->words, call);
     step->open = true;
 }
@@ -206,8 +206,8 @@ void story_close(Story* s) {
 
 void story_line(Story* s, Str line) {
     // Many lines say nothing of this, and some are of megabytes: a look at them before they are read.
-    const bool of_user = contains(line, "\"type\":\"user\""), of_claude = !of_user && contains(line, "\"type\":\"assistant\"");
-    if (!of_user && !of_claude && !contains(line, "\"queued_command\"")) return;
+    const bool of_user = str_has(line, "\"type\":\"user\""), of_claude = !of_user && str_has(line, "\"type\":\"assistant\"");
+    if (!of_user && !of_claude && !str_has(line, "\"queued_command\"")) return;
     if (json_bool(line, "isSidechain") || json_bool(line, "isMeta") || json_bool(line, "isCompactSummary")) return;
     Scratch scratch;
     const i64 when = unix_time(json_string(line, "timestamp"));
@@ -234,7 +234,7 @@ void story_line(Story* s, Str line) {
         if (of_claude && json_is(block, "type", "tool_use")) {
             sets_out(s, block, when);
         } else if (of_claude && json_is(block, "type", "text")) {
-            const Str text = trimmed(json_string(block, "text", scratch.arena));
+            const Str text = str_trim(json_string(block, "text", scratch.arena));
             if (!text.len) continue;
             Step* step = step_add(s, StepKind::Said, when);
             step->text = push_str_copy(&s->words, text);

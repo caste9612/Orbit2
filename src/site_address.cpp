@@ -1,16 +1,11 @@
 #include "site_address.h"
 
+#include "celere/core/text.h"
+
 namespace orbit {
 
 namespace {
-char low(char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; }
-bool begins(Str s, Str with) {
-    if (s.len < with.len) return false;
-    for (usize i = 0; i < with.len; ++i)
-        if (low(s.ptr[i]) != with.ptr[i]) return false;
-    return true;
-}
-usize after_scheme(Str s) { return begins(s, "http://") ? 7 : begins(s, "https://") ? 8 : 0; }
+usize after_scheme(Str s) { return str_begins(s, "http://", Case::Any) ? 7 : str_begins(s, "https://", Case::Any) ? 8 : 0; }
 } // namespace
 
 bool site_is(Str address) { return after_scheme(address) != 0; }
@@ -47,8 +42,8 @@ bool site_here(Str address, char* out, usize capacity) {
         if (name.ptr[i] < '0' || name.ptr[i] > '9') return false; // (also "localhost:80@somewhere.else")
     const Str its(name.ptr, host);
     const bool everywhere = str_eq(its, "0.0.0.0") || str_eq(its, "[::]"); // a server listens there, and nobody goes there
-    bool here = everywhere || str_eq(its, "[::1]") || (its.len == 9 && begins(its, "localhost")) || (its.len > 10 && begins(Str(its.ptr + its.len - 10, 10), ".localhost"));
-    if (!here && begins(its, "127.")) {
+    bool here = everywhere || str_eq(its, "[::1]") || str_same(its, "localhost") || (its.len > 10 && str_ends(its, ".localhost", Case::Any));
+    if (!here && str_begins(its, "127.", Case::Any)) {
         u32 dots = 0;
         here = true;
         for (usize i = 0; i < its.len; ++i) {

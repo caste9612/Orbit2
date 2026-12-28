@@ -42,16 +42,6 @@ struct Throwing { // the question before a file goes to the bin
 Throwing g_throwing;
 char g_taken[520] = "";
 
-Str name_in(Str path) {
-    usize at = path.len;
-    while (at && path.ptr[at - 1] != '/') --at;
-    return Str(path.ptr + at, path.len - at);
-}
-Str folder_in(Str path) {
-    const usize name = name_in(path).len;
-    return Str(path.ptr, path.len > name ? path.len - name - 1 : 0);
-}
-
 void stop_naming(Model* m) {
     for (u32 i = 0; i < m->count; ++i)
         if (m->repos[i].files && str_eq(m->repos[i].folder, g_naming.repository)) files_ask_none(m->repos[i].files);
@@ -67,7 +57,7 @@ void start_naming(Model* m, Repo* r, Str path, Str in, bool folder) {
     format(g_naming.repository, sizeof(g_naming.repository), "%s", r->folder);
     format(g_naming.path, sizeof(g_naming.path), "%s", path);
     format(g_naming.in, sizeof(g_naming.in), "%s", in);
-    format(g_naming.text, sizeof(g_naming.text), "%s", name_in(path));
+    format(g_naming.text, sizeof(g_naming.text), "%s", path_name(path));
     if (!path.len) { // it is made in the tree, wherever one was
         g_searching = false;
         g_words[0] = 0;
@@ -156,8 +146,8 @@ void menu_of(Model* m, Repo* repo, Str path, bool folder, bool gone = false) {
     if (!folder && ui::menu_item(ui::Icon::Edit, "&Apri", {}, {.enabled = !gone})) repo_show_file(m, repo, path, -1, true);
     if (ui::menu_item(ui::Icon::ArrowRight, "&Manda alla chat", {}, {.enabled = there})) give_to_chat(m, r, path);
     ui::menu_separator();
-    menu_new(m, repo, folder ? path : folder_in(path));
-    if (ui::menu_item(ui::Icon::Edit, "Ri&nomina", "F2", {.enabled = !gone})) start_naming(m, repo, path, folder_in(path), folder);
+    menu_new(m, repo, folder ? path : path_folder(path));
+    if (ui::menu_item(ui::Icon::Edit, "Ri&nomina", "F2", {.enabled = !gone})) start_naming(m, repo, path, path_folder(path), folder);
     if (ui::menu_item(ui::Icon::Delete, "&Elimina", "Canc", {.enabled = !gone})) throw_away(r, path, folder);
     ui::menu_separator();
     if (ui::menu_item(ui::Icon::Copy, "&Copia il percorso")) copy_path(r, path, true);
@@ -214,9 +204,7 @@ void touched_now(Model* m, Repo* r, ui::Color color, u32 chats) { // `chats`: ho
             char inside[520];
             const bool here = path_inside(r->folder, talk->files[f].path, inside, sizeof(inside));
             const Str path = ui::frame_str(here ? inside : talk->files[f].path);
-            usize at = path.len;
-            while (at && path.ptr[at - 1] != '/' && path.ptr[at - 1] != '\\') --at;
-            const Str file(path.ptr + at, path.len - at);
+            const Str file = path_name(path);
             FileChange since_asked;
             const FileChange* change = here && files_change_since(r->files, talk->since, path, &since_asked) ? &since_asked : nullptr;
             const bool writes = here ? chat_writes(*r, chat, *talk, f, path) : chat_works(chat) && talk->files[f].writing();
@@ -380,11 +368,9 @@ bool name_field(Model* m, Repo* r, bool is_new) {
     ui::end();
     Str name = g_naming.text;
     while (name.len && name.ptr[name.len - 1] == ' ') --name.len;
-    const Str was = name_in(g_naming.path);
+    const Str was = path_name(g_naming.path);
     const bool same = !is_new && str_eq(name, was);
-    const auto lower = [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; };
-    bool letters = name.len == was.len; // only capitals have changed: it is that very file
-    for (usize i = 0; i < name.len && letters; ++i) letters = lower(name.ptr[i]) == lower(was.ptr[i]);
+    const bool letters = str_same(name, was); // only capitals have changed: it is that very file
     const char* problem = !name.len || same ? nullptr : name_problem(name);
     if (!problem && name.len && !letters && files_has(r->files, g_naming.in, name)) problem = "c'\xC3\xA8 gi\xC3\xA0";
     if (problem) {
@@ -518,7 +504,7 @@ void keys(Model* m, Repo* r, const FileRow* rows, u32 count) {
     if (at < count) {
         const FileRow& f = rows[at];
         const bool there = f.change != Change::Deleted && !f.fresh;
-        if (there && ui::key_struck(Key::F2)) start_naming(m, r, f.path, folder_in(f.path), f.folder);
+        if (there && ui::key_struck(Key::F2)) start_naming(m, r, f.path, path_folder(f.path), f.folder);
         else if (there && ui::key_struck(Key::Delete)) throw_away(*r, f.path, f.folder);
         else if (f.folder && ((ui::key_struck(Key::Right) && !f.open) || (ui::key_struck(Key::Left) && f.open) || ui::key_struck(Key::Enter))) folder_toggle(r->files, f.path);
         else if (!f.folder && f.change != Change::Deleted && ui::key_struck(Key::Enter)) open_to_write(m, r, f.path);

@@ -91,9 +91,7 @@ void show(Model* m, Repo* r, const CommitFile& f) {
 
 void file_row(Model* m, Repo* r, const CommitFile& f, ui::Color color, bool list_focused) {
     const ui::Theme& t = ui::theme();
-    usize at = f.path.len;
-    while (at && f.path.ptr[at - 1] != '/') --at;
-    const Str file(f.path.ptr + at, f.path.len - at);
+    const Str file = path_name(f.path);
     // Two things side by side: the tick, and the file, which opens.
     const u64 id = ui::make_id("file");
     const ui::Signal s = ui::interact(id);

@@ -115,24 +115,12 @@ bool is_open(const Model& m, const char* session) {
     return false;
 }
 
-bool same_letters(Str text, usize at, Str word) {
-    for (usize i = 0; i < word.len; ++i) {
-        const char a = text.ptr[at + i], b = word.ptr[i];
-        if ((a >= 'A' && a <= 'Z' ? a + 32 : a) != (b >= 'A' && b <= 'Z' ? b + 32 : b)) return false;
-    }
-    return true;
-}
-bool has(Str text, Str word) {
-    for (usize at = 0; at + word.len <= text.len; ++at)
-        if (same_letters(text, at, word)) return true;
-    return false;
-}
 bool answers(const PastChat& chat, Str words) { // every word, wherever it is
     while (words.len) {
         usize end = 0;
         while (end < words.len && words.ptr[end] != ' ') ++end;
         const Str word(words.ptr, end);
-        if (word.len && !has(chat.title, word) && !has(chat.asked, word)) return false;
+        if (word.len && !str_has(chat.title, word, Case::Any) && !str_has(chat.asked, word, Case::Any)) return false;
         words = Str(words.ptr + min_of(end + 1, words.len), words.len - min_of(end + 1, words.len));
     }
     return true;

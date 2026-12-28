@@ -109,12 +109,12 @@ Str head_of(const Repo& r) { return files_news(r.files).last; }
 void why(char (&out)[300]) {
     const Str said(g.said, g.said_length);
     if (g.way.fails[0]) format(out, sizeof(out), "%s", g.way.fails);
-    else if (g.what == Hand::Push && (contains(said, "fetch first") || contains(said, "non-fast-forward"))) format(out, sizeof(out), "Sul server ci sono commit che qui mancano: prima fai Pull");
-    else if (contains(said, "CONFLICT") || contains(said, "after resolving the conflicts")) format(out, sizeof(out), "C'\xC3\xA8 un conflitto: \xC3\xA8 rimasto tutto com'era. Puoi chiedere il merge a una chat");
-    else if (contains(said, "would be overwritten")) format(out, sizeof(out), "Ci sono file modificati che andrebbero persi: prima fai Commit");
-    else if (contains(said, "not fully merged")) format(out, sizeof(out), "Ha commit che non sono in nessun altro branch: non l'ho eliminato");
-    else if (contains(said, "could not read Username") || contains(said, "Permission denied") || contains(said, "Authentication failed")) format(out, sizeof(out), "Il server non ti riconosce: accedi una volta da un terminale con git push");
-    else if (contains(said, "Could not resolve host") || contains(said, "unable to access")) format(out, sizeof(out), "Il server non risponde");
+    else if (g.what == Hand::Push && (str_has(said, "fetch first") || str_has(said, "non-fast-forward"))) format(out, sizeof(out), "Sul server ci sono commit che qui mancano: prima fai Pull");
+    else if (str_has(said, "CONFLICT") || str_has(said, "after resolving the conflicts")) format(out, sizeof(out), "C'\xC3\xA8 un conflitto: \xC3\xA8 rimasto tutto com'era. Puoi chiedere il merge a una chat");
+    else if (str_has(said, "would be overwritten")) format(out, sizeof(out), "Ci sono file modificati che andrebbero persi: prima fai Commit");
+    else if (str_has(said, "not fully merged")) format(out, sizeof(out), "Ha commit che non sono in nessun altro branch: non l'ho eliminato");
+    else if (str_has(said, "could not read Username") || str_has(said, "Permission denied") || str_has(said, "Authentication failed")) format(out, sizeof(out), "Il server non ti riconosce: accedi una volta da un terminale con git push");
+    else if (str_has(said, "Could not resolve host") || str_has(said, "unable to access")) format(out, sizeof(out), "Il server non risponde");
     else {
         const Str line = commit_problem(said);
         format(out, sizeof(out), "%s", line.len ? line : Str("git non l'ha fatto"));
@@ -144,7 +144,7 @@ void step_ended(Model* m, i32 code) {
             if (g.way.mend[0]) return start(Phase::Mend, g.way.mend);
             return fails(m);
         }
-        if (g.what == Hand::Pull && contains(said, "Already up to date")) {
+        if (g.what == Hand::Pull && str_has(said, "Already up to date")) {
             format(g.way.done, sizeof(g.way.done), "Niente di nuovo sul server");
             g.back.count = 0;
         }

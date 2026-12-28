@@ -37,6 +37,22 @@ TEST(disk_makes_and_renames_and_covers_nothing) {
     bool there = false;
     for (u32 i = 0; i < list.count; ++i) there = there || str_eq(list.entries[i].name, "A.txt");
     CHECK(there);
+    char small[900], grave[900]; // the capital of a letter with an accent: the same file for Windows too, and nothing else is covered
+    format(small, sizeof(small), "%s/\xC3\xA9.txt", folder);
+    format(grave, sizeof(grave), "%s/\xC3\x89.txt", folder);
+    CHECK(!disk_do(DiskWork::NewFile, "", small) && !disk_do(DiskWork::Rename, small, grave));
+    // Letters that are the same word for whoever reads, and two files for Windows: the other one stays.
+    const char* const pairs[][2] = {{"\xCF\x83", "\xCF\x82"}, {"\xC5\xBF", "s"}, {"\xE2\x84\xAA", "k"}, {"\xC4\xB1", "i"}, {"\xC3\x9F", "\xE1\xBA\x9E"}, {"\xCE\xBC", "\xC2\xB5"}}; // the two small sigmas, a long s, the sign of Kelvin, an i without its point, sharp s, mu
+    for (const auto& pair : pairs) {
+        char one[900], other[900];
+        format(one, sizeof(one), "%s/%s.txt", folder, pair[0]);
+        format(other, sizeof(other), "%s/%s.txt", folder, pair[1]);
+        CHECK(os::file_write(one, "uno", 3));
+        if (os::path_kind(other) != os::PathKind::None) continue; // for Windows they are one
+        CHECK(os::file_write(other, "due", 3));
+        CHECK(disk_do(DiskWork::Rename, one, other) != nullptr);
+        CHECK(os::file_read(other, scratch.arena, &text) && str_eq(text, "due"));
+    }
     CHECK(!disk_do(DiskWork::Rename, capital, inside));
     CHECK(!disk_do(DiskWork::Rename, b, moved)); // a folder, with what it holds
     format(inside, sizeof(inside), "%s/c/a.txt", folder);

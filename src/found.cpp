@@ -84,19 +84,17 @@ void row_of(Model* m, Repo* r, Found* f, Row row, bool focused) {
     if (chosen && focused) box.ring = ui::Ring::Inside;
     ui::begin(box, id, "found_row");
     if (row.line < 0) {
-        usize at = file.path.len;
-        while (at && file.path.ptr[at - 1] != '/') --at;
-        const Str name(file.path.ptr + at, file.path.len - at);
+        const Str name = path_name(file.path), in = path_folder(file.path);
         ui::access_describe(AccessRole::ListItem, name, {}, static_cast<u16>((chosen ? Access_Selected : 0) | (file.closed ? Access_Collapsed : Access_Expanded)));
         folder_arrow(!file.closed);
         file_sign(name);
         ui::TextStyle words;
         words.ellipsis = true;
         ui::text(name, words);
-        if (at > 1) {
+        if (in.len) {
             ui::TextStyle folder = ui::status_style();
             folder.ellipsis = true;
-            ui::text(Str(file.path.ptr, at - 1), folder);
+            ui::text(in, folder);
         }
         ui::spacer();
         ui::textf(ui::status_style(), "%u", file.count);

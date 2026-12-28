@@ -286,6 +286,9 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 | Un Markdown come una pagina da leggere, con le sue immagini | 0.106.0 e 0.107.0: `ui::reader`, `app::page_picture`; 0.109.0: `ui::reader_find`; 0.111.0: `app::page_picture_changed`. Servirà anche a una chat vista a messaggi |
 | Un disegno SVG come un'immagine, nitido a ogni misura, scritte comprese; un fondo chiaro sotto quelli neri | 0.110.0 |
 | Un avviso con «Annulla»; rimettere com'erano le righe cambiate insieme | 0.119.0: `ui::toast_button`, `EditorInput::hunk_button`, `edit::document_put_back` |
+| Un elemento di una pagina con classi lunghissime scriveva nella memoria accanto | corretto nella 0.120.0: `format()` risponde quanto ha scritto. Orbit ne tiene comunque le prime 120 lettere |
+| Confrontare e cercare parole, il nome e la cartella di un percorso: una ventina di copie, qui | 0.120.0: `core/text.h`. Cercando, «PERCHÉ» trova «perché»; nell'albero «file2» viene prima di «file10» |
+| Un lettore di schermo si fermava se spariva il controllo su cui era; un campo senza nome | corretto nella 0.120.1 e nella 0.120.0 |
 | Una pagina HTML dentro la finestra, con i menu sopra e i tasti che passano | 0.112.0: `web::view_box`, `ViewDesc::address`, `web::view_find` |
 | Una fotografia chiesta male apriva una finestra vera | corretto nella 0.106.0 |
 | Le virgolette dentro un argomento (`\"`) non sono lette | lasciato così: cambierebbe le applicazioni già installate |

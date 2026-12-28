@@ -337,11 +337,8 @@ void open_wanted(Sheets* s) {
 
 bool is_picture(Str path) {
     constexpr const char* k_ends[] = {".png", ".jpg", ".jpeg", ".gif", ".bmp", ".ico", ".webp", ".tif", ".tiff"};
-    for (const Str end : k_ends) {
-        usize same = 0;
-        while (same < end.len && path.len > end.len && lower(path.ptr[path.len - end.len + same]) == end.ptr[same]) ++same;
-        if (same == end.len) return true;
-    }
+    for (const Str end : k_ends)
+        if (str_ends(path, end, Case::Any)) return true;
     return false;
 }
 
@@ -609,9 +606,7 @@ void sheets_invent(Sheets* s, Str notes, Str path, Str text, Str hunks) {
     format(sheet->path, sizeof(sheet->path), "%s", path);
     sheet->there = true;
     document_init(&sheet->text);
-    usize from = path.len;
-    while (from && path.ptr[from - 1] != '/') --from;
-    document_new(&sheet->text, sheet->path + from);
+    document_new(&sheet->text, sheet->path + (path.len - path_name(path).len));
     document_set_text(&sheet->text, text);
     sheet->lines_arena = arena_create(CELERE_KB(64));
     for (Str line; next_line(&hunks, &line);) file_diff_line(&sheet->lines, &sheet->lines_arena, line);

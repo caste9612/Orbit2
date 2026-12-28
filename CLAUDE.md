@@ -107,7 +107,8 @@ $s = 0; [void](Add-Type -PassThru -Name Q -Namespace T -MemberDefinition '[DllIm
 - **Risposte brevi, in italiano:** poche parole, una tabella, un disegno. Niente che chieda una legenda.
 - **Da non riproporre, già scartati:** la ricerca nei terminali, l'elenco delle azioni che scorre, gli avvisi di Windows, i contatori di token,
   una riga di stato sua dentro Claude, il branch su ogni chat, GitHub Actions. Le altre scelte sono nel `PIANO.md`.
-- **Ciò che migliora l'editor si fa nel framework**, mai in una copia: lo prende anche Stilo.
+- **Ciò che migliora l'editor si fa nel framework**, mai in una copia: lo prende anche Stilo. Anche una funzione su un testo o su un
+  percorso c'è quasi sempre già: `str_…` e `path_…` in `core/text.h`.
 - **Le novità di aspetto si mostrano con poche figure ferme**, su forme già note, senza niente che chieda una
   legenda. La base sono le sei figure della tavola 32. Le tavole sono pagine in
   `D:\Progetti\Github\Celere\design` (`proposte-NN.html`; la prossima è la 47), e non si registrano in git.

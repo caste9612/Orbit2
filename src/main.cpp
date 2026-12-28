@@ -347,10 +347,9 @@ void moving_name() {
     plate.radius = t.radius;
     ui::begin(plate, 0, "moving_name");
     const Str name = name_moved();
-    usize fits = min_of<usize>(name.len, 40);
-    while (fits < name.len && fits && (static_cast<u8>(name.ptr[fits]) & 0xC0) == 0x80) --fits; // not in the middle of a letter
+    const Str shown = str_first(name, 40);
     char text[60];
-    format(text, sizeof(text), "%s%s", Str(name.ptr, fits), fits < name.len ? "\xE2\x80\xA6" : "");
+    format(text, sizeof(text), "%s%s", shown, shown.len < name.len ? "\xE2\x80\xA6" : "");
     ui::text(ui::frame_str(text));
     ui::end();
 }

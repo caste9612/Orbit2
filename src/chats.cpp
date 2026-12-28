@@ -319,9 +319,8 @@ i32 repo_add(Model* m, Str folder) {
     Repo& r = m->repos[m->count];
     r = Repo{};
     format(r.folder, sizeof(r.folder), "%s", folder);
-    usize from = folder.len;
-    while (from && folder.ptr[from - 1] != '\\' && folder.ptr[from - 1] != '/') --from;
-    format(r.name, sizeof(r.name), "%s", from < folder.len ? Str(folder.ptr + from, folder.len - from) : folder); // "C:\" has no name of its own
+    const Str name = path_name(folder);
+    format(r.name, sizeof(r.name), "%s", name.len ? name : folder); // "C:\" has no name of its own
     // The first color that nobody has, or the one that is had by fewest.
     u32 had[k_colors] = {};
     for (u32 i = 0; i < m->count; ++i) ++had[m->repos[i].color % k_colors];
@@ -430,9 +429,7 @@ void model_update(Model* m) {
         if (term::terminal_take_title(chat.terminal, title, sizeof(title)) && chat.claude) {
             const Str name = title_name(title); // (that of a shell is a path, and says nothing)
             if (name.len && !str_eq(name, chat.name)) {
-                usize fits = min_of(name.len, sizeof(chat.name) - 1);
-                while (fits < name.len && fits && (static_cast<u8>(name.ptr[fits]) & 0xC0) == 0x80) --fits; // not in the middle of a letter
-                format(chat.name, sizeof(chat.name), "%s", Str(name.ptr, fits));
+                format(chat.name, sizeof(chat.name), "%s", name);
                 m->changed = true;
                 app::request_frame();
             }

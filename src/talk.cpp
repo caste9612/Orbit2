@@ -20,7 +20,7 @@ bool asked(Talk* talk, Str text) {
     usize at = 0;
     while (at < text.len && static_cast<u8>(text.ptr[at]) <= ' ') ++at;
     if (at == text.len || text.ptr[at] == '<') return false; // what Claude Code writes for itself: a command and its output
-    if (begins(Str(text.ptr + at, text.len - at), "[Request interrupted")) { // that too, when the user stops it
+    if (str_begins(Str(text.ptr + at, text.len - at), "[Request interrupted")) { // that too, when the user stops it
         talk->stopped = talk->ended = true;
         talk->wants[0] = talk->question[0] = talk->call[0] = 0;
         talk->chooses = false;
@@ -107,10 +107,10 @@ void running_answered(Talk* talk, Str call, Str line) {
 
 Str between(Str text, Str open, Str close) {
     for (usize i = 0; i + open.len <= text.len; ++i) {
-        if (!begins(Str(text.ptr + i, text.len - i), open)) continue;
+        if (!str_begins(Str(text.ptr + i, text.len - i), open)) continue;
         const usize from = i + open.len;
         for (usize to = from; to + close.len <= text.len; ++to)
-            if (begins(Str(text.ptr + to, text.len - to), close)) return Str(text.ptr + from, to - from);
+            if (str_begins(Str(text.ptr + to, text.len - to), close)) return Str(text.ptr + from, to - from);
         return {};
     }
     return {};
@@ -118,7 +118,7 @@ Str between(Str text, Str open, Str close) {
 
 // The notice that something that went on by itself has ended.
 void running_ended(Talk* talk, Str notice) {
-    if (!begins(notice, "<task-notification>")) return;
+    if (!str_begins(notice, "<task-notification>")) return;
     const Str task = between(notice, "<task-id>", "</task-id>"), call = between(notice, "<tool-use-id>", "</tool-use-id>");
     if (between(notice, "<status>", "</status>").len) running_only(talk, [&](const Running& r) { return !str_eq(r.task, task) && !str_eq(r.call, call); });
 }
@@ -173,8 +173,8 @@ bool sentence_begins(Str text, usize from) {
 
 // What a line is made of, past the signs of a list, of a quotation and of a title.
 Str words_of(Str line) {
-    line = trimmed(line);
-    while (line.len && (line.ptr[0] == '>' || line.ptr[0] == '#' || ((line.ptr[0] == '-' || line.ptr[0] == '*') && line.len > 1 && line.ptr[1] == ' '))) line = trimmed(Str(line.ptr + 1, line.len - 1));
+    line = str_trim(line);
+    while (line.len && (line.ptr[0] == '>' || line.ptr[0] == '#' || ((line.ptr[0] == '-' || line.ptr[0] == '*') && line.len > 1 && line.ptr[1] == ' '))) line = str_trim(Str(line.ptr + 1, line.len - 1));
     return line;
 }
 
@@ -260,12 +260,12 @@ i64 unix_time(Str text) {
 Str first_words(Str text) {
     bool code = false;
     for (Str line; next_line(&text, &line);) {
-        const Str whole = trimmed(line);
-        if (begins(whole, "```")) {
+        const Str whole = str_trim(line);
+        if (str_begins(whole, "```")) {
             code = !code;
             continue;
         }
-        if (code || !whole.len || whole.ptr[0] == '#' || whole.ptr[0] == '|' || begins(whole, "---")) continue;
+        if (code || !whole.len || whole.ptr[0] == '#' || whole.ptr[0] == '|' || str_begins(whole, "---")) continue;
         const Str words = words_of(whole);
         for (usize i = 0; i < words.len; ++i)
             if (i >= 24 && sentence_ends(words, i)) return Str(words.ptr, i + 1);
@@ -276,10 +276,10 @@ Str first_words(Str text) {
 
 Str closing_question(Str text) {
     constexpr usize k_after = 320; // a proposal, the choices it gives: longer, it is not what the text ends with
-    text = trimmed(text);
+    text = str_trim(text);
     u32 fences = 0;
     for (usize i = text.len; i-- > 0 && text.len - i <= k_after;) {
-        if (i + 3 <= text.len && begins(Str(text.ptr + i, text.len - i), "```")) ++fences;
+        if (i + 3 <= text.len && str_begins(Str(text.ptr + i, text.len - i), "```")) ++fences;
         if (fences % 2 || text.ptr[i] != '?' || !i || blank(text.ptr[i - 1]) || !sentence_ends(text, i)) continue;
         usize from = i;
         while (from && text.ptr[from - 1] != '\n' && !sentence_begins(text, from)) --from;
@@ -295,19 +295,19 @@ Str closing_question(Str text) {
 
 void talk_line(Talk* talk, Str line) {
     // Many lines say nothing of this, and some are of megabytes: a look at them before they are read.
-    const bool of_user = contains(line, "\"type\":\"user\""), of_claude = !of_user && contains(line, "\"type\":\"assistant\"");
-    if (!of_user && !of_claude && contains(line, "\"queue-operation\"")) { // what has come while it was at work: a notice too
+    const bool of_user = str_has(line, "\"type\":\"user\""), of_claude = !of_user && str_has(line, "\"type\":\"assistant\"");
+    if (!of_user && !of_claude && str_has(line, "\"queue-operation\"")) { // what has come while it was at work: a notice too
         Scratch notice;
         if (json_is(line, "type", "queue-operation") && json_is(line, "operation", "enqueue")) running_ended(talk, json_string(line, "content", notice.arena));
         return;
     }
-    if (!of_user && !of_claude && !contains(line, "\"away_summary\"")) return;
+    if (!of_user && !of_claude && !str_has(line, "\"away_summary\"")) return;
     if (json_bool(line, "isSidechain") || json_bool(line, "isMeta") || json_bool(line, "isCompactSummary")) return;
     Scratch scratch;
     const i64 when = unix_time(json_string(line, "timestamp"));
     if (!of_user && !of_claude) {
         if (!json_is(line, "type", "system") || !json_is(line, "subtype", "away_summary")) return;
-        Str text = trimmed(json_string(line, "content", scratch.arena));
+        Str text = str_trim(json_string(line, "content", scratch.arena));
         const Str advice = "(turn off recaps in /config)"; // it is for the terminal
         if (text.len > advice.len && str_eq(Str(text.ptr + text.len - advice.len, advice.len), advice)) text.len -= advice.len;
         one_line(text, talk->recap, sizeof(talk->recap), true);
@@ -347,7 +347,7 @@ void talk_line(Talk* talk, Str line) {
 }
 
 void helper_line(Talk* talk, Str line) {
-    const bool of_user = contains(line, "\"type\":\"user\""), of_claude = !of_user && contains(line, "\"type\":\"assistant\"");
+    const bool of_user = str_has(line, "\"type\":\"user\""), of_claude = !of_user && str_has(line, "\"type\":\"assistant\"");
     if (!of_user && !of_claude) return;
     const i64 when = unix_time(json_string(line, "timestamp"));
     if (!when || when < talk->began) return; // it was at work already before
@@ -370,7 +370,7 @@ void past_line(PastChat* chat, Str line) {
         chat->named = title.len != 0;
         if (title.len) one_line(title, chat->title, sizeof(chat->title));
     } else if (json_is(line, "type", "last-prompt")) {
-        const Str asked = trimmed(json_string(line, "lastPrompt", scratch.arena));
+        const Str asked = str_trim(json_string(line, "lastPrompt", scratch.arena));
         if (asked.len && asked.ptr[0] != '<') one_line(asked, chat->asked, sizeof(chat->asked));
     }
 }

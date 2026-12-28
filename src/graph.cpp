@@ -1,18 +1,17 @@
 #include "graph.h"
 
+#include "celere/core/text.h"
+
 #include <algorithm>
 
 namespace orbit {
 namespace {
 
-bool begins(Str text, Str with) { return text.len >= with.len && !std::memcmp(text.ptr, with.ptr, with.len); }
-Str from(Str text, usize at) { return Str(text.ptr + min_of(at, text.len), text.len - min_of(at, text.len)); }
-
 Str field(Str* line) { // up to the next tab
     usize n = 0;
     while (n < line->len && line->ptr[n] != '\t') ++n;
     const Str out(line->ptr, n);
-    *line = from(*line, n + 1);
+    *line = str_part(*line, n + 1);
     return out;
 }
 
@@ -41,22 +40,22 @@ void read_refs(GraphCommit* c, Arena* arena, Str said) {
         usize n = 0;
         while (n < said.len && !(said.ptr[n] == ',' && n + 1 < said.len && said.ptr[n + 1] == ' ')) ++n;
         Str one(said.ptr, n);
-        said = from(said, n + 2);
+        said = str_part(said, n + 2);
         GraphRef ref;
-        if (begins(one, "HEAD -> ")) {
+        if (str_begins(one, "HEAD -> ")) {
             ref.here = true;
-            one = from(one, 8);
+            one = str_part(one, 8);
         }
-        if (begins(one, "tag: ")) one = from(one, 5);
-        if (begins(one, "refs/heads/")) one = from(one, 11);
-        else if (begins(one, "refs/tags/")) {
-            one = from(one, 10);
+        if (str_begins(one, "tag: ")) one = str_part(one, 5);
+        if (str_begins(one, "refs/heads/")) one = str_part(one, 11);
+        else if (str_begins(one, "refs/tags/")) {
+            one = str_part(one, 10);
             ref.kind = RefKind::Tag;
-        } else if (begins(one, "refs/remotes/")) {
-            one = from(one, 13);
+        } else if (str_begins(one, "refs/remotes/")) {
+            one = str_part(one, 13);
             usize slash = 0;
             while (slash < one.len && one.ptr[slash] != '/') ++slash;
-            one = from(one, slash + 1);
+            one = str_part(one, slash + 1);
             ref.kind = RefKind::Remote;
             ref.server = true;
         } else if (str_eq(one, "HEAD")) ref.here = true; // on no branch
@@ -175,7 +174,7 @@ void make_lines(Graph* g, Arena* arena) {
 
 void graph_line(Graph* g, Arena* arena, Str line) {
     if (!line.len || line.ptr[0] != 1) return;
-    line = push_str_copy(arena, from(line, 1));
+    line = push_str_copy(arena, str_part(line, 1));
     if (g->count == g->room) {
         const u32 room = max_of(g->room * 2, 256u);
         GraphCommit* wider = push_array<GraphCommit>(arena, room);
@@ -247,7 +246,7 @@ void graph_end(Graph* g, Arena* arena) {
 
 void graph_size_line(Graph* g, Str line) {
     if (line.len && line.ptr[0] == 1) {
-        const Str hash = from(line, 1);
+        const Str hash = str_part(line, 1);
         // The same commits in the same order, but for what has been made in between.
         for (u32 n = 0; n < g->count; ++n) {
             const u32 at = (g->counting + 1 + n) % g->count;
@@ -267,7 +266,7 @@ void graph_size_line(Graph* g, Str line) {
             ++at;
             continue;
         }
-        const u32 n = static_cast<u32>(whole(from(line, at)));
+        const u32 n = static_cast<u32>(whole(str_part(line, at)));
         usize end = at;
         while (end < line.len && line.ptr[end] != ',') ++end;
         if (first) c.files = n;
@@ -311,31 +310,31 @@ void graph_sizes_end(Graph* g) {
 
 u32 graph_find(const Graph& g, Str hash) {
     for (u32 i = 0; i < g.count && hash.len >= 7; ++i)
-        if (begins(g.commits[i].hash, hash)) return i;
+        if (str_begins(g.commits[i].hash, hash)) return i;
     return k_nowhere;
 }
 
 Str merged_name(Str subject) {
-    if (!begins(subject, "Merge ")) return {};
+    if (!str_begins(subject, "Merge ")) return {};
     for (usize i = 6; i < subject.len; ++i) { // 'x', 'server/x'
         if (subject.ptr[i] != '\'') continue;
         usize end = i + 1;
         while (end < subject.len && subject.ptr[end] != '\'') ++end;
         Str name(subject.ptr + i + 1, end - i - 1);
-        if (begins(subject, "Merge remote-tracking ") || begins(name, "origin/")) {
+        if (str_begins(subject, "Merge remote-tracking ") || str_begins(name, "origin/")) {
             usize slash = 0;
             while (slash < name.len && name.ptr[slash] != '/') ++slash;
-            if (slash < name.len) name = from(name, slash + 1);
+            if (slash < name.len) name = str_part(name, slash + 1);
         }
         return name;
     }
     constexpr Str k_from = " from ";
-    for (usize i = 0; begins(subject, "Merge pull request ") && i + k_from.len < subject.len; ++i) {
-        if (!begins(from(subject, i), k_from)) continue;
-        const Str whose = from(subject, i + k_from.len);
+    for (usize i = 0; str_begins(subject, "Merge pull request ") && i + k_from.len < subject.len; ++i) {
+        if (!str_begins(str_part(subject, i), k_from)) continue;
+        const Str whose = str_part(subject, i + k_from.len);
         usize slash = 0;
         while (slash < whose.len && whose.ptr[slash] != '/') ++slash;
-        return slash < whose.len ? from(whose, slash + 1) : whose;
+        return slash < whose.len ? str_part(whose, slash + 1) : whose;
     }
     return {};
 }

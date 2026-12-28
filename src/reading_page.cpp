@@ -31,12 +31,6 @@ void paint_rail(void* user, gfx::DrawList* list, ui::Rect r) {
     gfx::draw_rect(list, ui::Rect{middle - size, y - size, middle + size, y + size}, rail.dot, size);
 }
 
-Str name_of(Str path) {
-    usize at = path.len;
-    while (at && path.ptr[at - 1] != '/' && path.ptr[at - 1] != '\\') --at;
-    return Str(path.ptr + at, path.len - at);
-}
-
 constexpr f32 k_plate_text = 13, k_between = 6;
 
 f32 plate_width(const TurnFile& file) { // to know where a line of them is full
@@ -45,7 +39,7 @@ f32 plate_width(const TurnFile& file) { // to know where a line of them is full
     char lines[40];
     format(lines, sizeof(lines), "+%u  -%u", file.added, file.removed);
     counts.font = ui::theme().font_mono;
-    return (ui::measure_text(name_of(file.path), name).width + (file.added || file.removed ? ui::measure_text(lines, counts).width : 0.0f)) / ui::scale() + 24;
+    return (ui::measure_text(path_name(file.path), name).width + (file.added || file.removed ? ui::measure_text(lines, counts).width : 0.0f)) / ui::scale() + 24;
 }
 
 // What was touched, on a plate of its own that is clicked.
@@ -63,7 +57,7 @@ bool file_plate(const TurnFile& file) {
     plate.radius = 2;
     plate.bg = gfx::mix(t.surface, t.control_hover, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
     ui::begin(plate, id, "touched");
-    const Str name = ui::frame_str(name_of(file.path));
+    const Str name = ui::frame_str(path_name(file.path));
     ui::access_describe(AccessRole::Button, name);
     ui::TextStyle words;
     words.size = k_plate_text;
@@ -102,12 +96,12 @@ bool plain_words(Str text, char* out, usize capacity) {
     bool code = false, cut = false;
     out[0] = 0;
     for (Str line; !cut && next_line(&text, &line);) {
-        line = trimmed(line);
-        if (begins(line, "```")) code = !code;
-        if (!line.len || begins(line, "```")) continue;
-        while (!code && line.len > 1 && line.ptr[0] == '#') line = trimmed(Str(line.ptr + 1, line.len - 1));
+        line = str_trim(line);
+        if (str_begins(line, "```")) code = !code;
+        if (!line.len || str_begins(line, "```")) continue;
+        while (!code && line.len > 1 && line.ptr[0] == '#') line = str_trim(Str(line.ptr + 1, line.len - 1));
         const bool item = !code && line.len > 2 && (line.ptr[0] == '-' || line.ptr[0] == '*') && line.ptr[1] == ' ';
-        if (item) line = trimmed(Str(line.ptr + 2, line.len - 2));
+        if (item) line = str_trim(Str(line.ptr + 2, line.len - 2));
         if (length + 16 > capacity) {
             cut = true;
             break;
@@ -119,7 +113,7 @@ bool plain_words(Str text, char* out, usize capacity) {
         cut = length + written + 8 > capacity && line.len + 1 > written;
         length += written;
     }
-    if (!cut) return trimmed(text).len != 0;
+    if (!cut) return str_trim(text).len != 0;
     while (length && out[length - 1] != ' ' && out[length - 1] != '\n') --length; // at the end of a word
     if (length) out[length - 1] = 0;
     return true;
@@ -287,7 +281,7 @@ void as_written(Str text, char* out, usize capacity) {
     const auto inside = [](char c) { return (static_cast<u8>(c) & 0xC0) == 0x80; }; // a letter of more than one byte
     usize length = 0;
     u32 breaks = 0;
-    text = trimmed(text);
+    text = str_trim(text);
     for (usize i = 0; i < text.len; ++i) {
         const char c = text.ptr[i];
         if (c == '\r') continue;
@@ -355,7 +349,7 @@ void field_row(Reading* r, const Chat& chat, Str question, f32 height, f32 side,
         words.wrap = true;
         words.color_emoji = true;
         char permission[300] = "Chiede qualcosa"; // of a file its name is enough: the terminal has the rest
-        if (talk && talk->wants[0]) format(permission, sizeof(permission), "Chiede il permesso: %s", std::strchr(talk->wants, ' ') ? Str(talk->wants) : name_of(talk->wants));
+        if (talk && talk->wants[0]) format(permission, sizeof(permission), "Chiede il permesso: %s", std::strchr(talk->wants, ' ') ? Str(talk->wants) : path_name(talk->wants));
         ui::text(question.len ? question : ui::frame_str(permission), words);
         if (chooses || allows) {
             if (ui::button(ui::Icon::Terminal, "Rispondi", ui::ButtonKind::Ghost)) out->terminal = true;
@@ -400,9 +394,9 @@ void field_row(Reading* r, const Chat& chat, Str question, f32 height, f32 side,
         desc.enter_confirms = true;
         desc.placeholder = "Scrivi a Claude";
         const usize before = std::strlen(r->draft);
-        out->send = ui::text_area(k_field, r->draft, sizeof(r->draft), desc) && trimmed(Str(r->draft)).len;
+        out->send = ui::text_area(k_field, r->draft, sizeof(r->draft), desc) && str_trim(Str(r->draft)).len;
         out->full = ui::field_full();
-        const bool works = can && chat.doing == Doing::Working, empty = !trimmed(Str(r->draft)).len;
+        const bool works = can && chat.doing == Doing::Working, empty = !str_trim(Str(r->draft)).len;
         if (ui::field_ended() == Key::Escape && works) out->stop = true;
         if (ui::field_ended() == Key::Enter) ui::set_focus(field); // one goes on writing, also when there was nothing to send
         if (works && empty) { // in the place of the other: there is nothing to send, and the field is as wide as before

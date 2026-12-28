@@ -1,6 +1,7 @@
 #include "link_path.h"
 
 #include "celere/core/parse.h"
+#include "celere/core/text.h"
 
 namespace orbit {
 
@@ -16,9 +17,7 @@ bool link_path(Str of, Str link, LinkPath* out) {
     if (!file.len) {
         n = format(all, sizeof(all), "%s", of);
     } else if (file.ptr[0] != '/') {
-        usize folder = of.len;
-        while (folder && of.ptr[folder - 1] != '/') --folder;
-        n = format(all, sizeof(all), "%s", Str(of.ptr, folder));
+        n = format(all, sizeof(all), "%s", str_part(of, 0, of.len - path_name(of).len));
     }
     const auto value = [](char c) { return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1; };
     for (usize i = 0; i < file.len; ++i) {

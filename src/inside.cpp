@@ -33,18 +33,6 @@ u32 number(Str s) {
     return n;
 }
 
-template <class T> T* add(Arena* arena, T** items, u32* count, u32* room) {
-    if (*count == *room) {
-        const u32 wider = max_of(*room * 2, 64u);
-        T* more = push_array<T>(arena, wider);
-        for (u32 i = 0; i < *count; ++i) more[i] = (*items)[i];
-        *items = more;
-        *room = wider;
-    }
-    (*items)[*count] = T{};
-    return &(*items)[(*count)++];
-}
-
 void end_command() {
     if (g.command) os::command_close(g.command);
     g.command = nullptr;
@@ -108,7 +96,7 @@ bool found_take(Found* f, Str line) {
         return false;
     }
     if (!f->file_count || !str_eq(f->files[f->file_count - 1].path, part[0])) {
-        FoundFile* file = add(&f->arena, &f->files, &f->file_count, &f->file_room);
+        FoundFile* file = push_grow(&f->arena, &f->files, &f->file_count, &f->file_room);
         file->path = push_str_copy(&f->arena, part[0]);
         file->first = f->line_count;
     }
@@ -126,7 +114,7 @@ bool found_take(Found* f, Str line) {
         while (to > hit && !first_of(text.ptr[to])) --to;
     }
     while (to > from && (text.ptr[to - 1] == '\r' || text.ptr[to - 1] == ' ' || text.ptr[to - 1] == '\t')) --to;
-    FoundLine* found = add(&f->arena, &f->lines, &f->line_count, &f->line_room);
+    FoundLine* found = push_grow(&f->arena, &f->lines, &f->line_count, &f->line_room);
     found->text = push_str_copy(&f->arena, Str(text.ptr + from, max_of(to, from) - from));
     for (usize i = 0; i < found->text.len; ++i) // a tab has no width of its own in a line alone
         if (found->text.ptr[i] == '\t') const_cast<char*>(found->text.ptr)[i] = ' ';

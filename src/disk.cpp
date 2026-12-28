@@ -3,11 +3,14 @@
 namespace orbit {
 namespace {
 
-bool same_name(Str a, Str b) { // as Windows sees it, for the letters without accents
-    if (a.len != b.len) return false;
-    for (usize i = 0; i < a.len; ++i)
-        if (lower(a.ptr[i]) != lower(b.ptr[i])) return false;
-    return true;
+bool is_there(Str path) { // written just so: asked for by its name, the disk also gives one with other capitals
+    Scratch scratch;
+    char folder[1200];
+    format(folder, sizeof(folder), "%s", path_folder(path));
+    const os::DirList list = os::dir_list(folder, scratch.arena);
+    for (u32 i = 0; i < list.count; ++i)
+        if (str_eq(list.entries[i].name, path_name(path))) return true;
+    return false;
 }
 
 } // namespace
@@ -23,9 +26,9 @@ const char* name_problem(Str name) {
     const Str first(name.ptr, stem);
     static const char* const devices[] = {"con", "prn", "aux", "nul"};
     for (const char* d : devices)
-        if (same_name(first, d)) return "nome di Windows";
-    if (stem == 4 && (same_name(Str(name.ptr, 3), "com") || same_name(Str(name.ptr, 3), "lpt")) && name.ptr[3] >= '1' && name.ptr[3] <= '9') return "nome di Windows";
-    if (same_name(name, ".git")) return "nome di git";
+        if (str_same(first, d)) return "nome di Windows";
+    if (stem == 4 && (str_same(Str(name.ptr, 3), "com") || str_same(Str(name.ptr, 3), "lpt")) && name.ptr[3] >= '1' && name.ptr[3] <= '9') return "nome di Windows";
+    if (str_same(name, ".git")) return "nome di git";
     return nullptr;
 }
 
@@ -34,8 +37,8 @@ const char* disk_do(DiskWork what, const char* from, const char* to) {
         if (os::path_kind(from) == os::PathKind::None) return nullptr; // somebody else has done it
         return os::file_trash(from) ? nullptr : "Non va nel Cestino: \xC3\xA8 rimasto dov'\xC3\xA8";
     }
-    const bool only_letters = what == DiskWork::Rename && same_name(from, to); // "Tema" for "tema": it is there, and it is that one
-    if (!only_letters && os::path_kind(to) != os::PathKind::None) return "C'\xC3\xA8 gi\xC3\xA0 qualcosa con quel nome";
+    const bool only_letters = what == DiskWork::Rename && str_same(from, to); // "Tema" for "tema": it is there, and it is that one
+    if (only_letters ? is_there(to) : os::path_kind(to) != os::PathKind::None) return "C'\xC3\xA8 gi\xC3\xA0 qualcosa con quel nome";
     switch (what) {
     case DiskWork::NewFile: return os::file_write(to, "", 0) ? nullptr : "Il file non si crea";
     case DiskWork::NewFolder: return os::dir_create(to) ? nullptr : "La cartella non si crea";

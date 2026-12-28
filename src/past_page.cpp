@@ -134,23 +134,14 @@ void find_pace(const Repo& r, const Graph& graph) {
 
 // ---- looking for one -------------------------------------------------------------------------------------------
 
-bool has_words(Str text, Str words) {
-    for (usize at = 0; at + words.len <= text.len; ++at) {
-        usize n = 0;
-        while (n < words.len && lower(text.ptr[at + n]) == lower(words.ptr[n])) ++n;
-        if (n == words.len) return true;
-    }
-    return false;
-}
-
 bool is_found(const Graph& graph, u32 commit) {
     const GraphCommit& c = graph.commits[commit];
     const Str words = g.words;
-    if (has_words(c.subject, words) || has_words(c.author, words)) return true;
-    if (words.len >= 4 && c.hash.len >= words.len && has_words(Str(c.hash.ptr, words.len), words)) return true;
+    if (str_has(c.subject, words, Case::Any) || str_has(c.author, words, Case::Any)) return true;
+    if (words.len >= 4 && c.hash.len >= words.len && str_has(Str(c.hash.ptr, words.len), words, Case::Any)) return true;
     for (u32 i = 0; i < c.ref_count; ++i)
-        if (has_words(c.refs[i].name, words)) return true;
-    return c.parent_count > 1 && has_words(merged_name(c.subject), words);
+        if (str_has(c.refs[i].name, words, Case::Any)) return true;
+    return c.parent_count > 1 && str_has(merged_name(c.subject), words, Case::Any);
 }
 
 void find_words(const Repo& r, const Graph& graph) {

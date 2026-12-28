@@ -1,33 +1,14 @@
 #pragma once
 // What talk.cpp and story.cpp do to a line of a conversation, and to the words in it.
 
-#include "celere/core/base.h"
+#include "celere/core/text.h"
 
 #include <cstring>
 
 namespace orbit {
 using namespace celere;
 
-inline bool contains(Str text, Str what) {
-    if (what.len > text.len) return false;
-    const char* at = text.ptr;
-    const char* const last = text.ptr + (text.len - what.len);
-    while (at <= last) {
-        at = static_cast<const char*>(std::memchr(at, what.ptr[0], static_cast<usize>(last - at) + 1));
-        if (!at) return false;
-        if (std::memcmp(at, what.ptr, what.len) == 0) return true;
-        ++at;
-    }
-    return false;
-}
-
-inline bool begins(Str text, Str with) { return text.len >= with.len && std::memcmp(text.ptr, with.ptr, with.len) == 0; }
 inline bool blank(char c) { return static_cast<u8>(c) <= ' '; }
-inline Str trimmed(Str text) {
-    while (text.len && blank(text.ptr[text.len - 1])) --text.len;
-    while (text.len && blank(text.ptr[0])) text = Str(text.ptr + 1, text.len - 1);
-    return text;
-}
 
 // Of a link of Markdown that begins there, "[words](where)", how long its words are; 0: it is not one.
 inline usize link_words(Str text, usize at) {

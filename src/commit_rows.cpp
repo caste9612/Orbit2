@@ -28,14 +28,14 @@ u32 commit_rows(const CommitFile* files, u32 count, const i32* chats, u32 chat_c
 Str commit_problem(Str said) {
     Str last, line;
     for (Str rest = said; next_line(&rest, &line);) {
-        line = trimmed(line);
-        if (begins(line, "fatal: ") || begins(line, "error: ")) {
-            if (contains(line, "index.lock")) return "Un altro programma sta usando git qui: riprova tra poco";
-            if (contains(line, "partial commit during a merge")) return "C'\xC3\xA8 un'unione da finire: prima quella";
-            if (contains(line, "auto-detect email") || contains(line, "empty ident")) return "git non sa chi sei: mancano user.name e user.email";
+        line = str_trim(line);
+        if (str_begins(line, "fatal: ") || str_begins(line, "error: ")) {
+            if (str_has(line, "index.lock")) return "Un altro programma sta usando git qui: riprova tra poco";
+            if (str_has(line, "partial commit during a merge")) return "C'\xC3\xA8 un'unione da finire: prima quella";
+            if (str_has(line, "auto-detect email") || str_has(line, "empty ident")) return "git non sa chi sei: mancano user.name e user.email";
             return Str(line.ptr + 7, line.len - 7);
         }
-        if (line.len && !begins(line, "warning: ") && !begins(line, "hint: ")) last = line;
+        if (line.len && !str_begins(line, "warning: ") && !str_begins(line, "hint: ")) last = line;
     }
     return last;
 }

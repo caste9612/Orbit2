@@ -384,7 +384,7 @@ if ($Round -eq 'again') {
     $null = New-Item -ItemType Directory -Force "$work\Misure\docs"
     $file = "$work\Misure\docs\temi.html"
     $text = "<!DOCTYPE html>`r`n<html><head><style>*{margin:0} body{background:#204060} .riga{height:100px;font:30px/100px Arial;background:#804020}</style></head>`r`n<body>`r`n" +
-        "<div class='riga'>Perch&eacute; si cambia</div>`r`n<div class='riga'>`r`n  La sera <b>poca</b> luce`r`n</div>`r`n<div class='riga' id='altro'></div>`r`n<div style='height:60px'></div>`r`n" +
+        "<div class='riga'>Perch&eacute; si cambia</div>`r`n<div class='riga'>`r`n  La sera <b>poca</b> luce`r`n</div>`r`n<div class='riga' id='altro'></div>`r`n<div class='$('tanta ' * 500)' style='height:60px'></div>`r`n" +
         "<script>document.getElementById('altro').textContent = 'Di uno script'</script>`r`n</body></html>`r`n"
     [IO.File]::WriteAllText($file, $text)
     $apart = -18000
@@ -405,7 +405,7 @@ if ($Round -eq 'again') {
     PressOn invoke 'Indica un punto'
     Start-Sleep -Milliseconds 400
     $null = [OnWindow]::ClickPage($window, ($left + 200), ($top + 330), $false)
-    Check 'and one that has no words, by what it is' (Holds $notes 'docs/temi.html:9 <div> ')
+    Check 'and one that has no words, by what it is: of three thousand letters of classes, the first' (Holds $notes "docs/temi.html:9 <div class=`"$('tanta ' * 20)$([char]0x2026)`"> ")
     PressOn select 'temi.html'
     $null = Sees '804020' 5 ($top + 90)
     PressOn invoke 'Indica un punto'

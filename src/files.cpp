@@ -12,26 +12,6 @@
 namespace orbit {
 namespace {
 
-bool name_before(Str a, Str b) {
-    const usize n = min_of(a.len, b.len);
-    for (usize i = 0; i < n; ++i) {
-        const u8 x = static_cast<u8>(lower(a.ptr[i])), y = static_cast<u8>(lower(b.ptr[i]));
-        if (x != y) return x < y;
-    }
-    return a.len < b.len;
-}
-
-Str name_of(Str path) {
-    usize at = path.len;
-    while (at && path.ptr[at - 1] != '/') --at;
-    return Str(path.ptr + at, path.len - at);
-}
-Str folder_of(Str path) { // "" for what is in the repository itself
-    const usize name = name_of(path).len;
-    return Str(path.ptr, path.len > name ? path.len - name - 1 : 0);
-}
-bool begins(Str text, Str with) { return text.len >= with.len && std::memcmp(text.ptr, with.ptr, with.len) == 0; }
-
 struct Entry {
     Str name;
     bool folder = false;
@@ -68,7 +48,7 @@ void read_folder(void* user) {
     }
     std::sort(f->next_entries, f->next_entries + f->next_count, [](const Entry& a, const Entry& b) {
         if (a.folder != b.folder) return a.folder;
-        return name_before(a.name, b.name);
+        return str_order(a.name, b.name) < 0;
     });
 }
 
@@ -242,12 +222,12 @@ void take_changes(Files* f) {
     for (u32 i = 0; i < changes.count; ++i) {
         const Str path = changes.items[i].path;
         told[i] = push_str_copy(&f->told_arena, path);
-        if (begins(path, ".git/") || str_eq(path, ".git")) { // a commit, a file put in the index, another branch
+        if (str_begins(path, ".git/") || str_eq(path, ".git")) { // a commit, a file put in the index, another branch
             f->git_old = true;
             continue;
         }
         if (changes.items[i].names) {
-            if (Folder* d = folder_at(f, folder_of(path))) d->old = true;
+            if (Folder* d = folder_at(f, path_folder(path))) d->old = true;
             if (Folder* d = folder_at(f, path)) d->old = true; // a folder that comes back: what it holds is not told
         }
         if (git_ignores(f->news, path)) continue; // what a build writes says nothing of the repository
@@ -435,15 +415,6 @@ void update_names(Files* f) {
     }
 }
 
-bool has_words(Str text, Str words) { // lower and upper case are the same
-    for (usize at = 0; at + words.len <= text.len; ++at) {
-        usize i = 0;
-        while (i < words.len && lower(text.ptr[at + i]) == lower(words.ptr[i])) ++i;
-        if (i == words.len) return true;
-    }
-    return false;
-}
-
 // ---- the rows --------------------------------------------------------------------------------------------------
 
 struct Rows {
@@ -485,12 +456,12 @@ void add_folder(const Files* f, Rows* rows, Arena* arena, const Folder& d, u32 d
     Str* gone = push_array<Str>(scratch.arena, max_of(f->news.count, 1u));
     u32 gone_count = 0;
     for (u32 i = 0; i < f->news.count; ++i)
-        if (f->news.files[i].change == Change::Deleted && str_eq(folder_of(f->news.files[i].path), d.path)) gone[gone_count++] = name_of(f->news.files[i].path);
-    std::sort(gone, gone + gone_count, [](Str a, Str b) { return name_before(a, b); });
+        if (f->news.files[i].change == Change::Deleted && str_eq(path_folder(f->news.files[i].path), d.path)) gone[gone_count++] = path_name(f->news.files[i].path);
+    std::sort(gone, gone + gone_count, [](Str a, Str b) { return str_order(a, b) < 0; });
     u32 next_gone = 0;
     for (u32 i = 0; i <= d.count; ++i) {
         const Entry* e = i < d.count ? &d.entries[i] : nullptr;
-        while (next_gone < gone_count && (!e || (!e->folder && name_before(gone[next_gone], e->name)))) {
+        while (next_gone < gone_count && (!e || (!e->folder && str_order(gone[next_gone], e->name) < 0))) {
             FileRow* row = add_row(rows, arena);
             row->name = push_str_copy(arena, gone[next_gone++]);
             row->path = push_strf(arena, "%s%s%s", d.path, d.path[0] ? "/" : "", row->name);
@@ -517,15 +488,15 @@ void add_day(Rows* rows, Arena* arena, const Day& day) {
     u32* order = push_array<u32>(scratch.arena, max_of(day.count, 1u));
     for (u32 i = 0; i < day.count; ++i) order[i] = i;
     std::sort(order, order + day.count, [&day](u32 a, u32 b) {
-        const Str x = folder_of(day.files[a].path), y = folder_of(day.files[b].path);
+        const Str x = path_folder(day.files[a].path), y = path_folder(day.files[b].path);
         if (!x.len != !y.len) return x.len != 0;
         const i32 folders = path_order(x, y);
-        return folders ? folders < 0 : name_before(name_of(day.files[a].path), name_of(day.files[b].path));
+        return folders ? folders < 0 : str_order(path_name(day.files[a].path), path_name(day.files[b].path)) < 0;
     });
     Str under;
     for (u32 i = 0; i < day.count; ++i) {
         const FileChange& file = day.files[order[i]];
-        const Str folder = folder_of(file.path);
+        const Str folder = path_folder(file.path);
         if (folder.len && !str_eq(folder, under)) {
             FileRow* row = add_row(rows, arena);
             row->name = row->path = folder;
@@ -533,7 +504,7 @@ void add_day(Rows* rows, Arena* arena, const Day& day) {
         }
         under = folder;
         FileRow* row = add_row(rows, arena);
-        row->name = name_of(file.path);
+        row->name = path_name(file.path);
         row->path = file.path;
         row->depth = folder.len ? 1 : 0;
         row->change = file.change;
@@ -555,11 +526,11 @@ void make_rows(Files* f) {
         // First those whose name has the words, then those that have them in the names of their folders.
         for (u32 pass = 0; pass < 2; ++pass)
             for (u32 i = 0; i < f->name_count && rows.count < 300; ++i) {
-                const bool in_name = has_words(name_of(f->names[i]), f->words);
-                if (pass == 0 ? !in_name : in_name || !has_words(f->names[i], f->words)) continue;
+                const bool in_name = str_has(path_name(f->names[i]), f->words, Case::Any);
+                if (pass == 0 ? !in_name : in_name || !str_has(f->names[i], f->words, Case::Any)) continue;
                 FileRow* row = add_row(&rows, &f->rows_arena);
                 row->path = push_str_copy(&f->rows_arena, f->names[i]);
-                row->name = name_of(row->path);
+                row->name = path_name(row->path);
                 describe(f, row);
             }
     } else if (const Day* day = f->commit[0] ? commit_read(f) : files_day(f)) {
@@ -665,7 +636,7 @@ bool files_has_twin(Files* f, Str name) {
     auto& known = f->twins[(key >> 8) % CELERE_ARRAY_COUNT(f->twins)];
     if (known.key != key) {
         u32 count = 0;
-        for (u32 i = 0; i < f->name_count && count < 2; ++i) count += str_eq(name_of(f->names[i]), name) ? 1 : 0;
+        for (u32 i = 0; i < f->name_count && count < 2; ++i) count += str_eq(path_name(f->names[i]), name) ? 1 : 0;
         known.key = key;
         known.twin = count > 1;
     }
@@ -776,7 +747,7 @@ void files_reveal(Files* f, Str path) {
 }
 
 void files_moved(Files* f, Str from, Str to) {
-    const auto under = [from](Str path) { return begins(path, from) && (path.len == from.len || path.ptr[from.len] == '/'); };
+    const auto under = [from](Str path) { return str_begins(path, from) && (path.len == from.len || path.ptr[from.len] == '/'); };
     for (u32 i = 1; i < f->folder_count; ++i) {
         Folder& d = *f->folders[i];
         if (!under(d.path)) continue;
@@ -796,7 +767,7 @@ void files_moved(Files* f, Str from, Str to) {
         format(path, sizeof(path), "%s%s", to, f->chosen + from.len);
         files_choose(f, path);
     }
-    if (Folder* d = folder_at(f, folder_of(to))) d->old = true; // without waiting for Windows to say so
+    if (Folder* d = folder_at(f, path_folder(to))) d->old = true; // without waiting for Windows to say so
     f->names_old = f->git_old = f->rows_old = true;
 }
 
@@ -824,13 +795,8 @@ void files_ask_none(Files* f) {
 bool files_has(const Files* f, Str folder, Str name) {
     const Folder* d = folder_at(f, folder);
     if (!d) return false;
-    const auto lower = [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; };
-    for (u32 i = 0; i < d->count; ++i) {
-        const Str other = d->entries[i].name;
-        usize same = 0;
-        while (other.len == name.len && same < name.len && lower(other.ptr[same]) == lower(name.ptr[same])) ++same;
-        if (other.len == name.len && same == name.len) return true;
-    }
+    for (u32 i = 0; i < d->count; ++i)
+        if (str_same(d->entries[i].name, name)) return true;
     return false;
 }
 
@@ -839,7 +805,7 @@ Str files_after(const Files* f, Str path) {
     while (at < f->row_count && !str_eq(f->rows[at].path, path)) ++at;
     const auto stays = [&](u32 i) {
         const FileRow& row = f->rows[i];
-        return !row.title && !row.fresh && !(begins(row.path, path) && (row.path.len == path.len || row.path.ptr[path.len] == '/'));
+        return !row.title && !row.fresh && !(str_begins(row.path, path) && (row.path.len == path.len || row.path.ptr[path.len] == '/'));
     };
     for (u32 i = at; i < f->row_count; ++i)
         if (stays(i)) return f->rows[i].path;
@@ -867,11 +833,9 @@ void files_find(Files* f, Str words) {
 }
 
 bool path_inside(Str repository, Str path, char* out, usize capacity) {
-    const auto same = [](char a, char b) { return lower(a == '\\' ? '/' : a) == lower(b == '\\' ? '/' : b); };
     while (repository.len && (repository.ptr[repository.len - 1] == '\\' || repository.ptr[repository.len - 1] == '/')) --repository.len;
-    if (path.len <= repository.len + 1 || !same(path.ptr[repository.len], '/')) return false;
-    for (usize i = 0; i < repository.len; ++i)
-        if (!same(repository.ptr[i], path.ptr[i])) return false;
+    if (path.len <= repository.len + 1 || (path.ptr[repository.len] != '/' && path.ptr[repository.len] != '\\')) return false;
+    if (!path_same(repository, str_part(path, 0, repository.len))) return false;
     const usize length = path.len - repository.len - 1;
     if (length >= capacity) return false;
     for (usize i = 0; i < length; ++i) out[i] = path.ptr[repository.len + 1 + i] == '\\' ? '/' : path.ptr[repository.len + 1 + i];
@@ -890,7 +854,7 @@ void files_invent(Files* f, Str paths, Str open_folders, Str status, Str numstat
         for (Str rest = paths, line; next_line(&rest, &line);) {
             const bool folder = line.len && line.ptr[line.len - 1] == '/';
             if (folder) --line.len;
-            if (str_eq(folder_of(line), d.path) && d.count < 64) d.entries[d.count++] = {push_str_copy(&d.arena, name_of(line)), folder};
+            if (str_eq(path_folder(line), d.path) && d.count < 64) d.entries[d.count++] = {push_str_copy(&d.arena, path_name(line)), folder};
         }
     }
     f->names_arena = arena_create(CELERE_MB(1));
