@@ -849,6 +849,7 @@ void explorer(Model* m, f32 width) {
         const bool leave = (ui::focus() == field || (in_list && !g_naming.on)) && ui::key_struck(Key::Escape); // asked first: the field takes it for itself
         down = ui::focus() == field && ui::key_struck(Key::Down);
         ui::text_field("##find", g_words, sizeof(g_words), g_where ? "Cerca nei file" : "Cerca un file");
+        ui::access_describe(AccessRole::Edit, g_where ? "Cerca nei file" : "Cerca un file", Str(g_words));
         enter = ui::field_ended() == Key::Enter;
         if (leave) {
             g_searching = false;

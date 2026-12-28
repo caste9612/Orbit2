@@ -1784,6 +1784,7 @@ void frame(void*) {
     disk_update(&g.model);
     commit_update(&g.model);
     hands_update(&g.model);
+    sheets_notice();
     model_update(&g.model);
     commands();
     ui::Style root;

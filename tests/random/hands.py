@@ -10,6 +10,8 @@ here = os.path.dirname(os.path.abspath(__file__)).replace('\\', '/')
 root = here[:here.rindex('/tests/')]
 ask = argparse.ArgumentParser(); ask.add_argument('--config', default='asan'); ask.add_argument('--seconds', type=float, default=100); ask.add_argument('--hands', type=int, default=6)
 ask.add_argument('--seed', type=int, default=int(time.time()) % 100000); ask.add_argument('--files', type=int, default=40); ask.add_argument('--one', action='store_true')
+ask.add_argument('--page', default='') # a key that opens a page, as Ctrl+Shift+G, and a box that is in it, as past_view: they go back there every time they leave it
+ask.add_argument('--box', default='')
 ask = ask.parse_args(); seed, seconds = ask.seed, ask.seconds
 exe, tools = f'{root}/build/{ask.config}/orbit2.exe', f'{root}/build/random/tools'
 if not ask.one: # one process for each hand, all together
@@ -18,7 +20,7 @@ if not ask.one: # one process for each hand, all together
     said = subprocess.run([glob.glob('C:/Windows/Microsoft.NET/Framework64/v4*/csc.exe')[0], '/nologo', '/out:' + f'{tools}/pwsh.exe'.replace('/', '\\'), f'{here}/shell.cs'.replace('/', '\\')], capture_output=True, text=True)
     if said.returncode: sys.exit(said.stdout)
     shutil.copy(exe, f'{tools}/orbit2-{ask.config}.exe') # so that one can build meanwhile
-    hands = [subprocess.Popen([sys.executable, __file__, '--one', '--seed', str(seed + n), '--config', ask.config, '--seconds', str(seconds), '--files', str(ask.files)]) for n in range(ask.hands)]
+    hands = [subprocess.Popen([sys.executable, __file__, '--one', '--seed', str(seed + n), '--config', ask.config, '--seconds', str(seconds), '--files', str(ask.files), '--page', ask.page, '--box', ask.box]) for n in range(ask.hands)]
     bad = sum(1 for h in hands if h.wait())
     print(f'{bad} of {len(hands)} hands found something' if bad else f'all {len(hands)} hands found nothing'); sys.exit(1 if bad else 0)
 asan = ''
@@ -39,7 +41,13 @@ def repo(name, files, git):
         open(f, 'w', encoding='utf-8', newline=R.choice(['\n', '\r\n'])).write(text if f.endswith('.md') else page if f.endswith('.html') else ''.join(f'{"    " * (k % 3)}int riga_{k} = {k}; // {"parola " * (k % 9)}\n' for k in range(R.randrange(0, 200))))
     if git:
         g = lambda *a: subprocess.run(['git', '-C', p, '-c', 'user.name=x', '-c', 'user.email=x@x', *a], capture_output=True)
-        g('init', '-q'); g('add', '-A'); g('commit', '-qm', 'prima'); open(f'{p}/nuovo.txt', 'w').write('nuovo\n')
+        g('init', '-q', '-b', 'main'); g('add', '-A'); g('commit', '-qm', 'prima')
+        def more(what): open(f'{p}/storia.txt', 'a').write(what + '\n'); g('add', '-A'); g('commit', '-qm', what)
+        for k in range(R.randrange(1, 5)): # branches, some merged, and a server that is a folder beside it: Push and Pull go nowhere else
+            g('switch', '-qc', f'ramo-{k}'); [more(f'passo {k}.{n}') for n in range(R.randrange(1, 4))]; g('switch', '-q', 'main')
+            if R.random() < .6: g('merge', '-q', '--no-ff', '-m', f'unito {k}', f'ramo-{k}')
+        g('init', '-q', '--bare', '-b', 'main', f'{base}/server/{len(name)}.git'); g('remote', 'add', 'origin', f'{base}/server/{len(name)}.git'); g('push', '-qu', 'origin', 'main')
+        more('non ancora mandato'); open(f'{p}/nuovo.txt', 'w').write('nuovo\n')
     return p.replace('/', '\\')
 repos = [repo('Alfa', ask.files, True), repo('Beta & co', 8, True), repo('Gamma', 3, False)]
 env = dict(os.environ, CLAUDE_CONFIG_DIR=f'{base}/config'.replace('/', '\\'), CLAUDECODE='1')
@@ -101,6 +109,7 @@ def talk(nodes, word): # to a chat that is in view
     if not there: return []
     n = R.choice(there); return [f"click {n['x'] + n['w'] // 2},{n['y'] + n['h'] // 2}", 'key Backspace', f'type {word}', 'key Enter']
 def one(nodes):
+    if ask.page and not any(n['kind'] == ask.box for n in nodes) and R.random() < .3: return R.choice([f'key {ask.page}', 'key Escape', 'key Ctrl+1'])
     k = R.random(); x, y = point(nodes)
     if any((n['bad'] or n.get('away')) and n['x'] <= x < n['x'] + n['w'] and n['y'] <= y < n['y'] + n['h'] for n in nodes): return 'mouse 1,1'
     if k < .42: return f'click {x},{y}'

@@ -65,6 +65,7 @@ Dalla cartella dell'applicazione:
 ./mappa/mappa.ps1                          # la mappa: tutte le funzioni con i loro scatti, in build\mappa\index.html (-Show la apre, -Check guarda solo che non manchi niente)
 ./celere.ps1 golden                        # le schermate sono uguali a quelle approvate (-Update per approvare)
 python tests/random/hands.py               # sei mani a caso per un minuto e mezzo, con il controllore della memoria: dopo `build asan`, quando il nucleo è cambiato
+                                           # (--page Ctrl+Shift+G --box past_head le tiene su una pagina: da sole in una nuova non ci vanno quasi mai)
 ./celere.ps1 preview                       # mostra l'applicazione a chi è alla macchina, senza prendere la tastiera
 ./celere.ps1 package                       # la cartella da consegnare e lo .zip
 ./celere.ps1 live                          # quale framework è in uso (live <cartella>: una copia di lavoro; live off: quello registrato)
@@ -109,7 +110,7 @@ $s = 0; [void](Add-Type -PassThru -Name Q -Namespace T -MemberDefinition '[DllIm
 - **Ciò che migliora l'editor si fa nel framework**, mai in una copia: lo prende anche Stilo.
 - **Le novità di aspetto si mostrano con poche figure ferme**, su forme già note, senza niente che chieda una
   legenda. La base sono le sei figure della tavola 32. Le tavole sono pagine in
-  `D:\Progetti\Github\Celere\design` (`proposte-NN.html`; la prossima è la 45), e non si registrano in git.
+  `D:\Progetti\Github\Celere\design` (`proposte-NN.html`; la prossima è la 47), e non si registrano in git.
 - **Mai avviare `claude` in una prova:** consuma. C'è `tests/fake-claude.ps1`, con una `CLAUDE_CONFIG_DIR` fatta apposta.
 - **Le chat aperte sono lavoro dell'utente.** `preview` chiude la finestra aperta prima, e con lei le chat che
   ci girano dentro: non si rilancia senza chiederlo («Per cominciare», sopra).
@@ -118,13 +119,16 @@ $s = 0; [void](Add-Type -PassThru -Name Q -Namespace T -MemberDefinition '[DllIm
   solo se lì c'era proprio quello di prima, e solo come testo. Un file del disco si apre nel browser solo dal suo menu.
 - **Dei file di Claude si legge solo ciò che serve:** `sessions/<processo>.json` e, delle chat aperte, l'ultimo turno
   della conversazione (che cosa è stato chiesto, che cosa ha detto o domandato, quali file). Delle altre conversazioni dello stesso repository
-  il nome e l'ultima richiesta, e solo quando l'utente apre «Riprendi una chat». Mentre è aperto «Da registrare», delle chat del repository
+  il nome e l'ultima richiesta, e solo quando l'utente apre «Riprendi una chat». Mentre è aperto «Da committare», delle chat del repository
   si legge la conversazione intera, ma solo i nomi dei file che hanno scritto (`wrote_line`). Niente ne esce né si salva. I file `.key` accanto e le
   credenziali non si aprono mai.
 - **Un file dell'utente non si copre mai senza che lo dica:** ciò che si salva da sé passa per `document_save(d, true)`, e ciò che non
   si può salvare va da parte (`settle` in `sheets.cpp`). `e2e.ps1` lo prova (`-Round writes`).
-- **Nel git dell'utente si scrive solo quando preme «Registra»:** un commit dei soli file spuntati (`git commit --only`), con il suo messaggio.
-  Ciò che era già nell'indice resta com'era. Niente push, niente reset, niente che annulli una modifica.
+- **Nel git dell'utente si scrive solo quando preme qualcosa**, e solo quello: un commit dei soli file spuntati (`git commit --only`; ciò che era
+  già nell'indice resta com'era), o un gesto di `git_hands.cpp`. Un gesto nuovo passa di lì: guarda che il repository sia dove lo si è visto, e se non riesce
+  rimette com'era. Mai `push --force`, `reset --hard`, `branch -D`, `checkout` sopra un file: niente che butti via ciò che non è altrove.
+- **Git si prova su un repository fatto apposta**, con una cartella per server (`tests/e2e.ps1 -Round git`): mai Push, Pull o Fetch su uno vero.
+- **I termini di git restano in inglese** (Commit, Push, Pull, Merge, Revert, Amend, Branch…); le frasi intorno in italiano. Parole sue: «"registra" è brutto».
 - **L'ambra vuol dire una cosa sola: ti aspetta** (qui vince sulla regola del framework, dove è "scelto" o "attivo"; restano il cursore e la
   tastiera). Una chat che lavora ha il colore del suo repository
   (`repo_color`), ciò che è nuovo il verde, ciò che è tolto il rosso: sono dati, non decorazione.
@@ -158,13 +162,18 @@ src/git_start.*        git, avviato in una cartella
 src/git_news.*         ciò che dice git, letto (solo testo)
 src/days.*             che cosa è cambiato, giorno per giorno: la storia di git, letta (solo testo)
 src/git_log.*          i commit, chiesti a git quando l'ultimo è un altro
-src/explorer.*         il pannello a sinistra: i file, o quelli del giorno scelto
-src/commit.*           ciò che c'è da registrare, chat per chat, le spunte, e git avviato un passo dopo l'altro; commit_rows.cpp è la parte di solo testo
+src/explorer.*         il pannello a sinistra: i file, o quelli del giorno o del commit scelto
+src/commit.*           ciò che c'è da mettere in un commit, chat per chat, le spunte, e git avviato un passo dopo l'altro; commit_rows.cpp è la parte di solo testo
 src/commit_page.*      lo stesso, nel pannello a sinistra, al posto dell'albero
 src/wrote.*            quale chat ha scritto un file per ultima, dall'inizio delle conversazioni; wrote_line.cpp è la parte di solo testo
 src/lines_in.h         le righe nuove di un file che cresce
-src/beside.*           il pannello in mezzo: gli appunti, i giorni e i file aperti
-src/days_page.*        la pagina dei giorni
+src/beside.*           il pannello in mezzo: gli appunti, git e i file aperti
+src/graph.*            la storia letta: linee, colori, branch uniti, dove va ogni riga e la mappa (solo testo e numeri)
+src/past.*             la stessa, chiesta a git per ogni repository: branch, commit, quante righe, le parole di uno
+src/past_page.*        la scheda «Git»: la storia, la ricerca, il tasto destro su un commit
+src/map_page.*         la mappa dei branch, al suo posto
+src/git_hands.*        i gesti: Push, Pull, Undo, Revert, Merge…, uno alla volta, e tornare indietro
+src/git_signs.*        i colori dei branch, chi ha fatto un commit, la targa di un branch o di una versione
 src/clock.*            che ora è, e come si dice; nelle fotografie sta ferma
 src/sheets.*           i fogli di un repository: aprire, salvare, seguire chi altro li scrive, le righe cambiate
 src/page.*             un Markdown letto come pagina, al posto del suo testo

@@ -34,12 +34,18 @@ struct State {
     usize said_length = 0;
     char problem[300] = "";
     char message_in[800] = "";
+    u64 notice = 0; // the one with "Annulla": see ui::toast_button
 };
 State g;
 
+void close_notice() {
+    if (g.notice) ui::toast_close(g.notice);
+    g.notice = 0;
+}
+
 void tell(Str text, bool well, bool back) {
-    (void)back;
-    ui::toast(text, well ? ui::TagKind::Ok : ui::TagKind::Error, well ? 5.0f : 9.0f);
+    if (back) g.notice = ui::toast_button(text, "Annulla", ui::TagKind::Ok, 9);
+    else ui::toast(text, well ? ui::TagKind::Ok : ui::TagKind::Error, well ? 5.0f : 9.0f);
 }
 
 void start(Phase phase, const char* arguments) {
@@ -62,6 +68,7 @@ void ends(Model* m) {
 
 Way* begin(Hand what, const char* repository) { // null: something else is being done
     if (!hands_free() || app::capturing()) return nullptr;
+    close_notice(); // it can be done from there no more
     g.what = what;
     g.way = g.back = Way{};
     g.to_back = false;
@@ -115,11 +122,9 @@ void why(char (&out)[300]) {
 }
 
 void fails(Model* m) {
-    const Hand what = g.what;
     g.back.count = 0;
     ends(m);
     tell(g.problem, false, false);
-    (void)what;
 }
 
 void step_ended(Model* m, i32 code) {
@@ -327,6 +332,7 @@ void hand_go_back() {
 
 void hand_committed(const char* repository, Str before, u32 files) {
     if (!hands_free()) return;
+    close_notice();
     g.back = Way{};
     char text[80];
     if (files == 1) format(text, sizeof(text), "Commit fatto: un file");
@@ -342,6 +348,7 @@ void hand_committed(const char* repository, Str before, u32 files) {
 }
 
 void hands_update(Model* m) {
+    if (g.notice && ui::toast_pressed(g.notice)) hand_go_back();
     if (g.what == Hand::None) return;
     if (!g.command) {
         format(g.problem, sizeof(g.problem), "git non parte");

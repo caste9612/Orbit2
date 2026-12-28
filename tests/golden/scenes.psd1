@@ -94,6 +94,8 @@
     @{ Name = 'tutte-frecce'; Args = @('--scene', 'tutte', '--size', '1200x700', '--key', 'Down', '--key', 'Down') } # from one to the next with the arrows
     @{ Name = 'molte'; Args = @('--scene', 'molte', '--size', '1300x400') }           # their names share the room, that in front has its own
     @{ Name = 'molte-strette'; Args = @('--scene', 'molte', '--size', '1000x400') }   # not even the first letters are left: the colors
+    @{ Name = 'file-revert'; Args = @('--scene', 'file', '--size', '1200x700', '--mouse', '450,181') } # on the lines that changed together: the button that puts them back
+    @{ Name = 'file-rimesso'; Args = @('--scene', 'file', '--size', '1200x700', '--key', 'Ctrl+Shift+K', '--mouse', '450,350', '--click', '655,356') } # done, with the notice to go back
     @{ Name = 'git'; Args = @('--scene', 'git', '--size', '1500x860') } # the history: what is not in a commit yet, the branches, the days
     @{ Name = 'git-2x'; Args = @('--scene', 'git', '--size', '3000x1720', '--scale', '2') }
     @{ Name = 'git-commit'; Args = @('--scene', 'commit', '--size', '1500x860') } # one chosen: the explorer has its words and its files only

@@ -26,6 +26,8 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | Gli HTML (28 dicembre) | **La pagina vera**, con stile, immagini e script, al posto del testo: il motore di Edge che è in Windows, sapendo che pesa circa 170 MB finché è aperta. Offerti e non scelti: solo il contenuto, con il lettore dei Markdown (senza stile né script); aprirla nel browser dell'utente. Sulla tavola 42 (scelta senza l'utente, che aveva detto «scegli tu, e lo provo»): **si indica con un clic, e il punto è negli appunti** (A1); **si corregge sul posto** (B1); **un sito si apre dal terminale** (C1). Restano lì, se non piacessero: un fumetto sul punto, più punti insieme, la riga del file accanto, un indirizzo da scrivere |
 | La chat da leggere (tavola 39, 28 dicembre) | **Le tappe**: le sue frasi una sotto l'altra lungo un filo, e a ogni passo i file che ha toccato. Offerte e non scelte: domanda e risposta con il lavoro in una riga; risposta e modifiche affiancate |
 | Git (tavola 40, 28 dicembre) | **Nell'explorer**: i file cambiati, chat per chat, con la spunta; a destra il testo, che si può ancora modificare. Offerte e non scelte: una pagina sola con tutte le modifiche; la storia dei commit |
+| La storia e i branch (tavole 45 e 46, 28 dicembre) | «La gestione di git la voglio molto bella e curata»: **la storia con i branch a colori e, accanto, la mappa**; Push e Pull, Revert di un commit e di un pezzo, «Annulla» dopo ogni gesto. Quando è stretta spariscono prima il codice, poi i file e i numeri. I termini di git in inglese |
+| Se ciò che ha fatto funziona (tavola 43, 28 dicembre) | **In fondo alla chat**: un segno solo, com'è finita l'ultima prova o compilazione; se da allora la chat ha scritto altro, il segno si svuota. Offerte e non scelte: le altre due della tavola |
 | Resta nell'Orbit di oggi | Le soluzioni .NET |
 
 ## I passi
@@ -42,7 +44,7 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | 5c | Explorer e file: cercare dentro i file, Ctrl+F in un file, sostituire, andare a una riga, commentare e spostare righe; creare, rinominare ed eliminare dall'albero; il rientro da solo, da una modifica all'altra (F7), le immagini, i colori del codice, un Markdown come pagina (0.11.0), un HTML come nel browser (0.15.0) | ◐ fatto, da provare con l'utente |
 | 5d | Aspetto e impostazioni: una finestra di impostazioni, il testo di file e appunti, l'icona di Orbit 2 (tavola 37) | ◐ fatto, da provare con l'utente |
 | 6 | Ciò che manca all'osservabilità (la tabella qui sotto): che cosa sta facendo ognuna (0.10.0), poi la chat da leggere (0.19.0) | ◐ fatto, da provare con l'utente |
-| 7 | Git: le modifiche con la spunta e il commit, nell'explorer (tavola 40, 0.18.0); la storia c'è in «Giorni» | ◐ fatto, da provare con l'utente |
+| 7 | Git: le modifiche con la spunta e il commit, nell'explorer (tavola 40, 0.18.0); la storia, la mappa dei branch, Push e Pull, tornare indietro (tavole 45 e 46, 0.24.0) | ◐ fatto, da provare con l'utente |
 
 ## L'osservabilità: a che punto è
 
@@ -53,10 +55,10 @@ La bozza è approvata («Va bene così», 27 dicembre): poi l'utente ha voluto p
 | Chi lavora, chi aspetta, chi ha finito | ☑ nella scheda, sulla chat, in «Tutte le chat» e sulla barra di Windows |
 | Che cosa mi chiede | ☑ la domanda, le scelte o il permesso, in cima alla chat |
 | Quali file tocca, e quante righe | ☑ chat per chat, sotto-agenti compresi; il file si apre sulla modifica |
-| Che cosa è cambiato, giorno per giorno | ☑ «Giorni», e l'albero mostra i file di quel giorno |
+| Che cosa è cambiato, giorno per giorno | ☑ nella storia di git, e l'albero mostra i file di quel giorno o di quel commit |
 | Che cosa sta facendo, e da quanto | ☑ (0.10.0) accanto al nome, al posto di «lavora», quando dura più di quattro secondi: «Tutte le verifiche · 3 min». Anche ciò che va avanti da sé dopo il turno (un comando in sottofondo, un agente mandato a lavorare); «+1» se ce n'è un altro. Viene dalla conversazione (vedi sotto), non dai processi: sotto un `claude` vero restano programmi suoi che non sono comandi dell'agente |
 | Che cosa ha fatto in un turno, da leggere e non da scorrere | ☑ (0.19.0) «Le tappe»: la sezione qui sotto |
-| Se ciò che ha fatto funziona (prove, compilazione) | ☐ tre disegni da scegliere: tavola 43. I dati ci sono già tutti nella conversazione: i comandi, com'è finito ognuno, i file scritti dopo |
+| Se ciò che ha fatto funziona (prove, compilazione) | ☐ scelto, da fare: tavola 43, la prima. I dati ci sono già tutti nella conversazione: i comandi, com'è finito ognuno, i file scritti dopo |
 | Quale parte del programma sta cambiando, e non solo quali file | ☐ un'idea: la mappa dentro Orbit |
 
 ## La mappa
@@ -103,12 +105,13 @@ dedotto da ciò che si vede, non da un documento.
 |---|---|
 | L'albero, e ciò che si accende | Windows avvisa quando qualcosa cambia nella cartella: niente controlli a intervalli |
 | Nuovo, cambiato, eliminato; +12 −4 | `git status` e `git diff --numstat`, chiesti dopo un cambiamento, mai a orario |
-| Quale chat tocca quale file, e l'ultima richiesta | La conversazione che Claude Code scrive su disco (`projects/…/<chat>.jsonl`): solo l'ultimo turno, solo delle chat accese. In «Da registrare» tutta, e di tutte quelle del repository |
+| Quale chat tocca quale file, e l'ultima richiesta | La conversazione che Claude Code scrive su disco (`projects/…/<chat>.jsonl`): solo l'ultimo turno, solo delle chat accese. In «Da committare» tutta, e di tutte quelle del repository |
 | Che cosa sta facendo | La richiesta di uno strumento nella conversazione, con la descrizione che Claude ne dà e l'ora, finché non c'è la risposta. Se la risposta dice che va avanti da sé (`backgroundTaskId`, `agentId`), finché non arriva l'avviso che è finito (`queue-operation`, `<task-notification>`) o lo si ferma. Di un programma chiuso e ripreso non vale più niente: conta solo ciò che è cominciato dopo l'avvio |
 | I file di un sotto-agente | La conversazione che scrive accanto a quella della chat (`…/<chat>/subagents/`): dei suoi passi contano solo i file, e solo dalla richiesta in poi |
 | Le conversazioni vecchie | L'ultima parte di ogni conversazione di quel repository (nome, ultima richiesta), letta quando si apre la lista |
 | «+12 −4» accanto a un file di una chat | da quando le hai fatto la richiesta: i commit fatti da allora (`git log --since`), più ciò che non è ancora in un commit |
-| Che cosa è cambiato in un giorno | `git log --raw --numstat` degli ultimi 90 giorni, chiesto quando la pagina «Giorni» è in vista e l'ultimo commit è un altro; oggi conta anche ciò che non è ancora in un commit |
+| Che cosa è cambiato in un giorno | `git log --raw --numstat` degli ultimi 90 giorni, chiesto quando si sceglie un giorno nella storia e l'ultimo commit è un altro; oggi conta anche ciò che non è ancora in un commit |
+| La storia e i branch | `git for-each-ref`, poi `git log` dei branch vivi, quando la scheda «Git» è in vista e qualcosa è cambiato; le righe di ogni commit arrivano dopo, a lista già disegnata |
 
 Usandolo a mano un pomeriggio, il 27 dicembre (copie dei repository, un finto Claude: `./celere.ps1 hands start`), «Toccati adesso»
 è cambiato così: «scrive» solo sul file che la chat ha in mano; i file restano quando le si dice solo «vai avanti»; due con lo stesso
@@ -142,9 +145,9 @@ job, `src/reading_page.*` la disegna. Provata su una conversazione vera di 388 M
 
 Che cosa non fa: niente immagini nei messaggi; le righe che un comando ha cambiato ci sono solo se Claude Code le dice.
 
-## Registrare le modifiche
+## Il commit
 
-«Registra», in fondo all'explorer (o Ctrl+Maiusc+K): al posto dell'albero, i file cambiati chat per chat, con la spunta.
+«Commit», in fondo all'explorer (o Ctrl+Maiusc+K): al posto dell'albero, i file cambiati chat per chat, con la spunta.
 
 | Che cosa | Come |
 |---|---|
@@ -154,7 +157,29 @@ Che cosa non fa: niente immagini nei messaggi; le righe che un comando ha cambia
 | Che cosa entra | Solo ciò che ha la spunta (`git commit --only`, i nomi in un file: nessun limite, nessun carattere speciale). Ciò che era già nell'indice resta com'era. Un file aperto e non salvato si salva prima |
 | Se non riesce | Si legge perché, con le parole di git o della prova del repository che lo ha fermato, sopra il messaggio; spunte e messaggio restano |
 | Che cosa è cambiato | Il file si apre sulla prima modifica. Tra le sue righe ci sono anche quelle tolte, in rosso e senza numero (0.20.0), finché il pannello è aperto; la tastiera le salta. Di un file con più di 20 000 righe tolte resta solo il segno sul bordo. In un Markdown aperto come pagina non si vedono: «Scrivi» mostra il testo. Una riga di cui è cambiato solo l'a capo non è cambiata, qui e nell'explorer (0.23.0) |
-| Che cosa non fa | Mandare (push) e annullare una modifica (da scegliere: tavola 44), scegliere solo alcune righe di un file. Un file in conflitto non si spunta |
+| Rimettere un pezzo com'era (0.24.0) | «Revert», sulle righe cambiate dove è il puntatore o il cursore, o dal tasto destro: tornano quelle dell'ultimo commit. È un passo di Ctrl+Z, si salva subito, e l'avviso ha «Annulla» |
+| Che cosa non fa | Scegliere solo alcune righe di un file. Un file in conflitto non si spunta |
+
+## Git: la storia, la mappa, i gesti
+
+La scheda «Git» (Ctrl+Maiusc+G; 0.24.0, tavole 45 e 46), al posto di «Giorni». **I termini di git restano in inglese** (Commit, Push, Pull, Fetch, Merge,
+Revert, Amend, Undo, Switch, Branch): «è un software per sviluppatori, non serve tradurre ogni singola cosa».
+
+| Che cosa | Come |
+|---|---|
+| La storia | In cima ciò che non è ancora in un commit, chat per chat, ognuna con il suo «Commit». Sotto i commit con i branch come linee: quella su cui si è ha il colore del repository. Un branch già unito è una riga sola, che si apre. Il segno dice chi (Claude, o le iniziali di una persona); vuoto, il commit non è ancora sul server |
+| Un commit | Un clic, o le frecce: l'explorer mostra le sue parole, chi, quando, e i suoi file soltanto. Un clic sul nome di un giorno: i file di quel giorno |
+| Cercare | La lente: nel messaggio, nei nomi dei branch e delle versioni, nell'hash. Gli altri si spengono, e non spariscono |
+| La mappa | «5 branch»: da sinistra a destra nel tempo. La linea vuota è ciò che il server non ha, i punti ciò che non è in un commit. Un branch senza commit suoi sta sotto quello da cui parte. Un clic su un nome: Switch, Merge in quello su cui si è, copia, elimina |
+| Push, Pull, Fetch | Push e Pull ci sono solo quando c'è qualcosa, con il numero. Pull va avanti (`--ff-only`); se anche qui ci sono commit nuovi fa un merge, e con un conflitto resta tutto com'era. Mentre aspetta il server, premere di nuovo ferma |
+| Dal tasto destro | L'ultimo commit, se non è sul server: Undo (le modifiche restano) e Amend (cambia solo il messaggio; ciò che sta sotto la prima riga resta). Gli altri: Revert. Un branch nuovo da lì; il commit alla chat |
+| Tornare indietro | «Annulla» nell'avviso, o Ctrl+Z nella pagina: l'ultimo gesto, se da allora il repository non è cambiato |
+
+**Un gesto alla volta** (`src/git_hands.*`): guarda che il repository sia ancora dove lo si è visto, fa i passi, e se uno non riesce rimette tutto com'era
+(un merge con un conflitto non lascia niente a metà) e dice perché. Pull, Switch, Merge e Revert non partono mentre una chat sta lavorando lì. Mai un
+push forzato, mai un branch eliminato se ha commit che non sono altrove, mai modifiche buttate via.
+
+Si leggono gli ultimi 4000 commit e fino a quattordici branch oltre a quello su cui si è, toccati negli ultimi due mesi; gli altri sono in fondo alla mappa.
 
 ## Le chat
 
@@ -260,17 +285,13 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 | Un menu col tasto destro nel testo | 0.105.0: `ui::begin_context_menu()` dopo `ui::editor()` |
 | Un Markdown come una pagina da leggere, con le sue immagini | 0.106.0 e 0.107.0: `ui::reader`, `app::page_picture`; 0.109.0: `ui::reader_find`; 0.111.0: `app::page_picture_changed`. Servirà anche a una chat vista a messaggi |
 | Un disegno SVG come un'immagine, nitido a ogni misura, scritte comprese; un fondo chiaro sotto quelli neri | 0.110.0 |
+| Un avviso con «Annulla»; rimettere com'erano le righe cambiate insieme | 0.119.0: `ui::toast_button`, `EditorInput::hunk_button`, `edit::document_put_back` |
 | Una pagina HTML dentro la finestra, con i menu sopra e i tasti che passano | 0.112.0: `web::view_box`, `ViewDesc::address`, `web::view_find` |
 | Una fotografia chiesta male apriva una finestra vera | corretto nella 0.106.0 |
 | Le virgolette dentro un argomento (`\"`) non sono lette | lasciato così: cambierebbe le applicazioni già installate |
 
 ## Limiti di oggi
 
-- **Passando a Celere 0.118 o dopo** si cambiano insieme tre righe, che contano su due pezzi di un'arena uno attaccato all'altro: senza, la build
-  `asan` si ferma (la release va bene com'è). Provate dalla chat del framework il 28 dicembre 2026 con 71 test e 97 schermate; `tests/e2e.ps1` no.
-  - `src/story.cpp`, `turn_begin`: `Turn* t = new (arena_extend(&s->turn_memory, sizeof(Turn))) Turn();`
-  - `src/story.cpp`, `step_add`: `Step* step = new (arena_extend(&s->step_memory, sizeof(Step))) Step();`
-  - `src/reading.cpp`, `make_rows`: `extend_array<TurnRow>` al posto di `push_array<TurnRow>`.
 - Che una frase sia una domanda lo dice il punto interrogativo, se dopo non c'è molto altro: una domanda retorica conta, e una
   fatta senza punto interrogativo no.
 - Sei chat per repository, sedici repository, 48 chat in tutto.

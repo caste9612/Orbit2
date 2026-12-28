@@ -8,7 +8,7 @@ namespace orbit {
 namespace {
 
 Turn* turn_begin(Story* s, Str asked, i64 when) {
-    Turn* t = push_new<Turn>(&s->turn_memory);
+    Turn* t = new (arena_extend(&s->turn_memory, sizeof(Turn))) Turn(); // (one after the other, as an array)
     if (!s->turn_count++) s->turns = t;
     t->asked = asked;
     t->began = t->ended = when;
@@ -18,7 +18,7 @@ Turn* turn_begin(Story* s, Str asked, i64 when) {
 
 Step* step_add(Story* s, StepKind kind, i64 when) {
     if (!s->turn_count) turn_begin(s, {}, when);
-    Step* step = push_new<Step>(&s->step_memory);
+    Step* step = new (arena_extend(&s->step_memory, sizeof(Step))) Step();
     if (!s->step_count++) s->steps = step;
     step->kind = kind;
     step->when = when;

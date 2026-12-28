@@ -125,7 +125,22 @@ void settle(Sheets* s, Sheet* sheet) {
     if (buffer_modified(d->buffer) && draft_path(*s, *d, draft)) document_write_draft(d, draft, 0, false);
 }
 
+// The last piece put back as it was, for as long as its notice is there. One for the whole window, as the notice.
+struct Reverted {
+    u64 notice = 0; // 0: there is none
+    Sheets* of = nullptr;
+    Sheet* sheet = nullptr;
+    u64 revision = 0; // of the text, just after
+};
+Reverted g_reverted;
+
+void forget_reverted() {
+    if (g_reverted.notice) ui::toast_close(g_reverted.notice);
+    g_reverted = {};
+}
+
 void let_go(Sheet* sheet) {
+    if (g_reverted.sheet == sheet) forget_reverted();
     if (sheet->diff) os::command_close(sheet->diff);
     if (sheet->lines_arena.base) arena_destroy(&sheet->lines_arena);
     app::picture_view_close(&sheet->look);
@@ -180,10 +195,9 @@ void mark(Sheet* sheet) {
 }
 
 // Between the lines of the text those that are no longer there. They move with it: given again only when git has told others.
-void show_gone(Sheet* sheet, bool shown) {
+void give_gone(Sheet* sheet) { // also where they are not to be seen: a piece is put back as it was with these
     const FileDiff& diff = sheet->lines;
-    sheet->gone_asked = shown;
-    if (!shown || !file_diff_has_gone(diff)) return document_set_gone(&sheet->text, nullptr, 0);
+    if (!file_diff_has_gone(diff)) return document_set_gone(&sheet->text, nullptr, 0);
     Scratch scratch;
     const Str* lines = diff.gone; // as the bytes of the file are
     if (sheet->text.encoding == Encoding::Windows1252) {
@@ -201,7 +215,7 @@ void show_gone(Sheet* sheet, bool shown) {
     document_set_gone(&sheet->text, gone, count);
 }
 
-void hear_git(Sheet* sheet, bool with_gone) {
+void hear_git(Sheet* sheet) {
     if (!sheet->diff) return;
     Scratch scratch;
     Str* lines = nullptr;
@@ -212,7 +226,7 @@ void hear_git(Sheet* sheet, bool with_gone) {
     os::command_close(sheet->diff);
     sheet->diff = nullptr;
     if (buffer_modified(sheet->text.buffer)) sheet->diff_of = 0; // the lines are others by now: asked again when it is saved
-    else if (code == 0) mark(sheet), show_gone(sheet, with_gone);
+    else if (code == 0) mark(sheet), give_gone(sheet);
 }
 
 void update(Sheets* s, Sheet* sheet, const Files* files) {
@@ -255,6 +269,7 @@ void update(Sheets* s, Sheet* sheet, const Files* files) {
         sheet->seen = d->buffer.revision;
         sheet->edited = ui::now();
         if (buffer_modified(d->buffer)) sheet->writing = true; // it was empty, and so not a page: it does not become one at the first letter
+        if (!buffer_modified(d->buffer)) sheet->diff_of = 0; // taken back: the lines are there again, and git says again which
         if (buffer_modified(d->buffer) && sheet->passing) {
             sheet->passing = false;
             s->changed = true;
@@ -266,8 +281,7 @@ void update(Sheets* s, Sheet* sheet, const Files* files) {
         if (left <= 0) save(sheet, true);
         else ui::request_frame_in(static_cast<f32>(left) + 0.01f);
     }
-    hear_git(sheet, s->with_gone);
-    if (s->with_gone != sheet->gone_asked && (!s->with_gone || !buffer_modified(d->buffer))) show_gone(sheet, s->with_gone); // (else when it is saved: git is asked again)
+    hear_git(sheet);
     if (!sheet->held) ask_git(s, sheet, files);
     if (sheet->go_change && !sheet->diff && sheet->diff_of) { // git has said which lines (or that the file is as it was)
         sheet->go_change = false;
@@ -396,6 +410,30 @@ void sheet_rewritten(Sheets* s, Sheet* sheet) {
     if (sheet->passing) s->changed = true;
     sheet->passing = false;
     if (sheet_unsaved(*sheet) && sheet->text.on_disk == OnDisk::Same) save(sheet, true);
+    app::request_frame();
+}
+
+void sheet_revert(Sheets* s, Sheet* sheet, const edit::Hunk& piece) {
+    document_put_back(&sheet->text, piece);
+    if (sheet_unsaved(*sheet) && sheet->text.on_disk == OnDisk::Same) save(sheet, true); // it is a gesture of its own, not letters among others
+    forget_reverted();
+    g_reverted = {ui::toast_button("Rimesso com'era", "Annulla", ui::TagKind::Ok), s, sheet, sheet->text.buffer.revision};
+}
+
+void sheets_notice() {
+    if (!g_reverted.notice) return;
+    Document* d = &g_reverted.sheet->text;
+    const bool pressed = ui::toast_pressed(g_reverted.notice);
+    if (d->buffer.revision != g_reverted.revision) return forget_reverted(); // the last step is another by now
+    if (!pressed) return;
+    edit::Caret caret = d->caret;
+    if (buffer_undo(&d->buffer, &caret)) {
+        d->caret = caret;
+        if (!buffer_modified(d->buffer)) document_clear_changed(d);
+        if (sheet_unsaved(*g_reverted.sheet) && d->on_disk == OnDisk::Same && !d->saving) save(g_reverted.sheet, true);
+        g_reverted.of->in_view = true; // looked at once more, also if its repository is not the one in front: for the end of the save
+    }
+    g_reverted = {};
     app::request_frame();
 }
 
@@ -578,6 +616,7 @@ void sheets_invent(Sheets* s, Str notes, Str path, Str text, Str hunks) {
     sheet->lines_arena = arena_create(CELERE_KB(64));
     for (Str line; next_line(&hunks, &line);) file_diff_line(&sheet->lines, &sheet->lines_arena, line);
     mark(sheet);
+    give_gone(sheet);
     sheet->invented = true;
 }
 

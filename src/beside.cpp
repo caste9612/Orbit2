@@ -224,7 +224,8 @@ bool selects(const Sheet& notes) { return notes.text.caret.at != notes.text.care
 bool for_people(const Sheet& sheet) { return edit::habits_of(sheet.text.language).lists; }
 
 // Of the right button, on the text declared just before.
-void text_menu(Sheets* s, const Sheet& sheet, BesideSignal* out) {
+void text_menu(Sheets* s, Sheet* of, BesideSignal* out) {
+    const Sheet& sheet = *of;
     if (!ui::begin_context_menu("text_menu")) return;
     const bool some = selects(sheet), notes = !sheet.path[0];
     const auto row = [s](ui::Icon icon, Str label, ui::Keys keys, ui::EditorCommand command, bool enabled = true) {
@@ -241,6 +242,10 @@ void text_menu(Sheets* s, const Sheet& sheet, BesideSignal* out) {
     row(ui::Icon::None, "&Duplica", {Key::D, Mod_Ctrl}, ui::EditorCommand::Duplicate);
     row(ui::Icon::ArrowUp, "Sposta &su", {Key::Up, Mod_Ctrl | Mod_Shift}, ui::EditorCommand::LineUp);
     row(ui::Icon::ArrowDown, "Sposta &gi\xC3\xB9", {Key::Down, Mod_Ctrl | Mod_Shift}, ui::EditorCommand::LineDown);
+    if (edit::Hunk piece; !notes && edit::document_hunk(sheet.text, edit::buffer_line_of(sheet.text.buffer, sheet.text.caret.at), &piece)) {
+        ui::menu_separator();
+        if (ui::menu_item(ui::Icon::Undo, "Re&vert")) sheet_revert(s, of, piece);
+    }
     ui::menu_separator();
     out->find = ui::menu_item(ui::Icon::Search, "C&erca", ui::keys_text({Key::F, Mod_Ctrl}));
     out->replace = ui::menu_item(ui::Icon::Edit, "S&ostituisci", ui::keys_text({Key::H, Mod_Ctrl}));
@@ -487,6 +492,9 @@ BesideSignal beside(Model* m, Repo* r, f32 width, Str to, const Lettering& text)
             in.wrap = s->wrap || for_people(*sheet);
             look.marked = added_color();
             look.cut = removed_color();
+            look.gone = s->with_gone;
+            in.hunk_button = "Revert";
+            in.hunk_icon = ui::Icon::Undo;
         }
         find_look(d, &look, &in, repo_color(r->color));
         bool found = false;
@@ -497,7 +505,8 @@ BesideSignal beside(Model* m, Repo* r, f32 width, Str to, const Lettering& text)
         in.command = s->command;
         s->command = ui::EditorCommand::None;
         const ui::EditorSignal signal = ui::editor(d, look, in);
-        text_menu(s, *sheet, &out);
+        text_menu(s, sheet, &out);
+        if (signal.hunk_asked) sheet_revert(s, sheet, signal.hunk);
         here = (signal.focused || looking || found) && ui::window_active();
         out.paste_other = notes && signal.paste_other;
         if (signal.zoom != 0) out.larger = signal.zoom > 0 ? 1 : -1;

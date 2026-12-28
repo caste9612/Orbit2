@@ -124,6 +124,9 @@ if ($Round -eq 'again') {
     function Ours { git -C $here @git @args 2>$null }
     function Theirs { git -C $other @git @args 2>$null }
     function Put([string]$file, [string]$text) { [IO.File]::WriteAllText($file, $text) }
+    function Mine { # the file, when whoever is looking at it has done
+        for ($i = 0; $i -lt 40; ++$i) { try { return [IO.File]::ReadAllText("$here\src\misure.cpp") } catch [IO.IOException] { Start-Sleep -Milliseconds 50 } }
+    }
     function Is([string]$what, [string]$wanted, [double]$seconds = 8) { # what git answers becomes that, soon
         $until = [DateTime]::Now.AddSeconds($seconds)
         do { $script:now = (Ours @($what -split ' ')) -join '|'; if ($script:now -ceq $wanted) { return $true }; Start-Sleep -Milliseconds 80 } while ([DateTime]::Now -lt $until)
@@ -139,7 +142,7 @@ if ($Round -eq 'again') {
     Pop-Location
     git clone -q -c core.autocrlf=false $server $other 2>$null
     Put "$here\src\misure.cpp" "a`nB`nc`nd`n"
-    "repo $here`nshell`nbeside 560 open`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
+    "repo $here`nshell`nbeside 560 open`nfile src/misure.cpp`nsheet 1`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
     $apart = -16000
     $start = [Diagnostics.ProcessStartInfo]::new($exe)
     foreach ($a in '--background', '--size', '1300x800', '--scale', '1', '--claude', $fake, '--data', "$work\data", '--instance', 'e2e-git') { $start.ArgumentList.Add($a) }
@@ -162,6 +165,17 @@ if ($Round -eq 'again') {
     try {
     Step 'the page of git can be opened' (Reads 'tab "Git"' 15)
     $null = Sees 'nothing' 0.1
+    # One piece of a file as it was in the last commit, and back.
+    [void](Reads '\+2' 8)
+    Start-Sleep -Milliseconds 500
+    [OnWindow]::ClickScreen($window, $apart + 450, $apart + 114, $true) # on its second line, that has changed
+    Press 'Revert'
+    Step 'revert, of a piece' (Holds "$here\src\misure.cpp" "a`nb`nc`nd`n")
+    Step 'it can be taken back' (Reads 'button "Annulla"' 3)
+    Press 'Annulla'
+    Step 'and it is as it was' (Holds "$here\src\misure.cpp" "a`nB`nc`nd`n")
+    [OnWindow]::Key($window, 0x1B, 0) # the menu, if it is still there: it was the button that was pressed
+
     [void](ClickRow 'tab "Git"')
     Step 'the last commit is there, by Claude, and not sent' (Reads 'listitem "I colori, Claude, [^"]*1 file, \+1 -0, non ancora su origin' 8)
     Step 'the branch that was merged is one row' ((Tree) -match "listitem `"Merge branch 'notifiche'[^`"]*`" \[[^\]]*closed" -and (Tree) -notmatch 'Le notifiche si raggruppano')
@@ -173,6 +187,14 @@ if ($Round -eq 'again') {
     $now = Tree
     Step 'and has its files only, and not who signed it' ($now -match 'listitem "colori\.txt"' -and $now -notmatch 'listitem "misure\.cpp"' -and $now -notmatch 'Co-Authored')
 
+    Press 'Cerca nella storia'
+    PressOn set 'Cerca nella storia' 'questa non esiste'
+    Step 'a search that finds nothing says so' (Reads 'text "Nessuno"' 3)
+    PressOn set 'Cerca nella storia' 'colori'
+    Step 'and one that finds' (Reads 'text "1 di 1"' 3)
+    [OnWindow]::Key($window, 0x1B, 0)
+    Step 'Esc leaves it' (Reads 'button "Push 1"' 3)
+
     Press 'Push 1'
     Step 'push' (Is 'rev-parse origin/main' (Ours rev-parse HEAD))
     Step 'the server has it' ((git -C $server rev-parse main) -ceq (Ours rev-parse HEAD) -and (Reads 'Push fatto' 3))
@@ -183,7 +205,7 @@ if ($Round -eq 'again') {
     Step 'fetch says that there is something new' (Reads 'button "Pull 1"' 8)
     Press 'Pull 1'
     Step 'pull' (Is 'log -1 --format=%s' 'Da un altro PC')
-    Step 'the file being worked on is as it was' ([IO.File]::ReadAllText("$here\src\misure.cpp") -ceq "a`nB`nc`nd`n")
+    Step 'the file being worked on is as it was' ((Mine) -ceq "a`nB`nc`nd`n")
 
     $before = Ours rev-parse HEAD
     [void](ClickRow 'listitem "Modifiche: 1 file')
@@ -193,12 +215,29 @@ if ($Round -eq 'again') {
     Press 'Commit di un file'
     Step 'a commit' (Is 'log -1 --format=%s' 'Le misure nuove')
     Step 'its notice' (Reads 'Commit fatto: un file' 3)
+    Press 'Annulla'
+    Step 'undone from there' (Is 'rev-parse HEAD' $before)
+    [void](ClickRow 'listitem "Modifiche: 1 file')
+    [void](Reads 'checkbox "misure\.cpp" \[ on' 5)
+    PressOn set 'Messaggio' 'Le misure nuove'
+    Start-Sleep -Milliseconds 300
+    Press 'Commit di un file'
+    Step 'and done again' (Is 'log -1 --format=%s' 'Le misure nuove')
     Step 'it is in the history' (Reads 'listitem "Le misure nuove, Ada Corsi' 5)
+    [void](ClickRow 'listitem "Le misure nuove' $true)
+    [void](Reads 'menuitem "Amend' 3)
+    Press 'Amend: cambia il messaggio'
+    [void](Reads 'edit "[^"]*" = "Le misure nuove"' 3)
+    PressOn set 'Messaggio' 'Le misure nuove, tutte'
+    Start-Sleep -Milliseconds 400
+    Press 'Amend'
+    Step 'amend of a message that is one line' (Is 'log -1 --format=%B' 'Le misure nuove, tutte|')
+    [void](Reads 'listitem "Le misure nuove, tutte' 5)
     [void](ClickRow 'listitem "Le misure nuove' $true)
     Step 'the menu of the last one' (Reads 'menuitem "Undo commit"' 3)
     Press 'Undo commit'
     Step 'undo: the commit is gone' (Is 'rev-parse HEAD' $before)
-    Step 'and its changes are not' ([IO.File]::ReadAllText("$here\src\misure.cpp") -ceq "a`nB`nc`nd`n" -and (Is 'diff HEAD --name-only' 'src/misure.cpp'))
+    Step 'and its changes are not' ((Mine) -ceq "a`nB`nc`nd`n" -and (Is 'diff HEAD --name-only' 'src/misure.cpp'))
     Ours commit -q -a -m "Le misure nuove`n`nCon il corpo."
 
     Step 'made from outside, it is there again' (Reads 'listitem "Le misure nuove, prova' 6)
@@ -247,7 +286,7 @@ if ($Round -eq 'again') {
     [void](Reads 'menuitem "Merge in prova-mia"' 3)
     Press 'Merge in prova-mia'
     Step 'a merge with a conflict says so' (Reads 'un conflitto' 8)
-    Step 'and leaves all as it was' ((Is 'status --porcelain' '') -and (Ours rev-parse HEAD) -ceq $before -and [IO.File]::ReadAllText("$here\src\misure.cpp") -ceq "a`nmia`nc`n")
+    Step 'and leaves all as it was' ((Is 'status --porcelain' '') -and (Ours rev-parse HEAD) -ceq $before -and (Mine) -ceq "a`nmia`nc`n")
     Press 'main'
     [void](Reads 'menuitem "Switch"' 3)
     Press 'Switch'

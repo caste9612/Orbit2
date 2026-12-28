@@ -48,7 +48,6 @@ struct Sheet {
     u64 diff_of = 0;         // what was asked to git: a file, as it was
     Arena lines_arena;
     FileDiff lines;          // which are not as in the last commit
-    bool gone_asked = false; // they are to be seen: Sheets::with_gone, when it was last looked at
 };
 
 struct Sheets {
@@ -97,6 +96,8 @@ void sheet_close(Sheets* s, u32 which);                  // not the notes
 void sheet_save(Sheets* s, Sheet* sheet);                // asked for: also over what others have written
 void sheet_rewritten(Sheets* s, Sheet* sheet);           // its text was changed from the page it is shown as: it stays a page, and is saved
 void sheet_left(Sheets* s, Sheet* sheet);                // the keyboard has gone elsewhere
+void sheet_revert(Sheets* s, Sheet* sheet, const edit::Hunk& piece); // lines that changed together are again as in the last commit, with a notice to go back
+void sheets_notice();                                    // every frame, whatever is on the screen: whether that was pressed
 bool sheet_unsaved(const Sheet& sheet);
 
 // The file at that path, or those in that folder, are about to move: they are saved, and then held. To be asked again at the

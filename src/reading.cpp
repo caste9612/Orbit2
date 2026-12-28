@@ -24,7 +24,7 @@ void read_story(void* user) {
 void make_rows(Reading* r) {
     const u32 same = r->row_count ? r->row_count - 1 : 0;
     if (r->story.turn_count > r->row_count) {
-        TurnRow* added = push_array<TurnRow>(&r->row_memory, r->story.turn_count - r->row_count);
+        TurnRow* added = extend_array<TurnRow>(&r->row_memory, r->story.turn_count - r->row_count);
         if (!r->rows) r->rows = added;
     }
     r->row_count = r->story.turn_count;

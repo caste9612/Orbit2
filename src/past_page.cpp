@@ -480,7 +480,7 @@ void dialogs(const Model& m, const Repo& r, const Graph& graph) {
         const bool ready = past_message_rest(r.past, g.asks_of, &rest) && g.written[0] && at != k_nowhere;
         if (ui::button("Amend", ui::ButtonKind::Primary, ready) || (enter && ready)) {
             char message[9000];
-            format(message, sizeof(message), rest.len ? "%s\n\n%s\n" : "%s\n", g.written, rest);
+            format(message, sizeof(message), "%s\n%s%s%s", g.written, rest.len ? "\n" : "", rest, rest.len ? "\n" : "");
             hand_reword(m, r, graph.commits[at], message);
             ui::close_dialog();
         }
@@ -772,6 +772,7 @@ void head(Model* m, Repo* r, const Graph& graph, f32 width) {
         const bool leave = ui::focus() == field && ui::key_struck(Key::Escape); // asked first: the field takes it for itself
         const bool back = ui::focus() == field && ui::key_pressed(Key::Enter, Mod_Shift);
         ui::text_field("##commit", g.words, sizeof(g.words), "Cerca un commit, un branch, un hash");
+        ui::access_describe(AccessRole::Edit, "Cerca nella storia", Str(g.words));
         find_words(*r, graph);
         i32 step = back ? -1 : ui::field_ended() == Key::Enter ? 1 : 0;
         if (g.words[0] && g.found_count) {
@@ -781,7 +782,8 @@ void head(Model* m, Repo* r, const Graph& graph, f32 width) {
             ui::tooltip("Quello dopo (Invio)");
         }
         char many[40] = "";
-        if (g.words[0]) format(many, sizeof(many), g.found_count ? "%u di %u" : "Nessuno", g.found_count ? g.found_at + 1 : 0u, g.found_count);
+        if (g.found_count) format(many, sizeof(many), "%u di %u", g.found_at + 1, g.found_count);
+        else if (g.words[0]) format(many, sizeof(many), "Nessuno");
         ui::text(ui::frame_str(many), ui::status_style());
         if (step) ui::set_focus(field, true);
         static u64 looked = 0; // the first one is shown at once
