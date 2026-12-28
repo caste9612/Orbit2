@@ -1,7 +1,7 @@
 # The whole round, with a stand-in for Claude (tests/fake-claude.ps1): a chat is opened, works, ends its turn; the
 # program closes and opens again, and the same conversation is resumed. In a window in the background: nothing appears.
 #
-# Nine rounds that do not need each other, at the same time, each in a folder of its own (build/e2e/<round>).
+# Rounds that do not need each other, at the same time, each in a folder of its own (build/e2e/<round>).
 #
 # In debug, where the assertions are: a text given a number it does not use shows only there.
 #

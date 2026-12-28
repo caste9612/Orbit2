@@ -38,7 +38,7 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | 5b | Il terminale: carattere e dimensione, scorrere, incollare immagini e file; che cosa ci gira | ◐ fatto, da provare con l'utente |
 | 5c | Explorer e file: cercare dentro i file, Ctrl+F in un file, creare, rinominare ed eliminare dall'albero; il rientro da solo, da una modifica all'altra (F7), le immagini, i colori del codice | ◐ fatto, da provare con l'utente |
 | 5d | Aspetto e impostazioni: una finestra di impostazioni, il testo di file e appunti, l'icona di Orbit 2 (tavola 37) | ◐ fatto, da provare con l'utente |
-| 6 | La vista a messaggi | ☐ |
+| 6 | Ciò che manca all'osservabilità (la tabella qui sotto): che comando sta eseguendo, poi la vista a messaggi | ☐ |
 | 7 | Git: modifiche, commit, storia | ☐ |
 
 ## L'osservabilità: a che punto è
@@ -51,7 +51,7 @@ La bozza è approvata («Va bene così», 27 dicembre): poi l'utente ha voluto p
 | Che cosa mi chiede | ☑ la domanda, le scelte o il permesso, in cima alla chat |
 | Quali file tocca, e quante righe | ☑ chat per chat, sotto-agenti compresi; il file si apre sulla modifica |
 | Che cosa è cambiato, giorno per giorno | ☑ «Giorni», e l'albero mostra i file di quel giorno |
-| Che comando sta eseguendo | ☐ il framework lo sa già (`term::terminal_running`); passo 6 |
+| Che comando sta eseguendo | ☐ passo 6. Si parte da `term::terminal_running`, che dice l'ultimo programma avviato sotto la chat, solo il nome. **Da risolvere prima:** sotto un `claude` vero restano a volte un altro `claude` o un `cmd` suoi (visto il 28 dicembre), che non sono comandi dell'agente; e il finto Claude non avvia programmi, quindi va insegnato a lui per provarlo |
 | Che cosa ha fatto in un turno, da leggere e non da scorrere | ☐ la vista a messaggi, passo 6 |
 | Se ciò che ha fatto funziona (prove, compilazione) | ☐ non ancora disegnato |
 | Quale parte del programma sta cambiando, e non solo quali file | ☐ un'idea: la mappa dentro Orbit |
@@ -192,7 +192,7 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 | Un terminale finito mostrava ancora il cursore | corretto nella 0.97.1 |
 | Quattro chat al lavoro prendevano il 15% di un core: la fine di ogni animazione girava a vuoto | corretto nella 0.100.0: il 5% |
 | Ctrl+C non fermava niente se Orbit era stato aperto da uno script, come fa `preview` | corretto nella 0.100.0 |
-| Il nome del programma che gira in un terminale | 0.100.0 (`term::terminal_running`). Vale anche per una chat: quale comando sta eseguendo l'agente. Serve al passo 6 |
+| Il nome del programma che gira in un terminale | 0.100.0 (`term::terminal_running`). Per una chat è il punto di partenza del passo 6, non la soluzione: vedi «L'osservabilità» |
 | Chiuso un menu o una finestrella, o cliccata una barra, ciò che si scriveva andava perso | corretto nella 0.101.1: la tastiera torna a chi l'aveva |
 | Una prova in sottofondo leggeva gli appunti di chi lavora, e glieli cambiava | corretto nella 0.101.2: ne ha di suoi |
 | Un file lasciato sugli appunti, un'immagine incollata lì | 0.102.0: `EditorInput::insert`, `EditorSignal::paste_other` |

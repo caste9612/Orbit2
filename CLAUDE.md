@@ -22,17 +22,33 @@ Ciò che si è imparato lavorando alle altre applicazioni (come si comporta davv
 trappole degli strumenti, le prove con le mani) è in `celere/docs/scoperte.md`. E ciò che si
 scopre qui torna nel framework: una funzione aggiunta per questa applicazione va nel documento
 del suo argomento, con un esempio in questo codice; una scoperta che può servire ad altri va in
-`docs/scoperte.md`; ciò che al framework manca e che qui si risolve da sé, in "Cosa non c'è
+`docs/scoperte.md` del framework; ciò che al framework manca e che qui si risolve da sé, in "Cosa non c'è
 ancora" di `docs/architettura.md` (`celere/docs/agenti.md` dice come).
 
 Ciò che manca al framework si aggiunge **nel framework**, con i suoi test e i suoi documenti, non
-qui. Ci si lavora nella copia di lavoro del suo repository, e intanto questa applicazione si
+qui. Ci si lavora nella copia di lavoro del suo repository (su questo PC `D:\Progetti\Github\Celere`), e intanto questa applicazione si
 costruisce da quella: `./celere.ps1 live <cartella del framework>` (ogni comando dice poi quale
 framework ha usato; `./celere.ps1 live off` torna a quello registrato). Finito il lavoro là
-(la sua verifica `scripts/check.ps1`, commit, push), `./celere.ps1 update` registra qui quel
-commit, rifà la verifica dell'applicazione e prepara `celere` per il commit. **Un commit di questa
+(la sua verifica `scripts/check.ps1`, commit, push), qui si fa **`./celere.ps1 live off` e poi `./celere.ps1 update <commit>`**:
+registra quel commit, rifà la verifica dell'applicazione e prepara `celere` per il commit. Il commit si scrive sempre: con `live` acceso `update`
+si rifiuta (là c'è sempre `design/`, non registrata), e senza dire quale va all'ultima etichetta, che è molto più vecchia. **Un commit di questa
 applicazione si fa dopo `update`**, quando `./celere.ps1 check` non dice più di aver usato un
 framework diverso da quello registrato. Qui sta ciò che è di questa applicazione soltanto.
+
+## Per cominciare
+
+1. [`PIANO.md`](PIANO.md): le scelte già fatte, i passi, a che punto è l'osservabilità, i limiti.
+2. `mappa/mappa.json`: ogni funzione con il suo stato, e la riga `adesso`. «Da provare» aspetta l'utente, non te.
+3. `git log --oneline -15`, e le regole qui sotto.
+
+**Se questa chat gira dentro Orbit 2** (di solito è così), compilare, verificare, fotografare e usare una copia a mano non toccano
+la finestra aperta: è un'altra copia del programma. **Solo `preview` la sostituisce, e con lei si fermano tutte le chat, questa compresa.** Perciò:
+
+- si chiede all'utente, ogni volta; vale anche dove le regole del framework dicono che «non serve chiedere»;
+- prima si mette tutto al sicuro: commit, push, mappa, e il resoconto già scritto, perché il turno finisce lì;
+- Orbit gli domanda se fermare chi lavora; al suo «Chiudi Orbit» la versione nuova si apre da sola e le chat riprendono, ferme.
+  Se non risponde in tre minuti, o dice di no, resta tutto com'è;
+- mai chiudere o terminare `orbit2.exe` in un altro modo: si ferma solo ciò che si è avviato, per numero di processo.
 
 ## Comandi
 
@@ -43,10 +59,8 @@ Dalla cartella dell'applicazione:
 ./celere.ps1 build release -Test           # build release + i test dell'applicazione
 ./celere.ps1 build -Shot build/shot.png    # screenshot fuori schermo, nessuna finestra
 ./celere.ps1 build -Dump build/ui.txt      # elenco testuale dell'interfaccia
-./celere.ps1 build release -Run            # avvia l'applicazione
 ./celere.ps1 check                         # tutte le verifiche: una modifica è finita quando passa
 ./celere.ps1 footprint                     # avvio, CPU da ferma, memoria, dimensione
-./celere.ps1 measure                       # il tempo dei frame negli scenari di tests\scenarios.psd1, contro le loro soglie
 ./celere.ps1 access tree                   # ciò che il programma che gira mostra a un lettore di schermo; do ... lo pilota
 ./mappa/mappa.ps1                          # la mappa: tutte le funzioni con i loro scatti, in build\mappa\index.html (-Show la apre, -Check guarda solo che non manchi niente)
 ./celere.ps1 golden                        # le schermate sono uguali a quelle approvate (-Update per approvare)
@@ -54,26 +68,59 @@ python tests/random/hands.py               # sei mani a caso per un minuto e mez
 ./celere.ps1 preview                       # mostra l'applicazione a chi è alla macchina, senza prendere la tastiera
 ./celere.ps1 package                       # la cartella da consegnare e lo .zip
 ./celere.ps1 live                          # quale framework è in uso (live <cartella>: una copia di lavoro; live off: quello registrato)
-./celere.ps1 update                        # registra il framework nuovo, verifica, prepara il commit
+./celere.ps1 update <commit>               # registra il framework nuovo, verifica, prepara il commit (dopo `live off`)
 ```
 
-Non aprire la finestra visibile per verificare qualcosa: si guarda uno screenshot.
+Non aprire la finestra visibile per verificare qualcosa: si guarda uno screenshot. **`orbit2.exe` non si avvia mai senza
+`--screenshot`, `--dump-ui` o `--background`**, nemmeno «per vedere le opzioni»: aprirebbe le cartelle e le chat vere dell'utente.
+
+Per usarlo a mano come farebbe una persona, con un finto Claude che risponde, su una copia e in una finestra che nessuno vede:
+
+```powershell
+./celere.ps1 build                                                  # è quella di debug che si prova
+$env:CLAUDE_CONFIG_DIR = "$PWD\build\random\mani\config"           # mai quella vera
+New-Item -ItemType Directory -Force $env:CLAUDE_CONFIG_DIR
+if (-not (Test-Path build\random\mani\copia)) { git clone --no-recurse-submodules . build\random\mani\copia }   # o la copia di un altro repository
+./celere.ps1 hands start 'wait 1500' -AppArgs '--size','1500x900','--claude',"python.exe $PWD\tests\random\claude.py",'--data',"$PWD\build\random\mani\data","$PWD\build\random\mani\copia"
+./celere.ps1 hands do 'key Ctrl+Shift+N' 'wait 2000' 'type ciao' 'key Enter' 'wait 3000'   # risponde con una fotografia
+./celere.ps1 hands stop
+```
+
+Il finto Claude (`tests/random/claude.py`) scrive file, chiede, finisce, ma **non avvia programmi**: per provare ciò che dipende da un
+comando che gira va prima insegnato a lui.
+
+Prima di ogni lavoro pesante (`check`, `build`, `golden`, la mappa, le mani a caso) si guarda se l'utente ha qualcosa a schermo intero, un
+gioco o un video: 2, 3 o 4 vuol dire sì, e si aspetta facendo altro.
+
+```powershell
+$s = 0; [void](Add-Type -PassThru -Name Q -Namespace T -MemberDefinition '[DllImport("shell32.dll")] public static extern int SHQueryUserNotificationState(out int s);')::SHQueryUserNotificationState([ref]$s); $s
+```
 
 ## Regole di questo progetto, in più di quelle del framework
 
 - **Si va a passi.** A ogni passo l'utente lo prova e dice che cosa cambiare; le domande si fanno a scelta multipla.
+- **Il lavoro si misura da ciò che si vede e si usa.** Parole sue dopo cinque ore di difetti nascosti corretti: «mi sembra tutto come lo
+  avevo lasciato». Prima si usa l'app con file e repository veri, copiati (C#, `.ino`, HTML), accanto a un IDE vero; prima ciò che manca e si vede, poi i
+  difetti rari. Nel resoconto si dice subito che cosa vedrà di diverso.
+- **Non ci si ferma a ogni pezzo:** verificato e mandato uno si passa al successivo. Ci si ferma per una scelta che è davvero sua.
+- **Risposte brevi, in italiano:** poche parole, una tabella, un disegno. Niente che chieda una legenda.
+- **Da non riproporre, già scartati:** la ricerca nei terminali, l'elenco delle azioni che scorre, gli avvisi di Windows, i contatori di token,
+  una riga di stato sua dentro Claude, il branch su ogni chat, GitHub Actions. Le altre scelte sono nel `PIANO.md`.
+- **Ciò che migliora l'editor si fa nel framework**, mai in una copia: lo prende anche Stilo.
 - **Le novità di aspetto si mostrano con poche figure ferme**, su forme già note, senza niente che chieda una
-  legenda. La base sono le sei figure della tavola 32 (fuori dal repository, in `Celere/design`).
+  legenda. La base sono le sei figure della tavola 32. Le tavole sono pagine in
+  `D:\Progetti\Github\Celere\design` (`proposte-NN.html`; la prossima è la 39), e non si registrano in git.
 - **Mai avviare `claude` in una prova:** consuma. C'è `tests/fake-claude.ps1`, con una `CLAUDE_CONFIG_DIR` fatta apposta.
 - **Le chat aperte sono lavoro dell'utente.** `preview` chiude la finestra aperta prima, e con lei le chat che
-  ci girano dentro: non si rilancia senza chiederlo, se sono accese.
+  ci girano dentro: non si rilancia senza chiederlo («Per cominciare», sopra).
 - **Dei file di Claude si legge solo ciò che serve:** `sessions/<processo>.json` e, delle chat aperte, l'ultimo turno
   della conversazione (che cosa è stato chiesto, che cosa ha detto o domandato, quali file). Delle altre conversazioni dello stesso repository
   il nome e l'ultima richiesta, e solo quando l'utente apre «Riprendi una chat». Niente ne esce né si salva. I file `.key` accanto e le
   credenziali non si aprono mai.
 - **Un file dell'utente non si copre mai senza che lo dica:** ciò che si salva da sé passa per `document_save(d, true)`, e ciò che non
   si può salvare va da parte (`settle` in `sheets.cpp`). `e2e.ps1` lo prova (`-Round writes`).
-- **L'ambra vuol dire una cosa sola: ti aspetta.** Una chat che lavora ha il colore del suo repository
+- **L'ambra vuol dire una cosa sola: ti aspetta** (qui vince sulla regola del framework, dove è "scelto" o "attivo"; restano il cursore e la
+  tastiera). Una chat che lavora ha il colore del suo repository
   (`repo_color`), ciò che è nuovo il verde, ciò che è tolto il rosso: sono dati, non decorazione.
 - **Le misure si chiedono alla finestra** (`window_room`), non al fotogramma di prima: un terminale a cui si dicono due
   dimensioni ridisegna tutto.
@@ -122,5 +169,8 @@ Ciò che era aperto sta in `%LOCALAPPDATA%\orbit2\session.txt`; gli appunti, e c
 
 - `./celere.ps1 check` e `./tests/e2e.ps1` passano;
 - ciò che riguarda l'aspetto è stato controllato su uno screenshot e rispetta lo stile del framework;
-- **la mappa dice il vero**: `mappa/mappa.json` ha la funzione nuova, con il suo stato, i suoi scatti e la riga `adesso`, e `./mappa/mappa.ps1` passa. È da lì che l'utente segue e guida il lavoro: gli scatti si guardano, uno per uno, perché mostrino ciò che dicono;
-- il lavoro è in un commit.
+- **la mappa dice il vero**: `mappa/mappa.json` ha la funzione nuova, con il suo stato, i suoi scatti e la riga `adesso`, e `./mappa/mappa.ps1` passa. È da lì che l'utente segue e guida il lavoro: gli scatti si guardano, uno per uno, perché mostrino ciò che dicono. «Approvata» lo dice solo lui.
+  Per una versione nuova i commit sono due: prima il programma; poi la mappa, che ha bisogno del numero di quel commit. In fondo a `versioni` va
+  la riga con numero, commit, che cosa si vede e una schermata di `tests/golden`; nelle funzioni nuove, `da` è quel numero;
+- `PIANO.md` dice il nuovo stato;
+- il lavoro è in un commit, mandato su GitHub (repository privato) **dopo** aver letto che le verifiche sono passate.
