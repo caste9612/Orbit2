@@ -26,7 +26,7 @@
     { "numero": "0.8.13", "commit": "81bf591", "cosa": "Le chat appena aperte stanno sotto \u00abDa cominciare\u00bb", "stato": "da-provare", "schermata": "tutte" },
     { "numero": "0.8.14", "commit": "1bb2f56", "cosa": "L'albero non si sposta sotto il puntatore mentre una chat scrive", "stato": "da-provare", "schermata": "aspetta" },
     { "numero": "0.9.0", "commit": "d69679a", "cosa": "Le chat come vuoi tu, e il codice a colori", "stato": "da-provare", "schermata": "file-affiancate" },
-    { "numero": "0.10.0", "commit": "0000000", "cosa": "Ogni chat dice che cosa sta facendo; nei file si sostituisce, si va a una riga, si commenta", "stato": "da-provare", "schermata": "esegue" }
+    { "numero": "0.10.0", "commit": "d9b7c31", "cosa": "Ogni chat dice che cosa sta facendo; nei file si sostituisce, si va a una riga, si commenta", "stato": "da-provare", "schermata": "esegue" }
   ],
   "parti": [
     {
