@@ -38,7 +38,8 @@
     { "numero": "0.15.0", "commit": "6b18f0a", "cosa": "Un HTML si apre come nel browser", "stato": "da-provare", "schermata": "html" },
     { "numero": "0.16.0", "commit": "6e9f249", "cosa": "Nella pagina si indica un punto alla chat, e si corregge il testo", "stato": "da-provare", "schermata": "html-indica" },
     { "numero": "0.18.0", "commit": "a2905d9", "cosa": "Si registra dall'explorer, chat per chat; i siti di questo PC si aprono accanto", "stato": "da-provare", "schermata": "registra" },
-    { "numero": "0.19.0", "commit": "0b2bcb1", "cosa": "Una chat si legge a tappe, dall'inizio, e le si risponde da l\u00ec", "stato": "da-provare", "schermata": "leggi" }
+    { "numero": "0.19.0", "commit": "0b2bcb1", "cosa": "Una chat si legge a tappe, dall'inizio, e le si risponde da l\u00ec", "stato": "da-provare", "schermata": "leggi" },
+    { "numero": "0.20.0", "commit": "da5e8a9", "cosa": "Le righe tolte, in rosso tra le altre, mentre si registra", "stato": "da-provare", "schermata": "registra" }
   ],
   "parti": [
     {
