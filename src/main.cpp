@@ -1383,9 +1383,11 @@ void asks_now(Chat* chat, Str question) {
 // How much the chat has changed since it was asked: the lines are those git counts in its files. Nothing changed, no foot.
 // (The branch is of the repository, and is in the explorer: under each chat it was the same thing again and again.)
 void chat_footer(const Repo& r, const Chat& chat, const Talk* talk) {
-    if (!r.files || !files_in_git(r.files) || !chat.claude || !talk || !talk->count) return;
+    if (!chat.claude || !talk) return;
+    const u32 count = r.files && files_in_git(r.files) ? talk->count : 0;
+    if (!count && trials_say(talk->trials) == Works::Unsaid) return;
     u32 added = 0, removed = 0;
-    for (u32 i = 0; i < talk->count; ++i) {
+    for (u32 i = 0; i < count; ++i) {
         char inside[520];
         FileChange change;
         if (!path_inside(r.folder, talk->files[i].path, inside, sizeof(inside)) || !files_change_since(r.files, talk->since, inside, &change)) continue;
@@ -1402,10 +1404,13 @@ void chat_footer(const Repo& r, const Chat& chat, const Talk* talk) {
     foot.cross = ui::Align::Baseline;
     foot.bg = ui::theme().bg;
     ui::begin(foot, 0, "chat_footer");
-    const u32 files = talk->count + talk->others;
-    if (files == 1) ui::text("un file", ui::status_style());
-    else ui::textf(ui::status_style(), "%u file", files);
-    line_counts(added, removed);
+    if (const u32 files = count + talk->others; count) {
+        if (files == 1) ui::text("un file", ui::status_style());
+        else ui::textf(ui::status_style(), "%u file", files);
+        line_counts(added, removed);
+    }
+    ui::spacer();
+    works_sign(talk->trials, true, true);
     ui::end();
 }
 

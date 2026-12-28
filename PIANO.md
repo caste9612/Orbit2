@@ -58,8 +58,24 @@ La bozza è approvata («Va bene così», 27 dicembre): poi l'utente ha voluto p
 | Che cosa è cambiato, giorno per giorno | ☑ nella storia di git, e l'albero mostra i file di quel giorno o di quel commit |
 | Che cosa sta facendo, e da quanto | ☑ (0.10.0) accanto al nome, al posto di «lavora», quando dura più di quattro secondi: «Tutte le verifiche · 3 min». Anche ciò che va avanti da sé dopo il turno (un comando in sottofondo, un agente mandato a lavorare); «+1» se ce n'è un altro. Viene dalla conversazione (vedi sotto), non dai processi: sotto un `claude` vero restano programmi suoi che non sono comandi dell'agente |
 | Che cosa ha fatto in un turno, da leggere e non da scorrere | ☑ (0.19.0) «Le tappe»: la sezione qui sotto |
-| Se ciò che ha fatto funziona (prove, compilazione) | ☐ scelto, da fare: tavola 43, la prima. I dati ci sono già tutti nella conversazione: i comandi, com'è finito ognuno, i file scritti dopo |
+| Se ciò che ha fatto funziona (prove, compilazione) | ☑ (0.25.0) in fondo alla chat e in «Tutte le chat»: «Prove passate», «Da riprovare», «Prove rosse». La sezione qui sotto |
 | Quale parte del programma sta cambiando, e non solo quali file | ☐ un'idea: la mappa dentro Orbit |
+
+## Se funziona
+
+In fondo a ogni chat, a destra, com'è finita l'ultima prova (tavola 43, la prima; 0.25.0). Lo stesso segno è in «Tutte le chat»; a finestra stretta, senza parole.
+
+| Che cosa | Come |
+|---|---|
+| Che cos'è una prova | Un comando che si chiama test, check, verify, lint, golden… o un programma che non fa altro (pytest, ctest), da solo o dato a chi lo lancia (npm, dotnet, cargo, `celere.ps1`), anche in fondo a una riga con altri comandi. Non ciò che ne parla soltanto: `git commit -m "check"`, `cat test.py`, `npm install jest` |
+| Una compilazione | Vale finché nella chat non c'è una prova, e allora dice «Compila»: compilare non vuol dire che le prove passano. Se non riesce, «Non compila» viene prima di tutto |
+| Com'è finita | Da ciò che ha scritto in fondo, e solo dopo dal codice d'uscita: su 4324 prove vere di questo PC otto su dieci passano per un `|`, e il codice è quello di `tail`. Si conoscono le parole degli strumenti di ogni giorno, in inglese e in italiano |
+| Se non si capisce | Resta com'era: mai un verde che non è vero |
+| Da riprovare | La chat, o un agente mandato da lei, ha scritto un file dopo che la prova era cominciata. Non contano i `.md`, le cartelle temporanee e quelle di Claude |
+| Quale prova, e quando | Restando sul segno: «celere check · 25 min, poi ha scritto altro» |
+| Dove si ferma | Di una prova in sottofondo c'è solo il codice d'uscita. Non si vede ciò che cambi tu, o un'altra chat, dopo la prova. Una prova sola, o una parte, vale come tutte |
+
+Su 94 conversazioni vere 35 hanno una prova; leggerle costa 12 ms in media, fuori dal thread dell'interfaccia.
 
 ## La mappa
 

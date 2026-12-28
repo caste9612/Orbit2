@@ -61,8 +61,9 @@ void one_chat(const Repo& r, const Chat& chat, Group group, f32 width, bool* go)
     row.ring = f.visible ? ui::Ring::Inside : ui::Ring::None;
     ui::begin(row, id, "chat_row");
     const Str name = chat_name(chat), line = come_to(r, chat, talk, group);
-    char spoken[700]; // the row is one thing: who reads the screen hears all of it
-    format(spoken, sizeof(spoken), "%s, %s%s%s", name, r.name, line.len ? ": " : "", line);
+    char spoken[740]; // the row is one thing: who reads the screen hears all of it
+    const Str tried = only_name ? Str() : works_words(talk.trials);
+    format(spoken, sizeof(spoken), "%s, %s%s%s%s%s", name, r.name, tried.len ? ", " : "", tried, line.len ? ": " : "", line);
     ui::access_describe(AccessRole::ListItem, ui::frame_str(spoken));
     if (group == Group::Waits) {
         ui::Style mark;
@@ -151,6 +152,15 @@ void one_chat(const Repo& r, const Chat& chat, Group group, f32 width, bool* go)
         if (files && !narrow) {
             if (files == 1) ui::text("un file", ui::status_style());
             else ui::textf(ui::status_style(), "%u file", files);
+        }
+        if (!narrow) {
+            ui::Style column;
+            column.w = ui::px(108);
+            ui::begin(column, 0, "tried");
+            works_sign(talk.trials);
+            ui::end();
+        } else {
+            works_sign(talk.trials, false);
         }
         char time[40];
         time_ago(talk.when, time);

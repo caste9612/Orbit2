@@ -16,6 +16,96 @@ template <class Keep> void running_only(Talk* talk, Keep keep) {
     talk->running_count = kept;
 }
 
+template <class Keep> void trying_only(Trials* trials, Keep keep) {
+    u32 kept = 0;
+    for (u32 i = 0; i < trials->trying_count; ++i)
+        if (keep(trials->trying[i])) trials->trying[kept++] = trials->trying[i];
+    trials->trying_count = kept;
+}
+
+// A command is asked for: it may be one that tries what was done.
+void tries(Talk* talk, Str block, i64 when) {
+    Str input;
+    Trials& t = talk->trials;
+    if ((!json_is(block, "name", "Bash") && !json_is(block, "name", "PowerShell")) || !json_member(block, "input", &input)) return;
+    Scratch scratch;
+    const Str call = json_string(block, "id");
+    const TrialCommand command = trial_command(json_string(input, "command", scratch.arena));
+    if (command.what == Tries::Nothing || !call.len || call.len >= sizeof(Trying::call)) return;
+    if (t.trying_count >= k_most_trying) { // of the first nothing was heard any more
+        for (u32 i = 1; i < k_most_trying; ++i) t.trying[i - 1] = t.trying[i];
+        t.trying_count = k_most_trying - 1;
+    }
+    Trying& one = t.trying[t.trying_count++];
+    one = Trying{};
+    format(one.call, sizeof(one.call), "%s", call);
+    one.command = command;
+    one.since = when ? when : talk->when;
+}
+
+void tried(Trials* t, const Trying& one, Outcome how, i64 when) {
+    Trial& trial = one.command.what == Tries::Test ? t->test : t->build;
+    if (how == Outcome::Unknown || one.since < trial.began) return; // it says nothing, or it began before the one that is known
+    trial.how = how;
+    trial.began = one.since;
+    trial.ended = when;
+    format(trial.name, sizeof(trial.name), "%s", one.command.name);
+}
+
+i32 code_that_tells(const TrialCommand& c, i32 code) { return (code == 0 ? c.good_tells : c.bad_tells) ? code : -1; }
+
+// The number after `before`; less than zero: there is none.
+i32 number_after(Str text, Str before) {
+    usize at = str_find(text, before);
+    if (at == text.len) return -1;
+    i32 value = -1;
+    for (at += before.len; at < text.len && text.ptr[at] >= '0' && text.ptr[at] <= '9' && value < 100000000; ++at) value = max_of(value, 0) * 10 + (text.ptr[at] - '0');
+    return value;
+}
+
+// The answer to a command. True: it was one that tries.
+bool trial_answered(Trials* t, Str block, Str line, i64 when) {
+    const Str call = json_string(block, "tool_use_id");
+    u32 at = 0;
+    while (at < t->trying_count && !str_eq(t->trying[at].call, call)) ++at;
+    if (at == t->trying_count) return false;
+    Str result, content;
+    if (json_member(line, "toolUseResult", &result) && result.ptr[0] == '{') {
+        if (const Str task = json_string(result, "backgroundTaskId"); task.len && task.len < sizeof(Trying::task)) { // it goes on by itself
+            format(t->trying[at].task, sizeof(Trying::task), "%s", task);
+            return true;
+        }
+    }
+    const Trying one = t->trying[at];
+    trying_only(t, [&](const Trying& other) { return !str_eq(other.call, call); });
+    Scratch scratch;
+    Str text;
+    if (json_member(block, "content", &content) && content.ptr[-1] != '"') { // a list of parts
+        for (Str part; json_next(&content, &part);)
+            if (const Str words = json_string(part, "text", scratch.arena); words.len) text = words;
+    } else {
+        text = json_string(block, "content", scratch.arena);
+    }
+    i32 code = 0;
+    if (json_bool(block, "is_error")) {
+        if (!str_begins(text, "Exit code ")) return true; // it was not run, or not to its end
+        code = number_after(text, "Exit code ");
+        text = str_trim(str_part(text, str_find(text, "\n")));
+    }
+    if (str_begins(text, "<persisted-output>")) text = {}; // too long: only how it begins is here
+    tried(t, one, trial_outcome(text, code_that_tells(one.command, code)), when);
+    return true;
+}
+
+// Whether a file has something to do with what is tried: not a page of documentation, a note, what is thrown away.
+bool file_counts(Str path) {
+    if (str_same(path_extension(path), ".md")) return false;
+    static constexpr const char* k_aside[] = {"/temp/", "\\temp\\", "/tmp/", "/.claude/", "\\.claude\\"};
+    for (const char* folder : k_aside)
+        if (str_has(path, folder, Case::Any)) return false;
+    return true;
+}
+
 bool asked(Talk* talk, Str text) {
     usize at = 0;
     while (at < text.len && static_cast<u8>(text.ptr[at]) <= ' ') ++at;
@@ -26,6 +116,7 @@ bool asked(Talk* talk, Str text) {
         talk->chooses = false;
         for (u32 i = 0; i < talk->count; ++i) talk->files[i].call[0] = 0;
         running_only(talk, [](const Running& r) { return r.task[0] != 0; });
+        trying_only(&talk->trials, [](const Trying& t) { return t.task[0] != 0; });
         return true;
     }
     running_only(talk, [](const Running& r) { return r.task[0] != 0; }); // what goes on by itself goes on
@@ -36,6 +127,8 @@ bool asked(Talk* talk, Str text) {
     Scratch scratch;
     const u32 count = talk->count, others = talk->others;
     const i64 since = talk->since;
+    trying_only(&talk->trials, [](const Trying& t) { return t.task[0] != 0; });
+    const Trials trials = talk->trials;
     Touched* files = push_array<Touched>(scratch.arena, max_of(count, 1u));
     if (count) std::memcpy(files, talk->files, count * sizeof(Touched));
     new (talk) Talk(); // in its place: it is too large to go by the stack
@@ -47,6 +140,7 @@ bool asked(Talk* talk, Str text) {
     talk->others = others;
     talk->since = since;
     talk->before = count > 0;
+    talk->trials = trials;
     one_line(text, talk->asked, sizeof(talk->asked));
     return true;
 }
@@ -77,14 +171,16 @@ void touched(Talk* talk, Str path, Str call) {
 }
 
 // What a command has written while it ran: Claude Code looks for it by itself.
-void touched_by_command(Talk* talk, Str line) {
+void touched_by_command(Talk* talk, Str line, bool tried, i64 when) {
     Str result, diff, paths, path;
     if (!json_member(line, "toolUseResult", &result) || !json_member(result, "bashEditDiff", &diff) || !json_member(diff, "changedFiles", &paths)) return;
     char text[sizeof(Touched::path) * 2 + 16];
     while (json_next(&paths, &path)) {
         Scratch scratch;
         format(text, sizeof(text), "{\"p\":\"%s\"}", path); // as a member, whose escapes are resolved
-        touched(talk, json_string(text, "p", scratch.arena), "");
+        const Str whole = json_string(text, "p", scratch.arena);
+        touched(talk, whole, "");
+        if (!tried && file_counts(whole)) talk->trials.wrote = max_of(talk->trials.wrote, when);
     }
 }
 
@@ -117,29 +213,48 @@ Str between(Str text, Str open, Str close) {
 }
 
 // The notice that something that went on by itself has ended.
-void running_ended(Talk* talk, Str notice) {
+void running_ended(Talk* talk, Str notice, i64 when) {
     if (!str_begins(notice, "<task-notification>")) return;
     const Str task = between(notice, "<task-id>", "</task-id>"), call = between(notice, "<tool-use-id>", "</tool-use-id>");
-    if (between(notice, "<status>", "</status>").len) running_only(talk, [&](const Running& r) { return !str_eq(r.task, task) && !str_eq(r.call, call); });
+    const Str status = between(notice, "<status>", "</status>");
+    if (!status.len) return;
+    running_only(talk, [&](const Running& r) { return !str_eq(r.task, task) && !str_eq(r.call, call); });
+    Trials& trials = talk->trials;
+    for (u32 i = 0; i < trials.trying_count; ++i) {
+        const Trying one = trials.trying[i];
+        if (!one.task[0] || (!str_eq(one.task, task) && !str_eq(one.call, call))) continue;
+        trying_only(&trials, [&](const Trying& other) { return !str_eq(other.call, one.call); });
+        const Str summary = between(notice, "<summary>", "</summary>"); // of what it wrote nothing is here
+        i32 code = -1;
+        for (Str rest = summary; rest.len;) { // the last one: the command itself is there too
+            const usize at = str_find(rest, "exit code ");
+            if (at == rest.len) break;
+            code = number_after(rest, "exit code ");
+            rest = str_part(rest, at + 1);
+        }
+        tried(&trials, one, trial_outcome({}, code_that_tells(one.command, code)), when);
+        break;
+    }
 }
 
 // The request to write a file has its answer.
-void written(Talk* talk, Str call, bool refused) {
+void written(Talk* talk, Str call, bool refused, i64 when) {
     for (u32 i = 0; i < talk->count; ++i) {
         if (!str_eq(talk->files[i].call, call)) continue;
         talk->files[i].call[0] = 0;
+        if (!refused && file_counts(talk->files[i].path)) talk->trials.wrote = max_of(talk->trials.wrote, when);
         if (refused) forget(talk, i);
         return;
     }
 }
 
-void answered(Talk* talk, Str call, bool refused) {
+void answered(Talk* talk, Str call, bool refused, i64 when) {
     if (talk->call[0] && str_eq(talk->call, call)) {
         talk->call[0] = talk->wants[0] = 0;
         if (talk->chooses) talk->question[0] = 0;
         talk->chooses = false;
     }
-    written(talk, call, refused);
+    written(talk, call, refused, when);
 }
 
 // A tool that writes a file is asked for.
@@ -245,6 +360,14 @@ i64 number_at(Str text, usize at, usize digits) {
 
 } // namespace
 
+Works trials_say(const Trials& t, const Trial** last) {
+    const Trial* said = t.test.how != Outcome::Unknown ? &t.test : &t.build; // that it can be built does not say that the tests pass
+    if (t.build.how == Outcome::Failed && t.build.began >= t.test.began) said = &t.build;
+    if (last) *last = said;
+    if (said->how == Outcome::Unknown) return Works::Unsaid;
+    return t.wrote > said->began ? Works::Again : said->how == Outcome::Passed ? Works::Yes : Works::No;
+}
+
 i64 unix_time(Str text) {
     if (text.len < 20 || text.ptr[4] != '-' || text.ptr[7] != '-' || text.ptr[10] != 'T' || text.ptr[13] != ':' || text.ptr[16] != ':' || text.ptr[text.len - 1] != 'Z') return 0;
     i64 year = number_at(text, 0, 4);
@@ -298,7 +421,7 @@ void talk_line(Talk* talk, Str line) {
     const bool of_user = str_has(line, "\"type\":\"user\""), of_claude = !of_user && str_has(line, "\"type\":\"assistant\"");
     if (!of_user && !of_claude && str_has(line, "\"queue-operation\"")) { // what has come while it was at work: a notice too
         Scratch notice;
-        if (json_is(line, "type", "queue-operation") && json_is(line, "operation", "enqueue")) running_ended(talk, json_string(line, "content", notice.arena));
+        if (json_is(line, "type", "queue-operation") && json_is(line, "operation", "enqueue")) running_ended(talk, json_string(line, "content", notice.arena), unix_time(json_string(line, "timestamp")));
         return;
     }
     if (!of_user && !of_claude && !str_has(line, "\"away_summary\"")) return;
@@ -319,30 +442,34 @@ void talk_line(Talk* talk, Str line) {
         Str origin;
         if (!of_user) return;
         if (json_member(line, "origin", &origin) && !json_is(origin, "kind", "human")) { // a notice, or another agent
-            running_ended(talk, json_string(message, "content", scratch.arena));
+            running_ended(talk, json_string(message, "content", scratch.arena), when);
             return;
         }
         if (asked(talk, json_string(message, "content", scratch.arena)) && when) talk->when = talk->began = when;
         return;
     }
     if (of_claude) talk->recap[0] = 0; // it goes on: that was before
+    const i64 at = when ? when : talk->when;
+    bool tried = false;
     for (Str block; json_next(&content, &block);) {
         if (of_claude && json_is(block, "type", "tool_use")) {
             sets_out(talk, block, when);
             writes(talk, block);
+            tries(talk, block, at);
         } else if (of_claude && json_is(block, "type", "text")) {
             const bool failed = json_bool(line, "isApiErrorMessage");
             says(talk, json_string(block, "text", scratch.arena), failed || json_is(message, "stop_reason", "end_turn"));
             talk->failed = failed;
         } else if (of_user && json_is(block, "type", "tool_result")) {
-            answered(talk, json_string(block, "tool_use_id"), json_bool(block, "is_error"));
+            answered(talk, json_string(block, "tool_use_id"), json_bool(block, "is_error"), at);
+            tried = trial_answered(&talk->trials, block, line, at) || tried;
             running_answered(talk, json_string(block, "tool_use_id"), line);
         } else if (of_user && json_is(block, "type", "text")) {
             if (asked(talk, json_string(block, "text", scratch.arena)) && !talk->stopped) talk->began = when;
             break;
         }
     }
-    if (of_user) touched_by_command(talk, line);
+    if (of_user) touched_by_command(talk, line, tried, at);
     if (when) talk->when = when;
 }
 
@@ -353,11 +480,17 @@ void helper_line(Talk* talk, Str line) {
     if (!when || when < talk->began) return; // it was at work already before
     Str message, content;
     if (!json_member(line, "message", &message) || !json_member(message, "content", &content) || content.ptr[-1] == '"') return;
+    bool tried = false;
     for (Str block; json_next(&content, &block);) {
-        if (of_claude && json_is(block, "type", "tool_use")) writes(talk, block);
-        else if (of_user && json_is(block, "type", "tool_result")) written(talk, json_string(block, "tool_use_id"), json_bool(block, "is_error"));
+        if (of_claude && json_is(block, "type", "tool_use")) {
+            writes(talk, block);
+            tries(talk, block, when);
+        } else if (of_user && json_is(block, "type", "tool_result")) {
+            written(talk, json_string(block, "tool_use_id"), json_bool(block, "is_error"), when);
+            tried = trial_answered(&talk->trials, block, line, when) || tried;
+        }
     }
-    if (of_user) touched_by_command(talk, line);
+    if (of_user) touched_by_command(talk, line, tried, when);
 }
 
 void past_line(PastChat* chat, Str line) {

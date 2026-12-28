@@ -1,7 +1,7 @@
 # In place of Claude Code, for the tests: it writes the file a running chat has, with the states it goes through,
 # a title, a conversation with one request that ends with a question, and two files in the folder it is started in, one of them as a command does (src/nuovo.h, src/comando.cpp; only if there is a src).
 # If there is a src/agente.md it also sends an agent to work, that writes src/aiuto.h and has its own conversation, as those of Claude Code; and
-# then it waits for a command.
+# then it waits for a command. If there is a src/prove.txt it tries what it has done, and the tests write that; with a src/poi.txt it writes again after.
 # No model, no network, nothing spent.
 #
 #     orbit2 --claude "powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File tests/fake-claude.ps1" --data <folder>
@@ -45,6 +45,16 @@ if (Test-Path "$PWD/src") {
     'scritto src/nuovo.h:2'
     [IO.File]::WriteAllText("$PWD/src/comando.cpp", "uno`ndue`n")
     Tell @{ type = 'user'; message = @{ content = @(@{ type = 'tool_result'; tool_use_id = 'due'; content = 'fatto' }) }; toolUseResult = @{ bashEditDiff = @{ changedFiles = @("$PWD\src\comando.cpp"); createdFiles = @("$PWD\src\comando.cpp") } } }
+}
+if (Test-Path "$PWD/src/prove.txt") { # it tries what it has done, and that is what the tests write
+    Tell @{ type = 'assistant'; message = @{ content = @(@{ type = 'tool_use'; id = 'prove'; name = 'Bash'; input = @{ command = 'npm test 2>&1 | tail -3' } }) } }
+    Start-Sleep -Milliseconds 300
+    Tell @{ type = 'user'; message = @{ content = @(@{ type = 'tool_result'; tool_use_id = 'prove'; content = [IO.File]::ReadAllText("$PWD/src/prove.txt") }) } }
+    if (Test-Path "$PWD/src/poi.txt") {
+        Start-Sleep -Milliseconds 3500
+        Tell @{ type = 'assistant'; message = @{ content = @(@{ type = 'tool_use'; id = 'poi'; name = 'Edit'; input = @{ file_path = "$PWD\src\nuovo.h" } }) } }
+        Tell @{ type = 'user'; message = @{ content = @(@{ type = 'tool_result'; tool_use_id = 'poi'; content = 'fatto' }) } }
+    }
 }
 if (Test-Path "$PWD/src/agente.md") {
     $theirs = "$folder/$id/subagents/agent-a1.jsonl"

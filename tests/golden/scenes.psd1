@@ -87,6 +87,8 @@
     @{ Name = 'file-scontro'; Args = @('--scene', 'scontro', '--size', '1200x700') }   # changed here and by another program
     @{ Name = 'esegue'; Args = @('--scene', 'esegue', '--size', '1500x860') }         # what each is at, and for how long
     @{ Name = 'esegue-una'; Args = @('--scene', 'esegue', '--size', '1000x560', '--key', 'F11') }
+    @{ Name = 'prove'; Args = @('--scene', 'prove', '--size', '1500x620') }           # how what each chat has done went, when it tried it last
+    @{ Name = 'prove-quando'; Args = @('--scene', 'prove', '--size', '1500x620', '--mouse', '1454,316', '--frames', '60') } # which command it was, and when
     @{ Name = 'esegue-tutte'; Args = @('--scene', 'esegue', '--size', '1200x560', '--key', 'Ctrl+Shift+A') }
     @{ Name = 'tutte'; Args = @('--scene', 'tutte', '--size', '1500x860') }           # every chat of every repository, who waits first
     @{ Name = 'tutte-2x'; Args = @('--scene', 'tutte', '--size', '2400x1400', '--scale', '2') }

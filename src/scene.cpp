@@ -118,15 +118,51 @@ constexpr const char* k_talk_choice = R"({"type":"user","message":{"content":"Fa
 {"type":"assistant","timestamp":"2026-12-27T11:57:00.000Z","message":{"content":[{"type":"tool_use","id":"q","name":"AskUserQuestion","input":{"questions":[{"question":"Quale segno per l'icona?","options":[{"label":"La penna"},{"label":"Il cursore"},{"label":"Una esse"}]}]}}]}}
 )";
 constexpr const char* k_talk_permission = R"({"type":"user","message":{"content":"Prepara l'installer della 0.5."}}
+{"type":"assistant","timestamp":"2026-12-27T11:50:00.000Z","message":{"content":[{"type":"tool_use","id":"t","name":"PowerShell","input":{"command":"./celere.ps1 installer; ./celere.ps1 check"}}]}}
+{"type":"user","timestamp":"2026-12-27T11:52:00.000Z","message":{"content":[{"type":"tool_result","tool_use_id":"t","content":"2 of 81 tests FAILED"}]}}
 {"type":"assistant","timestamp":"2026-12-27T11:59:50.000Z","message":{"content":[{"type":"tool_use","id":"q","name":"Write","input":{"file_path":"C:\\esempio\\Stilo\\installer\\firma.ps1"}}]}}
 )";
 constexpr const char* k_talk_done = R"({"type":"user","message":{"content":"La ricerca deve trovare anche nei file aperti e non salvati."}}
 {"type":"assistant","message":{"content":[{"type":"tool_use","id":"a","name":"Edit","input":{"file_path":"C:/esempio/Stilo/src/ricerca.cpp"}},{"type":"tool_use","id":"b","name":"Edit","input":{"file_path":"C:/esempio/Stilo/src/editor.cpp"}}]}}
+{"type":"assistant","timestamp":"2026-12-27T09:20:00.000Z","message":{"content":[{"type":"tool_use","id":"t","name":"PowerShell","input":{"command":"./celere.ps1 check | Select-Object -Last 3"}}]}}
+{"type":"user","timestamp":"2026-12-27T09:28:00.000Z","message":{"content":[{"type":"tool_result","tool_use_id":"t","content":"check: all 8 steps passed in 24 s"}]}}
 {"type":"assistant","timestamp":"2026-12-27T09:30:00.000Z","message":{"content":[{"type":"text","text":"La ricerca guarda anche ci\u00f2 che non \u00e8 ancora salvato. Tutte le prove passano."}],"stop_reason":"end_turn"}}
 )";
 constexpr const char* k_talk_terminal = R"({"type":"user","message":{"content":"Il terminale deve leggere anche i tasti morti."}}
+{"type":"assistant","timestamp":"2026-12-27T11:30:00.000Z","message":{"content":[{"type":"tool_use","id":"t","name":"PowerShell","input":{"command":"./celere.ps1 check"}}]}}
+{"type":"user","timestamp":"2026-12-27T11:31:00.000Z","message":{"content":[{"type":"tool_result","tool_use_id":"t","content":"check: all 8 steps passed in 24 s"}]}}
 {"type":"assistant","message":{"content":[{"type":"tool_use","id":"a","name":"Edit","input":{"file_path":"C:/esempio/Celere/src/tasti.cpp"}}]}}
+{"type":"user","timestamp":"2026-12-27T11:50:00.000Z","message":{"content":[{"type":"tool_result","tool_use_id":"a"}]}}
 {"type":"assistant","timestamp":"2026-12-27T11:56:00.000Z","message":{"content":[{"type":"text","text":"Ora provo la tastiera italiana, e poi quella francese."}]}}
+)";
+// Tried, and then changed or not ("prove").
+constexpr const char* k_tried_screen[] = {
+    "\x1b[32m\xE2\x97\x8F\x1b[0m \x1b[1mPowerShell\x1b[0m(./celere.ps1 check)\r\n  \xE2\x8E\xBF  check: all 8 steps passed in 24 s\r\n\r\n\x1b[1m\xE2\x97\x8F\x1b[0m Il tema chiaro funziona. Si sceglie dalle\r\n  impostazioni.\r\n\r\n",
+    "\x1b[32m\xE2\x97\x8F\x1b[0m \x1b[1mPowerShell\x1b[0m(./celere.ps1 check)\r\n  \xE2\x8E\xBF  check: all 8 steps passed in 24 s\r\n\r\n\x1b[32m\xE2\x97\x8F\x1b[0m \x1b[1mUpdate\x1b[0m(src/barra.cpp)\r\n  \xE2\x8E\xBF  Added 6 lines, removed 2 lines\r\n\r\n"
+    "\x1b[1m\xE2\x97\x8F\x1b[0m L'orologio ha i secondi, e si tolgono dalle\r\n  impostazioni.\r\n\r\n",
+    "\x1b[31m\xE2\x97\x8F\x1b[0m \x1b[1mPowerShell\x1b[0m(./celere.ps1 check)\r\n  \xE2\x8E\xBF  2 of 81 tests FAILED\r\n\r\n\x1b[1m\xE2\x97\x8F\x1b[0m Con il secondo monitor staccato due prove non\r\n  passano: guardo perch\xC3\xA9.\r\n\r\n"};
+constexpr const char* k_talk_tried = R"({"type":"user","timestamp":"2026-12-27T11:20:00.000Z","message":{"content":"Aggiungi un tema chiaro alla barra."}}
+{"type":"assistant","timestamp":"2026-12-27T11:24:00.000Z","message":{"content":[{"type":"tool_use","id":"a","name":"Edit","input":{"file_path":"C:/esempio/Ledge/src/tema.cpp"}}]}}
+{"type":"user","timestamp":"2026-12-27T11:24:00.000Z","message":{"content":[{"type":"tool_result","tool_use_id":"a"}]}}
+{"type":"assistant","timestamp":"2026-12-27T11:26:00.000Z","message":{"content":[{"type":"tool_use","id":"b","name":"Edit","input":{"file_path":"C:/esempio/Ledge/src/impostazioni.cpp"}}]}}
+{"type":"user","timestamp":"2026-12-27T11:26:00.000Z","message":{"content":[{"type":"tool_result","tool_use_id":"b"}]}}
+{"type":"assistant","timestamp":"2026-12-27T11:40:00.000Z","message":{"content":[{"type":"tool_use","id":"c","name":"PowerShell","input":{"command":"./celere.ps1 check | Select-Object -Last 3"}}]}}
+{"type":"user","timestamp":"2026-12-27T11:41:00.000Z","message":{"content":[{"type":"tool_result","tool_use_id":"c","content":"check: all 8 steps passed in 24 s"}]}}
+{"type":"assistant","timestamp":"2026-12-27T11:42:00.000Z","message":{"content":[{"type":"text","text":"Il tema chiaro funziona. Si sceglie dalle impostazioni."}],"stop_reason":"end_turn"}}
+)";
+constexpr const char* k_talk_tried_before = R"({"type":"user","timestamp":"2026-12-27T11:30:00.000Z","message":{"content":"Metti i secondi nell'orologio."}}
+{"type":"assistant","timestamp":"2026-12-27T11:34:00.000Z","message":{"content":[{"type":"tool_use","id":"a","name":"PowerShell","input":{"command":"./celere.ps1 check"}}]}}
+{"type":"user","timestamp":"2026-12-27T11:35:00.000Z","message":{"content":[{"type":"tool_result","tool_use_id":"a","content":"check: all 8 steps passed in 24 s"}]}}
+{"type":"assistant","timestamp":"2026-12-27T11:50:00.000Z","message":{"content":[{"type":"tool_use","id":"b","name":"Edit","input":{"file_path":"C:/esempio/Ledge/src/barra.cpp"}}]}}
+{"type":"user","timestamp":"2026-12-27T11:50:00.000Z","message":{"content":[{"type":"tool_result","tool_use_id":"b"}]}}
+{"type":"assistant","timestamp":"2026-12-27T11:51:00.000Z","message":{"content":[{"type":"text","text":"L'orologio ha i secondi, e si tolgono dalle impostazioni."}],"stop_reason":"end_turn"}}
+)";
+constexpr const char* k_talk_tried_in_vain = R"({"type":"user","timestamp":"2026-12-27T11:00:00.000Z","message":{"content":"La barra deve comparire su tutti e due i monitor."}}
+{"type":"assistant","timestamp":"2026-12-27T11:10:00.000Z","message":{"content":[{"type":"tool_use","id":"a","name":"Edit","input":{"file_path":"C:/esempio/Ledge/src/main.cpp"}}]}}
+{"type":"user","timestamp":"2026-12-27T11:10:00.000Z","message":{"content":[{"type":"tool_result","tool_use_id":"a"}]}}
+{"type":"assistant","timestamp":"2026-12-27T11:54:00.000Z","message":{"content":[{"type":"tool_use","id":"b","name":"PowerShell","input":{"command":"./celere.ps1 check 2>&1 | tail -4"}}]}}
+{"type":"user","timestamp":"2026-12-27T11:55:00.000Z","message":{"content":[{"type":"tool_result","tool_use_id":"b","content":"2 of 81 tests FAILED"}]}}
+{"type":"assistant","timestamp":"2026-12-27T11:56:00.000Z","message":{"content":[{"type":"text","text":"Con il secondo monitor staccato due prove non passano: guardo perch\u00e9."}],"stop_reason":"end_turn"}}
 )";
 // To be read from the beginning (tests/golden/scenes.psd1, "leggi").
 constexpr const char* k_story_clock = R"({"type":"user","timestamp":"2026-12-26T16:20:00.000Z","message":{"content":"Metti la data sotto l'orologio."}}
@@ -327,7 +363,7 @@ void scene_make(Model* m, Str name) {
     add_chat(m, 2, "Ricerca nei file", Doing::Resting);
     const bool all = str_eq(name, "tutte"), days = str_eq(name, "git") || str_eq(name, "commit"), notes = str_eq(name, "appunti"), picture = str_eq(name, "immagine"),
                page = str_eq(name, "pagina"), razor = str_eq(name, "razor"), drawing = str_eq(name, "disegno"), html = str_eq(name, "html") || str_eq(name, "indica") || str_eq(name, "ritocca") || str_eq(name, "sito"),
-               file = str_eq(name, "file") || str_eq(name, "scontro") || picture || page || razor || drawing || html, many = str_eq(name, "tanti"), runs = str_eq(name, "esegue"), reads = str_eq(name, "leggi");
+               file = str_eq(name, "file") || str_eq(name, "scontro") || picture || page || razor || drawing || html, many = str_eq(name, "tanti"), runs = str_eq(name, "esegue"), tried = str_eq(name, "prove"), reads = str_eq(name, "leggi");
     if (str_eq(name, "molte")) { // more repositories than there is room for
         constexpr const char* k_more[] = {"microscopio.net", "Banco", "Tavolo luminoso", "dotfiles", "Compressore", "un-progetto-dal-nome-che-non-finisce-mai", "Appunti", "Sito"};
         for (const char* more : k_more) {
@@ -349,6 +385,14 @@ void scene_make(Model* m, Str name) {
     } else if (str_eq(name, "lavora") || notes || file || days) {
         add_chat(m, 1, "Tema chiaro", Doing::Working);
         add_chat(m, 1, "Orologio con i secondi", Doing::Resting);
+    } else if (tried) {
+        constexpr const char* k_names[] = {"Tema chiaro", "Orologio con i secondi", "Due monitor"};
+        for (u32 i = 0; i < 3; ++i) {
+            auto* terminal = add_chat(m, 1, k_names[i], Doing::Resting).terminal;
+            term::terminal_feed(terminal, "\x1b[?25l\x1b[H\x1b[2J");
+            term::terminal_feed(terminal, k_tried_screen[i]);
+            term::terminal_feed(terminal, k_prompt);
+        }
     } else if (runs) {
         add_chat(m, 1, "Orologio con i secondi", Doing::Working);
         add_chat(m, 1, "Tema chiaro", Doing::Working);
@@ -439,7 +483,11 @@ void scene_make(Model* m, Str name) {
     chat_talk_invent(&chat_at(m, 0, 0), k_talk_terminal);
     chat_talk_invent(&chat_at(m, 2, 0), k_talk_done);
     if (runs) chat_talk_invent(&chat_at(m, 1, 2), k_talk_goes_by_itself);
-    for (u32 i = 0; i < min_of(m->repos[1].count, 2u); ++i) {
+    if (tried) {
+        constexpr const char* k_tried[] = {k_talk_tried, k_talk_tried_before, k_talk_tried_in_vain};
+        for (u32 i = 0; i < 3; ++i) chat_talk_invent(&chat_at(m, 1, i), k_tried[i]);
+    }
+    for (u32 i = 0; i < min_of(m->repos[1].count, 2u) && !tried; ++i) {
         Chat& chat = chat_at(m, 1, i);
         if (!chat.claude) continue;
         if (reads) {

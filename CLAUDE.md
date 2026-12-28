@@ -168,6 +168,7 @@ src/commit.*           ciò che c'è da mettere in un commit, chat per chat, le 
 src/commit_page.*      lo stesso, nel pannello a sinistra, al posto dell'albero
 src/wrote.*            quale chat ha scritto un file per ultima, dall'inizio delle conversazioni; wrote_line.cpp è la parte di solo testo
 src/lines_in.h         le righe nuove di un file che cresce
+src/trial.*            quale comando è una prova, e com'è finita da ciò che ha scritto (solo testo): se non si capisce non lo dice, mai un verde falso
 src/beside.*           il pannello in mezzo: gli appunti, git e i file aperti
 src/graph.*            la storia letta: linee, colori, branch uniti, dove va ogni riga e la mappa (solo testo e numeri)
 src/past.*             la stessa, chiesta a git per ogni repository: branch, commit, quante righe, le parole di uno

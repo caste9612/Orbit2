@@ -5,12 +5,12 @@
 #
 # In debug, where the assertions are: a text given a number it does not use shows only there.
 #
-#     ./tests/e2e.ps1 [-Config release] [-Round again|arranges|commits|files|git|helpers|html|indents|names|pictures|reads|returns|shells|sites|terminal|touches|waits|writes]
-param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'commits', 'files', 'git', 'helpers', 'html', 'indents', 'names', 'pages', 'pictures', 'reads', 'returns', 'shells', 'sites', 'terminal', 'touches', 'waits', 'writes')][string]$Round = '')
+#     ./tests/e2e.ps1 [-Config release] [-Round again|arranges|commits|files|git|helpers|html|indents|names|pictures|reads|returns|shells|sites|terminal|touches|tries|waits|writes]
+param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'commits', 'files', 'git', 'helpers', 'html', 'indents', 'names', 'pages', 'pictures', 'reads', 'returns', 'shells', 'sites', 'terminal', 'touches', 'tries', 'waits', 'writes')][string]$Round = '')
 $ErrorActionPreference = 'Stop'
 if (-not $Round) {
     $me = $PSCommandPath
-    $rounds = 'again', 'arranges', 'commits', 'files', 'git', 'helpers', 'html', 'indents', 'names', 'pages', 'pictures', 'reads', 'returns', 'shells', 'sites', 'terminal', 'touches', 'waits', 'writes'
+    $rounds = 'again', 'arranges', 'commits', 'files', 'git', 'helpers', 'html', 'indents', 'names', 'pages', 'pictures', 'reads', 'returns', 'shells', 'sites', 'terminal', 'touches', 'tries', 'waits', 'writes'
     $results = $rounds | ForEach-Object -ThrottleLimit 10 -Parallel {
         $said = & (Get-Process -Id $PID).Path -NoProfile -File $using:me -Config $using:Config -Round $_ 2>&1 | Out-String
         [pscustomobject]@{ Round = $_; Said = $said; Code = $LASTEXITCODE }
@@ -837,7 +837,7 @@ if ($Round -eq 'again') {
 
     # One that has ended goes on with an Enter, that is not written in it.
     Remove-Item "$work\config\sessions\*.json"
-    Run @('--wait', '3000', '--click', $chat, '--wait', '200', '--key', 'Ctrl+D', '--wait', '1500', '--key', 'Enter', '--wait', '3500') 'it ends, and goes on' 4 -lookFor 'text "finita"'
+    Run @('--wait', '3000', '--click', $chat, '--wait', '200', '--key', 'Ctrl+D', '--wait', '3000', '--key', 'Enter', '--wait', '3500') 'it ends, and goes on' 4 -lookFor 'text "finita"'
     Check 'a chat whose program has ended says so, and offers to go on' ($tree -match 'text "finita"' -and $tree -match 'button "Riprendi"')
     Check 'and an Enter is enough' (@(Get-ChildItem "$work\config\sessions\*.json").Count -eq 2 -and @(Get-ChildItem "$work\config\projects" -Recurse -Filter '*.jsonl').Count -eq 1 -and (Typed) -ceq 'x')
 
@@ -865,6 +865,22 @@ if ($Round -eq 'again') {
     Check 'Esc stops it, once' ($typed -ceq "$([char]27)")
     Check 'and what one was writing stays' ([IO.File]::ReadAllText("$work\data\session.txt") -cmatch '(?m)^writes Aspetta$')
     if ($failed) { "typed: '$($typed -replace [char]27, '<esc>')'"; $tree }
+} elseif ($Round -eq 'tries') {
+    # How what a chat has done went, when it tried it last: at the foot of the chat and in the page of all chats.
+    "repo $work\Misure`nchat $([guid]::NewGuid()) Prova del titolo`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
+    [IO.File]::WriteAllText("$work\Misure\src\prove.txt", "12 passed`n")
+    [IO.File]::WriteAllText("$work\Misure\src\poi.txt", "x`n")
+    Run @('--wait', '7500') 'the tests pass' 1.2 -lookFor 'text "Prove passate"'
+    Check 'the tests that pass are told at the foot of the chat' ($tree -match 'text "Prove passate"')
+    if ($failed) { $tree }
+    Run @('--wait', '1800') 'opened again' 0.6 -lookFor 'text "Da riprovare"'
+    Check 'it has written since: they are to be tried again, and so it is when one comes back' ($tree -match 'text "Da riprovare"')
+    if ($failed) { $tree }
+    Remove-Item "$work\Misure\src\poi.txt"
+    [IO.File]::WriteAllText("$work\Misure\src\prove.txt", "2 failed, 10 passed`n")
+    Run @('--wait', '3500', '--key', 'Ctrl+Shift+A', '--wait', '2500') 'the tests fail' 1.2 -lookFor 'listitem "[^"]*Prove rosse'
+    Check 'those that fail are told among all the chats too, and in the words of its row' ($tree -match 'listitem "Prova del titolo, Misure, Prove rosse')
+    if ($failed) { $tree }
 } elseif ($Round -eq 'writes') {
     $file = "$work\Misure\src\misure.cpp"
     $chat = [guid]::NewGuid()

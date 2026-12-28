@@ -3,6 +3,8 @@
 // come to and whether it ends with a question. The conversation is a file with an object of JSON on each line, and lines are
 // added while it goes on. Nothing here opens it.
 
+#include "trial.h"
+
 #include "celere/core/base.h"
 
 namespace orbit {
@@ -25,6 +27,28 @@ struct Running {
     char what[160] = ""; // what for, as Claude says it itself where it does; else the command
     i64 since = 0;
 };
+
+// Whether what it has done works, as far as it has tried: how the last test ended, and the last build.
+struct Trial {
+    Outcome how = Outcome::Unknown;
+    char name[64] = ""; // of the command
+    i64 began = 0, ended = 0;
+};
+struct Trying { // one that has not ended yet
+    char call[72] = "";
+    char task[24] = ""; // as of what is running
+    TrialCommand command;
+    i64 since = 0;
+};
+constexpr u32 k_most_trying = 4;
+struct Trials {
+    Trial test, build;
+    Trying trying[k_most_trying];
+    u32 trying_count = 0;
+    i64 wrote = 0; // when it last wrote a file that has something to do with it
+};
+enum class Works : u8 { Unsaid, Yes, Again, No }; // Again: it has written something since
+Works trials_say(const Trials& trials, const Trial** last = nullptr); // `last`: the one that says so
 
 struct Talk {
     char asked[600] = ""; // on one line; cut, if it is long
@@ -49,11 +73,12 @@ struct Talk {
     char call[72] = "";      // of `wants`, or of the choice
     Running running[k_most_running]; // in the order they began
     u32 running_count = 0;
+    Trials trials; // of the whole conversation, and not only of the last turn
 };
 
 void talk_line(Talk* talk, Str line); // one line of the conversation, in their order
-// One line of the conversation of an agent that this one has sent to work: of that only the files count, and only those since
-// this one was asked.
+// One line of the conversation of an agent that this one has sent to work: of that only the files count and what it has tried, and
+// only since this one was asked.
 void helper_line(Talk* talk, Str line);
 
 // A conversation of the past, by what its last lines say: how it is called, and what it was asked last.

@@ -1,5 +1,9 @@
 #include "signs.h"
 
+#include "clock.h"
+
+#include <cmath>
+
 namespace orbit {
 namespace {
 
@@ -123,6 +127,67 @@ ui::CodeColors code_colors() {
 }
 
 ui::Color repo_color(u32 which) { return gfx::hex(light_ground() ? k_on_light[which % CELERE_ARRAY_COUNT(k_on_light)] : k_on_dark[which % CELERE_ARRAY_COUNT(k_on_dark)]); }
+
+Str works_words(const Trials& trials) {
+    const Trial* last;
+    const Works w = trials_say(trials, &last);
+    const bool test = last == &trials.test;
+    switch (w) {
+    case Works::Unsaid: return {};
+    case Works::Yes: return test ? "Prove passate" : "Compila"; // to be built is not yet to be tried
+    case Works::Again: return "Da riprovare";
+    case Works::No: return test ? "Prove rosse" : "Non compila";
+    }
+    return {};
+}
+
+void works_sign(const Trials& trials, bool in_words, bool tells) {
+    const Trial* last;
+    const Works w = trials_say(trials, &last);
+    if (w == Works::Unsaid) return;
+    const ui::Theme& t = ui::theme();
+    const ui::Color color = w == Works::Yes ? added_color() : w == Works::No ? removed_color() : t.text_muted;
+    ui::Style pair;
+    pair.dir = ui::Dir::Row;
+    pair.gap = 6;
+    pair.cross = ui::Align::Center;
+    const u64 id = ui::make_id("works_sign");
+    if (tells) {
+        char time[40], tip[200];
+        time_ago(last->ended, time);
+        format(tip, sizeof(tip), "%s%s%s%s", last->name, time[0] ? " \xC2\xB7 " : "", time, w == Works::Again ? ", poi ha scritto altro" : "");
+        ui::interact(id);
+        ui::tooltip(ui::frame_str(tip));
+    }
+    ui::begin(pair, id, "works_sign");
+    if (w == Works::Again) { // a ring that is open all around: it has to be filled again
+        ui::Color* kept = static_cast<ui::Color*>(ui::frame_alloc(sizeof(ui::Color), alignof(ui::Color)));
+        *kept = color;
+        ui::Style place;
+        place.w = place.h = ui::px(14);
+        ui::canvas(place, [](void* user, gfx::DrawList* list, ui::Rect r) {
+            constexpr u32 k_pieces = 7, k_steps = 4;
+            const f32 k = gfx::rect_h(r) / 16.0f, x = (r.x0 + r.x1) * 0.5f, y = (r.y0 + r.y1) * 0.5f, round = 5.4f * k;
+            for (u32 i = 0; i < k_pieces * k_steps; ++i) {
+                if (i % k_steps >= k_steps / 2) continue;
+                const f32 step = 6.283185f / (k_pieces * k_steps), a = static_cast<f32>(i) * step - 1.570796f, b = a + step;
+                gfx::draw_line(list, x + std::cos(a) * round, y + std::sin(a) * round, x + std::cos(b) * round, y + std::sin(b) * round, 1.5f * k, *static_cast<const ui::Color*>(user));
+            }
+        }, kept, 0, "again");
+    } else {
+        ui::icon(w == Works::Yes ? ui::Icon::Check : ui::Icon::Close, color, 14);
+    }
+    const Str words = works_words(trials);
+    if (in_words) {
+        ui::TextStyle said = ui::status_style();
+        said.color = color;
+        if (w == Works::No) said.font = t.font_medium;
+        ui::text(words, said);
+    } else {
+        ui::access_describe(AccessRole::Text, words);
+    }
+    ui::end();
+}
 
 void takes_veil(ui::Color color) {
     ui::Style veil;

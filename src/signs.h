@@ -2,6 +2,8 @@
 // The signs of Orbit, the same wherever they are. What needs the user is a full plate, in amber; what goes on by itself
 // is three small bars; what belongs to a repository has the color of that repository.
 
+#include "talk.h"
+
 #include "celere/celere.h"
 #include "celere/ui/editor.h"
 
@@ -17,6 +19,9 @@ void waiting_plate(u32 how_many, bool in_words = true); // else only the number
 void shell_sign();                              // before the name of a terminal that is not a chat
 void working_sign(ui::Color lit);             // the three bars of Celere, one lit at a time
 void line_counts(u32 added, u32 removed);     // "+12 -4", each in its color; nothing for none
+Str works_words(const Trials& trials);        // "Prove passate"; empty: it has tried nothing
+// The same, with its sign: how what it has done went, when it was tried last. `tells`: which command it was, to who stays on it.
+void works_sign(const Trials& trials, bool in_words = true, bool tells = false);
 void takes_veil(ui::Color color);             // over all of its parent: what is being dragged would go there
 bool clicked_twice(u64 id);                   // to be asked at each click on that widget: it is the second one in a moment
 void file_sign(Str name, bool faint = false); // what kind of file it is: two letters, or a small drawing

@@ -30,6 +30,7 @@ celere_add_tests(orbit2_tests
     tests/test_stages.cpp
     tests/test_story.cpp
     tests/test_talk.cpp
+    tests/test_trial.cpp
     src/claude_files.cpp
     src/commit_rows.cpp
     src/days.cpp
@@ -48,5 +49,6 @@ celere_add_tests(orbit2_tests
     src/stages.cpp
     src/story.cpp
     src/talk.cpp
+    src/trial.cpp
     src/wrote_line.cpp)
 target_include_directories(orbit2_tests PRIVATE src)

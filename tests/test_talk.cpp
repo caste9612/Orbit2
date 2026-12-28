@@ -2,6 +2,8 @@
 #include "talk_line.h"
 #include "test.h"
 
+#include "celere/core/arena.h"
+
 using namespace celere;
 using namespace orbit;
 
@@ -258,4 +260,140 @@ TEST(talk_words_without_the_signs_of_markdown) {
     CHECK(str_eq(plain("In [tema.cpp](src/tema.cpp:12), e in [due](b)."), "In tema.cpp, e in due."));
     CHECK(str_eq(plain("[x] fatto, a[1](2 e [solo questo"), "[x] fatto, a[1](2 e [solo questo"));
     CHECK(str_eq(plain("[**uno**](u)"), "uno"));
+}
+
+namespace {
+void line(Talk* t, const char* type, i32 second, const char* block, const char* more = "") {
+    char text[1600];
+    format(text, sizeof(text), R"({"type":"%s","timestamp":"2026-12-27T10:%02d:%02d.000Z","message":{"content":[%s]}%s})", type, second / 60, second % 60, block, more);
+    talk_line(t, text);
+}
+void runs(Talk* t, i32 second, const char* call, const char* command) {
+    char block[900];
+    format(block, sizeof(block), R"({"type":"tool_use","id":"%s","name":"Bash","input":{"command":"%s"}})", call, command);
+    line(t, "assistant", second, block);
+}
+void ends(Talk* t, i32 second, const char* call, const char* says, bool error = false, const char* more = "") {
+    char block[900];
+    format(block, sizeof(block), R"({"type":"tool_result","tool_use_id":"%s","is_error":%s,"content":"%s"})", call, error ? "true" : "false", says);
+    line(t, "user", second, block, more);
+}
+void edits(Talk* t, i32 second, const char* path) {
+    char block[900];
+    format(block, sizeof(block), R"({"type":"tool_use","id":"e%d","name":"Edit","input":{"file_path":"%s"}})", second, path);
+    line(t, "assistant", second, block);
+    char call[20];
+    format(call, sizeof(call), "e%d", second);
+    ends(t, second, call, "ok");
+}
+void asks(Talk* t, i32 second) {
+    char text[300];
+    format(text, sizeof(text), R"({"type":"user","timestamp":"2026-12-27T10:%02d:%02d.000Z","message":{"content":"Vai avanti."}})", second / 60, second % 60);
+    talk_line(t, text);
+}
+} // namespace
+
+TEST(talk_knows_how_it_was_tried_last) {
+    Scratch scratch;
+    Talk& t = *push_new<Talk>(scratch.arena);
+    const Trial* last;
+    CHECK(trials_say(t.trials) == Works::Unsaid);
+    asks(&t, 1);
+    edits(&t, 2, "D:/Ledge/src/a.cpp");
+    runs(&t, 3, "a", "ls src");
+    ends(&t, 4, "a", "12 passed");
+    CHECK(trials_say(t.trials) == Works::Unsaid); // it was not a test
+    runs(&t, 5, "b", "./celere.ps1 check | tail -3");
+    CHECK(trials_say(t.trials) == Works::Unsaid && t.trials.trying_count == 1);
+    ends(&t, 9, "b", "check: all 8 steps passed in 24 s");
+    CHECK(trials_say(t.trials, &last) == Works::Yes && str_eq(last->name, "celere check") && last->ended - last->began == 4 && !t.trials.trying_count);
+    asks(&t, 10); // of the whole conversation
+    CHECK(trials_say(t.trials) == Works::Yes);
+    edits(&t, 11, "D:/Ledge/PIANO.md");
+    edits(&t, 12, "C:\\\\Users\\\\io\\\\AppData\\\\Local\\\\Temp\\\\prova.py");
+    edits(&t, 13, "C:/Users/io/.claude/projects/x/memory/a.json");
+    CHECK(trials_say(t.trials) == Works::Yes); // of nothing that is tried
+    edits(&t, 14, "D:/Ledge/src/a.cpp");
+    CHECK(trials_say(t.trials) == Works::Again);
+    runs(&t, 15, "c", "./celere.ps1 check | tail -3");
+    ends(&t, 16, "c", "niente che si capisca");
+    CHECK(trials_say(t.trials) == Works::Again); // it cannot be told: it stays to be tried
+    runs(&t, 17, "d", "./celere.ps1 check");
+    ends(&t, 18, "d", "Exit code 1\\n2 of 81 tests FAILED", true);
+    CHECK(trials_say(t.trials, &last) == Works::No && last == &t.trials.test);
+    runs(&t, 19, "e", "./celere.ps1 check");
+    ends(&t, 20, "e", "The user doesn't want to proceed with this tool use.", true);
+    CHECK(trials_say(t.trials) == Works::No && !t.trials.trying_count); // it was not run
+}
+
+TEST(talk_tells_a_build_from_a_test) {
+    Scratch scratch;
+    Talk& t = *push_new<Talk>(scratch.arena);
+    const Trial* last;
+    asks(&t, 1);
+    runs(&t, 2, "a", "dotnet build");
+    ends(&t, 3, "a", "Compilazione completata.");
+    CHECK(trials_say(t.trials, &last) == Works::Yes && last == &t.trials.build);
+    runs(&t, 4, "b", "dotnet test");
+    ends(&t, 5, "b", "Non superato! - Non superati: 1. Superati: 11.");
+    CHECK(trials_say(t.trials, &last) == Works::No && last == &t.trials.test);
+    runs(&t, 6, "c", "dotnet build");
+    ends(&t, 7, "c", "Compilazione completata.");
+    CHECK(trials_say(t.trials) == Works::No); // it is built, and the test has not passed for that
+    runs(&t, 8, "d", "dotnet test");
+    ends(&t, 9, "d", "Superato! - Non superati: 0. Superati: 12.");
+    CHECK(trials_say(t.trials) == Works::Yes);
+    edits(&t, 10, "D:/A/a.cs");
+    runs(&t, 11, "e", "dotnet build");
+    ends(&t, 12, "e", "a.cs(3,1): error CS1002: ;");
+    CHECK(trials_say(t.trials, &last) == Works::No && last == &t.trials.build);
+    edits(&t, 13, "D:/A/a.cs");
+    runs(&t, 14, "f", "dotnet build");
+    ends(&t, 15, "f", "Compilazione completata.");
+    CHECK(trials_say(t.trials) == Works::Again); // the tests are of before
+}
+
+TEST(talk_follows_a_test_that_goes_on_by_itself) {
+    Scratch scratch;
+    Talk& t = *push_new<Talk>(scratch.arena);
+    asks(&t, 1);
+    runs(&t, 2, "a", "./celere.ps1 check");
+    ends(&t, 3, "a", "Command running in background with ID: b1", false, R"(,"toolUseResult":{"backgroundTaskId":"b1"})");
+    CHECK(t.trials.trying_count == 1 && trials_say(t.trials) == Works::Unsaid);
+    asks(&t, 4);
+    const auto notice = [&](const char* id, const char* summary) {
+        char text[700];
+        format(text, sizeof(text), R"({"type":"queue-operation","operation":"enqueue","timestamp":"2026-12-27T10:02:00.000Z","content":"<task-notification>\n<task-id>%s</task-id>\n<status>completed</status>\n<summary>%s</summary>\n</task-notification>"})", id, summary);
+        talk_line(&t, text);
+    };
+    notice("b2", "Background command \\\"x\\\" completed (exit code 0)");
+    CHECK(t.trials.trying_count == 1);
+    notice("b1", "Background command \\\"echo exit code 1; check\\\" completed (exit code 0)");
+    CHECK(!t.trials.trying_count && trials_say(t.trials) == Works::Yes);
+    runs(&t, 130, "c", "./celere.ps1 check");
+    ends(&t, 131, "c", "Command running in background with ID: b3", false, R"(,"toolUseResult":{"backgroundTaskId":"b3"})");
+    edits(&t, 132, "D:/Ledge/src/a.cpp");
+    notice("b3", "Background command \\\"x\\\" failed with exit code 1");
+    CHECK(trials_say(t.trials) == Works::Again && t.trials.test.how == Outcome::Failed); // written while it ran
+    runs(&t, 140, "d", "npm test");
+    talk_line(&t, R"({"type":"user","timestamp":"2026-12-27T10:02:30.000Z","message":{"content":[{"type":"text","text":"[Request interrupted by user]"}]}})");
+    CHECK(!t.trials.trying_count);
+}
+
+TEST(talk_reads_an_answer_in_parts_and_one_cut_short) {
+    Scratch scratch;
+    Talk& t = *push_new<Talk>(scratch.arena);
+    asks(&t, 1);
+    runs(&t, 2, "a", "npm test | tail");
+    line(&t, "user", 3, R"({"type":"tool_result","tool_use_id":"a","content":[{"type":"text","text":"12 passed"},{"type":"image"}]})");
+    CHECK(trials_say(t.trials) == Works::Yes);
+    runs(&t, 4, "b", "npm test | cat");
+    ends(&t, 5, "b", "<persisted-output>\\nPreview (first 2KB):\\n1 failed");
+    CHECK(trials_say(t.trials) == Works::Yes); // how it ended is not in there
+    runs(&t, 6, "c", "npm test | tail");
+    ends(&t, 7, "c", "[27/28] 3 failed");
+    CHECK(trials_say(t.trials) == Works::No);
+    helper_line(&t, R"({"type":"assistant","isSidechain":true,"timestamp":"2026-12-27T10:00:08.000Z","message":{"content":[{"type":"tool_use","id":"h","name":"Bash","input":{"command":"npm test"}}]}})");
+    helper_line(&t, R"({"type":"user","isSidechain":true,"timestamp":"2026-12-27T10:00:09.000Z","message":{"content":[{"type":"tool_result","tool_use_id":"h","content":"12 passed"}]}})");
+    CHECK(trials_say(t.trials) == Works::Yes); // tried by one it had sent to work
 }
