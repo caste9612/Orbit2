@@ -109,10 +109,12 @@ $s = 0; [void](Add-Type -PassThru -Name Q -Namespace T -MemberDefinition '[DllIm
 - **Ciò che migliora l'editor si fa nel framework**, mai in una copia: lo prende anche Stilo.
 - **Le novità di aspetto si mostrano con poche figure ferme**, su forme già note, senza niente che chieda una
   legenda. La base sono le sei figure della tavola 32. Le tavole sono pagine in
-  `D:\Progetti\Github\Celere\design` (`proposte-NN.html`; la prossima è la 39), e non si registrano in git.
+  `D:\Progetti\Github\Celere\design` (`proposte-NN.html`; la prossima è la 42), e non si registrano in git.
 - **Mai avviare `claude` in una prova:** consuma. C'è `tests/fake-claude.ps1`, con una `CLAUDE_CONFIG_DIR` fatta apposta.
 - **Le chat aperte sono lavoro dell'utente.** `preview` chiude la finestra aperta prima, e con lei le chat che
   ci girano dentro: non si rilancia senza chiederlo («Per cominciare», sopra).
+- **Una pagina HTML è di altri:** i suoi script girano, come in un browser, ma non va da nessuna parte da sola e non chiede niente al
+  programma. Ciò che dice (`heard`, in `html.cpp`) si prende come un numero e basta; un file del disco si apre nel browser solo dal suo menu.
 - **Dei file di Claude si legge solo ciò che serve:** `sessions/<processo>.json` e, delle chat aperte, l'ultimo turno
   della conversazione (che cosa è stato chiesto, che cosa ha detto o domandato, quali file). Delle altre conversazioni dello stesso repository
   il nome e l'ultima richiesta, e solo quando l'utente apre «Riprendi una chat». Niente ne esce né si salva. I file `.key` accanto e le
@@ -155,6 +157,7 @@ src/days_page.*        la pagina dei giorni
 src/clock.*            che ora è, e come si dice; nelle fotografie sta ferma
 src/sheets.*           i fogli di un repository: aprire, salvare, seguire chi altro li scrive, le righe cambiate
 src/page.*             un Markdown letto come pagina, al posto del suo testo
+src/html.*             un HTML come nel browser, al posto del suo testo: il motore di Windows, avviato con la prima pagina e chiuso 30 s dopo l'ultima
 src/link_path.*        dove porta un collegamento scritto in un file (solo testo)
 src/notes.*            quale pezzo degli appunti va alla chat (solo testo)
 src/signs.*            i segni, uguali dappertutto: colori, targa, chi lavora, tipo di file
@@ -163,7 +166,7 @@ src/layout.*           quante colonne di chat, quante in ognuna, e quale sta acc
 src/session.*          ciò che era aperto, come testo
 src/scene.*            stati inventati, per le fotografie
 mappa/                 la mappa del lavoro: mappa.json dice le funzioni, il loro stato e i loro scatti; mappa.ps1 li scatta e controlla; pagina.html li mostra
-tests/                 i test; e2e.ps1, il giro intero con il finto Claude (in debug, dove sono le asserzioni); golden, le schermate approvate
+tests/                 i test; e2e.ps1, il giro intero con il finto Claude (in debug, dove sono le asserzioni); hands-on-window.ps1, le mani in una pagina HTML senza toccare quelle dell'utente; golden, le schermate approvate
 ```
 
 Ciò che era aperto sta in `%LOCALAPPDATA%\orbit2\session.txt`; gli appunti, e ciò che non si è potuto salvare, in `notes` lì accanto.

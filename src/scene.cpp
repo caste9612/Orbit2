@@ -193,8 +193,8 @@ void scene_make(Model* m, Str name) {
     add_chat(m, 0, "Terminale", Doing::Working);
     add_chat(m, 2, "Ricerca nei file", Doing::Resting);
     const bool all = str_eq(name, "tutte"), days = str_eq(name, "giorni"), notes = str_eq(name, "appunti"), picture = str_eq(name, "immagine"),
-               page = str_eq(name, "pagina"), razor = str_eq(name, "razor"), drawing = str_eq(name, "disegno"),
-               file = str_eq(name, "file") || str_eq(name, "scontro") || picture || page || razor || drawing, many = str_eq(name, "tanti"), runs = str_eq(name, "esegue");
+               page = str_eq(name, "pagina"), razor = str_eq(name, "razor"), drawing = str_eq(name, "disegno"), html = str_eq(name, "html"),
+               file = str_eq(name, "file") || str_eq(name, "scontro") || picture || page || razor || drawing || html, many = str_eq(name, "tanti"), runs = str_eq(name, "esegue");
     if (str_eq(name, "molte")) { // more repositories than there is room for
         constexpr const char* k_more[] = {"microscopio.net", "Banco", "Tavolo luminoso", "dotfiles", "Compressore", "un-progetto-dal-nome-che-non-finisce-mai", "Appunti", "Sito"};
         for (const char* more : k_more) {
@@ -245,7 +245,7 @@ void scene_make(Model* m, Str name) {
     }
     m->repos[1].files = files_open(m->repos[1].folder);
     char paths[1024];
-    format(paths, sizeof(paths), "%s%s", k_paths, many ? "src/pannelli/barra.cpp\n" : ""); // two with the same name
+    format(paths, sizeof(paths), "%s%s", k_paths, many ? "src/pannelli/barra.cpp\n" : html ? "docs/temi.html\n" : ""); // two with the same name
     files_invent(m->repos[1].files, paths, "docs\nsrc\n", k_status, k_lines, many ? "" : "src/tema_chiaro.cpp\n");
     files_invent_days(m->repos[1].files, k_history_lines);
     PastChat past[5];
@@ -277,6 +277,7 @@ void scene_make(Model* m, Str name) {
         Sheets* sheets = repo_sheets(m, &m->repos[1]);
         if (page) sheets_invent(sheets, k_notes, "README.md", k_readme, k_readme_hunks);
         else if (drawing) sheets_invent(sheets, k_notes, "tests/golden/volume.svg", k_drawing, "");
+        else if (html) sheets_invent(sheets, k_notes, "docs/temi.html", "<!DOCTYPE html>\n<html lang=\"it\">\n", ""); // (tests/golden/temi.html)
         else if (razor) sheets_invent(sheets, k_notes, "src/Misure.razor", k_razor, "");
         else sheets_invent(sheets, k_notes, "src/tema.cpp", k_code, k_hunks);
         if (picture) sheets_invent_picture(sheets, "assets/orbit2.png");

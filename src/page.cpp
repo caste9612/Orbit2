@@ -1,5 +1,6 @@
 #include "page.h"
 
+#include "html.h"
 #include "link_path.h"
 #include "signs.h"
 
@@ -14,12 +15,14 @@ constexpr u32 k_longest_page = 2u << 20; // past it, it is a text: nobody reads 
 bool page_can(const Sheet& sheet) {
     const Document& d = sheet.text;
     return sheet.path[0] && sheet.there && !sheet.picture && !d.loading && d.state == DocState::Ready && buffer_len(d.buffer) &&
-           (gfx::image_is_drawing(sheet.path) || (d.language == Language::Markdown && buffer_len(d.buffer) <= k_longest_page));
+           (gfx::image_is_drawing(sheet.path) || (sheet.whole && html_is(sheet.path)) || (d.language == Language::Markdown && buffer_len(d.buffer) <= k_longest_page));
 }
 
 bool page_shown(const Sheet& sheet) { return !sheet.writing && page_can(sheet); }
 
 bool drawing_shown(const Sheet& sheet) { return page_shown(sheet) && gfx::image_is_drawing(sheet.path); }
+
+bool html_shown(const Sheet& sheet) { return page_shown(sheet) && html_is(sheet.path); }
 
 void page_turn(Sheet* sheet, bool as_page) {
     if (as_page == page_shown(*sheet)) return;

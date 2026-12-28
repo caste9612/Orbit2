@@ -4,7 +4,7 @@
 
 set(APP_NAME    "orbit2")       # name of the .exe and of the build target: lower case, no spaces
 set(APP_TITLE   "Orbit 2")    # window title and product name
-set(APP_VERSION "0.14.1")     # major.minor.patch
+set(APP_VERSION "0.15.0")     # major.minor.patch
 set(APP_COMPANY "")
 set(APP_ICON    "${CMAKE_CURRENT_LIST_DIR}/assets/orbit2.ico")
 # The name the taskbar knows the application by, "Company.Product", never shown: its windows and its
@@ -36,6 +36,7 @@ set(APP_SOURCES
     src/git_news.cpp
     src/git_start.cpp
     src/home.cpp
+    src/html.cpp
     src/inside.cpp
     src/layout.cpp
     src/lettering.cpp
@@ -79,4 +80,4 @@ set(APP_OPEN_WITH OFF)
 # files the application's build puts next to the executable (a library, say). Usually none.
 set(APP_FILES)
 # The web panel, an experiment (docs/web.md): ON for an application with a web page in its window.
-set(APP_WEB OFF)
+set(APP_WEB ON)

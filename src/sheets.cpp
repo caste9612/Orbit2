@@ -2,6 +2,7 @@
 
 #include "celere/core/parse.h"
 #include "disk.h"
+#include "html.h"
 
 namespace orbit {
 namespace {
@@ -222,10 +223,15 @@ void update(Sheets* s, Sheet* sheet, const Files* files) {
             const u32 end = buffer_line_end(d->buffer, buffer_line_of(d->buffer, d->caret.at)), start = d->caret.at;
             ui::editor_select(d, min_of(start + sheet->go_piece.from, end), min_of(start + sheet->go_piece.to, end));
         }
-        if (sheet->go_piece.to > sheet->go_piece.from || gfx::image_is_drawing(sheet->path)) sheet->writing = true; // the words that were looked for are seen in the text
+        // The words that were looked for are seen in the text; and so is a line of what is drawn, which has none.
+        if (sheet->go_piece.to > sheet->go_piece.from || gfx::image_is_drawing(sheet->path) || (html_is(sheet->path) && !sheet->go_change)) sheet->writing = true;
         sheet->page_line = sheet->go_to;
         sheet->go_to = -1;
         sheet->go_change = false;
+    }
+    if (html_is(sheet->path) && sheet->whole_of != d->buffer.revision + 1) {
+        sheet->whole_of = d->buffer.revision + 1;
+        sheet->whole = html_whole(*d);
     }
     if (d->buffer.revision != sheet->seen) {
         sheet->seen = d->buffer.revision;
@@ -344,6 +350,7 @@ void tell_pictures(Sheets* s, const FilesTold& told) {
 void sheets_update(Sheets* s, const Files* files, bool shown) {
     s->in_view = true;
     tell_pictures(s, files_told(files));
+    html_told(s->repository, files_told(files));
     if (s->wanted[0]) open_wanted(s);
     if (shown) wake(s, sheet_now(s));
     for (u32 i = 0; i < s->count; ++i)

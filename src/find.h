@@ -13,6 +13,7 @@ using namespace celere;
 struct Searched {
     edit::Document* text;
     ui::Reader* page = nullptr; // it is this that is in front
+    bool html = false;          // or this same text, as a browser shows it
 };
 void find_open(const Searched& in, bool replacing = false); // with what is selected there, if it is in one line
 void line_open(edit::Document* d);                         // the line to go to
@@ -22,6 +23,7 @@ void find_light(Str words);        // what is looked for in all the files is lit
 // Before the text is declared, one after the other. The second is true while the keyboard is in the strip.
 void find_look(edit::Document* d, ui::EditorLook* look, ui::EditorInput* in, ui::Color color);
 void find_look(ui::Reader* page); // the same, for a page
+void find_look_html();            // and for one that the browser shows
 bool find_strip(const Searched& in, f32 width, bool* closed);
 // The same, for the line to go to: `leaves`, the keyboard goes back to the text.
 bool line_strip(edit::Document* d, bool* leaves);

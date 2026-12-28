@@ -12,6 +12,7 @@
 #include "explorer.h"
 #include "find.h"
 #include "home.h"
+#include "html.h"
 #include "inside.h"
 #include "layout.h"
 #include "link_path.h"
@@ -620,7 +621,7 @@ void commands() {
         // A page is searched as it is read; what is changed is in the text.
         if (text && (((g.beside.in_notes || g.beside.in_file || elsewhere) && ui::command(k_find)) || g.beside.find)) {
             if (drawing_shown(*sheet)) page_turn(sheet, false); // there are no words in it
-            find_open({&sheet->text, page_shown(*sheet) ? &sheet->page : nullptr});
+            find_open({&sheet->text, page_shown(*sheet) && !html_shown(*sheet) ? &sheet->page : nullptr, html_shown(*sheet)});
         }
         if (text && (((g.beside.in_notes || g.beside.in_file || elsewhere) && ui::command(k_replace)) || g.beside.replace)) {
             page_turn(sheet, false);
@@ -638,10 +639,10 @@ void commands() {
         const bool in_file = text && sheet->path[0] && (g.beside.in_file || elsewhere);
         const bool after = (in_file && ui::command(k_change_next)) || (text && g.beside.change > 0);
         const bool before = (in_file && ui::command(k_change_before)) || (text && g.beside.change < 0);
-        if ((after || before) && drawing_shown(*sheet)) page_turn(sheet, false); // the lines that have changed are in its text
+        if ((after || before) && (drawing_shown(*sheet) || html_shown(*sheet))) page_turn(sheet, false); // the lines that have changed are in its text
         if (after) sheet_next_change(sheet, true);
         if (before) sheet_next_change(sheet, false);
-        if (text && find_is_open() && (g.beside.in_notes || g.beside.in_file)) {
+        if (text && find_is_open() && (g.beside.in_notes || g.beside.in_file || elsewhere)) {
             if (ui::shortcut(Key::F3)) find_step(1);
             if (ui::shortcut(Key::F3, Mod_Shift)) find_step(-1);
         }
@@ -1030,14 +1031,14 @@ i32 line_of(Str word) { // "src/main.cpp:41:7" is of line 40, from 0; -1: it doe
 
 // A link is what a program wrote. An address of the web is opened; a file is shown beside the chats, or in the Explorer of Windows
 // if it is of another folder, and never opened, since opening a program starts it; anything else is left alone.
-void open_outside(Str what, bool is_file) {
+void open_outside(Str what, bool is_file, bool is_page = false) {
     static struct {
         char what[2048];
         bool is_file;
         JobHandle job;
     } opening;
     if (app::unattended() || !job_done(opening.job) || what.len >= sizeof(opening.what)) return;
-    if (!is_file && !begins_with(what, "https://") && !begins_with(what, "http://") && !begins_with(what, "mailto:")) return;
+    if (!is_file && !is_page && !begins_with(what, "https://") && !begins_with(what, "http://") && !begins_with(what, "mailto:")) return;
     format(opening.what, sizeof(opening.what), "%s", what);
     opening.is_file = is_file;
     opening.job = job_start([](void*) { opening.is_file ? os::shell_show(opening.what) : os::shell_open(opening.what); }, nullptr);
@@ -1053,6 +1054,11 @@ void open_link(Repo* repo, const ui::TerminalSignal& signal) {
     }
     if (!signal.is_file) open_outside(signal.link, false);
     else if (file_of(r, signal.link, path)) open_outside(path, true);
+}
+
+// A page of the disk, where the user reads those of the web: only from the menu of that page.
+void open_in_browser(const char* file) {
+    if (html_is(file)) open_outside(file, false, true);
 }
 
 // The same, for one of a page: a file is opened beside it, a folder is found in the tree.
@@ -1600,6 +1606,8 @@ void init(void*) {
         os::dir_create(folder);
         format(path, sizeof(path), "%s/pictures", folder);
         paste_init(path);
+        format(path, sizeof(path), "%s/web", folder);
+        html_init(path);
         format(path, sizeof(path), "%s/session.txt", folder);
     } else if (!app::unattended()) {
         Scratch scratch;
@@ -1678,6 +1686,7 @@ void frame(void*) {
             if (g.beside.larger) text_larger(g.beside.larger, true);
             if (g.beside.send) send_notes(r);
             if (g.beside.link.len) open_page_link(r, g.beside.link);
+            if (g.beside.outside) open_in_browser(sheet_now(r->sheets)->text.path);
             if (g.beside.close) turn_beside(r);
             if (both)
                 if (const Drag* drag = border_line(other, true, wide, 0)) {
@@ -1695,6 +1704,7 @@ void frame(void*) {
     }
     moving_name();
     ui::end();
+    html_frame_end();
     questions();
     explorer_questions(&g.model);
     if (PastChat past; resume_dialog(g.model, window_room().height, &past)) resume(past);
@@ -1712,6 +1722,7 @@ bool can_close(void*) {
 void session_ending(void*) { model_save_now(&g.model); }
 
 void shutdown(void*) {
+    html_close();
     resume_close();
     lettering_close();
     find_close();

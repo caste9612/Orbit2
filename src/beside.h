@@ -18,6 +18,7 @@ struct BesideSignal {
     bool in_notes = false, in_file = false; // the keyboard is there
     bool paste_other = false; // in the notes, files or a picture
     i32 turn = 0;   // of a Markdown: to read it as a page (1), or to write in it (-1)
+    bool outside = false; // the page, in the browser of the user
     Str link;       // clicked in a page: where it leads is for link_path to say
     i32 change = 0; // to the next lines that have changed (1), or to those before (-1)
     i32 larger = 0; // the text, by so much: the wheel was turned with Ctrl

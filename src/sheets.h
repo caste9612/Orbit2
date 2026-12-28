@@ -35,7 +35,9 @@ struct Sheet {
     bool go_change = false; // or to the first of the lines that have changed, as soon as git has said which
     u64 seen = 0, tried = 0; // the revisions of the text: the last one seen, and the last one saved without being asked
     f64 edited = 0;          // when it was changed last
-    bool writing = false;    // of a Markdown, or a drawing: its text is on the screen, and not the page it is (page.h)
+    bool whole = false;      // an HTML that is a page of its own (html_whole), as it was at...
+    u64 whole_of = 0;        // ...this revision, and one
+    bool writing = false;    // of a Markdown, a drawing or an HTML: its text is on the screen, and not the page it is (page.h)
     ui::Reader page;
     app::PagePictures pictures; // those of the page
     bool paged = false;      // there is one

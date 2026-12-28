@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Tema chiaro e tema scuro</title>
+<style>
+  :root { color-scheme: dark; --a: #e8a33d; --linea: #2c2f36; }
+  body { margin: 0; min-height: 100vh; box-sizing: border-box; padding: 28px 30px 60px; background: linear-gradient(160deg, #1d2027, #14161a 55%); color: #d7dae0; font: 15px/1.55 "Segoe UI", sans-serif; }
+  h1 { margin: 0; font-size: 27px; font-weight: 600; letter-spacing: -.01em; }
+  h1 + p { margin: 6px 0 24px; color: #8b919d; }
+  .due { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  figure { margin: 0; border: 1px solid var(--linea); border-radius: 12px; overflow: hidden; box-shadow: 0 10px 26px #0007; }
+  .schermo { height: 122px; display: flex; flex-direction: column; justify-content: flex-end; }
+  .barra { display: flex; align-items: center; gap: 7px; height: 24px; padding: 0 9px; font-size: 11px; }
+  .barra i { width: 9px; height: 9px; border-radius: 3px; background: currentColor; opacity: .55; }
+  .barra b { margin-left: auto; font-weight: 600; }
+  .chiaro { background: linear-gradient(135deg, #9fc3e8, #e9d9c8); } .chiaro .barra { background: #f4f4f6; color: #26282d; }
+  .scuro { background: linear-gradient(135deg, #22304a, #4a2f45); } .scuro .barra { background: #18181a; color: #dcdce0; }
+  figcaption { padding: 9px 12px; background: #1b1e23; font-size: 13px; }
+  h2 { margin: 30px 0 12px; font-size: 17px; }
+  .riga { display: grid; grid-template-columns: 76px 1fr 52px; gap: 12px; align-items: center; margin: 9px 0; font-size: 13px; }
+  .riga span { height: 9px; border-radius: 5px; background: linear-gradient(90deg, #6f5320, var(--a)); }
+  .riga em { font-style: normal; text-align: right; color: #8b919d; font-variant-numeric: tabular-nums; }
+  a { color: #7db4f0; }
+</style>
+</head>
+<body>
+<h1>Tema chiaro e tema scuro</h1>
+<p>La stessa barra, con gli stessi grigi di Stilo.</p>
+<div class="due">
+  <figure><div class="schermo chiaro"><div class="barra"><i></i><i></i><i></i><b>12:00</b></div></div><figcaption>Chiaro</figcaption></figure>
+  <figure><div class="schermo scuro"><div class="barra"><i></i><i></i><i></i><b>12:00</b></div></div><figcaption>Scuro</figcaption></figure>
+</div>
+<h2>Il contrasto delle scritte</h2>
+<div class="riga">Orologio<span style="width:92%"></span><em>12,4</em></div>
+<div class="riga">Volume<span style="width:81%"></span><em>10,9</em></div>
+<div class="riga">Rete<span style="width:63%"></span><em>8,5</em></div>
+<div class="riga">Spento<span style="width:34%"></span><em>4,6</em></div>
+<h2>Come si sceglie</h2>
+<p>Dalle impostazioni, o con il tema di Windows. Le regole sono in <a href="temi.md">temi.md</a>.</p>
+</body>
+</html>

@@ -5,12 +5,12 @@
 #
 # In debug, where the assertions are: a text given a number it does not use shows only there.
 #
-#     ./tests/e2e.ps1 [-Config release] [-Round again|arranges|days|files|helpers|indents|names|pictures|returns|shells|terminal|waits|writes]
-param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'days', 'files', 'helpers', 'indents', 'names', 'pages', 'pictures', 'returns', 'shells', 'terminal', 'waits', 'writes')][string]$Round = '')
+#     ./tests/e2e.ps1 [-Config release] [-Round again|arranges|days|files|helpers|html|indents|names|pictures|returns|shells|terminal|waits|writes]
+param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'days', 'files', 'helpers', 'html', 'indents', 'names', 'pages', 'pictures', 'returns', 'shells', 'terminal', 'waits', 'writes')][string]$Round = '')
 $ErrorActionPreference = 'Stop'
 if (-not $Round) {
     $me = $PSCommandPath
-    $rounds = 'again', 'arranges', 'days', 'files', 'helpers', 'indents', 'names', 'pages', 'pictures', 'returns', 'shells', 'terminal', 'waits', 'writes'
+    $rounds = 'again', 'arranges', 'days', 'files', 'helpers', 'html', 'indents', 'names', 'pages', 'pictures', 'returns', 'shells', 'terminal', 'waits', 'writes'
     $results = $rounds | ForEach-Object -ThrottleLimit 10 -Parallel {
         $said = & (Get-Process -Id $PID).Path -NoProfile -File $using:me -Config $using:Config -Round $_ 2>&1 | Out-String
         [pscustomobject]@{ Round = $_; Said = $said; Code = $LASTEXITCODE }
@@ -139,6 +139,100 @@ if ($Round -eq 'again') {
     Run @('--wait', '900', '--key', 'Ctrl+Shift+G', '--wait', '1800') 'commits with very long names' 1.9
     Check 'commits with very long names are cut' ($code -eq 0 -and $tree -match 'listitem "Oggi: 2 file\. fffff')
     if ($failed) { $tree }
+} elseif ($Round -eq 'html') {
+    # An HTML is what a browser shows, with the browser that is part of Windows. What it draws is not in the tree of the window: its
+    # colours are looked at, and the hands are messages to that window.
+    . "$PSScriptRoot\hands-on-window.ps1"
+    $null = New-Item -ItemType Directory -Force "$work\Misure\docs"
+    $band = { param($c, $more = '') "<div style='height:1000px;background:#$c'>$more</div>" }
+    $page = { param($inside) "<!DOCTYPE html><html><head><link rel='stylesheet' href='stile.css'><style>*{margin:0}</style></head><body>$inside</body></html>" }
+    [IO.File]::WriteAllText("$work\Misure\docs\stile.css", 'body { background: #204060 }')
+    [IO.File]::WriteAllText("$work\Misure\docs\uno.html", (& $page "<div style='height:300px'></div><a href='due.html#fondo' style='display:block;height:300px;background:#804020'></a><div style='height:900px'></div>$(& $band '208040')"))
+    [IO.File]::WriteAllText("$work\Misure\docs\due.html", (& $page "$(& $band '602080')<div id='fondo'>$(& $band 'a0a020')</div>$(& $band '602080' '<p>Una prova, due prove e una prova; la prova.</p>')"))
+    [IO.File]::WriteAllText("$work\Misure\docs\pezzo.html", '<li class="riga">{{ nome }}</li>')
+    "repo $work\Misure`nbeside 500 open`nfile docs/uno.html`nfile docs/pezzo.html`nsheet 1`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
+    $start = [Diagnostics.ProcessStartInfo]::new($exe)
+    foreach ($a in '--background', '--size', '1200x700', '--scale', '1', '--claude', $fake, '--data', "$work\data", '--instance', 'e2e-html') { $start.ArgumentList.Add($a) }
+    $start.UseShellExecute = $false
+    $start.Environment['CLAUDE_CONFIG_DIR'] = "$work\config"
+    $p = [Diagnostics.Process]::Start($start)
+    $window = [IntPtr]::Zero
+    $x = 500; $y = 200 # in the page, near its top
+    function Sees([string]$colour, [double]$seconds = 6, [int]$atY = $y) { # a point of the page becomes of that colour
+        $until = [DateTime]::Now.AddSeconds($seconds)
+        do {
+            if ($script:window -eq [IntPtr]::Zero -and ($script:window = [OnWindow]::Of($p.Id)) -ne [IntPtr]::Zero) { [OnWindow]::Apart($script:window, -20000, -20000) }
+            if ($script:window -ne [IntPtr]::Zero -and ($script:seen = [OnWindow]::Colour($script:window, $x, $atY)) -eq $colour) { return $true }
+            Start-Sleep -Milliseconds 60
+        } while ([DateTime]::Now -lt $until -and -not $p.HasExited)
+        $false
+    }
+    function Tree { (& "$root\celere.ps1" access tree -ProcessId $p.Id 6>$null | Out-String) -replace '\x1b\[[0-9;]*m', '' }
+    function Reads([string]$what, [double]$seconds = 5) { # the window says it, soon
+        $until = [DateTime]::Now.AddSeconds($seconds)
+        do { if ((Tree) -match $what) { return $true }; Start-Sleep -Milliseconds 100 } while ([DateTime]::Now -lt $until)
+        $false
+    }
+    Check 'an HTML is a page, with its style sheet' (Sees '204060' 15)
+    [IO.File]::WriteAllText("$work\Misure\docs\stile.css", 'body { background: #406020 }')
+    Check 'its style sheet is written again by another program: it is seen' (Sees '406020')
+    $there = $false # what comes while a page is read again the browser lets go: one turns the wheel once more
+    for ($i = 0; $i -lt 5 -and -not $there; ++$i) {
+        1..12 | ForEach-Object { [OnWindow]::WheelPage($window, $x, $y, -1) }
+        $there = Sees '208040' 1.5
+    }
+    Check 'the wheel goes through it' $there
+    $null = [OnWindow]::ClickPage($window, $x, $y, $true)
+    Start-Sleep -Milliseconds 700
+    $tree = Tree
+    Check 'the right button has the menu of the program, over the page' ($tree -match 'menuitem "Seleziona tutto"' -and $tree -match 'menuitem "Apri nel browser"')
+    Check 'and it is seen' ([OnWindow]::Colour($window, ($x + 60), ($y + 30)) -ne '208040')
+    $null = [OnWindow]::ClickPage($window, 300, 600, $false) # away from it
+    Start-Sleep -Milliseconds 500
+    Check 'a click in the page closes it' ((Tree) -notmatch 'menuitem "Seleziona tutto"')
+    $was = [IO.File]::ReadAllText("$work\Misure\docs\uno.html")
+    [IO.File]::WriteAllText("$work\Misure\docs\uno.html", $was.Replace('208040', '308050'))
+    Check 'it is written again: one is where one was' (Sees '308050')
+    $there = $false
+    for ($i = 0; $i -lt 5 -and -not $there; ++$i) {
+        1..12 | ForEach-Object { [OnWindow]::WheelPage($window, $x, $y, 1) }
+        $there = Sees '804020' 2 450 # the link, where it is when the page is at its top
+    }
+    for ($i = 0; $i -lt 5 -and $there; ++$i) {
+        $null = [OnWindow]::ClickPage($window, $x, 450, $false)
+        if ($there = Sees 'a0a020' 3) { break }
+        $there = Sees '804020' 0.1 450 # still there: that click was let go
+    }
+    Check 'a link opens the other page, at its place' $there
+    $tree = Tree
+    Check 'in a tab of its own' ($tree -match 'tabs "due\.html"' -and $tree -match 'tabs "uno\.html"')
+    # At rest it costs nothing; and what was looked at is let go when one goes back to the text.
+    Start-Sleep -Milliseconds 1500
+    $p.Refresh(); $before = $p.TotalProcessorTime
+    Start-Sleep -Seconds 2
+    $p.Refresh()
+    Check 'with a page in it, a still window does nothing' (($p.TotalProcessorTime - $before).TotalMilliseconds -lt 40)
+    # The strip that looks for something is the one of every file, and its keys are good also from the page.
+    $press = { param($what, $node, $value = '') & "$root\celere.ps1" access do $what $node $value -ProcessId $p.Id *>&1 | Out-Null }
+    & $press invoke 'Cerca nel file'
+    $null = Reads 'edit "Cerca'
+    & $press set 'Cerca' 'prova'
+    Check 'what one looks for is found in the page' (Reads 'text "1 di 3"')
+    $null = [OnWindow]::ClickPage($window, $x, 500, $false) # the keyboard is in the page
+    Start-Sleep -Milliseconds 300
+    [OnWindow]::KeyPage($window, 0x72) # F3
+    Check 'and F3 in the page goes to the next one' (Reads 'text "[23] di 3"')
+    $tree = Tree
+    & $press invoke 'Scrivi'
+    Check 'the text of it is one press away' (Reads 'button "Guarda"')
+    if ($failed) { $tree -split "`n" | Select-String 'edit |text "\d+ di|button "(Guarda|Scrivi)' | ForEach-Object Line }
+    [void]$p.CloseMainWindow()
+    Check 'it ends well' ($p.WaitForExit(8000) -and $p.ExitCode -eq 0)
+    if (-not $p.HasExited) { $p.Kill() }
+    Start-Sleep -Milliseconds 300
+    $left = @(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.CommandLine -like "*$Config-html*" })
+    Check 'and leaves no browser behind' (-not $left.Count)
+    $titles = @(); $log = ''
 } elseif ($Round -eq 'indents') {
     "repo $work\Misure`nchat $([guid]::NewGuid()) Prova del titolo`nbeside 500 open`nfile src/misure.cpp`nsheet 1`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
     Run @('--wait', '1500', '--click', '307,91', '--key', 'End', '--type', ' {', '--key', 'Enter', '--type', 'x;', '--key', 'Enter', '--type', '}', '--wait', '200', '--key', 'Ctrl+S', '--wait', '700') 'a block is written'

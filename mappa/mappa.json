@@ -1,6 +1,6 @@
 {
   "nome": "Orbit 2",
-  "adesso": "Un Markdown si legge come una pagina, e ogni chat dice che cosa sta facendo. Da provare per primi: aprire un .md dall'albero, come disporre le chat, sostituire in un file, Alt+Z per le righe lunghe.",
+  "adesso": "Un HTML si apre come nel browser, accanto alle chat. Da provare per primi: aprire un .html dall'albero e seguirne i collegamenti, un .md, come disporre le chat, sostituire in un file.",
   "versioni": [
     { "numero": "0.1.0", "commit": "9be0712", "cosa": "Repository e chat affiancate", "stato": "approvata" },
     { "numero": "0.2.0", "commit": "ccd473c", "cosa": "L'explorer a colori, il terminale \u00aba filo\u00bb", "stato": "approvata" },
@@ -34,7 +34,8 @@
     { "numero": "0.13.1", "commit": "9d4f69f", "cosa": "Le pagine si leggono meglio in poco spazio, e le loro immagini seguono i file", "stato": "da-provare", "schermata": "pagina" },
     { "numero": "0.13.2", "commit": "d536af7", "cosa": "Le tabelle nella colonna stretta non spezzano le parole", "stato": "da-provare", "schermata": "pagina" },
     { "numero": "0.14.0", "commit": "e81a69f", "cosa": "Le righe lunghe del codice vanno a capo con Alt+Z", "stato": "da-provare", "schermata": "righe-a-capo" },
-    { "numero": "0.14.1", "commit": "71f4497", "cosa": "Un file tutto su una riga ha tutti i suoi colori", "stato": "da-provare", "schermata": "righe-a-capo" }
+    { "numero": "0.14.1", "commit": "71f4497", "cosa": "Un file tutto su una riga ha tutti i suoi colori", "stato": "da-provare", "schermata": "righe-a-capo" },
+    { "numero": "0.15.0", "commit": "0000000", "cosa": "Un HTML si apre come nel browser", "stato": "da-provare", "schermata": "html" }
   ],
   "parti": [
     {
@@ -202,7 +203,18 @@
           "comandi": ["k_read"], "schermate": ["pagina", "pagina-cerca", "pagina-testo", "pagina-menu"], "prove": ["test_link_path", "e2e pages"], "codice": ["src/page.*", "src/link_path.*"],
           "filo": [ { "scena": "pagina", "misura": "1500x860", "ritaglio": ["beside"], "gesto": "Clic nell'explorer" },
                     { "scena": "pagina", "misura": "1500x860", "azioni": "--key Ctrl+Shift+V", "ritaglio": ["beside"], "gesto": "\u00abScrivi\u00bb, o Ctrl+Maiusc+V" },
-                    { "scena": "pagina", "misura": "1500x860", "azioni": "--click 600,300 --key Ctrl+F --type volume --key Enter", "ritaglio": ["beside"], "gesto": "Ctrl+F cerca ci\u00f2 che si legge" } ] }
+                    { "scena": "pagina", "misura": "1500x860", "azioni": "--click 600,300 --key Ctrl+F --type volume --key Enter", "ritaglio": ["beside"], "gesto": "Ctrl+F cerca ci\u00f2 che si legge" } ] },
+        { "id": "file-html", "nome": "Un HTML come nel browser", "da": "0.15.0", "stato": "da-provare",
+          "cosa": "Un .html si apre com'\u00e8 davvero, con stile, immagini e script. Si aggiorna quando cambia, lui o ci\u00f2 di cui \u00e8 fatto, e resta dove si era. I collegamenti aprono i file del repository; Ctrl+F cerca nella pagina; \u00abScrivi\u00bb porta al codice. Un pezzo di pagina (un componente, un modello) resta codice.",
+          "decisione": "\u00abLa pagina vera\u00bb, con il motore di Edge che \u00e8 gi\u00e0 in Windows: 169 MB finch\u00e9 \u00e8 aperta, niente quando non c'\u00e8",
+          "schermate": ["html"], "prove": ["e2e html"], "codice": ["src/html.*"],
+          "filo": [ { "scena": "html", "misura": "1500x860", "azioni": "--frames 12", "ritaglio": ["beside"], "gesto": "Clic nell'explorer" } ] },
+        { "id": "file-html-indica", "nome": "Indicare un punto della pagina alla chat", "stato": "da-fare",
+          "cosa": "Un clic su un pezzo della pagina e finisce negli appunti, con file e riga. Prima la tavola 42.", "decisione": "Scelto dall'utente il 28 dicembre" },
+        { "id": "file-html-siti", "nome": "Vedere i siti in sviluppo", "stato": "da-fare",
+          "cosa": "Un indirizzo di questo PC (localhost:4200) nella stessa colonna. Prima la tavola 42.", "decisione": "Scelto dall'utente il 28 dicembre" },
+        { "id": "file-html-ritocca", "nome": "Ritoccare il testo nella pagina", "stato": "da-fare",
+          "cosa": "Si corregge una frase dove la si legge, e cambia il file. Prima la tavola 42.", "decisione": "Scelto dall'utente il 28 dicembre" }
       ]
     },
     {

@@ -3,6 +3,7 @@
 #include "days_page.h"
 #include "explorer.h"
 #include "find.h"
+#include "html.h"
 #include "notes.h"
 #include "page.h"
 #include "signs.h"
@@ -262,6 +263,19 @@ void page_menu(Sheets* s, const Sheet& sheet, BesideSignal* out) {
     ui::end_menu();
 }
 
+// And on one that the browser shows: what is copied is what was chosen in it, or the link that was pointed at.
+void html_menu(BesideSignal* out) {
+    if (!ui::begin_context_menu("html_menu")) return;
+    const web::Pointed at = html_pointed();
+    if (ui::menu_item(ui::Icon::Copy, "&Copia", ui::keys_text({Key::C, Mod_Ctrl}), {.enabled = at.selection.len != 0})) ui::clipboard_set(at.selection);
+    if (at.link.len && ui::menu_item(ui::Icon::None, "Copia il &collegamento")) ui::clipboard_set(at.link);
+    if (ui::menu_item(ui::Icon::None, "Seleziona &tutto", ui::keys_text({Key::A, Mod_Ctrl}))) html_select_all();
+    ui::menu_separator();
+    if (ui::menu_item(ui::Icon::Edit, "&Scrivi", ui::keys_text(k_turn_page))) out->turn = -1;
+    out->outside = ui::menu_item(ui::Icon::None, "Apri nel &browser");
+    ui::end_menu();
+}
+
 // "Manda a «Tema chiaro»", with the arrow in the color of the repository.
 bool send_button(const Repo& r, const Sheet& notes, Str to, bool something) {
     const ui::Theme& t = ui::theme();
@@ -399,6 +413,15 @@ BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
     } else if (!sheet->there || d->loading || d->state != edit::DocState::Ready) {
         no_text(*r, *sheet);
         if (sheet->there && d->state == edit::DocState::Failed) s->take_focus = false;
+    } else if (html_shown(*sheet)) {
+        find_look_html();
+        bool found = false;
+        const bool looking = find_strip({d, nullptr, true}, width, &found);
+        const HtmlSignal signal = html_show(sheet, r->folder, found || (s->take_focus && !s->wanted[0]));
+        if (!s->wanted[0]) s->take_focus = false;
+        html_menu(&out);
+        here = (signal.focused || looking || found) && ui::window_active();
+        out.link = signal.link;
     } else if (page) {
         ui::ReaderInput in;
         in.name = d->name;
@@ -510,9 +533,9 @@ BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
         if (sheet_unsaved(*sheet)) ui::text("da salvare", ui::status_style());
         if (drawing && sheet->look.file_width) picture_size(*sheet);
         if (page_can(*sheet)) {
-            const bool drawn = gfx::image_is_drawing(sheet->path);
+            const bool drawn = gfx::image_is_drawing(sheet->path) || html_is(sheet->path);
             if (ui::button(page ? ui::Icon::Edit : ui::Icon::Eye, page ? "Scrivi" : drawn ? "Guarda" : "Leggi", ui::ButtonKind::Ghost)) out.turn = page ? -1 : 1;
-            ui::tooltip(page ? "Il testo com'\xC3\xA8 scritto (Ctrl Maiusc V)" : drawn ? "Il disegno (Ctrl Maiusc V)" : "Come una pagina (Ctrl Maiusc V)");
+            ui::tooltip(page ? "Il testo com'\xC3\xA8 scritto (Ctrl Maiusc V)" : html_is(sheet->path) ? "La pagina, come in un browser (Ctrl Maiusc V)" : drawn ? "Il disegno (Ctrl Maiusc V)" : "Come una pagina (Ctrl Maiusc V)");
         } else if (sheet->there && d->state == edit::DocState::Ready && !d->loading) {
             u32 line = 0, column = 0;
             ui::editor_position(*d, &line, &column);

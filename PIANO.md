@@ -23,7 +23,10 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | Le impostazioni (27 dicembre) | Solo ciò che serve: il testo dei terminali e quello di file e appunti. Offerti e non scelti: il colore dei repository, i tasti, spegnere il salvataggio automatico |
 | I gesti nel terminale | Selezionare copia, il tasto destro incolla; un file nominato si clicca e si accende nell'explorer; i bordi tra le chat si trascinano |
 | I colori | Uno per repository (scheda, nome, bordo di una chat che lavora). L'ambra resta a chi ti aspetta |
-| Resta nell'Orbit di oggi | Le soluzioni .NET e i documenti HTML |
+| Gli HTML (28 dicembre) | **La pagina vera**, con stile, immagini e script, al posto del testo: il motore di Edge che è in Windows, sapendo che pesa circa 170 MB finché è aperta. Offerti e non scelti: solo il contenuto, con il lettore dei Markdown (senza stile né script); aprirla nel browser dell'utente. Poi, da disegnare sulla tavola 42: indicare un punto alla chat, vedere i siti in sviluppo, ritoccare il testo |
+| La chat da leggere (tavola 39, 28 dicembre) | **Le tappe**: le sue frasi una sotto l'altra lungo un filo, e a ogni passo i file che ha toccato. Offerte e non scelte: domanda e risposta con il lavoro in una riga; risposta e modifiche affiancate |
+| Git (tavola 40, 28 dicembre) | **Nell'explorer**: i file cambiati, chat per chat, con la spunta; a destra il testo, che si può ancora modificare. Offerte e non scelte: una pagina sola con tutte le modifiche; la storia dei commit |
+| Resta nell'Orbit di oggi | Le soluzioni .NET |
 
 ## I passi
 
@@ -36,10 +39,10 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | 5 | **Il nucleo, limato con l'utente** finché è una base solida: «iterare sul nuovo nucleo dell'app per affinare il tutto». Quattro parti, scelte tutte da lui e in quest'ordine: | ◐ |
 | 5a | Le chat: spostarle, rinominarle, riprenderne una vecchia, passare dall'una all'altra dalla tastiera, saltare a chi ti aspetta | ☑ «Per ora vanno bene così, poi ci ritorniamo» (27 dicembre) |
 | 5b | Il terminale: carattere e dimensione, scorrere, incollare immagini e file; che cosa ci gira | ◐ fatto, da provare con l'utente |
-| 5c | Explorer e file: cercare dentro i file, Ctrl+F in un file, sostituire, andare a una riga, commentare e spostare righe; creare, rinominare ed eliminare dall'albero; il rientro da solo, da una modifica all'altra (F7), le immagini, i colori del codice, un Markdown come pagina (0.11.0) | ◐ fatto, da provare con l'utente |
+| 5c | Explorer e file: cercare dentro i file, Ctrl+F in un file, sostituire, andare a una riga, commentare e spostare righe; creare, rinominare ed eliminare dall'albero; il rientro da solo, da una modifica all'altra (F7), le immagini, i colori del codice, un Markdown come pagina (0.11.0), un HTML come nel browser (0.15.0) | ◐ fatto, da provare con l'utente |
 | 5d | Aspetto e impostazioni: una finestra di impostazioni, il testo di file e appunti, l'icona di Orbit 2 (tavola 37) | ◐ fatto, da provare con l'utente |
 | 6 | Ciò che manca all'osservabilità (la tabella qui sotto): che cosa sta facendo ognuna (0.10.0), poi la vista a messaggi | ◐ la prima parte è fatta, da provare con l'utente |
-| 7 | Git: modifiche, commit, storia | ☐ |
+| 7 | Git: le modifiche con la spunta e il commit, nell'explorer (tavola 40); la storia c'è in «Giorni» | ☐ |
 
 ## L'osservabilità: a che punto è
 
@@ -52,7 +55,7 @@ La bozza è approvata («Va bene così», 27 dicembre): poi l'utente ha voluto p
 | Quali file tocca, e quante righe | ☑ chat per chat, sotto-agenti compresi; il file si apre sulla modifica |
 | Che cosa è cambiato, giorno per giorno | ☑ «Giorni», e l'albero mostra i file di quel giorno |
 | Che cosa sta facendo, e da quanto | ☑ (0.10.0) accanto al nome, al posto di «lavora», quando dura più di quattro secondi: «Tutte le verifiche · 3 min». Anche ciò che va avanti da sé dopo il turno (un comando in sottofondo, un agente mandato a lavorare); «+1» se ce n'è un altro. Viene dalla conversazione (vedi sotto), non dai processi: sotto un `claude` vero restano programmi suoi che non sono comandi dell'agente |
-| Che cosa ha fatto in un turno, da leggere e non da scorrere | ◐ la vista a messaggi, passo 6. C'è chi legge la conversazione intera (`src/story.*`: turni, passi, file con le righe, scelte, messaggi scritti mentre lavora; 322 MB in 0,24 s, e ne resta meno di 1 MB). L'aspetto è da scegliere: tavola 39 |
+| Che cosa ha fatto in un turno, da leggere e non da scorrere | ◐ la vista a messaggi, passo 6. C'è chi legge la conversazione intera (`src/story.*`: turni, passi, file con le righe, scelte, messaggi scritti mentre lavora; 322 MB in 0,24 s, e ne resta meno di 1 MB). L'aspetto è scelto: le tappe (tavola 39) |
 | Se ciò che ha fatto funziona (prove, compilazione) | ☐ non ancora disegnato |
 | Quale parte del programma sta cambiando, e non solo quali file | ☐ un'idea: la mappa dentro Orbit |
 
@@ -175,6 +178,7 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 | Le righe lunghe del codice | Alt+Z, o il tasto destro: vanno a capo nella colonna, e di nuovo no; vale per tutti i file, e resta. Markdown, testi e appunti vanno a capo sempre |
 | Leggere un Markdown | Si apre come una pagina: titoli, tabelle, immagini, codice a colori, una barra verde accanto a ciò che è cambiato. «Scrivi» in fondo, o Ctrl+Maiusc+V, porta al testo nello stesso punto, e di nuovo alla pagina; l'ultima scelta vale per i prossimi, e resta |
 | I collegamenti di una pagina | Un file del repository si apre accanto, al titolo o alla riga che il collegamento dice; una cartella si vede nell'albero; un indirizzo va al browser |
+| Vedere un HTML | Si apre come nel browser, con stile, immagini e script; una pagina più larga della colonna si rimpicciolisce. Si aggiorna quando cambia, lei o ciò di cui è fatta (fogli di stile, immagini, script), e resta dove si era. I collegamenti come in un Markdown; Ctrl+F cerca nella pagina; col destro anche «Apri nel browser». «Scrivi», o Ctrl+Maiusc+V, porta al codice. Un pezzo di pagina (un componente Angular, un modello) e il guscio vuoto di un sito restano codice |
 | Aprire un file | Un clic per guardarlo (il prossimo prende il suo posto), due per tenerlo, Invio dalla tastiera; anche da un nome nel terminale, alla sua riga |
 
 ## Che cosa chiede al framework
@@ -212,6 +216,7 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 | Un menu col tasto destro nel testo | 0.105.0: `ui::begin_context_menu()` dopo `ui::editor()` |
 | Un Markdown come una pagina da leggere, con le sue immagini | 0.106.0 e 0.107.0: `ui::reader`, `app::page_picture`; 0.109.0: `ui::reader_find`; 0.111.0: `app::page_picture_changed`. Servirà anche a una chat vista a messaggi |
 | Un disegno SVG come un'immagine, nitido a ogni misura, scritte comprese; un fondo chiaro sotto quelli neri | 0.110.0 |
+| Una pagina HTML dentro la finestra, con i menu sopra e i tasti che passano | 0.112.0: `web::view_box`, `ViewDesc::address`, `web::view_find` |
 | Una fotografia chiesta male apriva una finestra vera | corretto nella 0.106.0 |
 | Le virgolette dentro un argomento (`\"`) non sono lette | lasciato così: cambierebbe le applicazioni già installate |
 
@@ -225,4 +230,6 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 - Chiudendo Orbit le chat si fermano; riaprendolo riprendono la conversazione, quando il loro repository è davanti.
 - Quindici file aperti per repository, oltre agli appunti; il prossimo prende il posto di quello aperto da più tempo.
 - Nella pagina di un Markdown le immagini prese da un indirizzo non si vedono: c'è la loro didascalia, e un clic le apre.
+- Una pagina HTML alla volta, quella davanti: passando a un'altra si ricarica, e torna dov'era. Pesa circa 170 MB e sei processi del
+  browser; trenta secondi dopo l'ultima non c'è più niente.
 - La ricerca nei file non entra nei sottomoduli, e si ferma a duemila righe.

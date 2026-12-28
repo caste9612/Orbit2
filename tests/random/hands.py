@@ -31,11 +31,12 @@ for d in ('data', 'config', 'run'): os.makedirs(f'{base}/{d}')
 def repo(name, files, git):
     p = f'{base}/{name}'; os.makedirs(p)
     for i in range(files):
-        f = f'{p}/{R.choice(["src", "src/ui", "docs", "."])}/{R.choice(["uno", "due", "tre", "citt\u00e0", "a b"])}{i}{R.choice([".cpp", ".md", ".txt", ".json", ".py"])}'
+        f = f'{p}/{R.choice(["src", "src/ui", "docs", "."])}/{R.choice(["uno", "due", "tre", "citt\u00e0", "a b"])}{i}{R.choice([".cpp", ".md", ".txt", ".json", ".py", ".html"])}'
         os.makedirs(os.path.dirname(f), exist_ok=True)
+        page = '<!DOCTYPE html><html><head><style>p { width: %dpx }</style></head><body>' % R.choice([200, 900, 3000]) + ''.join(R.choice(['<p>Una parola</p>', '<a href="uno1.html">qui</a>', '<a href="../src/uno1.cpp">di l\u00e0</a>', '<button onclick="location.reload()">ancora</button>', '<script>document.title += 1</script>', '<input>']) for _ in range(R.randrange(0, 60))) + '</body></html>'
         text = ''.join(["# Titolo\n\n", "Una riga con [un file](../src/uno1.cpp#L3), [un altro](due2.md) e [qui](#titolo).\n", "- [x] fatto\n- da fare\n", "```cpp\nint a = 1; // no\n```\n", "| a | b |\n|--|--:|\n| 1 | 2 |\n\n",
                         "> detto\n\n", "parola " * 60 + "\n\n"][R.randrange(7)] for _ in range(R.randrange(0, 90)))
-        open(f, 'w', encoding='utf-8', newline=R.choice(['\n', '\r\n'])).write(text if f.endswith('.md') else ''.join(f'{"    " * (k % 3)}int riga_{k} = {k}; // {"parola " * (k % 9)}\n' for k in range(R.randrange(0, 200))))
+        open(f, 'w', encoding='utf-8', newline=R.choice(['\n', '\r\n'])).write(text if f.endswith('.md') else page if f.endswith('.html') else ''.join(f'{"    " * (k % 3)}int riga_{k} = {k}; // {"parola " * (k % 9)}\n' for k in range(R.randrange(0, 200))))
     if git:
         g = lambda *a: subprocess.run(['git', '-C', p, '-c', 'user.name=x', '-c', 'user.email=x@x', *a], capture_output=True)
         g('init', '-q'); g('add', '-A'); g('commit', '-qm', 'prima'); open(f'{p}/nuovo.txt', 'w').write('nuovo\n')

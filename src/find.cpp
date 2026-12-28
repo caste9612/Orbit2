@@ -1,5 +1,7 @@
 #include "find.h"
 
+#include "html.h"
+
 namespace orbit {
 namespace {
 
@@ -41,8 +43,8 @@ i32 one_at(const edit::Document& d) { // the place that is selected, if what is 
     return at >= 0 && g.finder.hits[at] == selected_from(d) ? at : -1;
 }
 
-i32 one_at(const Searched& in) { return in.page ? ui::reader_found(*in.page) : one_at(*in.text); }
-u32 total(const Searched& in) { return in.page ? in.page->found_total : g.finder.total; }
+i32 one_at(const Searched& in) { return in.html ? html_found().at - 1 : in.page ? ui::reader_found(*in.page) : one_at(*in.text); }
+u32 total(const Searched& in) { return in.html ? html_found().count : in.page ? in.page->found_total : g.finder.total; }
 
 // To the first one from where one was, or to the one after or before the one that is selected.
 void move(const Searched& in) {
@@ -241,6 +243,17 @@ void find_look(ui::Reader* page) {
     move({nullptr, page});
 }
 
+void find_look_html() {
+    edit::finder_update(&g.finder, nullptr);
+    edit::finder_update(&g.everywhere, nullptr);
+    html_find(g.open ? g.finder.needle : g.everywhere.needle, g.open && g.finder.match_case);
+    if (!g.open) return;
+    g.valid = true;
+    g.jumps = g.replacing = false; // it goes to the first one by itself
+    if (g.step) html_find_step(g.step);
+    g.step = 0;
+}
+
 bool find_strip(const Searched& in, f32 width, bool* closed) {
     if (!g.open) return false;
     edit::Document* const d = in.text;
@@ -318,7 +331,7 @@ bool find_strip(const Searched& in, f32 width, bool* closed) {
     ui::tooltip("Dopo (Invio)");
     ui::spacer();
     if (roomy) case_switch();
-    if (!in.page) {
+    if (!in.page && !in.html) {
         if (ui::icon_button(ui::Icon::Edit, "replacing")) {
             g.replacing = !g.replacing;
             g.to_with = g.replacing;
