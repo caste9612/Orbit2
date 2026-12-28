@@ -16,13 +16,6 @@
 namespace orbit {
 namespace {
 
-// What a chat of Claude Code leaves in the environment of the programs it starts. If Orbit was started by one, its own
-// chats must not take themselves for a part of that one.
-constexpr const char* k_environment = "CLAUDECODE=\nCLAUDE_CODE_CHILD_SESSION=\nCLAUDE_CODE_SESSION_ID=\nCLAUDE_PID=\nCLAUDE_EFFORT=\n"
-                                      "CLAUDE_CODE_MESSAGING_SOCKET=\nCLAUDE_CODE_MESSAGING_TOKEN=\nCLAUDE_CODE_CHILD_NOTES_DIR=\n"
-                                      "CLAUDE_CODE_SESSION_ATTENDED=\nCLAUDE_CODE_STARTER_READS_FOLDER_SETTINGS=\nCLAUDE_CODE_ENTRYPOINT=\n"
-                                      "CLAUDE_CODE_EXECPATH=\nAI_AGENT=";
-
 void new_session_id(char (&out)[40]) { // a random one: version 4
     std::random_device random;
     u32 r[4] = {random(), random(), random(), random()};
@@ -337,6 +330,8 @@ void collect_repo(const Model& m, const Repo& repo, SavedRepo* out, Arena* arena
         to.tall[i] = static_cast<u32>(repo.tall[i] * 1000.0f);
     }
     to.folders = repo.files ? files_folders(repo.files, arena) : repo.folders;
+    to.run = repo.runs ? repo.runs->chosen : repo.run;
+    to.below = repo.runs ? static_cast<u32>(repo.runs->share * 1000.0f) : repo.below;
     if (repo.sheets) {
         to.beside = static_cast<u32>(repo.share * 1000.0f);
         to.beside_open = repo.beside;
@@ -454,6 +449,8 @@ i32 restore_repo(Model* m, Str folder, const SavedRepo& from) {
         repo.tall[i] = static_cast<f32>(from.tall[i]) / 1000.0f;
     }
     repo.current = min_of(from.current, max_of(repo.count, 1u) - 1);
+    repo.run = from.run;
+    repo.below = from.below;
     if (from.folders.len) {
         if (!g_kept.base) g_kept = arena_create(CELERE_MB(64));
         repo.folders = push_str_copy(&g_kept, from.folders);
@@ -607,6 +604,7 @@ void model_update(Model* m) {
             keep_talked(m, &chat);
         }
         if (r != m->current) {
+            if (repo.runs) runs_update(repo.runs, nullptr);
             if (repo.files) files_leave(repo.files);
             if (repo.sheets) sheets_leave(repo.sheets);
             continue;
@@ -617,6 +615,17 @@ void model_update(Model* m) {
             repo.turned = files_turned(repo.files);
         }
         files_update(repo.files);
+        if (!repo.runs && m->starts_programs) {
+            repo.runs = runs_open(repo.folder);
+            repo.runs->chosen = repo.run;
+            if (repo.below) repo.runs->share = static_cast<f32>(repo.below) / 1000.0f;
+        }
+        if (repo.runs) {
+            const FilesTold told = files_told(repo.files);
+            runs_update(repo.runs, m->all ? nullptr : &told);
+            m->changed = m->changed || repo.runs->changed;
+            repo.runs->changed = false;
+        }
         if (repo.turned != files_turned(repo.files)) {
             repo.turned = files_turned(repo.files);
             m->changed = true;
@@ -654,6 +663,7 @@ void model_close(Model* m) {
             reading_end(&chat);
         }
     for (u32 r = 0; r < m->count; ++r) {
+        runs_close(m->repos[r].runs);
         if (m->repos[r].files) files_close(m->repos[r].files);
         if (m->repos[r].past) past_close(m->repos[r].past);
         if (m->repos[r].sheets) sheets_free(m->repos[r].sheets);
@@ -694,6 +704,7 @@ void repo_close(Model* m, u32 repo) {
         begin_writing(&g_closing, *s);
     }
     while (m->repos[repo].count) chat_close(m, repo, m->repos[repo].count - 1);
+    runs_close(m->repos[repo].runs);
     if (m->repos[repo].files) files_close(m->repos[repo].files);
     if (m->repos[repo].past) past_close(m->repos[repo].past);
     if (m->repos[repo].sheets) sheets_free(m->repos[repo].sheets);
@@ -740,7 +751,7 @@ void chat_wake(Model* m, u32 repo, u32 place) {
     term::TerminalDesc desc;
     desc.command = line;
     desc.folder = chat_folder(r, chat);
-    desc.environment = k_environment;
+    desc.environment = k_not_of_a_chat;
     desc.wake = [](void* wrote) { // one frame: what moves more than the lines of a terminal asks for the other by itself
         static_cast<std::atomic<bool>*>(wrote)->store(true);
         app::request_repaint();

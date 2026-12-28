@@ -98,6 +98,12 @@
     @{ Name = 'tutte-2x'; Args = @('--scene', 'tutte', '--size', '2400x1400', '--scale', '2') }
     @{ Name = 'tutte-strette'; Args = @('--scene', 'tutte', '--size', '700x500') }
     @{ Name = 'tutte-frecce'; Args = @('--scene', 'tutte', '--size', '1200x700', '--key', 'Down', '--key', 'Down') } # from one to the next with the arrows
+    @{ Name = 'avviato'; Args = @('--scene', 'avviato', '--size', '1500x860') }        # a command that goes, and one that went well
+    @{ Name = 'avviato-stretto'; Args = @('--scene', 'avviato', '--size', '700x520') }  # in the bar only its sign
+    @{ Name = 'fallito'; Args = @('--scene', 'fallito', '--size', '1300x700') }        # one that ended badly, and who can be told
+    @{ Name = 'fallito-lista'; Args = @('--scene', 'fallito', '--size', '1300x700', '--click', '1098,19') } # what can be started
+    @{ Name = 'fallito-configura'; Args = @('--scene', 'fallito', '--size', '1300x700', '--click', '1098,19', '--click', '1000,254') }
+    @{ Name = 'vuoto-configura'; Args = @('--scene', 'vuoto', '--size', '1000x560', '--key', 'Ctrl+F5') } # nothing to start yet
     @{ Name = 'molte'; Args = @('--scene', 'molte', '--size', '1300x400') }           # their names share the room, that in front has its own
     @{ Name = 'molte-strette'; Args = @('--scene', 'molte', '--size', '1000x400') }   # not even the first letters are left: the colors
     @{ Name = 'file-revert'; Args = @('--scene', 'file', '--size', '1200x700', '--mouse', '450,181') } # on the lines that changed together: the button that puts them back

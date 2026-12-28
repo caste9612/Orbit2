@@ -23,6 +23,7 @@
 #include "paste.h"
 #include "reading_page.h"
 #include "resume.h"
+#include "run_page.h"
 #include "scene.h"
 #include "signs.h"
 #include "site_address.h"
@@ -105,6 +106,7 @@ constexpr ui::Command k_reading = {"Leggi la c&hat", ui::Icon::Eye, {Key::D, Mod
 constexpr ui::Command k_git = {"&Git", ui::Icon::Branch, {Key::G, Mod_Ctrl | Mod_Shift}};
 constexpr ui::Command k_commit = {"Co&mmit", ui::Icon::Check, {Key::K, Mod_Ctrl | Mod_Shift}};
 constexpr ui::Command k_beside = {"A&ppunti", ui::Icon::Edit, {Key::E, Mod_Ctrl | Mod_Shift}};
+constexpr ui::Command k_run = {"A&vvia o ferma", ui::Icon::Play, {Key::F5, Mod_Ctrl}}; // what the play button says
 constexpr ui::Command k_find = {"&Cerca nel file", ui::Icon::Search, {Key::F, Mod_Ctrl}}; // or in the notes: whichever is in front
 constexpr ui::Command k_replace = {"S&ostituisci nel file", ui::Icon::Edit, {Key::H, Mod_Ctrl}};
 constexpr ui::Command k_line = {.label = "Vai alla ri&ga", .keys = {Key::G, Mod_Ctrl}};
@@ -120,7 +122,7 @@ constexpr ui::Command k_settings = {"I&mpostazioni\xE2\x80\xA6", ui::Icon::Adjus
 constexpr ui::Command k_send = {"&Manda alla chat", ui::Icon::ArrowRight, {Key::Enter, Mod_Ctrl}}; // while one is in the notes
 constexpr ui::Command k_save = {"&Salva", ui::Icon::Save, {Key::S, Mod_Ctrl}};                       // in a file, or in the notes
 // What the terminals leave to the application.
-constexpr ui::Keys k_kept[] = {k_all.keys, k_reading.keys, k_git.keys, k_commit.keys, k_beside.keys, k_new_chat.keys, k_new_shell.keys, k_open.keys, k_one.keys, k_arrange.keys, k_next.keys, k_previous.keys, {Key::F12, 0}, {Key::F12, Mod_Ctrl},
+constexpr ui::Keys k_kept[] = {k_all.keys, k_reading.keys, k_git.keys, k_commit.keys, k_beside.keys, k_run.keys, k_new_chat.keys, k_new_shell.keys, k_open.keys, k_one.keys, k_arrange.keys, k_next.keys, k_previous.keys, {Key::F12, 0}, {Key::F12, Mod_Ctrl},
                               k_resume.keys, k_waiting.keys, k_to_left.keys, k_to_right.keys, k_to_above.keys, k_to_below.keys,
                               {Key::Num1, Mod_Ctrl}, {Key::Num2, Mod_Ctrl}, {Key::Num3, Mod_Ctrl}, {Key::Num4, Mod_Ctrl}, {Key::Num5, Mod_Ctrl}, {Key::Num6, Mod_Ctrl}, {Key::Num7, Mod_Ctrl}, {Key::Num8, Mod_Ctrl}, {Key::Num9, Mod_Ctrl},
                               {Key::Plus, Mod_Ctrl}, {Key::Minus, Mod_Ctrl}, {Key::Num0, Mod_Ctrl},
@@ -662,6 +664,7 @@ void commands() {
     if (const Chat* const now = r && !g.model.all && r->count ? &g.model.chats[r->chats[r->current]] : nullptr; ui::command(k_reading, {.enabled = now && now->claude && now->terminal, .checked = now && now->reads}) && r) turn_reading(r, r->current);
     if (ui::command(k_all, {.enabled = r != nullptr, .checked = g.model.all}) && r) turn_all();
     if (g.model.all) r = nullptr; // what follows is of a repository that is in view
+    if (ui::command(k_run, {.enabled = r && r->runs}) && r) run_go(r);
     const bool in_git = r && r->files && files_in_git(r->files);
     if (r && r->files && !in_git && !files_reading(r->files) && (struck(k_git) || struck(k_search) || struck(k_commit))) ui::toast("Solo in un repository git");
     if (ui::command(k_beside, {.enabled = r != nullptr, .checked = r && r->beside && !r->git}) && r) turn_beside(r);
@@ -830,7 +833,7 @@ void repo_tab(u32 index, f32 room, bool in_words) {
         }
         ui::menu_separator();
         if (ui::menu_item(ui::Icon::Close, "&Togli da Orbit")) {
-            if (r.count) ask(State::Ask::CloseRepo, index);
+            if (r.count || (r.runs && runs_going(*r.runs))) ask(State::Ask::CloseRepo, index);
             else {
                 g.close_repo = index;
                 app::request_frame();
@@ -890,15 +893,20 @@ void top_bar() {
     // is counted, not what it takes now: a button must not go away because a chat has begun to work.)
     f32 wants[k_most_repos] = {}, names = 0;
     const f32 width = window_room().width;
-    f32 room = width - 320; // all the rest of the bar, at its shortest
+    Repo* const front_repo = g.model.all ? nullptr : current_repo();
+    f32 room = width - 320 - (front_repo ? run_button_width(*front_repo, false) : 0), wanted = 0; // all the rest of the bar, at its shortest
     for (u32 i = 0; i < g.model.count; ++i) {
         const Repo& r = g.model.repos[i];
         bool news = false;
         for (u32 c = 0; c < r.count; ++c) news = news || chat_waits(g.model.chats[r.chats[c]]) || chat_works(g.model.chats[r.chats[c]]);
         wants[i] = std::ceil(ui::measure_text(r.name).width / ui::scale());
         names += wants[i] + 115;
+        wanted += wants[i] + 8;
         room -= news ? 78.0f : 53.0f;
     }
+    const f32 run_name = front_repo ? run_button_width(*front_repo, true) - run_button_width(*front_repo, false) : 0;
+    const bool run_named = room >= wanted + run_name;
+    if (run_named) room -= run_name;
     // The names share the room there is: the longest are cut first, that in front is whole. Where not even the first letters are
     // left there are none, but for that one: the colors say which is which.
     const int front = g.model.all ? -1 : static_cast<int>(g.model.current);
@@ -915,6 +923,7 @@ void top_bar() {
     ui::box(gap);
     if (g.model.count) ui::icon_button(ui::Icon::Add, k_open);
     ui::spacer();
+    if (front_repo) run_button(&g.model, front_repo, run_named);
     if (g.model.count) {
         if (ui::begin_menu("A&ltro")) {
             ui::menu_item(k_new_chat);
@@ -924,6 +933,7 @@ void top_bar() {
             ui::menu_item(k_reading);
             ui::menu_item(k_git);
             ui::menu_item(k_commit);
+            ui::menu_item(k_run);
             ui::menu_item(k_search_name);
             ui::menu_item(k_search);
             ui::menu_item(k_arrange);
@@ -1210,9 +1220,7 @@ void wake(u32 slot) {
     app::request_frame();
 }
 
-void chat_terminal(Repo* r, u32 place) {
-    const u32 slot = r->chats[place];
-    Chat& chat = g.model.chats[slot];
+ui::TerminalDesc terminal_look(Repo* r) {
     ui::TerminalDesc look;
     look.font = lettering_font(g.model.lettering);
     look.size = static_cast<f32>(g.model.lettering.size);
@@ -1222,13 +1230,21 @@ void chat_terminal(Repo* r, u32 place) {
     look.copy_on_select = true; // and the right button pastes
     look.pastes_other = true;
     look.kept = k_kept;
-    look.kept_count = CELERE_ARRAY_COUNT(k_kept) - (chat.claude ? 0 : 1);
-    look.name = ui::frame_str(chat_name(chat));
+    look.kept_count = CELERE_ARRAY_COUNT(k_kept);
     look.user = r;
     look.is_file = [](void* user, Str word) {
         char path[1400];
         return file_of(*static_cast<const Repo*>(user), word, path);
     };
+    return look;
+}
+
+void chat_terminal(Repo* r, u32 place) {
+    const u32 slot = r->chats[place];
+    Chat& chat = g.model.chats[slot];
+    ui::TerminalDesc look = terminal_look(r);
+    look.kept_count -= chat.claude ? 0 : 1;
+    look.name = ui::frame_str(chat_name(chat));
     if (!chat.claude) {
         look.ask_before_lines = true;
         look.ctrl_v_pastes = !g.pwsh; // PowerShell pastes better than anybody can do for it
@@ -1653,6 +1669,34 @@ void border_between(u64 id, bool upright, f32* before, f32* after, f32 room, f32
     g.model.changed = true;
 }
 
+// What the play button has started, under what is there already, whose room it takes from.
+constexpr f32 k_least_runs = 120;
+bool runs_shown(const Repo& r) { return r.runs && r.runs->shown && r.runs->count; }
+
+f32 runs_height(const Repo& r, f32 all) { return clamp(all * r.runs->share, k_least_runs, max_of(all - 160, k_least_runs)); }
+
+void runs_below(Repo* r, f32 all) {
+    const f32 tall = runs_height(*r, all);
+    if (const Drag* drag = border_line(ui::make_id("runs_border"), false, tall, 0)) {
+        r->runs->share = clamp(drag->before - drag->moved, k_least_runs, max_of(all - 160, k_least_runs)) / max_of(all, 1.0f);
+        g.model.changed = true;
+    }
+    ui::Style place;
+    place.w = ui::grow();
+    place.h = ui::px(tall);
+    ui::begin(place, 0, "runs");
+    const i32 to = chat_for_notes(*r);
+    ui::TerminalDesc look = terminal_look(r);
+    look.name = "Ci\xC3\xB2 che scrive il comando";
+    const RunPage page = run_page(r, look, to >= 0 ? chat_name(g.model.chats[r->chats[to]]) : Str());
+    if (page.terminal.link.len) open_link(r, page.terminal);
+    if (page.give.len && to >= 0) {
+        r->current = static_cast<u32>(to);
+        give_text(r->chats[to], page.give);
+    }
+    ui::end();
+}
+
 void show_repo(Repo* r, Room room) {
     if (r->one) {
         show_chat(r, r->current, room);
@@ -1727,13 +1771,21 @@ u32 how_many_work() {
     return working;
 }
 
-u32 how_many_run() { // the shells with a program in them; `g.running` is the last
+u32 how_many_run() { // the programs in the shells, and the commands; `g.running` is the last
     u32 running = 0;
     char name[sizeof(g.running)];
     for (const Chat& chat : g.model.chats) {
         if (!chat.used || !chat_runs(chat, name, sizeof(name))) continue;
         format(g.running, sizeof(g.running), "%s", name);
         ++running;
+    }
+    for (u32 r = 0; r < g.model.count; ++r) { // and what the play button has started
+        const Runs* const runs = g.model.repos[r].runs;
+        for (u32 i = 0; runs && i < runs->count; ++i) {
+            if (!run_goes(runs->live[i])) continue;
+            format(g.running, sizeof(g.running), "%s", runs->live[i].entry.name);
+            ++running;
+        }
     }
     return running;
 }
@@ -1758,13 +1810,14 @@ void questions() {
         break;
     case State::Ask::CloseRepo:
         format(title, sizeof(title), "Togliere %s da Orbit?", g.model.repos[g.ask_about].name);
-        d.message = "Le sue chat si chiudono. Riaprendo la cartella tornano com'erano.";
+        d.message = g.model.repos[g.ask_about].runs && runs_going(*g.model.repos[g.ask_about].runs) ? "Le sue chat si chiudono, e ci\xC3\xB2 che gira si ferma. Riaprendo la cartella le chat tornano com'erano."
+                                                                                                   : "Le sue chat si chiudono. Riaprendo la cartella tornano com'erano.";
         d.yes = "Togli";
         break;
     case State::Ask::Quit:
         if (!how_many_work()) {
-            if (g.ask_about <= 1) format(title, sizeof(title), "%s sta girando in un terminale", g.running);
-            else format(title, sizeof(title), "%u terminali hanno un programma che gira", g.ask_about);
+            if (g.ask_about <= 1) format(title, sizeof(title), "%s sta girando", g.running);
+            else format(title, sizeof(title), "%u programmi stanno girando", g.ask_about);
             d.message = g.ask_about <= 1 ? "Chiudendo Orbit si ferma." : "Chiudendo Orbit si fermano.";
             d.yes = "Chiudi Orbit";
             break;
@@ -1923,6 +1976,11 @@ void frame(void*) {
             const f32 all = room.width;
             if (r->arranged && both) r->share = min_of(r->share, max_of(k_least_beside, all - k_well_wide * static_cast<f32>(arrangement_of(*r).columns)) / all);
             wide = both ? clamp(all * r->share, k_least_beside, all - k_least_beside) : all;
+            if (!both) { // the chats are not in view: what runs is under what is
+                ui::Style only;
+                only.w = only.h = ui::grow();
+                ui::begin(only, 0, "only_beside");
+            }
             const i32 to = chat_for_notes(*r);
             const bool for_them = g.for_notes.text[0] && !r->sheets->current && !r->git && str_eq(g.for_notes.folder, r->folder);
             r->sheets->insert = for_them ? Str(g.for_notes.text) : Str();
@@ -1944,6 +2002,10 @@ void frame(void*) {
                 app::request_frame();
             }
             if (g.beside.close) r->git ? turn_git(r) : turn_beside(r);
+            if (!both) {
+                if (runs_shown(*r)) runs_below(r, room.height);
+                ui::end();
+            }
             if (both)
                 if (const Drag* drag = border_line(other, true, wide, 0)) {
                     r->share = clamp(drag->before + drag->moved, k_least_beside, all - k_least_beside) / all;
@@ -1958,8 +2020,11 @@ void frame(void*) {
             ui::begin(side, 0, "chats_side");
             chats_bar(r, room.width);
             room.height -= k_header + 1;
+            const f32 all = room.height;
+            if (runs_shown(*r)) room.height -= runs_height(*r, all) + 1;
             if (!r->count) empty_page("Nessuna chat in questo repository", k_new_chat, &k_resume);
             else show_repo(r, room);
+            if (runs_shown(*r)) runs_below(r, all);
             ui::end();
         }
         ui::end();
@@ -1970,6 +2035,7 @@ void frame(void*) {
     questions();
     explorer_questions(&g.model);
     if (PastChat past; resume_dialog(g.model, window_room().height, &past)) resume(past);
+    run_dialog(current_repo(), window_room().height);
     if (settings_dialog(&g.model.lettering, &g.model.editor, window_room().height)) g.model.changed = true;
     say_title();
 }

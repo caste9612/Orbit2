@@ -7,6 +7,7 @@
 #include "claude_files.h"
 #include "files.h"
 #include "past.h"
+#include "running.h"
 #include "session.h"
 #include "sheets.h"
 #include "talk.h"
@@ -80,6 +81,9 @@ struct Repo {
     bool git = false;         // the panel on the left is of git and not of the files, and in the middle there is the history...
     bool git_file = false;    // ...or, over it, a file of those that have changed
     Past* past = nullptr;     // which is read from the first time it is looked at
+    Runs* runs = nullptr;     // what it can start and has started, from the first time it is in view
+    RunEntry run;             // what the play button was to start, the last time...
+    u32 below = 0;            // ...and how much of the height what it writes had, in thousandths; 0: as it comes
 };
 
 struct Model {

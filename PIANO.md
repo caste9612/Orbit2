@@ -29,6 +29,7 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | La storia e i branch (tavole 45 e 46, 28 dicembre) | «La gestione di git la voglio molto bella e curata»: **la storia con i branch a colori e, accanto, la mappa**; Push e Pull, Revert di un commit e di un pezzo, «Annulla» dopo ogni gesto. Quando è stretta spariscono prima il codice, poi i file e i numeri. I termini di git in inglese |
 | Se ciò che ha fatto funziona (tavola 43, 28 dicembre) | **In fondo alla chat**: un segno solo, com'è finita l'ultima prova o compilazione; se da allora la chat ha scritto altro, il segno si svuota. Offerte e non scelte: le altre due della tavola |
 | Dove stanno i comandi (tavola 47, 28 dicembre) | «I controlli delle chat dovrebbero stare nella stessa barra delle chat», come nel primo Orbit: **una barra delle chat** sopra di loro, e in cima alla finestra solo i repository. «La pagina git messa in quel modo non ne capisco il senso, come fosse un file»: **Git accanto ai File**, a sinistra, e non più una scheda tra gli appunti. **Via «Appunti e file»** («mi pare apra solo appunti»): la colonna si apre da sé con un file, e per gli appunti resta una matita |
+| Sei cose dell'Orbit di oggi, rifatte (tavola 48, 28 dicembre) | «Studia com'era fatto e cerchiamo di capire se possiamo farlo meglio». **Il tasto play in alto nella finestra**, come nelle grandi IDE; **una chat fuori dalla finestra, intera o ridotta a una riga**; gli aggiornamenti da GitHub, e per questo **il repository diventa pubblico**; poi gli avvisi, i tasti, il tema. Il resto («un piano con tutto, e lo fai tutto in autonomia») è al passo 8 |
 | Resta nell'Orbit di oggi | Le soluzioni .NET |
 
 ## I passi
@@ -46,6 +47,13 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | 5d | Aspetto e impostazioni: una finestra di impostazioni, il testo di file e appunti, l'icona di Orbit 2 (tavola 37) | ◐ fatto, da provare con l'utente |
 | 6 | Ciò che manca all'osservabilità (la tabella qui sotto): che cosa sta facendo ognuna (0.10.0), poi la chat da leggere (0.19.0) | ◐ fatto, da provare con l'utente |
 | 7 | Git: le modifiche con la spunta e il commit, nell'explorer (tavola 40, 0.18.0); la storia, la mappa dei branch, Push e Pull, tornare indietro (tavole 45 e 46, 0.24.0); accanto ai File (tavola 47, 0.26.0) | ◐ fatto, da provare con l'utente |
+| 8 | **Le sei cose della tavola 48**, una versione ciascuna, in quest'ordine: | ◐ |
+| 8a | Il tasto play (0.28.0): qui sotto | ◐ fatto, da provare con l'utente |
+| 8b | Gli aggiornamenti: il programma di installazione, il repository pubblico, la prima Release; Orbit vede che c'è una versione nuova, la scarica, ne controlla la firma e la installa **quando nessuna chat lavora**, o alla chiusura | ☐ aspetta il framework |
+| 8c | Gli avvisi: di Windows, solo quando Orbit non è davanti; un clic porta alla chat; si spengono per repository, o per un'ora | ☐ aspetta il framework |
+| 8d | I tasti: un elenco con ciò che fa ognuno, si preme quello nuovo, e se è già di un altro lo dice | ☐ aspetta il framework |
+| 8e | Il tema: pochi già fatti, e i colori da cambiare guardando la finestra | ☐ aspetta il framework |
+| 8f | Una chat fuori dalla finestra: intera, o una riga di 330×58 che dice che cosa fa e se ti aspetta; un clic la riapre, chiuderla la rimette al suo posto e non la ferma mai | ☐ aspetta il framework |
 
 ## L'osservabilità: a che punto è
 
@@ -221,6 +229,23 @@ Si leggono gli ultimi 4000 commit e fino a quattordici branch oltre a quello su 
 
 F2 in un terminale che non è di Claude resta a PowerShell, che lo usa.
 
+## Il tasto play
+
+Nell'Orbit di oggi è un menu: ogni avvio apre una scheda nuova, non si sa come è finito e non c'è un tasto per fermarlo. Qui:
+
+| Che cosa | Come |
+|---|---|
+| Dove | In alto nella finestra, accanto ad «Altro»: ▶ con il nome del comando, e una freccia con gli altri. Ctrl+F5 lo avvia o lo ferma. In una finestra stretta resta il segno |
+| Quando gira | ■ lo ferma, e accanto c'è da quanto gira; un clic sul nome mostra o nasconde ciò che scrive |
+| Ciò che scrive | **Sotto le chat**, in un terminale vero, alto quanto si vuole: una linguetta per comando, e riavviandolo resta la stessa. Fino a quattro insieme |
+| Com'è finito | Un segno verde, o rosso con il codice; se non è riuscito ciò che ha scritto si apre da sé, e in fondo c'è **«Passa a «nome della chat»»**: le ultime righe vanno nella chat, l'Invio lo dà l'utente |
+| Fermarlo | Ctrl+C, come farebbe una persona; se dopo tre secondi gira ancora, o premendo di nuovo, si chiude con tutto ciò che ha avviato. Ciò che ha scritto resta da leggere |
+| Quali comandi | Quelli di `.orbit/run.json`, **lo stesso file dell'Orbit di oggi**: chi lo ha già non rifà niente, e ciò che c'è dentro e qui non si conosce resta com'era |
+| Se non ce ne sono | Li trova: gli script di `package.json`, Cargo, .NET, Python, `celere.ps1`, gli script della cartella, PlatformIO, Make, Docker Compose… Avviarne uno non scrive niente nel repository |
+| Configurarli | «Configura…»: nome, comando, cartella; quelli trovati si aggiungono con un clic |
+| Con che cosa | PowerShell dell'utente, con il suo profilo: ciò che va in un terminale va anche qui. La cartella deve stare nel repository |
+| Che cosa si ricorda | L'ultimo avviato, e quanto è alto il riquadro. Ciò che girava non riparte da solo |
+
 ## Che cosa si ricorda
 
 «Una funzione indispensabile, e magari ora possiamo anche farla meglio di prima e più robusta» (28 dicembre). Dalla 0.1.0 tornano i repository
@@ -334,6 +359,7 @@ nella 0.6.0, mai arrivata a lui; dalla 0.122.0 non la fa più neanche il framewo
 | Una fotografia chiesta male apriva una finestra vera | corretto nella 0.106.0 |
 | Il numero del programma che gira in un terminale, per riconoscere un `claude` avviato a mano | 0.125.0: l'ultimo argomento di `term::terminal_running` |
 | Una bozza di ciò che si scrive, mentre lo si scrive | 0.126.0: `edit::document_keep_draft`; prima c'era solo per ciò che non si era potuto salvare |
+| Fermare il programma di un terminale tenendo ciò che ha scritto | chiesto; intanto `end_now` in `running.cpp` lo ricopia, senza i colori |
 | Le virgolette dentro un argomento (`\"`) non sono lette | lasciato così: cambierebbe le applicazioni già installate |
 
 ## Limiti di oggi
@@ -344,6 +370,7 @@ nella 0.6.0, mai arrivata a lui; dalla 0.122.0 non la fa più neanche il framewo
 - Un file scritto da un comando in un'altra cartella si accende nell'albero, ma non sotto il nome della chat.
 - Le righe +/− sono quelle che git conta nel file: se due chat toccano lo stesso, le vedono tutte e due.
 - Chiudendo Orbit le chat si fermano; riaprendolo riprendono la conversazione, quando il loro repository è davanti. Un terminale si riapre vuoto.
+- Un comando fermato a forza (dopo tre secondi che non sente Ctrl+C) si rilegge senza colori. Chiudendo Orbit i comandi si fermano, e lo chiede prima.
 - Se Orbit cade, il punto in cui si era in un file è quello dell'ultimo cambiamento salvato.
 - Quindici file aperti per repository, oltre agli appunti; il prossimo prende il posto di quello aperto da più tempo.
 - Nella pagina di un Markdown le immagini prese da un indirizzo non si vedono: c'è la loro didascalia, e un clic le apre.

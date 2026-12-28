@@ -105,13 +105,13 @@ $s = 0; [void](Add-Type -PassThru -Name Q -Namespace T -MemberDefinition '[DllIm
   difetti rari. Nel resoconto si dice subito che cosa vedrà di diverso.
 - **Non ci si ferma a ogni pezzo:** verificato e mandato uno si passa al successivo. Ci si ferma per una scelta che è davvero sua.
 - **Risposte brevi, in italiano:** poche parole, una tabella, un disegno. Niente che chieda una legenda.
-- **Da non riproporre, già scartati:** la ricerca nei terminali, l'elenco delle azioni che scorre, gli avvisi di Windows, i contatori di token,
-  una riga di stato sua dentro Claude, il branch su ogni chat, GitHub Actions. Le altre scelte sono nel `PIANO.md`.
+- **Da non riproporre, già scartati:** la ricerca nei terminali, l'elenco delle azioni che scorre, i contatori di token,
+  una riga di stato sua dentro Claude, il branch su ogni chat, GitHub Actions; osservare che cosa una chat lascia sul PC («mi sembrano feature fragili»). Le altre scelte sono nel `PIANO.md`.
 - **Ciò che migliora l'editor si fa nel framework**, mai in una copia: lo prende anche Stilo. Anche una funzione su un testo o su un
   percorso c'è quasi sempre già: `str_…` e `path_…` in `core/text.h`.
 - **Le novità di aspetto si mostrano con poche figure ferme**, su forme già note, senza niente che chieda una
   legenda. La base sono le sei figure della tavola 32. Le tavole sono pagine in
-  `D:\Progetti\Github\Celere\design` (`proposte-NN.html`; la prossima è la 48), e non si registrano in git.
+  `D:\Progetti\Github\Celere\design` (`proposte-NN.html`; la prossima è la 49), e non si registrano in git.
 - **Mai avviare `claude` in una prova:** consuma. C'è `tests/fake-claude.ps1`, con una `CLAUDE_CONFIG_DIR` fatta apposta.
 - **Le chat aperte sono lavoro dell'utente.** `preview` chiude la finestra aperta prima, e con lei le chat che
   ci girano dentro: non si rilancia senza chiederlo («Per cominciare», sopra).
@@ -189,6 +189,9 @@ src/signs.*            i segni, uguali dappertutto: colori, targa, chi lavora, t
 src/arranging.*        il disegno nella barra delle chat, e la scelta di come stanno
 src/layout.*           quante colonne di chat, quante in ognuna, e quale sta accanto a quale
 src/session.*          ciò che era aperto, come testo
+src/runs.*             i comandi di un repository: `.orbit/run.json`, letto e riscritto senza toccare il resto, e quelli che si trovano guardando i suoi file (si prova senza finestra)
+src/running.*          quelli avviati dal tasto play: chi gira, com'è finito, come si ferma
+src/run_page.*         il tasto in alto con la sua lista, ciò che scrivono sotto le chat, la finestra per configurarli
 src/scene.*            stati inventati, per le fotografie
 mappa/                 la mappa del lavoro: mappa.json dice le funzioni, il loro stato e i loro scatti; mappa.ps1 li scatta e controlla; pagina.html li mostra
 tests/                 i test; e2e.ps1, il giro intero con il finto Claude (in debug, dove sono le asserzioni); hands-on-window.ps1, le mani in una pagina HTML senza toccare quelle dell'utente; golden, le schermate approvate

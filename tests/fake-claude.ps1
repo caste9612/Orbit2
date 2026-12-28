@@ -24,6 +24,9 @@ function Say([string]$status) {
 $folder = "$config/projects/" + ("$PWD" -replace '[^A-Za-z0-9]', '-')
 New-Item -ItemType Directory -Force $folder | Out-Null
 $talk = "$folder/$id.jsonl"
+function Keep([char]$key) { # who looks at the file has it open now and then: the letter is not lost for that
+    while ($true) { try { [IO.File]::AppendAllText("$config/typed.txt", [string]$key); return } catch { Start-Sleep -Milliseconds 5 } }
+}
 function Tell($line) { $line.timestamp = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ss.fffZ'); [IO.File]::AppendAllText($talk, (ConvertTo-Json -Compress -Depth 9 $line) + "`n") }
 if (-not (Test-Path $talk)) { Tell @{ type = 'summary' } }
 $inherited = @(Get-ChildItem env: | Where-Object Name -match '^CLAUDECODE$|^CLAUDE_CODE_SESSION_ID$|^CLAUDE_CODE_MESSAGING').Count
@@ -72,7 +75,7 @@ if (Test-Path "$PWD/src/agente.md") {
     for ($i = 0; $i -lt 600; $i++) { # it works for a minute, or until it is stopped
         if ([Console]::KeyAvailable) {
             $key = [Console]::ReadKey($true).KeyChar
-            [IO.File]::AppendAllText("$config/typed.txt", [string]$key)
+            Keep $key
             if ([int]$key -eq 27) { Tell @{ type = 'user'; message = @{ role = 'user'; content = @(@{ type = 'text'; text = '[Request interrupted by user]' }) } }; Say 'idle'; break }
         }
         Start-Sleep -Milliseconds 100
@@ -87,5 +90,5 @@ Say 'idle'
 while ($true) {
     $key = [Console]::ReadKey($true).KeyChar
     if ([int]$key -eq 4) { exit 0 }
-    [IO.File]::AppendAllText("$config/typed.txt", [string]$key)
+    Keep $key
 }

@@ -46,6 +46,10 @@ TEST(session_comes_back_as_it_was) {
     s->repos[1].notes = {3, 40};
     s->repos[1].at[1] = {0, 7};
     s->repos[1].folders = "src\nsrc/con uno spazio\n";
+    format(s->repos[1].run.name, sizeof(RunEntry::name), "Dev");
+    format(s->repos[1].run.folder, sizeof(RunEntry::folder), "web app");
+    format(s->repos[1].run.command, sizeof(RunEntry::command), "cd a\\b\nnpm run dev");
+    s->repos[1].below = 350;
     s->repos[1].chats[2].talked = true;
     format(s->repos[1].chats[2].folder, sizeof(SavedChat::folder), "D:\\Citt\xC3\xA0\\web app");
     session_read(session_write(*s, scratch.arena), back, scratch.arena);
@@ -69,6 +73,8 @@ TEST(session_comes_back_as_it_was) {
     CHECK(back->repos[1].notes.top == 3 && back->repos[1].notes.caret == 40 && !back->repos[0].notes.caret);
     CHECK(!back->repos[1].at[0].caret && !back->repos[1].at[1].top && back->repos[1].at[1].caret == 7);
     CHECK(str_eq(back->repos[1].folders, s->repos[1].folders) && !back->repos[0].folders.len);
+    CHECK(str_eq(back->repos[1].run.name, "Dev") && run_same(back->repos[1].run, s->repos[1].run) && back->repos[1].below == 350);
+    CHECK(!back->repos[0].run.command[0] && !back->repos[0].below);
     CHECK(back->repos[1].chats[2].talked && !back->repos[1].chats[0].talked);
     CHECK(str_eq(back->repos[1].chats[2].folder, s->repos[1].chats[2].folder) && !back->repos[1].chats[0].folder[0]);
 }

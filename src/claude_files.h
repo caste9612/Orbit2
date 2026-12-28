@@ -11,6 +11,13 @@
 namespace orbit {
 using namespace celere;
 
+// What a chat of Claude Code leaves in the environment of the programs it starts. If Orbit was started by one, its own
+// chats must not take themselves for a part of that one.
+constexpr const char* k_not_of_a_chat = "CLAUDECODE=\nCLAUDE_CODE_CHILD_SESSION=\nCLAUDE_CODE_SESSION_ID=\nCLAUDE_PID=\nCLAUDE_EFFORT=\n"
+                                         "CLAUDE_CODE_MESSAGING_SOCKET=\nCLAUDE_CODE_MESSAGING_TOKEN=\nCLAUDE_CODE_CHILD_NOTES_DIR=\n"
+                                         "CLAUDE_CODE_SESSION_ATTENDED=\nCLAUDE_CODE_STARTER_READS_FOLDER_SETTINGS=\nCLAUDE_CODE_ENTRYPOINT=\n"
+                                         "CLAUDE_CODE_EXECPATH=\nAI_AGENT=";
+
 enum class Doing : u8 {
     Unknown, // nothing has been said yet
     Resting, // its turn is over

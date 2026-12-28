@@ -5,12 +5,12 @@
 #
 # In debug, where the assertions are: a text given a number it does not use shows only there.
 #
-#     ./tests/e2e.ps1 [-Config release] [-Round again|arranges|commits|files|git|helpers|html|indents|names|pictures|reads|remembers|returns|shells|sites|terminal|touches|tries|waits|writes]
-param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'commits', 'files', 'git', 'helpers', 'html', 'indents', 'names', 'pages', 'pictures', 'reads', 'remembers', 'returns', 'shells', 'sites', 'terminal', 'touches', 'tries', 'waits', 'writes')][string]$Round = '')
+#     ./tests/e2e.ps1 [-Config release] [-Round again|arranges|commits|files|git|helpers|html|indents|names|pictures|reads|remembers|returns|runs|shells|sites|terminal|touches|tries|waits|writes]
+param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'commits', 'files', 'git', 'helpers', 'html', 'indents', 'names', 'pages', 'pictures', 'reads', 'remembers', 'returns', 'runs', 'shells', 'sites', 'terminal', 'touches', 'tries', 'waits', 'writes')][string]$Round = '')
 $ErrorActionPreference = 'Stop'
 if (-not $Round) {
     $me = $PSCommandPath
-    $rounds = 'again', 'arranges', 'commits', 'files', 'git', 'helpers', 'html', 'indents', 'names', 'pages', 'pictures', 'reads', 'remembers', 'returns', 'shells', 'sites', 'terminal', 'touches', 'tries', 'waits', 'writes'
+    $rounds = 'again', 'arranges', 'commits', 'files', 'git', 'helpers', 'html', 'indents', 'names', 'pages', 'pictures', 'reads', 'remembers', 'returns', 'runs', 'shells', 'sites', 'terminal', 'touches', 'tries', 'waits', 'writes'
     $results = $rounds | ForEach-Object -ThrottleLimit 10 -Parallel {
         $said = & (Get-Process -Id $PID).Path -NoProfile -File $using:me -Config $using:Config -Round $_ 2>&1 | Out-String
         [pscustomobject]@{ Round = $_; Said = $said; Code = $LASTEXITCODE }
@@ -820,6 +820,98 @@ if ($Round -eq 'again') {
     Run @('--wait', '900', '--key', 'Ctrl+Shift+L', '--wait', '300', '--key', 'Ctrl+Shift+L', '--wait', '900') 'as before'
     Check 'then above, then as they come' ([IO.File]::ReadAllText($saved) -notmatch '(?m)^columns')
     Check 'it ends well' ($code -eq 0)
+} elseif ($Round -eq 'runs') {
+    # The play button: a command that ends well, one that ends badly and is given to the chat, one that is stopped; and a new one is written.
+    . "$PSScriptRoot\hands-on-window.ps1"
+    $here = "$work\Misure"
+    $null = New-Item -ItemType Directory -Force "$here\.orbit"
+    $list = "$here\.orbit\run.json"
+    [IO.File]::WriteAllText($list, (@'
+{
+  "di un altro": true,
+  "configurations": [
+    { "name": "Conta", "command": "1..3 | % { \"riga $_\"; Start-Sleep -Milliseconds 150 }", "icon": "a" },
+    { "name": "Cade", "command": "Write-Host 'prima di cadere'; cmd /c exit 3" },
+    { "name": "Lungo", "command": "\"in $(Split-Path -Leaf $PWD)\"; ping -n 60 127.0.0.1", "cwd": "src" },
+    { "name": "Sordo", "command": "[Console]::TreatControlCAsInput = $true; 'non sente'; ping -n 60 127.0.0.2 > $null; Start-Sleep 60" }
+  ]
+}
+'@))
+    [IO.File]::WriteAllText("$here\package.json", '{ "scripts": { "dev": "vite" } }')
+    "repo $here`nchat $([guid]::NewGuid()) Prova del titolo`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
+    $start = [Diagnostics.ProcessStartInfo]::new($exe)
+    foreach ($a in '--background', '--size', '1200x800', '--scale', '1', '--claude', $fake, '--data', "$work\data", '--instance', 'e2e-runs') { $start.ArgumentList.Add($a) }
+    $start.UseShellExecute = $false
+    $start.RedirectStandardError = $true
+    $start.Environment['CLAUDE_CONFIG_DIR'] = "$work\config"
+    $p = [Diagnostics.Process]::Start($start)
+    $heard = $p.StandardError.ReadToEndAsync()
+    function Press([string]$name) { [void](Reads "`"$([regex]::Escape($name))`" \[(?![^\]]*disabled)" 8); PressOn invoke $name }
+    function Step([string]$what, [bool]$ok) {
+        Check $what $ok
+        if ($ok) { return }
+        "terminal: $said"
+        (Tree) -split "`n" | Select-Object -First 140
+        throw 'stop'
+    }
+    function Wrote([string]$what, [double]$seconds = 8) { # the terminal of the command has it, soon
+        $until = [DateTime]::Now.AddSeconds($seconds)
+        do {
+            $script:said = & "$root\celere.ps1" access text "Ci$([char]0xF2) che scrive il comando" -ProcessId $p.Id 6>$null | Out-String
+            if ($said -match $what) { return $true }
+            Start-Sleep -Milliseconds 100
+        } while ([DateTime]::Now -lt $until)
+        $false
+    }
+    function Pings { @(Get-CimInstance Win32_Process -Filter "Name='PING.EXE'" | Where-Object { $_.CommandLine -match '-n 60 127' -and (Under $_.ParentProcessId) }) }
+    function Under([int]$id) { # one of ours, and not of another round
+        for ($i = 0; $i -lt 6 -and $id; ++$i) { if ($id -eq $p.Id) { return $true }; $id = (Get-CimInstance Win32_Process -Filter "ProcessId=$id" -ErrorAction SilentlyContinue).ParentProcessId }
+        $false
+    }
+    try {
+        Step 'the button has the first of its commands' (Reads 'button "Conta"' 15)
+        Press 'Conta'
+        Step 'it starts, and what it writes is under the chats' (Wrote 'riga 3' 15)
+        Step 'and it ends well' ((Reads 'button "Avvia di nuovo"' 8) -and $last -notmatch 'Non riuscito')
+        Press 'Che cosa avviare'
+        Step 'the list has the others, and what is found in the repository' (Reads 'menuitem "dev"' 8)
+        Press 'Cade'
+        Step 'one that ends badly says it, with its code' (Reads 'Non riuscito[\s\S]*codice 3' 20)
+        Step 'it is what the button starts now' ($last -match 'button "Cade"')
+        Press ("Passa a $([char]0xAB)Prova del titolo$([char]0xBB)")
+        Step 'its last lines go to the chat, without an Enter' (Holds "$work\config\typed.txt" 'prima di cadere')
+        $typed = [IO.File]::ReadAllText("$work\config\typed.txt")
+        Step 'with what it was' ($typed.Contains('codice 3') -and $typed.Contains('cmd /c exit 3'))
+        Press 'Che cosa avviare'
+        Press 'Lungo'
+        Step 'one that goes on starts in its folder' (Wrote 'in src' 20)
+        Step 'it goes' ((Reads 'button "Ferma"') -and (Pings).Count -eq 1)
+        [void]$p.CloseMainWindow()
+        Step 'closing the window asks first' (Reads 'Lungo sta girando' 5)
+        Press 'Annulla'
+        Press 'Ferma'
+        Step 'it stops, and what it wrote can still be read' ((Reads 'text "fermato"' 8) -and (Wrote '127\.0\.0\.1[\s\S]*Control-C' 1))
+        Step 'with all that it had started' (-not (Pings))
+        Press 'Che cosa avviare'
+        Press 'Sordo'
+        Step 'one that does not listen starts' (Wrote 'non sente' 20)
+        Press 'Ferma'
+        [void](Reads 'text "si ferma"' 2)
+        Step 'it is ended all the same, and what it wrote can still be read' ((Reads 'text "fermato"' 8) -and (Wrote 'non sente' 1))
+        Press 'Che cosa avviare'
+        Press 'Configura'
+        [void](Reads 'button "dev"' 8)
+        Press 'dev'
+        Press 'Salva'
+        Step 'a found one is written in the file' (Holds $list 'npm run dev')
+        $after = Get-Content $list -Raw | ConvertFrom-Json
+        Step 'and nothing else in it has changed' ($after.'di un altro' -and $after.configurations.Count -eq 5 -and $after.configurations[0].icon -eq 'a' -and $after.configurations[2].cwd -eq 'src')
+    } catch { if ("$_" -ne 'stop') { "$_"; ++$failed } }
+    [void]$p.CloseMainWindow()
+    Check 'it ends well' ($p.WaitForExit(8000) -and $p.ExitCode -eq 0)
+    if (-not $p.HasExited) { $p.Kill() }
+    Check 'which was the last is kept' ([IO.File]::ReadAllText("$work\data\session.txt") -match '(?m)^run Sordo\nrun-does ')
+    $log = $heard.Result
 } elseif ($Round -eq 'shells') {
     # A shell is known by what it runs, and is not closed on it without a question; Ctrl+C stops that, and then there is none.
     "repo $work\Misure`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"

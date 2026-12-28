@@ -76,7 +76,7 @@ Str session_write(const SavedSession& s, Arena* arena) {
     constexpr usize k_line = 1500;
     usize room = 256;
     for (u32 r = 0; r < s.count; ++r) {
-        room += k_line * 2 + (s.repos[r].count + s.repos[r].file_count) * k_line;
+        room += k_line * 3 + (s.repos[r].count + s.repos[r].file_count) * k_line;
         for (u32 c = 0; c < s.repos[r].count; ++c) room += s.repos[r].chats[c].writes.len * 2 + 16;
         for (usize i = 0; i < s.repos[r].folders.len; ++i) room += s.repos[r].folders.ptr[i] == '\n' ? 9 : 1;
         room += 9;
@@ -122,6 +122,14 @@ Str session_write(const SavedSession& s, Arena* arena) {
         Str folders = repo.folders;
         for (Str line; next_line(&folders, &line);)
             if (line.len) at += format(out + at, room - at, "folder %s\n", line);
+        if (repo.below) at += format(out + at, room - at, "below %u\n", repo.below);
+        if (repo.run.command[0]) {
+            at += format(out + at, room - at, "run %s\n", repo.run.name);
+            if (repo.run.folder[0]) at += format(out + at, room - at, "run-in %s\n", repo.run.folder);
+            at += format(out + at, room - at, "run-does ");
+            at += folded(repo.run.command, out + at);
+            out[at++] = '\n';
+        }
     }
     at += format(out + at, room - at, "front %u\n", s.current);
     if (s.explorer) at += format(out + at, room - at, "explorer %u\n", s.explorer);
@@ -218,6 +226,15 @@ void session_read(Str text, SavedSession* out, Arena* arena) {
             std::memcpy(list, line.ptr, line.len);
             list[line.len] = '\n';
             repo->folders.len += line.len + 1;
+        } else if (take_word(&line, "below")) {
+            if (parse_i64(line, &number) && number > 0) repo->below = static_cast<u32>(clamp<i64>(number, 100, 900));
+        } else if (take_word(&line, "run")) {
+            name_into(line, repo->run.name);
+        } else if (take_word(&line, "run-in")) {
+            if (line.len < sizeof(repo->run.folder)) name_into(line, repo->run.folder);
+        } else if (take_word(&line, "run-does")) {
+            const Str command = unfolded(line, arena);
+            if (command.len < sizeof(repo->run.command)) name_into(command, repo->run.command);
         } else if (take_word(&line, "sheet")) {
             if (parse_i64(line, &number) && number > 0) repo->sheet = static_cast<u32>(min_of<i64>(number, k_most_files));
         } else if (take_word(&line, "current")) {

@@ -41,6 +41,40 @@ void feed_long(term::Terminal* t, u32 up_to = 126) {
     term::terminal_feed(t, "\r\n\x1b[32m48 test passati\x1b[0m in 2,1 s\r\n\x1b[34mLedge\x1b[0m \x1b[35mmain\x1b[0m \x1b[32m\xE2\x9D\xAF\x1b[0m \x1b[?25h");
 }
 
+RunEntry an_entry(const char* name, const char* command, const char* folder = "") {
+    RunEntry e;
+    format(e.name, sizeof(e.name), "%s", name);
+    format(e.command, sizeof(e.command), "%s", command);
+    format(e.folder, sizeof(e.folder), "%s", folder);
+    return e;
+}
+
+// What each can start: that in view has its own commands, and there are those that are found.
+void add_runs(Model* m, bool none) {
+    Scratch scratch;
+    RunList* const list = push_new<RunList>(scratch.arena);
+    RunList* const found = push_new<RunList>(scratch.arena);
+    if (!none) {
+        list->there = true;
+        list->items[list->count++] = an_entry("Avvia", "./celere.ps1 preview");
+        list->items[list->count++] = an_entry("Prove", "./celere.ps1 build release -Test");
+        list->items[list->count++] = an_entry("Sito", "npm run dev", "sito");
+        found->items[found->count++] = an_entry("check", "./celere.ps1 check");
+        found->items[found->count++] = an_entry("build", "npm run build", "sito");
+    }
+    for (u32 r = 0; r < m->count; ++r) {
+        m->repos[r].runs = runs_open(m->repos[r].folder);
+        runs_invent(m->repos[r].runs, *list, *found);
+    }
+}
+
+constexpr const char* k_site_goes = "\x1b[90m> sito@1.4.0 dev\r\n> vite\x1b[0m\r\n\r\n  \x1b[32;1mVITE\x1b[0m\x1b[32m v7.3.0\x1b[0m  pronto in \x1b[1m412\x1b[0m ms\r\n\r\n"
+                                    "  \x1b[32m\xE2\x9E\x9C\x1b[0m  \x1b[1mLocale\x1b[0m:   \x1b[36mhttp://localhost:4200/\x1b[0m\r\n\r\n"
+                                    "\x1b[90m10:12:04\x1b[0m \x1b[36m[vite]\x1b[0m \x1b[32mhmr\x1b[0m src/temi.css\r\n\x1b[90m10:12:31\x1b[0m \x1b[36m[vite]\x1b[0m \x1b[32mhmr\x1b[0m src/temi.css, src/barra.ts\r\n";
+constexpr const char* k_tests_fail = "\x1b[90m[126/126]\x1b[0m Linking CXX executable ledge.exe\r\n\r\n\x1b[31mFALLITA\x1b[0m tema_chiaro_leggibile\r\n  tests/test_tema.cpp:41: contrasto 3.1, ne serve 4.5\r\n\r\n"
+                                     "47 test passati, \x1b[31m1 fallito\x1b[0m\r\n";
+constexpr const char* k_tests_pass = "\x1b[90m[126/126]\x1b[0m Linking CXX executable ledge.exe\r\n\r\n\x1b[32m48 test passati\x1b[0m in 2,1 s\r\n";
+
 void add_repo(Model* m, const char* name) {
     Repo& r = m->repos[m->count++];
     format(r.folder, sizeof(r.folder), "C:/esempio/%s", name);
@@ -357,6 +391,7 @@ void scene_make(Model* m, Str name) {
     if (str_eq(name, "vuoto")) {
         m->repos[1].files = files_open(m->repos[1].folder);
         files_invent(m->repos[1].files, k_paths, "", "# branch.head main\n! build/\n", "", "");
+        add_runs(m, true);
         return;
     }
     add_chat(m, 0, "Terminale", Doing::Working);
@@ -369,7 +404,7 @@ void scene_make(Model* m, Str name) {
         m->copy_of = 20261226;
     }
     if (str_eq(name, "molte")) { // more repositories than there is room for
-        constexpr const char* k_more[] = {"microscopio.net", "Banco", "Tavolo luminoso", "dotfiles", "Compressore", "un-progetto-dal-nome-che-non-finisce-mai", "Appunti", "Sito"};
+        constexpr const char* k_more[] = {"agenda.net", "Banco", "Tavolo luminoso", "dotfiles", "Fotogrammi", "un-progetto-dal-nome-che-non-finisce-mai", "Appunti", "Sito"};
         for (const char* more : k_more) {
             m->repos[m->count].color = m->count;
             add_repo(m, more);
@@ -386,7 +421,7 @@ void scene_make(Model* m, Str name) {
     } else if (many) {
         add_chat(m, 1, "Tema chiaro", Doing::Resting);
         add_chat(m, 1, "Orologio con i secondi", Doing::Working);
-    } else if (str_eq(name, "lavora") || notes || file || days) {
+    } else if (str_eq(name, "lavora") || str_eq(name, "avviato") || str_eq(name, "fallito") || notes || file || days) {
         add_chat(m, 1, "Tema chiaro", Doing::Working);
         add_chat(m, 1, "Orologio con i secondi", Doing::Resting);
     } else if (tried) {
@@ -460,6 +495,14 @@ void scene_make(Model* m, Str name) {
     inside_invent(k_inside);
     constexpr const char* k_fonts[] = {"Cascadia Code", "Cascadia Mono", "Consolas", "Courier New", "Lucida Console"}; // of every Windows 11
     lettering_invent(k_fonts, CELERE_ARRAY_COUNT(k_fonts));
+    add_runs(m, false);
+    if (Runs* const its = m->repos[1].runs; str_eq(name, "avviato")) {
+        run_invent(its, an_entry("Prove", "./celere.ps1 build release -Test"), k_tests_pass, 21, 0);
+        run_invent(its, an_entry("Sito", "npm run dev", "sito"), k_site_goes, 1920, -1);
+    } else if (str_eq(name, "fallito")) {
+        run_invent(its, an_entry("Sito", "npm run dev", "sito"), k_site_goes, 1920, -1);
+        run_invent(its, an_entry("Prove", "./celere.ps1 build release -Test"), k_tests_fail, 24, 1);
+    }
     m->all = all;
     if (all) chat_talk_invent(&add_chat(m, 0, "", Doing::Resting), ""); // opened, and nothing asked yet
     for (u32 i = 0; i < 2 && all; ++i) { // of the last time, that nobody has looked at: one had asked something

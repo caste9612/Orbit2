@@ -17,6 +17,7 @@ ui::Color added_color();   // of what is new, and of the lines that are
 ui::Color removed_color();
 void waiting_plate(u32 how_many, bool in_words = true); // else only the number
 void shell_sign();                              // before the name of a terminal that is not a chat
+void opens_sign(ui::Color color);              // there is a list under it
 void working_sign(ui::Color lit);             // the three bars of Celere, one lit at a time
 void line_counts(u32 added, u32 removed);     // "+12 -4", each in its color; nothing for none
 Str works_words(const Trials& trials);        // "Prove passate"; empty: it has tried nothing

@@ -22,6 +22,10 @@
 //     at 120 134
 //     sheet 1
 //     folder src
+//     below 400
+//     run Dev
+//     run-in web
+//     run-does npm run dev
 //     front 0
 //     text 15
 //     font JetBrains Mono
@@ -37,10 +41,12 @@
 // "talked": there is a conversation to go back to; "in", the folder it is of, where it is not the repository (one begun by hand in a terminal).
 // "beside" is the share of the room that notes and files have, in thousandths, and whether they are there; "file" one that is
 // open, "sheet" which is in front (0: the notes); "at", and "notes" for those, the first line that was in view and the one of the caret. "folder" is
-// one that is open in the tree. "text" and "font" are of all the terminals, "editor" and "editor-font" of files and notes,
+// one that is open in the tree. "below" is the share of the height that what is run has under the chats, in thousandths; "run", what the play button
+// starts: its name, its folder and its command. "text" and "font" are of all the terminals, "editor" and "editor-font" of files and notes,
 // where they are not as they come. "markdown text": those files are opened as they are written, and not as pages.
 
 #include "lettering.h"
+#include "runs.h"
 
 namespace celere {
 struct Arena;
@@ -84,6 +90,8 @@ struct SavedRepo {
     u32 sheet = 0;
     LinePlace notes, at[k_most_files]; // where one was in each
     Str folders;                       // open in the tree, one on each line: of who gives them, or in the arena of session_read
+    RunEntry run;                      // what the play button starts; without a command: nothing yet
+    u32 below = 0;                     // 0: as it comes
 };
 struct SavedSession {
     SavedRepo repos[k_most_repos];

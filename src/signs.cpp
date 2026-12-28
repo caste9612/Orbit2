@@ -229,6 +229,18 @@ void waiting_plate(u32 how_many, bool in_words) {
 
 void shell_sign() { ui::icon(ui::Icon::Terminal, ui::theme().text_muted, 14); }
 
+void opens_sign(ui::Color color) {
+    ui::Color* kept = static_cast<ui::Color*>(ui::frame_alloc(sizeof(ui::Color), alignof(ui::Color)));
+    *kept = color;
+    ui::Style place;
+    place.w = place.h = ui::px(8);
+    ui::canvas(place, [](void* user, gfx::DrawList* list, ui::Rect r) {
+        const f32 k = gfx::rect_w(r) / 8.0f, middle = (r.x0 + r.x1) * 0.5f, low = r.y0 + 5.5f * k;
+        gfx::draw_line(list, middle - 3 * k, low - 3 * k, middle, low, 1.3f * k, *static_cast<const ui::Color*>(user));
+        gfx::draw_line(list, middle, low, middle + 3 * k, low - 3 * k, 1.3f * k, *static_cast<const ui::Color*>(user));
+    }, kept, 0, "opens");
+}
+
 void working_sign(ui::Color lit) { // four times a second, and not at every frame of the screen
     Working* w = static_cast<Working*>(ui::frame_alloc(sizeof(Working), alignof(Working)));
     *w = {app::capturing() ? 0 : static_cast<u32>(static_cast<u64>(ui::now() * 4.0) % 3), lit};
