@@ -1,6 +1,6 @@
 {
   "nome": "Orbit 2",
-  "adesso": "Una chat si legge a tappe, e si registra vedendo anche le righe tolte. Da provare per primi: l'occhio sull'intestazione di una chat, \u00abRegistra\u00bb in fondo all'explorer, un clic su localhost in un terminale, il mirino in fondo a una pagina. Da scegliere: la tavola 43, se ci\u00f2 che una chat ha fatto funziona.",
+  "adesso": "Una chat si legge a tappe, e si registra vedendo anche le righe tolte. Da provare per primi: l'occhio sull'intestazione di una chat, \u00abRegistra\u00bb in fondo all'explorer, un clic su localhost in un terminale, il mirino in fondo a una pagina. Da scegliere: la tavola 43, se ci\u00f2 che una chat ha fatto funziona, e la 44, mandare su GitHub e annullare una modifica.",
   "versioni": [
     { "numero": "0.1.0", "commit": "9be0712", "cosa": "Repository e chat affiancate", "stato": "approvata" },
     { "numero": "0.2.0", "commit": "ccd473c", "cosa": "L'explorer a colori, il terminale \u00aba filo\u00bb", "stato": "approvata" },
