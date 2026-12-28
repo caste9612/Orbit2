@@ -45,7 +45,8 @@
     { "numero": "0.23.0", "commit": "fdaf4d6", "cosa": "Claude si ferma da dove si legge, con il quadratino o Esc; un file con altri a capo non \u00e8 pi\u00f9 tutto rosso e verde", "stato": "da-provare", "schermata": "leggi" },
     { "numero": "0.24.0", "commit": "88d2a14", "cosa": "Git, tutto da qui: la storia con i suoi branch, la mappa, Push e Pull, Undo, Amend e Revert, un pezzo di file rimesso com'era, e \u00abAnnulla\u00bb dopo ogni gesto", "stato": "da-provare", "schermata": "git" },
     { "numero": "0.24.1", "commit": "41c611f", "cosa": "Cercando, una maiuscola accentata vale come la minuscola; nell'albero file2 viene prima di file10", "stato": "da-provare", "schermata": "git" },
-    { "numero": "0.25.0", "commit": "2627ec2", "cosa": "Se ci\u00f2 che ha fatto funziona: com'\u00e8 finita l'ultima prova, in fondo alla chat", "stato": "da-provare", "schermata": "prove" }
+    { "numero": "0.25.0", "commit": "2627ec2", "cosa": "Se ci\u00f2 che ha fatto funziona: com'\u00e8 finita l'ultima prova, in fondo alla chat", "stato": "da-provare", "schermata": "prove" },
+    { "numero": "0.25.1", "commit": "7b5c88c", "cosa": "Gli elenchi si scorrono tutti allo stesso modo, e il tasto destro accende la riga di cui parla il menu", "stato": "da-provare", "schermata": "menu-file" }
   ],
   "parti": [
     {
