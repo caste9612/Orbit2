@@ -27,7 +27,8 @@
     { "numero": "0.8.14", "commit": "1bb2f56", "cosa": "L'albero non si sposta sotto il puntatore mentre una chat scrive", "stato": "da-provare", "schermata": "aspetta" },
     { "numero": "0.9.0", "commit": "d69679a", "cosa": "Le chat come vuoi tu, e il codice a colori", "stato": "da-provare", "schermata": "file-affiancate" },
     { "numero": "0.10.0", "commit": "d9b7c31", "cosa": "Ogni chat dice che cosa sta facendo; nei file si sostituisce, si va a una riga, si commenta", "stato": "da-provare", "schermata": "esegue" },
-    { "numero": "0.11.0", "commit": "fb42349", "cosa": "Un Markdown si apre come una pagina da leggere", "stato": "da-provare", "schermata": "pagina" }
+    { "numero": "0.11.0", "commit": "fb42349", "cosa": "Un Markdown si apre come una pagina da leggere", "stato": "da-provare" },
+    { "numero": "0.11.1", "commit": "529253b", "cosa": "Le immagini nella pagina", "stato": "da-provare", "schermata": "pagina" }
   ],
   "parti": [
     {
