@@ -585,7 +585,7 @@ void tree(Model* m, Repo* r, bool enter, bool down) { // `enter`, `down`: struck
         files_choose(r->files, rows[0].path);
         if (down) ui::set_focus(id);
         else if (rows[0].change != Change::Deleted) open_to_write(m, r, rows[0].path);
-    } else if (focus.focused && count) {
+    } else if (focus.keys && count) {
         keys(m, r, rows, count);
     }
     if (g_takes && count) {

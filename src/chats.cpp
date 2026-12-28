@@ -1,5 +1,7 @@
 #include "chats.h"
 
+#include "clock.h"
+
 #include "celere/core/parse.h"
 
 #include <algorithm>
@@ -555,6 +557,7 @@ void chat_wake(Model* m, u32 repo, u32 place) {
         if (os::command_found(k_shells[i].name)) chat.terminal = term::terminal_create(desc);
     }
     chat.problem = chat.terminal ? nullptr : os::path_kind(r.folder) != os::PathKind::Folder ? "La cartella non c'\xC3\xA8 pi\xC3\xB9" : chat.claude ? "Claude Code non si avvia" : "Il terminale non si avvia";
+    chat.started = time_now();
     if (!chat.terminal || !chat.claude) return;
     format(chat.file, sizeof(chat.file), "%s/sessions/%u.json", m->config, term::terminal_process_id(chat.terminal));
     // The system gives the number of a process again: a file that is there already was left by another.
@@ -661,6 +664,29 @@ void chat_question_heard(Model* m, Chat* chat) {
 }
 
 bool chat_waits(const Chat& c) { return !c.ended && (chat_question(c).len || (c.terminal && (c.doing == Doing::Asking || c.unseen))); }
+
+const Running* chat_busy(const Chat& c, u32* others) {
+    constexpr i64 k_a_moment = 4; // seconds
+    const Talk* const talk = chat_talk(c);
+    if (others) *others = 0;
+    if (!talk || !chat_works(c)) return nullptr;
+    const i64 now = time_now();
+    const Running* best = nullptr;
+    u32 lasting = 0;
+    for (u32 i = 0; i < talk->running_count; ++i) {
+        const Running& r = talk->running[i];
+        if (r.since < c.started) continue; // of a program that has ended, and it with that
+        if (now - r.since < k_a_moment) {
+            ui::request_frame_in(1.0f);
+            continue;
+        }
+        ++lasting;
+        if (!best || (best->task[0] && !r.task[0])) best = &r; // the one it is waiting for, before those that go on by themselves
+    }
+    if (best) ui::request_frame_in(now - best->since < 60 ? 1.0f : 10.0f); // its time
+    if (others && lasting) *others = lasting - 1;
+    return best;
+}
 
 void chat_talk_invent(Chat* chat, Str lines) {
     if (!g_conversations.base) g_conversations = arena_create(CELERE_MB(16));

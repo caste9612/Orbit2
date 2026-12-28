@@ -99,7 +99,7 @@ void one_day(Repo* r, const Day& day, bool chosen) {
     ui::end();
     ui::separator();
     ui::pop_id();
-    if (s.clicked || (f.focused && ui::key_struck(Key::Enter))) files_show_day(r->files, chosen ? 0 : day.date);
+    if (s.clicked || (f.keys && ui::key_struck(Key::Enter))) files_show_day(r->files, chosen ? 0 : day.date);
 }
 
 } // namespace

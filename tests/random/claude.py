@@ -106,14 +106,25 @@ def turn(text):
             w = W() - 1
             say(f'{E}38;5;114m\u25cf{E}0m {E}1mUpdate{E}0m({f})', f'  \u23bf  Added {E}1m2{E}0m lines, removed {E}1m1{E}0m line',
                 f'      {k + 1} {b[k][:w - 12]}', *[(f'{E}48;5;22m      {k + 2 + i} + {b[k + 1 + i]}').ljust(w + 8)[:w + 8] + E + '0m' for i in range(2)], '')
-        time.sleep(.4); say(f'{E}38;5;114m\u25cf{E}0m {E}1mBash{E}0m(./celere.ps1 build release -Test)', f'  \u23bf  554 tests passed', f'{E}38;5;244m     (ctrl+o to expand){E}0m', '')
+        u = uuid.uuid4().hex # 'compila': it lasts; 'dietro': it goes on by itself, after the turn too
+        tell(dict(type='assistant', message=dict(content=[dict(type='tool_use', id=u, name='Bash', input=dict(command='./celere.ps1 build release -Test', description='Compila in release e prova'))])))
+        if 'dietro' in text:
+            tell(dict(type='user', message=dict(content=[dict(type='tool_result', tool_use_id=u, content='va')]), toolUseResult=dict(backgroundTaskId=u[:9])))
+            def ends():
+                time.sleep(12); status('idle')
+                tell(dict(type='queue-operation', operation='enqueue', content=f'<task-notification>\n<task-id>{u[:9]}</task-id>\n<tool-use-id>{u}</tool-use-id>\n<status>completed</status>\n</task-notification>'))
+            threading.Thread(target=ends, daemon=True).start()
+        else:
+            time.sleep(9 if 'compila' in text else .4)
+            tell(dict(type='user', message=dict(content=[dict(type='tool_result', tool_use_id=u, content='fatto')])))
+        say(f'{E}38;5;114m\u25cf{E}0m {E}1mBash{E}0m(./celere.ps1 build release -Test)', f'  \u23bf  554 tests passed', f'{E}38;5;244m     (ctrl+o to expand){E}0m', '')
     time.sleep(.6)
     q = 'chiedi' in text
     last = ('Ho sistemato tutto e le prove passano.\n\nVuoi che lo mandi anche su **GitHub**?' if q else 'Fatto: tre file cambiati, le prove passano.')
     stop.set(); th.join()
     tell(dict(type='assistant', message=dict(content=[dict(type='text', text=last)], stop_reason='end_turn')))
     say(*[('\u25cf ' if i == 0 else '  ') + l.replace('**', '') for i, l in enumerate(last.split('\n'))], '', f'{E}38;5;244m\u273b Rimuginato per {int(time.time() - t0)}s{E}0m', '')
-    title('\u2733 ' + name); status('idle')
+    title('\u2733 ' + name); status('shell' if 'dietro' in text else 'idle')
 title('\u2733 Claude Code')
 out(f' {E}38;5;174m▐▛███▜▌{E}0m   {E}1mClaude Code{E}0m {E}38;5;244mv2.1.200{E}0m\r\n{E}38;5;174m▝▜█████▛▘{E}0m  {E}38;5;244mOpus 5.6 · Claude Max{E}0m\r\n{E}38;5;174m  ▘▘ ▝▝{E}0m    {E}38;5;244m{cwd}{E}0m\r\n\r\n')
 if opt('--resume'): out(f'{E}38;5;244m  (conversazione ripresa){E}0m\r\n\r\n')

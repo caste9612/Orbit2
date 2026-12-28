@@ -29,4 +29,11 @@ void time_ago(i64 when, char (&out)[40]) {
     else day_name(date_of(when), out);
 }
 
+void time_for(i64 since, char (&out)[40]) {
+    const i32 seconds = static_cast<i32>(clamp<i64>(time_now() - since, 0, 360000));
+    if (seconds < 60) format(out, sizeof(out), "%d s", seconds);
+    else if (seconds < 3600) format(out, sizeof(out), "%d min", seconds / 60);
+    else format(out, sizeof(out), "%d h %02d", seconds / 3600, seconds / 60 % 60);
+}
+
 } // namespace orbit

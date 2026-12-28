@@ -82,11 +82,11 @@ def look():
             for _ in range(2): # the row or the button it is written on
                 if u and u['h'] < 60: u['bad'] = True; u = u['up']
     return '', nodes
-words = ['alfa ', 'riga', '#titolo', '\u00e8\u00e0', '(', '{', '"', 'uno due tre', '    ', 'lungo', 'leggi', 'chiedi', 'agenti', '0', '//', '- voce']
+words = ['alfa ', 'riga', '#titolo', '\u00e8\u00e0', '(', '{', '"', 'uno due tre', '    ', 'lungo', 'leggi', 'chiedi', 'agenti', 'compila', 'dietro', '0', '//', '- voce']
 keys = ['Enter', 'Escape', 'Tab', 'Shift+Tab', 'Up', 'Down', 'Left', 'Right', 'Home', 'End', 'PageUp', 'PageDown', 'Backspace', 'Space', 'F2', 'F3', 'F7', 'Shift+F7', 'F5', 'F11',
         'Shift+Down', 'Shift+Right', 'Shift+End', 'Shift+Home', 'Alt+Up', 'Alt+Down', 'Alt+Left', 'Alt+Right'] + \
        [f'Ctrl+{c}' for c in 'ABCDEFGHIJKLMNOPRSTUVWXYZ0123456789'] + [f'Ctrl+Shift+{c}' for c in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'] + \
-       ['Ctrl+Tab', 'Ctrl+Shift+Tab', 'Ctrl+Enter', 'Ctrl+Home', 'Ctrl+End', 'Ctrl+Plus', 'Ctrl+Minus', 'Ctrl+Comma', 'Ctrl+Left', 'Ctrl+Right', 'Ctrl+Backspace', 'Ctrl+PageDown', 'Ctrl+PageUp']
+       ['Ctrl+Tab', 'Ctrl+Shift+Tab', 'Ctrl+Enter', 'Ctrl+Home', 'Ctrl+End', 'Ctrl+Plus', 'Ctrl+Minus', 'Ctrl+Comma', 'Ctrl+Left', 'Ctrl+Right', 'Ctrl+Backspace', 'Ctrl+PageDown', 'Ctrl+PageUp', 'Ctrl+Slash', 'Ctrl+Shift+Up', 'Ctrl+Shift+Down', 'Shift+Down', 'Menu']
 def confirming(nodes): return any(n['bad'] for n in nodes) # its question is open, or a menu with it: only away from here
 def point(nodes):
     small = [n for n in nodes if not n['bad'] and not n.get('away') and n['w'] > 3 and n['h'] > 3 and n['w'] * n['h'] < 90000 and 0 <= n['x'] < W and 0 <= n['y'] < H]
@@ -121,7 +121,7 @@ while time.time() - start < seconds and not why:
         for r in range(R.randrange(4)): # some are left with a question
             why, nodes = look()
             if why or confirming(nodes): do(['key Escape']); continue
-            do(talk(nodes, R.choice(['chiedi', 'chiedi', 'lungo'])) + ['wait 2600', f'key Ctrl+{r + 1}', 'wait 300'])
+            do(talk(nodes, R.choice(['chiedi', 'chiedi', 'lungo', 'compila', 'dietro'])) + ['wait 2600', f'key Ctrl+{r + 1}', 'wait 300'])
         with open(orders, 'a', newline='\n') as f: f.write('quit\n')
         try: p.wait(15)
         except subprocess.TimeoutExpired: why = 'does not end'; break

@@ -102,6 +102,16 @@ constexpr const char* k_talk_goes_on = R"({"type":"user","timestamp":"2026-12-27
 {"type":"assistant","timestamp":"2026-12-27T11:55:00.000Z","message":{"content":[{"type":"text","text":"Fatto."}],"stop_reason":"end_turn"}}
 {"type":"user","timestamp":"2026-12-27T11:59:00.000Z","message":{"content":"Va bene, mandalo."}}
 )";
+constexpr const char* k_talk_at_work = R"({"type":"user","timestamp":"2026-12-27T11:50:00.000Z","message":{"content":"Metti i secondi nell'orologio, e fai in modo che si possano togliere dalle impostazioni senza riavviare la barra."}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"a","name":"Edit","input":{"file_path":"C:/esempio/Ledge/src/barra.cpp"}}]}}
+{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"a"}]}}
+{"type":"assistant","timestamp":"2026-12-27T11:56:30.000Z","message":{"content":[{"type":"tool_use","id":"b","name":"PowerShell","input":{"command":"./celere.ps1 check","description":"Tutte le verifiche della barra"}},{"type":"tool_use","id":"c","name":"Agent","input":{"description":"Rilegge le impostazioni"}}]}}
+)";
+constexpr const char* k_talk_goes_by_itself = R"({"type":"user","timestamp":"2026-12-27T10:40:00.000Z","message":{"content":"Prova la barra su due monitor per un'ora."}}
+{"type":"assistant","timestamp":"2026-12-27T10:53:00.000Z","message":{"content":[{"type":"tool_use","id":"a","name":"PowerShell","input":{"command":"./prova.ps1 -Minuti 60"}}]}}
+{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"a"}]},"toolUseResult":{"backgroundTaskId":"b1"}}
+{"type":"assistant","timestamp":"2026-12-27T10:53:10.000Z","message":{"content":[{"type":"text","text":"La prova va avanti da sola: guardo com'\u00e8 andata quando finisce."}],"stop_reason":"end_turn"}}
+)";
 constexpr const char* k_talk_choice = R"({"type":"user","message":{"content":"Fai un'icona nuova per Stilo."}}
 {"type":"assistant","timestamp":"2026-12-27T11:57:00.000Z","message":{"content":[{"type":"tool_use","id":"q","name":"AskUserQuestion","input":{"questions":[{"question":"Quale segno per l'icona?","options":[{"label":"La penna"},{"label":"Il cursore"},{"label":"Una esse"}]}]}}]}}
 )";
@@ -164,7 +174,7 @@ void scene_make(Model* m, Str name) {
     add_chat(m, 0, "Terminale", Doing::Working);
     add_chat(m, 2, "Ricerca nei file", Doing::Resting);
     const bool all = str_eq(name, "tutte"), days = str_eq(name, "giorni"), notes = str_eq(name, "appunti"), picture = str_eq(name, "immagine"),
-               file = str_eq(name, "file") || str_eq(name, "scontro") || picture, many = str_eq(name, "tanti");
+               file = str_eq(name, "file") || str_eq(name, "scontro") || picture, many = str_eq(name, "tanti"), runs = str_eq(name, "esegue");
     if (str_eq(name, "molte")) { // more repositories than there is room for
         constexpr const char* k_more[] = {"microscopio.net", "Banco", "Tavolo luminoso", "dotfiles", "Compressore", "un-progetto-dal-nome-che-non-finisce-mai", "Appunti", "Sito"};
         for (const char* more : k_more) {
@@ -179,6 +189,10 @@ void scene_make(Model* m, Str name) {
     } else if (str_eq(name, "lavora") || notes || file || days) {
         add_chat(m, 1, "Tema chiaro", Doing::Working);
         add_chat(m, 1, "Orologio con i secondi", Doing::Resting);
+    } else if (runs) {
+        add_chat(m, 1, "Orologio con i secondi", Doing::Working);
+        add_chat(m, 1, "Tema chiaro", Doing::Working);
+        add_chat(m, 1, "Due monitor", Doing::Working);
     } else if (str_eq(name, "aspetta") || all) {
         add_chat(m, 1, "Tema chiaro", Doing::Working);
         add_chat(m, 1, "Orologio con i secondi", Doing::Resting, true);
@@ -254,9 +268,14 @@ void scene_make(Model* m, Str name) {
     }
     chat_talk_invent(&chat_at(m, 0, 0), k_talk_terminal);
     chat_talk_invent(&chat_at(m, 2, 0), k_talk_done);
+    if (runs) chat_talk_invent(&chat_at(m, 1, 2), k_talk_goes_by_itself);
     for (u32 i = 0; i < min_of(m->repos[1].count, 2u); ++i) {
         Chat& chat = chat_at(m, 1, i);
         if (!chat.claude) continue;
+        if (runs) {
+            chat_talk_invent(&chat, i ? k_talk_theme : k_talk_at_work);
+            continue;
+        }
         chat_talk_invent(&chat, many ? i ? k_talk_goes_on : k_talk_many : chat.unseen ? i ? k_talk_clock_asks : k_talk_asks : i ? k_talk_clock : k_talk_theme);
     }
 }

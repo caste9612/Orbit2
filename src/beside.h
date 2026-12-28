@@ -11,6 +11,7 @@ struct BesideSignal {
     bool send = false;  // what is chosen in the notes goes to the chat: beside_take
     bool close = false; // the panel
     bool find = false;  // a text is looked for in the one in front
+    bool replace = false, line = false; // the same, to change it; a line to go to
     bool in_notes = false, in_file = false; // the keyboard is there
     bool paste_other = false; // in the notes, files or a picture
     i32 change = 0; // to the next lines that have changed (1), or to those before (-1)

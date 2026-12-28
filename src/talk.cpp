@@ -47,6 +47,14 @@ void one_line(Str text, char* out, usize capacity, bool plain = false) {
 
 bool begins(Str text, Str with) { return text.len >= with.len && std::memcmp(text.ptr, with.ptr, with.len) == 0; }
 
+// Of those that `keep` says nothing of, none is left.
+template <class Keep> void running_only(Talk* talk, Keep keep) {
+    u32 kept = 0;
+    for (u32 i = 0; i < talk->running_count; ++i)
+        if (keep(talk->running[i])) talk->running[kept++] = talk->running[i];
+    talk->running_count = kept;
+}
+
 bool asked(Talk* talk, Str text) {
     usize at = 0;
     while (at < text.len && static_cast<u8>(text.ptr[at]) <= ' ') ++at;
@@ -56,8 +64,13 @@ bool asked(Talk* talk, Str text) {
         talk->wants[0] = talk->question[0] = talk->call[0] = 0;
         talk->chooses = false;
         for (u32 i = 0; i < talk->count; ++i) talk->files[i].call[0] = 0;
+        running_only(talk, [](const Running& r) { return r.task[0] != 0; });
         return true;
     }
+    running_only(talk, [](const Running& r) { return r.task[0] != 0; }); // what goes on by itself goes on
+    Running going[k_most_running];
+    const u32 going_count = talk->running_count;
+    std::memcpy(going, talk->running, sizeof(going));
     // The files stay until it touches others: "yes, go on" does not take away what one was looking at.
     Scratch scratch;
     const u32 count = talk->count, others = talk->others;
@@ -68,6 +81,8 @@ bool asked(Talk* talk, Str text) {
     if (count) std::memcpy(talk->files, files, count * sizeof(Touched));
     for (u32 i = 0; i < count; ++i) talk->files[i].call[0] = 0;
     talk->count = count;
+    std::memcpy(talk->running, going, sizeof(going));
+    talk->running_count = going_count;
     talk->others = others;
     talk->since = since;
     talk->before = count > 0;
@@ -110,6 +125,41 @@ void touched_by_command(Talk* talk, Str line) {
         format(text, sizeof(text), "{\"p\":\"%s\"}", path); // as a member, whose escapes are resolved
         touched(talk, json_string(text, "p", scratch.arena), "");
     }
+}
+
+// The answer to what was set going: it has ended, or it goes on by itself and this says by what name.
+void running_answered(Talk* talk, Str call, Str line) {
+    Str result, name;
+    if (json_member(line, "toolUseResult", &result) && result.ptr[0] == '{') {
+        name = json_string(result, "backgroundTaskId");
+        if (!name.len && json_bool(result, "isAsync")) name = json_string(result, "agentId");
+        if (const Str stopped = json_string(result, "task_id"); stopped.len && json_string(result, "task_type").len) // the answer to who asked to stop another
+            running_only(talk, [&](const Running& r) { return !str_eq(r.task, stopped); });
+    }
+    if (name.len && name.len < sizeof(Running::task)) {
+        for (u32 i = 0; i < talk->running_count; ++i)
+            if (str_eq(talk->running[i].call, call)) format(talk->running[i].task, sizeof(Running::task), "%s", name);
+    } else {
+        running_only(talk, [&](const Running& r) { return !str_eq(r.call, call); });
+    }
+}
+
+Str between(Str text, Str open, Str close) {
+    for (usize i = 0; i + open.len <= text.len; ++i) {
+        if (!begins(Str(text.ptr + i, text.len - i), open)) continue;
+        const usize from = i + open.len;
+        for (usize to = from; to + close.len <= text.len; ++to)
+            if (begins(Str(text.ptr + to, text.len - to), close)) return Str(text.ptr + from, to - from);
+        return {};
+    }
+    return {};
+}
+
+// The notice that something that went on by itself has ended.
+void running_ended(Talk* talk, Str notice) {
+    if (!begins(notice, "<task-notification>")) return;
+    const Str task = between(notice, "<task-id>", "</task-id>"), call = between(notice, "<tool-use-id>", "</tool-use-id>");
+    if (between(notice, "<status>", "</status>").len) running_only(talk, [&](const Running& r) { return !str_eq(r.task, task) && !str_eq(r.call, call); });
 }
 
 // The request to write a file has its answer.
@@ -196,7 +246,7 @@ void chooses(Talk* talk, Str input) {
 }
 
 // A tool is asked for: what for, as Claude says it itself where it does.
-void sets_out(Talk* talk, Str block) {
+void sets_out(Talk* talk, Str block, i64 when) {
     Scratch scratch;
     Str input;
     if (!json_member(block, "input", &input)) return;
@@ -219,6 +269,14 @@ void sets_out(Talk* talk, Str block) {
     for (const char* member : k_members)
         if (!what.len) what = json_string(input, member, scratch.arena);
     one_line(what.len ? what : name, talk->wants, sizeof(talk->wants));
+    Str file;
+    if (!when || json_member(input, "file_path", &file) || json_member(input, "notebook_path", &file)) return; // (a file is told in its own place)
+    if (talk->running_count == k_most_running) return;
+    Running& r = talk->running[talk->running_count++];
+    r = Running{};
+    format(r.call, sizeof(r.call), "%s", talk->call);
+    one_line(talk->wants, r.what, sizeof(r.what));
+    r.since = when;
 }
 
 i64 number_at(Str text, usize at, usize digits) {
@@ -284,6 +342,11 @@ Str closing_question(Str text) {
 void talk_line(Talk* talk, Str line) {
     // Many lines say nothing of this, and some are of megabytes: a look at them before they are read.
     const bool of_user = contains(line, "\"type\":\"user\""), of_claude = !of_user && contains(line, "\"type\":\"assistant\"");
+    if (!of_user && !of_claude && contains(line, "\"queue-operation\"")) { // what has come while it was at work: a notice too
+        Scratch notice;
+        if (json_is(line, "type", "queue-operation") && json_is(line, "operation", "enqueue")) running_ended(talk, json_string(line, "content", notice.arena));
+        return;
+    }
     if (!of_user && !of_claude && !contains(line, "\"away_summary\"")) return;
     if (json_bool(line, "isSidechain") || json_bool(line, "isMeta") || json_bool(line, "isCompactSummary")) return;
     Scratch scratch;
@@ -300,14 +363,18 @@ void talk_line(Talk* talk, Str line) {
     if (!json_member(line, "message", &message) || !json_member(message, "content", &content)) return;
     if (content.ptr[-1] == '"') { // a text, and not a list of blocks
         Str origin;
-        if (!of_user || (json_member(line, "origin", &origin) && !json_is(origin, "kind", "human"))) return; // a notice, or another agent
+        if (!of_user) return;
+        if (json_member(line, "origin", &origin) && !json_is(origin, "kind", "human")) { // a notice, or another agent
+            running_ended(talk, json_string(message, "content", scratch.arena));
+            return;
+        }
         if (asked(talk, json_string(message, "content", scratch.arena)) && when) talk->when = talk->began = when;
         return;
     }
     if (of_claude) talk->recap[0] = 0; // it goes on: that was before
     for (Str block; json_next(&content, &block);) {
         if (of_claude && json_is(block, "type", "tool_use")) {
-            sets_out(talk, block);
+            sets_out(talk, block, when);
             writes(talk, block);
         } else if (of_claude && json_is(block, "type", "text")) {
             const bool failed = json_bool(line, "isApiErrorMessage");
@@ -315,6 +382,7 @@ void talk_line(Talk* talk, Str line) {
             talk->failed = failed;
         } else if (of_user && json_is(block, "type", "tool_result")) {
             answered(talk, json_string(block, "tool_use_id"), json_bool(block, "is_error"));
+            running_answered(talk, json_string(block, "tool_use_id"), line);
         } else if (of_user && json_is(block, "type", "text")) {
             if (asked(talk, json_string(block, "text", scratch.arena)) && !talk->stopped) talk->began = when;
             break;

@@ -1,6 +1,6 @@
 {
   "nome": "Orbit 2",
-  "adesso": "Il nucleo \u00e8 tutto scritto. Da provare per primi: come disporre le chat, e i colori del codice.",
+  "adesso": "Il nucleo \u00e8 scritto, e ogni chat dice che cosa sta facendo. Da provare per primi: come disporre le chat, sostituire in un file, e il comando accanto al nome.",
   "versioni": [
     { "numero": "0.1.0", "commit": "9be0712", "cosa": "Repository e chat affiancate", "stato": "approvata" },
     { "numero": "0.2.0", "commit": "ccd473c", "cosa": "L'explorer a colori, il terminale \u00aba filo\u00bb", "stato": "approvata" },
@@ -25,7 +25,8 @@
     { "numero": "0.8.12", "commit": "ba2c4c4", "cosa": "Nome, richiesta e testo di una chat allineati al pixel", "stato": "da-provare", "schermata": "aspetta" },
     { "numero": "0.8.13", "commit": "81bf591", "cosa": "Le chat appena aperte stanno sotto \u00abDa cominciare\u00bb", "stato": "da-provare", "schermata": "tutte" },
     { "numero": "0.8.14", "commit": "1bb2f56", "cosa": "L'albero non si sposta sotto il puntatore mentre una chat scrive", "stato": "da-provare", "schermata": "aspetta" },
-    { "numero": "0.9.0", "commit": "d69679a", "cosa": "Le chat come vuoi tu, e il codice a colori", "stato": "da-provare", "schermata": "file-affiancate" }
+    { "numero": "0.9.0", "commit": "d69679a", "cosa": "Le chat come vuoi tu, e il codice a colori", "stato": "da-provare", "schermata": "file-affiancate" },
+    { "numero": "0.10.0", "commit": "0000000", "cosa": "Ogni chat dice che cosa sta facendo; nei file si sostituisce, si va a una riga, si commenta", "stato": "da-provare", "schermata": "esegue" }
   ],
   "parti": [
     {
@@ -163,10 +164,23 @@
           "filo": [ { "scena": "file", "misura": "1500x860", "azioni": "--click @editor_text:300:80 --key End --key Enter --type prova( --key Enter --type uno, --key Enter --type )", "ritaglio": ["beside"], "taglio": [0, 0, 1, 0.5], "gesto": "\u00abprova(\u00bb, Invio, \u00abuno,\u00bb, Invio, \u00ab)\u00bb" },
                     { "scena": "appunti", "misura": "1500x860", "azioni": "--key Ctrl+End --key Backspace --key Enter --type tre", "ritaglio": ["beside"], "taglio": [0, 0.3, 1, 0.75], "gesto": "Un elenco continua" } ] },
         { "id": "file-cerca", "nome": "Cercare in un file", "da": "0.7.0", "stato": "da-provare",
-          "cosa": "Nel file aperto e negli appunti: va al primo punto dopo il cursore. Invio il prossimo, Maiusc+Invio quello prima, Esc e scrivi da l\u00ec.",
+          "cosa": "Nel file aperto e negli appunti: va al primo punto dopo il cursore. Invio il prossimo, Maiusc+Invio quello prima, Esc e scrivi da l\u00ec. \u00abAa\u00bb: maiuscole e minuscole sono diverse.",
           "decisione": "\u00abCtrl+F cerca solo nei file\u00bb: non nelle chat",
           "comandi": ["k_find"], "schermate": ["file-cerca", "file-cerca-stretto", "appunti-cerca"], "prove": ["e2e files", "e2e terminal"], "codice": ["src/find.*"],
-          "filo": [ { "scena": "file", "misura": "1500x860", "azioni": "--click @editor_text:300:200 --key Ctrl+F --type tema --key Enter", "ritaglio": ["beside"], "taglio": [0, 0, 1, 0.5], "gesto": "Ctrl+F, \u00abtema\u00bb, Invio" }, { "scena": "appunti", "misura": "1500x860", "azioni": "--key Ctrl+F --type barra", "ritaglio": ["beside"], "taglio": [0, 0, 1, 0.45], "gesto": "Negli appunti" } ] }
+          "filo": [ { "scena": "file", "misura": "1500x860", "azioni": "--click @editor_text:300:200 --key Ctrl+F --type tema --key Enter", "ritaglio": ["beside"], "taglio": [0, 0, 1, 0.5], "gesto": "Ctrl+F, \u00abtema\u00bb, Invio" }, { "scena": "appunti", "misura": "1500x860", "azioni": "--key Ctrl+F --type barra", "ritaglio": ["beside"], "taglio": [0, 0, 1, 0.45], "gesto": "Negli appunti" } ] },
+        { "id": "file-sostituisci", "nome": "Sostituire", "da": "0.10.0", "stato": "da-provare",
+          "cosa": "Ctrl+H, o la matita accanto alla ricerca. Invio cambia quello scelto e va al prossimo; \u00abTutti\u00bb li cambia insieme, e un solo Ctrl+Z li rimette.",
+          "comandi": ["k_replace"], "schermate": ["file-sostituisce", "file-sostituisce-stretto"], "prove": ["e2e files"],
+          "filo": [ { "scena": "file", "misura": "1500x860", "azioni": "--click @editor_text:300:200 --key Ctrl+H --type tema --key Tab --type aspetto --key Enter", "ritaglio": ["beside"], "taglio": [0, 0, 1, 0.5], "gesto": "Ctrl+H, \u00abtema\u00bb, Tab, \u00abaspetto\u00bb, Invio" } ] },
+        { "id": "file-riga", "nome": "Andare a una riga", "da": "0.10.0", "stato": "da-provare",
+          "cosa": "Ctrl+G e il numero: il file \u00e8 gi\u00e0 l\u00ec mentre lo scrivi. Esc torna dov'eri.",
+          "comandi": ["k_line"], "schermate": ["file-riga"], "prove": ["e2e files"],
+          "filo": [ { "scena": "file", "misura": "1500x860", "azioni": "--click @editor_text:300:200 --key Ctrl+G --type 12", "ritaglio": ["beside"], "taglio": [0, 0, 1, 0.5], "gesto": "Ctrl+G, 12" } ] },
+        { "id": "file-codice", "nome": "Per scrivere codice", "da": "0.10.0", "stato": "da-provare",
+          "cosa": "Ctrl+/ commenta, Ctrl+D duplica, Ctrl+Maiusc+frecce sposta; Ctrl+C senza selezione prende la riga. Accanto a una parentesi si vede la sua compagna. Tutto anche col tasto destro.",
+          "schermate": ["testo-commento", "testo-menu"], "prove": ["e2e files"],
+          "filo": [ { "scena": "file", "misura": "1500x860", "azioni": "--click @editor_text:300:80 --key Shift+Down --key Shift+Down --key Ctrl+Slash", "ritaglio": ["beside"], "taglio": [0, 0, 1, 0.5], "gesto": "Ctrl+/" },
+                    { "scena": "file", "misura": "1500x860", "azioni": "--right-click @editor_text:300:80", "ritaglio": ["beside", "popup"], "taglio": [0, 0, 1, 0.6], "gesto": "Tasto destro" } ] }
       ]
     },
     {
@@ -312,7 +326,11 @@
           "cosa": "Un tasto ti porta alla prossima chat che ha bisogno di te, in qualunque repository.",
           "comandi": ["k_waiting"], "schermate": [], "prove": [],
           "filo": [ { "scena": "aspetta", "azioni": "--key Ctrl+Shift+J", "ritaglio": ["chat#1"], "gesto": "Ctrl+Maiusc+J" } ] },
-        { "id": "att-comando", "nome": "Che comando sta eseguendo", "stato": "da-fare", "cosa": "Una compilazione, una prova, git: il nome accanto a \u00ablavora\u00bb. Il framework lo sa gi\u00e0 dire. Con la vista a messaggi." },
+        { "id": "att-comando", "nome": "Che cosa sta facendo", "da": "0.10.0", "stato": "da-provare",
+          "cosa": "Se un comando dura pi\u00f9 di quattro secondi, al posto di \u00ablavora\u00bb c'\u00e8 che cos'\u00e8, con le parole di Claude, e da quanto. Anche ci\u00f2 che va avanti da s\u00e9 dopo la fine del turno, e gli agenti mandati a lavorare.",
+          "decisione": "\u00abTutte quelle azioni che scorrono non mi sembrano utili\u00bb: solo ci\u00f2 che dura, una cosa alla volta",
+          "schermate": ["esegue", "esegue-una", "esegue-tutte"], "prove": ["e2e helpers", "test_talk"],
+          "filo": [ { "scena": "esegue", "misura": "1500x860", "ritaglio": ["chat_header#0"], "gesto": "Accanto al nome" }, { "scena": "esegue", "misura": "1500x860", "azioni": "--key Ctrl+Shift+A", "ritaglio": ["chat_row#1", "chat_row#3"], "gesto": "In tutte le chat" } ] },
         { "id": "att-mappa", "nome": "Questa mappa, dentro Orbit", "stato": "idea", "cosa": "Per ogni repository. Quando una chat tocca un file, si accende la funzione a cui appartiene." }
       ]
     },

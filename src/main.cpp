@@ -8,6 +8,7 @@
 #include "arranging.h"
 #include "beside.h"
 #include "chats.h"
+#include "clock.h"
 #include "explorer.h"
 #include "find.h"
 #include "home.h"
@@ -92,6 +93,8 @@ constexpr ui::Command k_all = {"&Tutte le chat", ui::Icon::List, {Key::A, Mod_Ct
 constexpr ui::Command k_days = {"&Giorni", ui::Icon::Clock, {Key::G, Mod_Ctrl | Mod_Shift}};
 constexpr ui::Command k_beside = {"A&ppunti e file", ui::Icon::Note, {Key::E, Mod_Ctrl | Mod_Shift}};
 constexpr ui::Command k_find = {"&Cerca nel file", ui::Icon::Search, {Key::F, Mod_Ctrl}}; // or in the notes: whichever is in front
+constexpr ui::Command k_replace = {"S&ostituisci nel file", ui::Icon::Edit, {Key::H, Mod_Ctrl}};
+constexpr ui::Command k_line = {.label = "Vai alla ri&ga", .keys = {Key::G, Mod_Ctrl}};
 constexpr ui::Command k_change_next = {.label = "Alle righe cambiate &dopo", .icon = ui::Icon::ArrowDown, .keys = {Key::F7}, .repeats = true}; // in a file
 constexpr ui::Command k_change_before = {.label = "Alle righe cambiate p&rima", .icon = ui::Icon::ArrowUp, .keys = {Key::F7, Mod_Shift}, .repeats = true};
 constexpr ui::Command k_close = {"Chiudi il fi&le", ui::Icon::Close, k_close_file};
@@ -595,6 +598,8 @@ void commands() {
         const bool text = !r->days && sheet->there && sheet->text.state == edit::DocState::Ready && !sheet->text.loading;
         const bool elsewhere = g.typing_in == k_none && !g.beside.in_notes && !g.beside.in_file; // in the tree, where it was opened: they are for the one in front
         if (text && (((g.beside.in_notes || g.beside.in_file || elsewhere) && ui::command(k_find)) || g.beside.find)) find_open(&sheet->text);
+        if (text && (((g.beside.in_notes || g.beside.in_file || elsewhere) && ui::command(k_replace)) || g.beside.replace)) find_open(&sheet->text, true);
+        if (text && sheet->path[0] && (((g.beside.in_file || elsewhere) && ui::command(k_line)) || g.beside.line)) line_open(&sheet->text);
         if (!r->days && sheet->path[0] && (g.beside.in_file || elsewhere) && ui::command(k_close)) {
             sheet_close(r->sheets, r->sheets->current);
             r->sheets->take_focus = true;
@@ -709,7 +714,7 @@ void repo_tab(u32 index, f32 room, bool in_words) {
         ui::end_menu();
     }
     ui::pop_id();
-    if (s.clicked || (f.focused && ui::key_struck(Key::Enter))) go_to_repo(index);
+    if (s.clicked || (f.keys && ui::key_struck(Key::Enter))) go_to_repo(index);
     ui::divider();
 }
 
@@ -737,7 +742,7 @@ void all_tab(bool in_words) {
     if (in_words) ui::text("Tutte le chat", name);
     ui::end();
     ui::divider();
-    if (s.clicked || (f.focused && ui::key_struck(Key::Enter))) turn_all();
+    if (s.clicked || (f.keys && ui::key_struck(Key::Enter))) turn_all();
 }
 
 void top_bar() {
@@ -822,8 +827,35 @@ void chat_state(const Chat& chat, bool in_words, ui::Color color) {
     else if (chat_waits(chat)) waiting_plate(1);
     else if (chat_works(chat)) {
         working_sign(color);
-        if (in_words) ui::text("lavora", ui::status_style());
+        if (in_words && !chat_busy(chat)) ui::text("lavora", ui::status_style());
     }
+}
+
+// In the room that is left in its head: what it is at, when that lasts. False: nothing does.
+bool chat_at_work(const Chat& chat, bool in_tabs) {
+    u32 others = 0;
+    const Running* const busy = chat_waits(chat) ? nullptr : chat_busy(chat, &others);
+    if (!busy) return false;
+    char time[40];
+    time_for(busy->since, time);
+    ui::Style rest;
+    rest.dir = ui::Dir::Row;
+    rest.w = ui::grow();
+    rest.pad = ui::Edges{in_tabs ? k_chat_pad : 0.0f, 0, 0, 0};
+    rest.gap = 7;
+    rest.cross = ui::Align::Baseline;
+    const u64 id = ui::make_id("at_work");
+    ui::interact(id);
+    ui::tooltip(busy->what);
+    ui::begin(rest, id, "at_work");
+    ui::TextStyle words = ui::status_style();
+    words.color = ui::theme().text;
+    words.ellipsis = true;
+    ui::text(busy->what, words);
+    ui::text(ui::frame_str(time), ui::status_style());
+    if (others) ui::textf(ui::status_style(), "+%u", others);
+    ui::end();
+    return true;
 }
 
 void close_chat(u32 slot) {
@@ -872,7 +904,8 @@ void chat_menu(Repo* r, u32 place) {
 }
 
 // The names of all of them in place of one, when one is shown at a time: whole if there is room, or that in front at least.
-void chat_tabs(Repo* r, f32 width) {
+// How much of `width` is left.
+f32 chat_tabs(Repo* r, f32 width) {
     const ui::Theme& t = ui::theme();
     const f32 k = ui::scale(), least = min_of(48.0f, std::floor(width / static_cast<f32>(r->count))); // they are six at most: all are there
     f32 wants[k_most_in_repo] = {};
@@ -891,9 +924,11 @@ void chat_tabs(Repo* r, f32 width) {
     const f32 whole = wants[r->current];
     wants[r->current] = min_of(whole, width - least * static_cast<f32>(r->count - 1));
     const ui::TabsFit fit = ui::tabs_fit(wants, static_cast<int>(r->count), static_cast<int>(r->current), width, least, 0, 0);
+    f32 left = width;
     for (u32 i = 0; i < r->count; ++i) {
         const Chat& chat = g.model.chats[r->chats[i]];
         const f32 room = i == r->current ? fit.front : min_of(wants[i], fit.each);
+        left -= room;
         ui::push_id(r->chats[i] + 1);
         const u64 id = ui::make_id("tab");
         const ui::Signal s = ui::interact(id);
@@ -931,8 +966,9 @@ void chat_tabs(Repo* r, f32 width) {
         chat_menu(r, i);
         ui::pop_id();
         if (s.clicked && !g.far && clicked_twice(id)) rename(r->chats[i]);
-        else if (s.clicked || (f.focused && ui::key_struck(Key::Enter))) go_to_chat(r, i);
+        else if (s.clicked || (f.keys && ui::key_struck(Key::Enter))) go_to_chat(r, i);
     }
+    return left;
 }
 
 // "src/main.cpp:41" is a file if there is one, from the folder of the repository.
@@ -1185,8 +1221,9 @@ void show_chat(Repo* r, u32 place, Room room) {
     if (taken.pressed) take(State::Moves::Chat, slot);
     if (!r->one) chat_menu(r, place); // (it follows the widget just before: here, not after the buttons)
     ui::begin(head, r->one ? 0 : grip, "chat_header");
+    f32 in_tabs = 0;
     if (r->one) {
-        chat_tabs(r, room.width - 100);
+        in_tabs = chat_tabs(r, room.width - 100);
     } else {
         ui::TextStyle name;
         name.ellipsis = true;
@@ -1199,7 +1236,9 @@ void show_chat(Repo* r, u32 place, Room room) {
     }
     const Talk* talk = chat_talk(chat);
     const Str question = chat_question(chat);
-    if (r->one || all_of_it || room.width < 440 || (!question.len && !(talk && talk->asked[0]))) {
+    if (!question.len && (!r->one || in_tabs > 160) && chat_at_work(chat, r->one)) {
+        // (said)
+    } else if (r->one || all_of_it || room.width < 440 || (!question.len && !(talk && talk->asked[0]))) {
         ui::spacer();
     } else { // no room for a line of its own: here, where there is some
         ui::Style rest;

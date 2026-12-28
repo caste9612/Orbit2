@@ -1,6 +1,7 @@
 # In place of Claude Code, for the tests: it writes the file a running chat has, with the states it goes through,
 # a title, a conversation with one request that ends with a question, and two files in the folder it is started in, one of them as a command does (src/nuovo.h, src/comando.cpp; only if there is a src).
-# If there is a src/agente.md it also sends an agent to work, that writes src/aiuto.h and has its own conversation, as those of Claude Code.
+# If there is a src/agente.md it also sends an agent to work, that writes src/aiuto.h and has its own conversation, as those of Claude Code; and
+# then it waits for a command.
 # No model, no network, nothing spent.
 #
 #     orbit2 --claude "powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File tests/fake-claude.ps1" --data <folder>
@@ -49,6 +50,9 @@ if (Test-Path "$PWD/src/agente.md") {
     $null = New-Item -ItemType Directory -Force (Split-Path $theirs)
     function Theirs($line, $when) { $line.isSidechain = $true; $line.timestamp = $when.ToString('yyyy-MM-ddTHH:mm:ss.fffZ'); [IO.File]::AppendAllText($theirs, (ConvertTo-Json -Compress -Depth 9 $line) + "`n") }
     Theirs @{ type = 'assistant'; message = @{ content = @(@{ type = 'tool_use'; id = 'prima'; name = 'Write'; input = @{ file_path = "$PWD\src\di-prima.h" } }) } } ([DateTime]::UtcNow.AddHours(-1))
+    Tell @{ type = 'assistant'; message = @{ content = @(@{ type = 'tool_use'; id = 'manda'; name = 'Agent'; input = @{ description = 'Scrive un aiuto' } }) } }
+    Tell @{ type = 'user'; message = @{ content = @(@{ type = 'tool_result'; tool_use_id = 'manda'; content = 'va' }) }; toolUseResult = @{ isAsync = $true; agentId = 'a1' } }
+    Tell @{ type = 'assistant'; message = @{ content = @(@{ type = 'tool_use'; id = 'compila'; name = 'Bash'; input = @{ command = 'ninja'; description = 'Compila tutto' } }) } }
     Start-Sleep -Milliseconds 500 # what follows is told by itself, with nothing new in the conversation of the chat
     Theirs @{ type = 'assistant'; message = @{ content = @(@{ type = 'text'; text = 'Va bene?' }, @{ type = 'tool_use'; id = 'aiuto'; name = 'Write'; input = @{ file_path = "$PWD\src\aiuto.h" } }) } } ([DateTime]::UtcNow)
     [IO.File]::WriteAllText("$PWD/src/aiuto.h", "uno`ndue`ntre`nquattro`n")

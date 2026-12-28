@@ -50,6 +50,7 @@ struct Sheets {
     bool in_view = false;
     bool take_focus = false; // the keyboard goes to the one on the screen
     Str insert;              // for the notes, in this frame: beside() takes it
+    ui::EditorCommand command = ui::EditorCommand::None; // chosen in the menu, for the text in front at the next frame
     bool would_take = false;        // a file is being dragged over the notes
     bool insert_at_pointer = false; // the caret goes there first, and the text at the next frame
     bool changed = false;    // others are open, or another is in front: for who keeps the session

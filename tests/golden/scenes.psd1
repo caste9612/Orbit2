@@ -55,6 +55,11 @@
     @{ Name = 'file-cerca'; Args = @('--scene', 'file', '--size', '1200x700', '--click', '500,300', '--key', 'Ctrl+F', '--type', 'tema', '--key', 'Enter') }
     @{ Name = 'file-cerca-stretto'; Args = @('--scene', 'file', '--size', '640x500', '--click', '200,300', '--key', 'Ctrl+F', '--type', 'niente') }
     @{ Name = 'appunti-cerca'; Args = @('--scene', 'appunti', '--size', '1200x700', '--key', 'Ctrl+F', '--type', 'barra') }
+    @{ Name = 'file-sostituisce'; Args = @('--scene', 'file', '--size', '1200x700', '--click', '500,300', '--key', 'Ctrl+H', '--type', 'tema', '--key', 'Tab', '--type', 'aspetto') } # what is looked for, and what takes its place
+    @{ Name = 'file-sostituisce-stretto'; Args = @('--scene', 'file', '--size', '640x500', '--click', '200,300', '--key', 'Ctrl+H', '--type', 'Tema', '--click', '304,124') } # capital letters told apart
+    @{ Name = 'file-riga'; Args = @('--scene', 'file', '--size', '1200x700', '--click', '500,300', '--key', 'Ctrl+G', '--type', '12') } # the text is there while the number is written
+    @{ Name = 'testo-menu'; Args = @('--scene', 'file', '--size', '1200x700', '--right-click', '700,300') }
+    @{ Name = 'testo-commento'; Args = @('--scene', 'file', '--size', '1200x700', '--click', '700,158', '--key', 'Shift+Down', '--key', 'Shift+Down', '--key', 'Ctrl+Slash') } # lines that become a comment, and the bracket beside the caret
     @{ Name = 'rientro'; Args = @('--scene', 'file', '--size', '1200x700', '--click', '700,158', '--key', 'End', '--key', 'Enter', '--type', 'prova(', '--key', 'Enter', '--type', 'uno,', '--key', 'Enter', '--type', ')') } # it goes in and comes back by itself
     @{ Name = 'rientro-elenco'; Args = @('--scene', 'appunti', '--size', '1200x700', '--click', '600,477', '--key', 'End', '--key', 'Enter', '--type', 'una voce molto lunga, che va a capo e resta sotto il suo testo invece di tornare al margine', '--key', 'Enter', '--type', 'figlia', '--key', 'Tab', '--key', 'Enter', '--type', 'altra figlia') } # a list goes on, and its rows hang under their text
     @{ Name = 'file-modifiche'; Args = @('--scene', 'file', '--size', '1200x700', '--click', '700,158', '--key', 'F7', '--key', 'F7') } # from one change to the next
@@ -63,6 +68,9 @@
     @{ Name = 'schede-strette'; Args = @('--scene', 'immagine', '--size', '640x420', '--frames', '6') } # where there is no room for the names, the one in front has its own
     @{ Name = 'file-contrasto'; Args = @('--scene', 'file', '--size', '1200x700', '--contrast', 'desert') }
     @{ Name = 'file-scontro'; Args = @('--scene', 'scontro', '--size', '1200x700') }   # changed here and by another program
+    @{ Name = 'esegue'; Args = @('--scene', 'esegue', '--size', '1500x860') }         # what each is at, and for how long
+    @{ Name = 'esegue-una'; Args = @('--scene', 'esegue', '--size', '1000x560', '--key', 'F11') }
+    @{ Name = 'esegue-tutte'; Args = @('--scene', 'esegue', '--size', '1200x560', '--key', 'Ctrl+Shift+A') }
     @{ Name = 'tutte'; Args = @('--scene', 'tutte', '--size', '1500x860') }           # every chat of every repository, who waits first
     @{ Name = 'tutte-2x'; Args = @('--scene', 'tutte', '--size', '2400x1400', '--scale', '2') }
     @{ Name = 'tutte-strette'; Args = @('--scene', 'tutte', '--size', '700x500') }

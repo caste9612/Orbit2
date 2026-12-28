@@ -10,11 +10,20 @@ using namespace celere;
 
 constexpr u32 k_most_touched = 24;
 constexpr u32 k_most_options = 4;
+constexpr u32 k_most_running = 8;
 
 struct Touched {
     char path[520] = ""; // as Claude Code writes it: whole, with the separators of Windows
     char call[72] = "";  // the request to write it, for as long as it has no answer
     bool writing() const { return call[0] != 0; }
+};
+
+// Something it has set going and that has not ended: a command, an agent it has sent to work.
+struct Running {
+    char call[72] = "";  // the request
+    char task[24] = "";  // the name it goes by, when it goes on by itself: while the chat does something else, and after its turn
+    char what[160] = ""; // what for, as Claude says it itself where it does; else the command
+    i64 since = 0;
 };
 
 struct Talk {
@@ -38,6 +47,8 @@ struct Talk {
     bool failed = false;     // by an error: `said` is what it was
     i64 when = 0;            // of the last thing in here, in seconds since 1970
     char call[72] = "";      // of `wants`, or of the choice
+    Running running[k_most_running]; // in the order they began
+    u32 running_count = 0;
 };
 
 void talk_line(Talk* talk, Str line); // one line of the conversation, in their order

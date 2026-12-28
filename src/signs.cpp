@@ -197,7 +197,7 @@ bool page_tab(Str label, bool chosen, ui::Color color) {
         ui::box(line, 0, "chosen");
     }
     ui::end();
-    return s.clicked || (f.focused && ui::key_struck(Key::Enter));
+    return s.clicked || (f.keys && ui::key_struck(Key::Enter));
 }
 
 void line_counts(u32 added, u32 removed) {

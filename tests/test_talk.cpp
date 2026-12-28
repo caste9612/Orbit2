@@ -195,3 +195,52 @@ TEST(past_chats_have_a_name_and_the_last_request) {
     past_line(&p, "niente");
     CHECK(str_eq(p.title, "La barra"));
 }
+
+TEST(talk_says_what_is_running) {
+    static Talk t;
+    new (&t) Talk();
+    talk_line(&t, k_asks);
+    const auto runs = [&](const char* call, const char* what, const char* more) {
+        char line[700], description[200] = "";
+        if (what[0]) format(description, sizeof(description), R"(,"description":"%s")", what);
+        format(line, sizeof(line), R"({"type":"assistant","timestamp":"2026-12-28T10:00:00.000Z","message":{"content":[{"type":"tool_use","id":"%s","name":"Bash","input":{"command":"ninja"%s%s}}]}})", call, description, more);
+        talk_line(&t, line);
+    };
+    runs("uno", "Compila", "");
+    CHECK(t.running_count == 1 && str_eq(t.running[0].what, "Compila") && t.running[0].since == unix_time("2026-12-28T10:00:00.000Z") && !t.running[0].task[0]);
+    runs("due", "", ""); // two together: each ends for itself
+    CHECK(t.running_count == 2 && str_eq(t.running[1].what, "ninja"));
+    answers(&t, "uno", false);
+    CHECK(t.running_count == 1 && str_eq(t.running[0].call, "due"));
+    answers(&t, "due", true);
+    CHECK(t.running_count == 0);
+    writes(&t, "Edit", "D:\\\\a.cpp", "tre"); // a file is told in its own place
+    CHECK(t.running_count == 0);
+
+    // One that goes on by itself: beyond its answer, the end of the turn and what is asked next, until the notice comes.
+    runs("quattro", "Tutte le prove", R"(,"run_in_background":true)");
+    talk_line(&t, R"({"type":"user","message":{"content":[{"tool_use_id":"quattro","type":"tool_result","content":"Command running in background"}]},"toolUseResult":{"stdout":"","backgroundTaskId":"b1"}})");
+    CHECK(t.running_count == 1 && str_eq(t.running[0].task, "b1"));
+    runs("cinque", "Un'altra", "");
+    talk_line(&t, R"({"type":"user","message":{"content":[{"type":"text","text":"[Request interrupted by user]"}]}})");
+    CHECK(t.running_count == 1 && str_eq(t.running[0].task, "b1"));
+    talk_line(&t, k_asks);
+    CHECK(t.running_count == 1 && str_eq(t.running[0].what, "Tutte le prove"));
+    talk_line(&t, R"({"type":"queue-operation","operation":"enqueue","content":"<task-notification>\n<task-id>b9</task-id>\n<tool-use-id>altro</tool-use-id>\n<status>completed</status>"})");
+    CHECK(t.running_count == 1);
+    talk_line(&t, R"({"type":"queue-operation","operation":"enqueue","content":"<task-notification>\n<task-id>b1</task-id>\n<tool-use-id>quattro</tool-use-id>\n<status>completed</status>"})");
+    CHECK(t.running_count == 0);
+
+    // An agent, whose end is told as if the user had written it; and a command that is stopped.
+    talk_line(&t, R"({"type":"assistant","timestamp":"2026-12-28T10:00:00.000Z","message":{"content":[{"type":"tool_use","id":"sei","name":"Agent","input":{"description":"Cerca i difetti","prompt":"..."}}]}})");
+    talk_line(&t, R"({"type":"user","message":{"content":[{"tool_use_id":"sei","type":"tool_result","content":"ok"}]},"toolUseResult":{"isAsync":true,"status":"async_launched","agentId":"a77"}})");
+    CHECK(t.running_count == 1 && str_eq(t.running[0].task, "a77") && str_eq(t.running[0].what, "Cerca i difetti"));
+    talk_line(&t, R"({"type":"user","origin":{"kind":"task-notification"},"message":{"content":"<task-notification>\n<task-id>a77</task-id>\n<status>completed</status>"}})");
+    CHECK(t.running_count == 0 && str_eq(t.asked, "Aggiungi un tema chiaro alla barra."));
+    runs("sette", "Serve", "");
+    talk_line(&t, R"({"type":"user","message":{"content":[{"tool_use_id":"sette","type":"tool_result","content":""}]},"toolUseResult":{"backgroundTaskId":"b2"}})");
+    talk_line(&t, R"({"type":"user","message":{"content":[{"tool_use_id":"otto","type":"tool_result","content":""}]},"toolUseResult":{"message":"Successfully stopped task: b2","task_id":"b2","task_type":"local_bash"}})");
+    CHECK(t.running_count == 0);
+    for (u32 i = 0; i < 20; ++i) runs((i % 2) ? "x" : "y", "Molti", ""); // no more than there is room for
+    CHECK(t.running_count == k_most_running);
+}

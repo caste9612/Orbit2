@@ -221,6 +221,13 @@ if ($Round -eq 'again') {
     Check 'a text is found in the file' ([IO.File]::ReadAllText("$work\Misure\uno.txt") -ceq "uno`n    e buongiorno a te`n")
     if ($failed) { $tree; [IO.File]::ReadAllText("$work\Misure\uno.txt") }
 
+    # Something else in place of a word. Then to a line by its number, and that line once more.
+    [IO.File]::WriteAllText("$work\Misure\uno.txt", "uno e uno`ndue`nuno`n")
+    Run @('--wait', '1500', '--click', '307,91', '--wait', '200', '--key', 'Ctrl+H', '--type', 'uno', '--key', 'Tab', '--type', 'tre', '--wait', '900', '--key', 'Enter', '--wait', '500', '--key', 'Escape', '--key', 'Ctrl+G', '--type', '2', '--key', 'Enter', '--key', 'Ctrl+D', '--type', 'Z', '--key', 'Ctrl+S', '--wait', '700') 'something in its place' 3.4
+    Check 'one is changed, and one goes to a line by its number' ([IO.File]::ReadAllText("$work\Misure\uno.txt") -ceq "tre e uno`ndue`nZdue`nuno`n")
+    if ($failed) { $tree; [IO.File]::ReadAllText("$work\Misure\uno.txt") }
+    [IO.File]::WriteAllText("$work\Misure\uno.txt", "uno`n    e buongiorno a te`n")
+
     # Opened from the tree with an Enter: which is not written, neither in it nor in the one that was there before.
     Run @('--wait', '1500', '--click', $src, '--wait', '600', '--click', '90,160', '--wait', '300', '--key', 'Down', '--key', 'Down', '--key', 'Enter', '--wait', '700', '--type', 'E', '--wait', '200', '--click', '60,600', '--wait', '900') 'an Enter in the tree'
     Check 'an Enter in the tree opens a file, and is not written in one' ([IO.File]::ReadAllText("$work\Misure\src\nuovo.txt") -ceq 'Eciao' -and [IO.File]::ReadAllText("$work\Misure\src\altra.cpp") -ceq "Za`nB`nc`nd`n" -and [IO.File]::ReadAllText("$work\Misure\uno.txt") -ceq "uno`n    e buongiorno a te`n")
@@ -322,9 +329,10 @@ if ($Round -eq 'again') {
     # An agent that the chat has sent to work: what it writes is under the name of the chat.
     [IO.File]::WriteAllText("$work\Misure\src\agente.md", "x`n")
     "repo $work\Misure`nchat $([guid]::NewGuid()) Prova del titolo`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
-    Run @('--wait', '5200') 'an agent writes' 4.4 -lookFor 'text "3 file"'
+    Run @('--wait', '9000') 'an agent writes' 7.6 -lookFor 'text "3 file"'
     Check 'the file of an agent is of the chat that has sent it' ($tree -match 'Toccati adesso' -and $tree -match 'listitem "aiuto\.h"' -and $tree -match 'text "3 file"[^\n]*\n[^\n]*"\+9"')
     Check 'and what it did before is not' ($tree -notmatch 'di-prima')
+    Check 'the head of the chat says what it waits for, and for how long' ($tree -match 'text "Compila tutto"[^\n]*\n[^\n]*text "\d+ s"')
     Check 'nor are its words those of the chat' ($tree -notmatch 'Va bene\?')
     if ($failed) { $tree }
 } elseif ($Round -eq 'writes') {

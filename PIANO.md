@@ -36,9 +36,9 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | 5 | **Il nucleo, limato con l'utente** finché è una base solida: «iterare sul nuovo nucleo dell'app per affinare il tutto». Quattro parti, scelte tutte da lui e in quest'ordine: | ◐ |
 | 5a | Le chat: spostarle, rinominarle, riprenderne una vecchia, passare dall'una all'altra dalla tastiera, saltare a chi ti aspetta | ☑ «Per ora vanno bene così, poi ci ritorniamo» (27 dicembre) |
 | 5b | Il terminale: carattere e dimensione, scorrere, incollare immagini e file; che cosa ci gira | ◐ fatto, da provare con l'utente |
-| 5c | Explorer e file: cercare dentro i file, Ctrl+F in un file, creare, rinominare ed eliminare dall'albero; il rientro da solo, da una modifica all'altra (F7), le immagini, i colori del codice | ◐ fatto, da provare con l'utente |
+| 5c | Explorer e file: cercare dentro i file, Ctrl+F in un file, sostituire, andare a una riga, commentare e spostare righe; creare, rinominare ed eliminare dall'albero; il rientro da solo, da una modifica all'altra (F7), le immagini, i colori del codice | ◐ fatto, da provare con l'utente |
 | 5d | Aspetto e impostazioni: una finestra di impostazioni, il testo di file e appunti, l'icona di Orbit 2 (tavola 37) | ◐ fatto, da provare con l'utente |
-| 6 | Ciò che manca all'osservabilità (la tabella qui sotto): che comando sta eseguendo, poi la vista a messaggi | ☐ |
+| 6 | Ciò che manca all'osservabilità (la tabella qui sotto): che cosa sta facendo ognuna (0.10.0), poi la vista a messaggi | ◐ la prima parte è fatta, da provare con l'utente |
 | 7 | Git: modifiche, commit, storia | ☐ |
 
 ## L'osservabilità: a che punto è
@@ -51,7 +51,7 @@ La bozza è approvata («Va bene così», 27 dicembre): poi l'utente ha voluto p
 | Che cosa mi chiede | ☑ la domanda, le scelte o il permesso, in cima alla chat |
 | Quali file tocca, e quante righe | ☑ chat per chat, sotto-agenti compresi; il file si apre sulla modifica |
 | Che cosa è cambiato, giorno per giorno | ☑ «Giorni», e l'albero mostra i file di quel giorno |
-| Che comando sta eseguendo | ☐ passo 6. Si parte da `term::terminal_running`, che dice l'ultimo programma avviato sotto la chat, solo il nome. **Da risolvere prima:** sotto un `claude` vero restano a volte un altro `claude` o un `cmd` suoi (visto il 28 dicembre), che non sono comandi dell'agente; e il finto Claude non avvia programmi, quindi va insegnato a lui per provarlo |
+| Che cosa sta facendo, e da quanto | ☑ (0.10.0) accanto al nome, al posto di «lavora», quando dura più di quattro secondi: «Tutte le verifiche · 3 min». Anche ciò che va avanti da sé dopo il turno (un comando in sottofondo, un agente mandato a lavorare); «+1» se ce n'è un altro. Viene dalla conversazione (vedi sotto), non dai processi: sotto un `claude` vero restano programmi suoi che non sono comandi dell'agente |
 | Che cosa ha fatto in un turno, da leggere e non da scorrere | ☐ la vista a messaggi, passo 6 |
 | Se ciò che ha fatto funziona (prove, compilazione) | ☐ non ancora disegnato |
 | Quale parte del programma sta cambiando, e non solo quali file | ☐ un'idea: la mappa dentro Orbit |
@@ -101,6 +101,7 @@ dedotto da ciò che si vede, non da un documento.
 | L'albero, e ciò che si accende | Windows avvisa quando qualcosa cambia nella cartella: niente controlli a intervalli |
 | Nuovo, cambiato, eliminato; +12 −4 | `git status` e `git diff --numstat`, chiesti dopo un cambiamento, mai a orario |
 | Quale chat tocca quale file, e l'ultima richiesta | La conversazione che Claude Code scrive su disco (`projects/…/<chat>.jsonl`): solo l'ultimo turno, solo delle chat accese |
+| Che cosa sta facendo | La richiesta di uno strumento nella conversazione, con la descrizione che Claude ne dà e l'ora, finché non c'è la risposta. Se la risposta dice che va avanti da sé (`backgroundTaskId`, `agentId`), finché non arriva l'avviso che è finito (`queue-operation`, `<task-notification>`) o lo si ferma. Di un programma chiuso e ripreso non vale più niente: conta solo ciò che è cominciato dopo l'avvio |
 | I file di un sotto-agente | La conversazione che scrive accanto a quella della chat (`…/<chat>/subagents/`): dei suoi passi contano solo i file, e solo dalla richiesta in poi |
 | Le conversazioni vecchie | L'ultima parte di ogni conversazione di quel repository (nome, ultima richiesta), letta quando si apre la lista |
 | «+12 −4» accanto a un file di una chat | da quando le hai fatto la richiesta: i commit fatti da allora (`git log --since`), più ciò che non è ancora in un commit |
@@ -150,7 +151,10 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 | Cercare dentro i file | Ctrl+Maiusc+F, o la lente e «Testo»: lo fa `git grep`, che lascia fuori ciò che dice `.gitignore`. Ciò che è selezionato nel file è già la parola da cercare |
 | Scorrere ciò che si è trovato | Le frecce: il file accanto si apre su ogni punto. Invio ci va a scrivere; un clic sul nome di un file ne chiude le righe |
 | Se intanto una chat scrive | Si cerca di nuovo, al più ogni due secondi; l'elenco cambia quando la risposta è intera |
-| Cercare nel file aperto, o negli appunti | Ctrl+F, o la lente in fondo. In un terminale quel tasto resta del programma |
+| Cercare nel file aperto, o negli appunti | Ctrl+F, o la lente in fondo; «Aa» distingue le maiuscole. In un terminale quel tasto resta del programma |
+| Sostituire | Ctrl+H: una seconda riga sotto la ricerca, e Tab va dall'una all'altra. Invio cambia quello scelto e va al prossimo; «Tutti» in un solo passo di Ctrl+Z |
+| Andare a una riga | Ctrl+G: il testo è già lì mentre si scrive il numero; Esc torna dov'era |
+| Le righe intere | Ctrl+/ commenta, Ctrl+D duplica, Ctrl+Maiusc+Su e Giù spostano, Ctrl+C senza selezione prende la riga. Anche dal tasto destro sul testo |
 | Un file o una cartella nuovi | Tasto destro su una cartella, su un file (nella sua cartella) o sotto l'ultima riga (nel repository). Il nome si scrive nell'albero; di un file nuovo si apre la scheda |
 | Rinominare | F2: è già scelto ciò che viene prima dell'estensione. Se il nome c'è già lo dice accanto, e non si copre niente |
 | Eliminare | Canc: chiede, e poi va nel Cestino |
@@ -198,6 +202,9 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 | Un file lasciato sugli appunti, un'immagine incollata lì | 0.102.0: `EditorInput::insert`, `EditorSignal::paste_other` |
 | Il conto delle schede quando non ci stanno tutte, ora anche di Stilo | 0.97.0: `ui::tabs_fit` |
 | Il codice a colori; i file di Arduino | 0.103.0: `EditorLook::code` |
+| Commentare, spostare, duplicare righe; la parentesi compagna; sostituire | 0.104.0: `ui::EditorCommand`, `edit::finder_replace_all` |
+| Dopo un menu aperto con Alt ciò che si scriveva andava perso | corretto nella 0.104.0 |
+| Un menu col tasto destro nel testo | 0.105.0: `ui::begin_context_menu()` dopo `ui::editor()` |
 | Le virgolette dentro un argomento (`\"`) non sono lette | lasciato così: cambierebbe le applicazioni già installate |
 
 ## Limiti di oggi

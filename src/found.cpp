@@ -185,7 +185,7 @@ void found_list(Model* m, Repo* r, Str words, bool enter, bool down) {
             show(m, r, *f, rows[first], enter);
             if (enter) repo_sheets(m, r)->take_focus = true;
             else ui::set_focus(id);
-        } else if (focus.focused) {
+        } else if (focus.keys) {
             keys(m, r, f, rows, count);
         }
     }

@@ -25,6 +25,7 @@ struct Chat {
     char own[128] = "";  // what the user calls it: this one, if there is
     term::Terminal* terminal = nullptr; // null: asleep, as it was left the last time
     ui::TerminalState view;
+    i64 started = 0;               // its program, in seconds since 1970
     const char* problem = nullptr; // why it did not start
     bool ended = false;
     i32 exit_code = 0;
@@ -114,6 +115,10 @@ void repo_show_change(Model* m, Repo* r, Str path); // the same, at the first li
 void repo_sizes_forget(Repo* r);         // shared as they come
 
 inline Chat& chat_at(Model* m, u32 repo, u32 place) { return m->chats[m->repos[repo].chats[place]]; }
+// What a chat that works has been at for more than a moment, a command or an agent it has sent, and since when; null: nothing, or
+// it goes from one thing to the next, and to tell them all would be a list that runs. A frame comes when that changes.
+// `others`: more of them.
+const Running* chat_busy(const Chat& c, u32* others = nullptr);
 inline bool chat_works(const Chat& c) { return c.terminal && !c.ended && c.doing == Doing::Working; }
 
 } // namespace orbit

@@ -74,7 +74,7 @@ void sheet_tab(Repo* r, u32 which, f32 room, bool in_words) {
     ui::end();
     ui::pop_id();
     ui::divider();
-    if (signal.pressed || (focus.focused && ui::key_struck(Key::Enter))) {
+    if (signal.pressed || (focus.keys && ui::key_struck(Key::Enter))) {
         if (chosen && signal.pressed) sheet->passing = false; // pressed again: it is to stay
         r->days = false;
         sheet_show(s, which);
@@ -106,7 +106,7 @@ void days_tab(Repo* r, bool in_words) {
     if (in_words) ui::text("Giorni", words);
     ui::end();
     ui::divider();
-    if (signal.pressed || (focus.focused && ui::key_struck(Key::Enter))) {
+    if (signal.pressed || (focus.keys && ui::key_struck(Key::Enter))) {
         Sheet* sheet = sheet_now(r->sheets);
         if (!r->days && sheet->there) sheet_left(r->sheets, sheet);
         r->days = true;
@@ -212,6 +212,31 @@ Str as_a_word(const edit::Document& d, Str text) {
 
 bool selects(const Sheet& notes) { return notes.text.caret.at != notes.text.caret.anchor; }
 
+// Of the right button, on the text declared just before.
+void text_menu(Sheets* s, const Sheet& sheet, BesideSignal* out) {
+    if (!ui::begin_context_menu("text_menu")) return;
+    const bool some = selects(sheet), notes = !sheet.path[0];
+    const auto row = [s](ui::Icon icon, Str label, ui::Keys keys, ui::EditorCommand command, bool enabled = true) {
+        if (!ui::menu_item(icon, label, ui::keys_text(keys), {.enabled = enabled})) return;
+        s->command = command;
+        s->take_focus = true;
+        app::request_frame();
+    };
+    row(ui::Icon::None, "&Taglia", {Key::X, Mod_Ctrl}, ui::EditorCommand::Cut, some);
+    row(ui::Icon::Copy, "&Copia", {Key::C, Mod_Ctrl}, ui::EditorCommand::Copy, some);
+    row(ui::Icon::None, "&Incolla", {Key::V, Mod_Ctrl}, ui::EditorCommand::Paste);
+    ui::menu_separator();
+    if (!notes) row(ui::Icon::None, "Co&mmenta", {Key::Slash, Mod_Ctrl}, ui::EditorCommand::Comment);
+    row(ui::Icon::None, "&Duplica", {Key::D, Mod_Ctrl}, ui::EditorCommand::Duplicate);
+    row(ui::Icon::ArrowUp, "Sposta &su", {Key::Up, Mod_Ctrl | Mod_Shift}, ui::EditorCommand::LineUp);
+    row(ui::Icon::ArrowDown, "Sposta &gi\xC3\xB9", {Key::Down, Mod_Ctrl | Mod_Shift}, ui::EditorCommand::LineDown);
+    ui::menu_separator();
+    out->find = ui::menu_item(ui::Icon::Search, "C&erca", ui::keys_text({Key::F, Mod_Ctrl}));
+    out->replace = ui::menu_item(ui::Icon::Edit, "S&ostituisci", ui::keys_text({Key::H, Mod_Ctrl}));
+    if (!notes) out->line = ui::menu_item(ui::Icon::None, "Vai alla &riga", ui::keys_text({Key::G, Mod_Ctrl}));
+    ui::end_menu();
+}
+
 // "Manda a «Tema chiaro»", with the arrow in the color of the repository.
 bool send_button(const Repo& r, const Sheet& notes, Str to, bool something) {
     const ui::Theme& t = ui::theme();
@@ -240,7 +265,7 @@ bool send_button(const Repo& r, const Sheet& notes, Str to, bool something) {
     ui::access_describe(AccessRole::Button, "Manda alla chat", to, can ? 0 : Access_Disabled);
     ui::end();
     if (can) ui::tooltip("Lo scrive nella chat. L'Invio lo dai tu");
-    return can && (s.clicked || (f.focused && ui::key_struck(Key::Enter)));
+    return can && (s.clicked || (f.keys && ui::key_struck(Key::Enter)));
 }
 
 } // namespace
@@ -384,9 +409,14 @@ BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
         }
         find_look(d, &look, &in, repo_color(r->color));
         bool found = false;
-        const bool looking = find_strip(d, width, &found);
+        bool looking = find_strip(d, width, &found), gone = false;
+        looking = line_strip(d, &gone) || looking;
+        found = found || gone;
         in.take_focus = in.take_focus || found; // the keyboard goes back to the text, where one has come to
+        in.command = s->command;
+        s->command = ui::EditorCommand::None;
         const ui::EditorSignal signal = ui::editor(d, look, in);
+        text_menu(s, *sheet, &out);
         here = (signal.focused || looking || found) && ui::window_active();
         out.paste_other = notes && signal.paste_other;
         if (signal.zoom != 0) out.larger = signal.zoom > 0 ? 1 : -1;
@@ -440,7 +470,7 @@ BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
         }
     }
     if (sheet->there && d->state == edit::DocState::Ready) {
-        out.find = ui::icon_button(ui::Icon::Search, "find_in_it");
+        out.find = ui::icon_button(ui::Icon::Search, "find_in_it") || out.find;
         ui::tooltip(notes ? "Cerca negli appunti (Ctrl F)" : "Cerca nel file (Ctrl F)");
     }
     ui::end();

@@ -25,6 +25,13 @@ Str come_to(const Repo& r, const Chat& chat, const Talk& talk, Group group) {
         format(text, sizeof(text), wants.len ? "Chiede il permesso: %s" : "Chiede qualcosa%s", wants);
         return ui::frame_str(text);
     }
+    if (const Running* busy = chat_busy(chat)) {
+        char time[40];
+        time_for(busy->since, time);
+        char text[sizeof(busy->what) + 48];
+        format(text, sizeof(text), "%s \xC2\xB7 %s", busy->what, time);
+        return ui::frame_str(text);
+    }
     if (talk.stopped) return "Interrotta a met\xC3\xA0";
     if (group != Group::Works && talk.recap[0]) return talk.recap;
     return talk.said[0] ? Str(talk.said) : wants;
@@ -165,7 +172,7 @@ void one_chat(const Repo& r, const Chat& chat, Group group, f32 width, bool* go)
     ui::end();
     if (line.len) ui::tooltip(line);
     ui::separator();
-    *go = *go || s.clicked || (f.focused && ui::key_struck(Key::Enter));
+    *go = *go || s.clicked || (f.keys && ui::key_struck(Key::Enter));
 }
 
 } // namespace
