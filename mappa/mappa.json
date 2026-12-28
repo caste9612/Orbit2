@@ -35,7 +35,7 @@
     { "numero": "0.13.2", "commit": "d536af7", "cosa": "Le tabelle nella colonna stretta non spezzano le parole", "stato": "da-provare", "schermata": "pagina" },
     { "numero": "0.14.0", "commit": "e81a69f", "cosa": "Le righe lunghe del codice vanno a capo con Alt+Z", "stato": "da-provare", "schermata": "righe-a-capo" },
     { "numero": "0.14.1", "commit": "71f4497", "cosa": "Un file tutto su una riga ha tutti i suoi colori", "stato": "da-provare", "schermata": "righe-a-capo" },
-    { "numero": "0.15.0", "commit": "0000000", "cosa": "Un HTML si apre come nel browser", "stato": "da-provare", "schermata": "html" }
+    { "numero": "0.15.0", "commit": "6b18f0a", "cosa": "Un HTML si apre come nel browser", "stato": "da-provare", "schermata": "html" }
   ],
   "parti": [
     {
