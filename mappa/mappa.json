@@ -48,7 +48,8 @@
     { "numero": "0.25.0", "commit": "2627ec2", "cosa": "Se ci\u00f2 che ha fatto funziona: com'\u00e8 finita l'ultima prova, in fondo alla chat", "stato": "da-provare", "schermata": "prove" },
     { "numero": "0.25.1", "commit": "7b5c88c", "cosa": "Gli elenchi si scorrono tutti allo stesso modo, e il tasto destro accende la riga di cui parla il menu", "stato": "da-provare", "schermata": "menu-file" },
     { "numero": "0.26.0", "commit": "3a7f7a6", "cosa": "Le chat hanno la loro barra, Git sta accanto ai File, e \u00abAppunti e file\u00bb non c'\u00e8 pi\u00f9", "stato": "da-provare", "schermata": "git" },
-    { "numero": "0.27.0", "commit": "b538359", "cosa": "Ci\u00f2 che era aperto torna com'era: un repository tolto, le cartelle, il punto nei file, un claude avviato a mano", "stato": "da-provare", "schermata": "persa" }
+    { "numero": "0.27.0", "commit": "b538359", "cosa": "Ci\u00f2 che era aperto torna com'era: un repository tolto, le cartelle, il punto nei file, un claude avviato a mano", "stato": "da-provare", "schermata": "persa" },
+    { "numero": "0.27.1", "commit": "fd200ad", "cosa": "Se Orbit cade mentre scrivi in un file, riaprendolo ci\u00f2 che scrivevi c'\u00e8", "stato": "da-provare", "schermata": "copia" }
   ],
   "parti": [
     {
@@ -177,6 +178,10 @@
           "cosa": "Con Ctrl+S, o appena vai altrove: un'altra scheda, una chat, un altro programma.",
           "comandi": ["k_save"], "schermate": [], "prove": ["e2e writes"],
           "filo": [ { "scena": "file", "misura": "1500x860", "ritaglio": ["beside_footer"], "gesto": "Ctrl+S" } ] },
+        { "id": "file-bozza", "nome": "Se Orbit cade mentre scrivi", "da": "0.27.1", "stato": "da-provare",
+          "cosa": "Ci\u00f2 che stavi scrivendo c'\u00e8 quando lo riapri. Intanto sta in una bozza accanto agli appunti: il tuo file non si tocca finch\u00e9 non \u00e8 salvato.",
+          "schermate": [], "prove": ["e2e remembers"],
+          "filo": [ { "scena": "file", "misura": "1500x860", "ritaglio": ["beside"], "taglio": [0, 0, 1, 0.5], "gesto": "Riaprendolo, da dov'eri" } ] },
         { "id": "file-scontro", "nome": "Se l'ha scritto anche un altro", "da": "0.3.0", "stato": "approvata",
           "cosa": "Non si copre mai niente: chiede quale tenere, e intanto il tuo resta da parte.",
           "schermate": ["file-scontro"], "prove": ["e2e writes"],
