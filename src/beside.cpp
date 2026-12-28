@@ -1,11 +1,11 @@
 #include "beside.h"
 
-#include "days_page.h"
 #include "explorer.h"
 #include "find.h"
 #include "html.h"
 #include "notes.h"
 #include "page.h"
+#include "past_page.h"
 #include "signs.h"
 #include "site_address.h"
 
@@ -30,7 +30,7 @@ void sheet_tab(Repo* r, u32 which, f32 room, bool in_words) {
     const ui::Theme& t = ui::theme();
     Sheets* s = r->sheets;
     Sheet* sheet = s->items[which];
-    const bool chosen = which == s->current && !r->days, notes = !which;
+    const bool chosen = which == s->current && !r->git, notes = !which;
     const Str name = notes ? Str("Appunti") : file_name(*sheet);
     const bool site = is_site(*sheet);
     ui::push_id(notes ? 1 : ui::make_id(site ? site_origin(sheet->path) : Str(sheet->path)));
@@ -83,40 +83,40 @@ void sheet_tab(Repo* r, u32 which, f32 room, bool in_words) {
     ui::divider();
     if (signal.pressed || signal.clicked || (focus.keys && ui::key_struck(Key::Enter))) {
         if (chosen && signal.pressed) sheet->passing = false; // pressed again: it is to stay
-        r->days = false;
+        r->git = false;
         sheet_show(s, which);
         s->take_focus = true;
     }
     if (!notes && signal.hovered && ui::input().pressed[2]) sheet_close(s, which);
 }
 
-// Between the notes and the files: how the repository has changed.
-void days_tab(Repo* r, bool in_words) {
+// Between the notes and the files: the history of the repository.
+void git_tab(Repo* r, bool in_words) {
     const ui::Theme& t = ui::theme();
-    const u64 id = ui::make_id("days_tab");
+    const u64 id = ui::make_id("git_tab");
     const ui::Signal signal = ui::interact(id);
     const ui::Focus focus = ui::focusable(id);
-    if (!in_words) ui::tooltip("Giorni");
+    if (!in_words) ui::tooltip("Git");
     ui::Style tab;
     tab.dir = ui::Dir::Row;
     tab.h = ui::grow();
     tab.pad = ui::Edges{12, 0, in_words ? 14.0f : 12.0f, 0};
     tab.gap = 7;
     tab.cross = ui::Align::Baseline;
-    tab.bg = r->days ? t.well : gfx::fade(t.control, ui::animate(id, 0, signal.hovered ? 1.0f : 0.0f, 30.0f));
+    tab.bg = r->git ? t.well : gfx::fade(t.control, ui::animate(id, 0, signal.hovered ? 1.0f : 0.0f, 30.0f));
     tab.ring = focus.visible ? ui::Ring::Inside : ui::Ring::None;
-    ui::begin(tab, id, "days_tab");
-    ui::access_describe(AccessRole::TabItem, "Giorni", {}, r->days ? Access_Selected : 0);
-    ui::icon(ui::Icon::Clock, r->days ? t.text : t.text_muted, 14);
+    ui::begin(tab, id, "git_tab");
+    ui::access_describe(AccessRole::TabItem, "Git", {}, r->git ? Access_Selected : 0);
+    ui::icon(ui::Icon::Branch, r->git ? t.text : t.text_muted, 14);
     ui::TextStyle words;
-    words.color = r->days ? t.text : t.text_muted;
-    if (in_words) ui::text("Giorni", words);
+    words.color = r->git ? t.text : t.text_muted;
+    if (in_words) ui::text("Git", words);
     ui::end();
     ui::divider();
     if (signal.pressed || signal.clicked || (focus.keys && ui::key_struck(Key::Enter))) {
         Sheet* sheet = sheet_now(r->sheets);
-        if (!r->days && sheet->there) sheet_left(r->sheets, sheet);
-        r->days = true;
+        if (!r->git && sheet->there) sheet_left(r->sheets, sheet);
+        r->git = true;
         app::request_frame();
     }
 }
@@ -327,7 +327,7 @@ Str beside_take(Repo* r, Arena* arena) {
 
 bool beside_on_notes(const Repo& r) {
     const Sheets* s = r.sheets;
-    if (!r.beside || !s || s->current || r.days || !s->items[0]->there || s->items[0]->text.state != edit::DocState::Ready || s->items[0]->text.loading) return false;
+    if (!r.beside || !s || s->current || r.git || !s->items[0]->there || s->items[0]->text.state != edit::DocState::Ready || s->items[0]->text.loading) return false;
     ui::push_id(ui::make_id(r.folder));
     ui::Rect all = ui::last_rect(ui::make_id("beside"));
     ui::pop_id();
@@ -336,7 +336,7 @@ bool beside_on_notes(const Repo& r) {
     return gfx::rect_contains(all, ui::input().mouse_x, ui::input().mouse_y);
 }
 
-BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
+BesideSignal beside(Model* m, Repo* r, f32 width, Str to, const Lettering& text) {
     const ui::Theme& t = ui::theme();
     Sheets* s = r->sheets;
     BesideSignal out;
@@ -360,18 +360,18 @@ BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
     const bool in_git = r->files && files_in_git(r->files);
     // The file in front has its whole name, and the others share what is left. Where that is little, the notes and the days
     // say their names only in front; where it is less, the files there is no room for are in a menu.
-    const bool on_notes = !s->current && !r->days;
+    const bool on_notes = !s->current && !r->git;
     f32* wants = static_cast<f32*>(ui::frame_alloc(sizeof(f32) * count, alignof(f32)));
     for (u32 i = 1; i < count; ++i) wants[i - 1] = tab_wants(*s->items[i]);
     f32 room = width - 34 - 92 - (in_git ? 82.0f : 0.0f) - static_cast<f32>(count);
     const bool in_words = (s->current ? wants[s->current - 1] : 0) + static_cast<f32>(count - 1 - (s->current ? 1 : 0)) * k_least_named <= room;
-    if (!in_words) room += (on_notes ? 0.0f : 54.0f) + (in_git && !r->days ? 44.0f : 0.0f);
+    if (!in_words) room += (on_notes ? 0.0f : 54.0f) + (in_git && !r->git ? 44.0f : 0.0f);
     const int files = static_cast<int>(count) - 1;
     const ui::TabsFit fit = ui::tabs_fit(wants, files, static_cast<int>(s->current) - 1, room, k_small_tab, 40, static_cast<int>(s->first_tab));
     s->first_tab = static_cast<u32>(fit.first);
     const f32 each = fit.each < k_least_named ? min_of(fit.each, k_small_tab) : fit.each;
     sheet_tab(r, 0, 0, in_words || on_notes);
-    if (in_git) days_tab(r, in_words || r->days);
+    if (in_git) git_tab(r, in_words || r->git);
     const u32 from = 1 + s->first_tab, past = from + static_cast<u32>(fit.shown);
     for (u32 i = from; i < past; ++i) {
         const f32 its = i == s->current ? fit.front : min_of(wants[i - 1], each);
@@ -385,7 +385,7 @@ BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
                 if (i >= from && i < past) continue;
                 ui::push_id(static_cast<u64>(i));
                 if (ui::menu_item(s->items[i]->path)) {
-                    r->days = false;
+                    r->git = false;
                     sheet_show(s, i);
                     s->take_focus = true;
                 }
@@ -398,8 +398,8 @@ BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
     if (ui::icon_button(ui::Icon::Close, "close")) out.close = true;
     ui::tooltip("Chiude appunti e file (Ctrl Maiusc E)");
     ui::end();
-    if (r->days && in_git) {
-        days_page(r, width);
+    if (r->git && in_git) {
+        past_page(m, r, width);
         ui::end();
         ui::pop_id();
         return out;

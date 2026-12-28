@@ -37,7 +37,8 @@ struct Commit {
 
 const Commit& commit_now();
 bool commit_on(const Repo& r); // its explorer shows it, in place of the tree
-void commit_begin(const Repo& r);
+constexpr i32 k_chat_here = -3; // the one the user is in
+void commit_begin(const Repo& r, i32 chat = k_chat_here); // the files of that one are ticked; -1: those of none
 void commit_end();
 void commit_update(Model* m); // at the start of every frame
 void commit_tick(Str path, bool on);
@@ -46,6 +47,11 @@ char* commit_message(usize* capacity);    // to be written in: a line
 bool commit_can();
 void commit_go(const Model& m, const Repo& r);
 void commit_close(); // before the program ends: git is not stopped half way
+
+// Whose the files that are not committed are. At every frame that somebody asks: 0 until it is known, and then another number
+// whenever it may have changed.
+u32 whose_update(const Model& m, const Repo& r);
+i32 whose_file(const Model& m, const Repo& r, Str path); // the place in Model::chats, or -1
 
 // The parts of it, for the tests.
 // The files of each chat under its name, in the order of `chats`, and at the end those of none; names only where there is

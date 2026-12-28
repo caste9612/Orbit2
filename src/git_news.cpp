@@ -2,13 +2,13 @@
 
 #include "celere/core/arena.h"
 #include "celere/core/parse.h"
+#include "talk_line.h"
 
 #include <algorithm>
 
 namespace orbit {
 namespace {
 
-bool begins(Str text, Str with) { return text.len >= with.len && std::memcmp(text.ptr, with.ptr, with.len) == 0; }
 Str from(Str text, usize at) { return at < text.len ? Str(text.ptr + at, text.len - at) : Str(); }
 
 // What is after the first `fields` words.
@@ -79,6 +79,14 @@ void git_status_line(GitNews* news, Arena* arena, Str line, Str below) {
     case '#':
         if (begins(line, "# branch.head ")) format(news->branch, sizeof(news->branch), "%s", from(line, 14));
         else if (begins(line, "# branch.oid ")) format(news->last, sizeof(news->last), "%s", from(line, 13));
+        else if (begins(line, "# branch.ab +")) { // "+2 -1"
+            i64 ahead = 0, behind = 0;
+            const usize n = parse_i64(from(line, 13), &ahead);
+            const Str rest = from(line, min_of(13 + n + 2, line.len));
+            news->follows = n && parse_i64(rest, &behind);
+            news->ahead = static_cast<u32>(clamp<i64>(ahead, 0, 99999));
+            news->behind = static_cast<u32>(clamp<i64>(behind, 0, 99999));
+        }
         break;
     case '1': { // 1 XY sub mH mI mW hH hI path
         if (line.len < 4) break;
@@ -211,6 +219,17 @@ bool git_ignores(const GitNews& news, Str path) {
         if (std::binary_search(news.ignored, news.ignored + news.ignored_count, Str(path.ptr, length), [](Str a, Str b) { return path_order(a, b) < 0; })) return true;
     }
     return false;
+}
+
+bool branch_name_ok(Str name) { // the rules of git check-ref-format, and nothing that a command line would read in another way
+    if (!name.len || name.len > 120 || name.ptr[0] == '-' || name.ptr[0] == '/' || name.ptr[0] == '.' || name.ptr[name.len - 1] == '/' || name.ptr[name.len - 1] == '.') return false;
+    if (str_eq(name, "HEAD") || str_eq(name, "@") || contains(name, "..") || contains(name, "//") || contains(name, "/.") || contains(name, "@{") || contains(name, ".lock/")) return false;
+    if (name.len >= 5 && str_eq(Str(name.ptr + name.len - 5, 5), ".lock")) return false;
+    for (usize i = 0; i < name.len; ++i) {
+        const u8 c = static_cast<u8>(name.ptr[i]);
+        if (c <= ' ' || c == 127 || c == '~' || c == '^' || c == ':' || c == '?' || c == '*' || c == '[' || c == '\\' || c == '"') return false;
+    }
+    return true;
 }
 
 } // namespace orbit

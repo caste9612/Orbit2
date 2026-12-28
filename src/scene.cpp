@@ -67,7 +67,7 @@ Chat& add_chat(Model* m, u32 repo, const char* name, Doing doing, bool unseen = 
 
 constexpr const char* k_paths = "docs/\nsrc/\ntests/\n.gitignore\nicona.png\nopzioni.json\nverifica.ps1\ndocs/temi.md\ndocs/uso.md\nsrc/pannelli/\n"
                                 "src/barra.cpp\nsrc/impostazioni.cpp\nsrc/main.cpp\nsrc/tema.cpp\nsrc/tema_chiaro.cpp\nsrc/tema_chiaro.h\nbuild/\n";
-constexpr const char* k_status = "# branch.head main\n? docs/temi.md\n1 .M N 1 1 1 a b opzioni.json\n1 .M N 1 1 1 a b src/barra.cpp\n1 .M N 1 1 1 a b src/impostazioni.cpp\n"
+constexpr const char* k_status = "# branch.oid 1fa88d866c12f79e37b70a5e9f90aef0fc69046e\n# branch.head main\n# branch.ab +2 -0\n? docs/temi.md\n1 .M N 1 1 1 a b opzioni.json\n1 .M N 1 1 1 a b src/barra.cpp\n1 .M N 1 1 1 a b src/impostazioni.cpp\n"
                                  "1 .M N 1 1 1 a b src/tema.cpp\n1 A. N 1 1 1 a b src/tema_chiaro.cpp\n1 A. N 1 1 1 a b src/tema_chiaro.h\n1 .D N 1 1 1 a b src/tema_vecchio.cpp\n! build/\n";
 constexpr const char* k_lines = "38\t0\tdocs/temi.md\n3\t1\topzioni.json\n12\t4\tsrc/barra.cpp\n31\t2\tsrc/impostazioni.cpp\n9\t9\tsrc/tema.cpp\n64\t0\tsrc/tema_chiaro.cpp\n"
                                 "24\t0\tsrc/tema_chiaro.h\n0\t40\tsrc/tema_vecchio.cpp\n";
@@ -219,6 +219,46 @@ constexpr const char* k_story_theme = R"({"type":"user","timestamp":"2026-12-27T
 )"
     R"({"type":"assistant","timestamp":"2026-12-27T11:58:00.000Z","message":{"content":[{"type":"tool_use","id":"s16","name":"Bash","input":{"command":"./celere.ps1 golden","description":"Fotografa la barra"}}]}}
 )";
+constexpr const char* k_past_log = "\x01" "1fa88d866c12f79e37b70a5e9f90aef0fc69046e\t61bd88cb9be5bfbdf8b8d4cf1ea580279954c1f8\t1798370400\tada@example.com\tAda Corsi\tHEAD -> refs/heads/main\tClaude <noreply@anthropic.com>\tVolume: una riga per dispositivo\n"
+                                   "\x01" "c11764209acd0097bcdbe2d40f00e5d996112e26\t563b701501fb8ee7be6ebed468863398b4655d46\t1798365720\tada@example.com\tAda Corsi\trefs/heads/menu-rapido, refs/remotes/origin/menu-rapido\tClaude <noreply@anthropic.com>\tIl menu segue la tastiera\n"
+                                   "\x01" "61bd88cb9be5bfbdf8b8d4cf1ea580279954c1f8\tf8579d482f01ae07b027bcc7c0db37a831b3668b\t1798364400\tada@example.com\tAda Corsi\t\tClaude <noreply@anthropic.com>\tIl volume ricorda l'ultimo dispositivo\n"
+                                   "\x01" "563b701501fb8ee7be6ebed468863398b4655d46\tf8579d482f01ae07b027bcc7c0db37a831b3668b\t1798362720\tada@example.com\tAda Corsi\t\tClaude <noreply@anthropic.com>\tPrima versione del menu rapido\n"
+                                   "\x01" "e050f61a845597da4dabec898ed310fbfab37f06\t13790a8b6b6bb78a702711d221516dd37cebdec9\t1798360200\tada@example.com\tAda Corsi\trefs/heads/tasti-globali\t\tI tasti valgono in ogni finestra\n"
+                                   "\x01" "f8579d482f01ae07b027bcc7c0db37a831b3668b\td2a3519fec8c2a4dd9b314091566dc1980483b6f\t1798304700\tada@example.com\tAda Corsi\trefs/remotes/origin/main, refs/remotes/origin/HEAD\t\tDue monitor, una barra ciascuno\n"
+                                   "\x01" "d2a3519fec8c2a4dd9b314091566dc1980483b6f\t13790a8b6b6bb78a702711d221516dd37cebdec9 2ef4bf015cf600018e601a700800a131b42f5bf5\t1798284600\tada@example.com\tAda Corsi\t\t\tMerge branch 'notifiche'\n"
+                                   "\x01" "2ef4bf015cf600018e601a700800a131b42f5bf5\t544edceea2c0fd4e1be8531f81c5468a5ee99ea0\t1798283400\tada@example.com\tAda Corsi\t\tClaude <noreply@anthropic.com>\tLe notifiche si raggruppano\n"
+                                   "\x01" "544edceea2c0fd4e1be8531f81c5468a5ee99ea0\t5ab495aaa83d5a388a9fe230d7bb51dc0745b98a\t1798280100\tada@example.com\tAda Corsi\t\tClaude <noreply@anthropic.com>\tSilenzia per un'ora\n"
+                                   "\x01" "5ab495aaa83d5a388a9fe230d7bb51dc0745b98a\taeba8b4734f9ff93a51ebf68b79c271e7fa4bda5\t1798275720\tada@example.com\tAda Corsi\t\tClaude <noreply@anthropic.com>\tNotifiche accanto all'orologio\n"
+                                   "\x01" "13790a8b6b6bb78a702711d221516dd37cebdec9\taeba8b4734f9ff93a51ebf68b79c271e7fa4bda5\t1798273200\tada@example.com\tAda Corsi\t\tClaude <noreply@anthropic.com>\tI pannelli si aprono sul monitor giusto\n"
+                                   "\x01" "aeba8b4734f9ff93a51ebf68b79c271e7fa4bda5\t776ced4323b340cf2b8903994b32d08cce17e3c0\t1798130880\tada@example.com\tAda Corsi\trefs/heads/orologio-tondo\t\tOrologio con la data\n"
+                                   "\x01" "776ced4323b340cf2b8903994b32d08cce17e3c0\t8b7903a8d2ed06135e644a367ac9d2314a5ad14f\t1798122000\tada@example.com\tAda Corsi\ttag: refs/tags/v0.7.0\tClaude <noreply@anthropic.com>\tLa barra resta sopra i giochi in finestra\n"
+                                   "\x01" "8b7903a8d2ed06135e644a367ac9d2314a5ad14f\t5d7f0b4d61c61d4cb6c25403870a81e9c7814d06\t1798104660\tada@example.com\tAda Corsi\t\t\tLe icone vicino all'orologio\n"
+                                   "\x01" "5d7f0b4d61c61d4cb6c25403870a81e9c7814d06\t\t1796742120\tada@example.com\tAda Corsi\t\t\tLa prima barra\n";
+constexpr const char* k_past_sizes = "\x01" "1fa88d866c12f79e37b70a5e9f90aef0fc69046e\n\n 2 files changed, 96 insertions(+), 31 deletions(-)\n"
+                                     "\x01" "c11764209acd0097bcdbe2d40f00e5d996112e26\n\n 1 files changed, 42 insertions(+), 6 deletions(-)\n"
+                                     "\x01" "61bd88cb9be5bfbdf8b8d4cf1ea580279954c1f8\n\n 1 files changed, 27 insertions(+), 3 deletions(-)\n"
+                                     "\x01" "563b701501fb8ee7be6ebed468863398b4655d46\n\n 2 files changed, 180 insertions(+), 2 deletions(-)\n"
+                                     "\x01" "e050f61a845597da4dabec898ed310fbfab37f06\n\n 1 files changed, 64 insertions(+), 20 deletions(-)\n"
+                                     "\x01" "f8579d482f01ae07b027bcc7c0db37a831b3668b\n\n 2 files changed, 118 insertions(+), 12 deletions(-)\n"
+                                     "\x01" "2ef4bf015cf600018e601a700800a131b42f5bf5\n\n 1 files changed, 58 insertions(+), 18 deletions(-)\n"
+                                     "\x01" "544edceea2c0fd4e1be8531f81c5468a5ee99ea0\n\n 1 files changed, 31 insertions(+), 2 deletions(-)\n"
+                                     "\x01" "5ab495aaa83d5a388a9fe230d7bb51dc0745b98a\n\n 2 files changed, 74 insertions(+), 5 deletions(-)\n"
+                                     "\x01" "13790a8b6b6bb78a702711d221516dd37cebdec9\n\n 1 files changed, 39 insertions(+), 1 deletions(-)\n"
+                                     "\x01" "aeba8b4734f9ff93a51ebf68b79c271e7fa4bda5\n\n 1 files changed, 9 insertions(+), 58 deletions(-)\n"
+                                     "\x01" "776ced4323b340cf2b8903994b32d08cce17e3c0\n\n 1 files changed, 22 insertions(+), 8 deletions(-)\n"
+                                     "\x01" "8b7903a8d2ed06135e644a367ac9d2314a5ad14f\n\n 1 files changed, 104 insertions(+), 12 deletions(-)\n"
+                                     "\x01" "5d7f0b4d61c61d4cb6c25403870a81e9c7814d06\n\n 2 files changed, 347 insertions(+)\n";
+constexpr const char* k_past_branches = "*\t1fa88d866c12f79e37b70a5e9f90aef0fc69046e\t1798370400\t\trefs/heads/main\n"
+                                        "\tc11764209acd0097bcdbe2d40f00e5d996112e26\t1798365720\t\trefs/heads/menu-rapido\n"
+                                        "\tc11764209acd0097bcdbe2d40f00e5d996112e26\t1798365720\t\trefs/remotes/origin/menu-rapido\n"
+                                        "\te050f61a845597da4dabec898ed310fbfab37f06\t1798360200\t\trefs/heads/tasti-globali\n"
+                                        "\tf8579d482f01ae07b027bcc7c0db37a831b3668b\t1798304700\t\trefs/remotes/origin/main\n"
+                                        "\taeba8b4734f9ff93a51ebf68b79c271e7fa4bda5\t1798130880\t\trefs/heads/orologio-tondo\n"
+                                        "\t57225e46fc18b0641f97c2faae0b8f488acebf43\t1788426000\t\trefs/heads/vecchia-griglia\n";
+constexpr const char* k_past_chosen = "f8579d482f01ae07b027bcc7c0db37a831b3668b"; // that is the sixth of them
+constexpr const char* k_past_one = "\x01" "20261226\tbbbb\tDue monitor, una barra ciascuno\n:000000 100644 0 b A\tsrc/monitor.cpp\n118\t0\tsrc/monitor.cpp\n:100644 100644 a b M\tsrc/main.cpp\n0\t12\tsrc/main.cpp\n";
+constexpr const char* k_past_words = "La barra si disegna una volta per monitor.\nChi stacca uno schermo non perde i pannelli.";
+
 constexpr const char* k_history_lines = "\x01" "20261227\taaaa\tVolume: una riga per dispositivo\n:100644 100644 a b M\tsrc/pannelli/volume.cpp\n41\t12\tsrc/pannelli/volume.cpp\n"
                                         ":100644 100644 a b M\tsrc/barra.cpp\n6\t2\tsrc/barra.cpp\n"
                                         "\x01" "20261226\tbbbb\tDue monitor, una barra ciascuno\n:000000 100644 0 b A\tsrc/monitor.cpp\n118\t0\tsrc/monitor.cpp\n:100644 100644 a b M\tsrc/main.cpp\n22\t9\tsrc/main.cpp\n"
@@ -285,7 +325,7 @@ void scene_make(Model* m, Str name) {
     }
     add_chat(m, 0, "Terminale", Doing::Working);
     add_chat(m, 2, "Ricerca nei file", Doing::Resting);
-    const bool all = str_eq(name, "tutte"), days = str_eq(name, "giorni"), notes = str_eq(name, "appunti"), picture = str_eq(name, "immagine"),
+    const bool all = str_eq(name, "tutte"), days = str_eq(name, "git") || str_eq(name, "commit"), notes = str_eq(name, "appunti"), picture = str_eq(name, "immagine"),
                page = str_eq(name, "pagina"), razor = str_eq(name, "razor"), drawing = str_eq(name, "disegno"), html = str_eq(name, "html") || str_eq(name, "indica") || str_eq(name, "ritocca") || str_eq(name, "sito"),
                file = str_eq(name, "file") || str_eq(name, "scontro") || picture || page || razor || drawing || html, many = str_eq(name, "tanti"), runs = str_eq(name, "esegue"), reads = str_eq(name, "leggi");
     if (str_eq(name, "molte")) { // more repositories than there is room for
@@ -348,6 +388,8 @@ void scene_make(Model* m, Str name) {
     format(paths, sizeof(paths), "%s%s", k_paths, many ? "src/pannelli/barra.cpp\n" : html ? "docs/temi.html\n" : ""); // two with the same name
     files_invent(m->repos[1].files, paths, "docs\nsrc\n", k_status, k_lines, many ? "" : "src/tema_chiaro.cpp\n");
     files_invent_days(m->repos[1].files, k_history_lines);
+    m->repos[1].past = past_open(m->repos[1].folder);
+    past_invent(m->repos[1].past, k_past_log, k_past_sizes, k_past_branches, "GitHub", k_past_words);
     PastChat past[5];
     constexpr const char* k_past[][2] = {{"Volume, una riga per dispositivo", "Metti anche il nome del dispositivo, non solo l'icona."}, {"Due monitor", "Prova con il secondo monitor staccato e riattaccato."},
                                          {"Orologio con la data", "Va bene cos\xC3\xAC, manda tutto."}, {"", "Perch\xC3\xA9 la barra resta sotto le finestre a tutto schermo?"}, {"La prima barra", "Cominciamo."}};
@@ -373,7 +415,8 @@ void scene_make(Model* m, Str name) {
     }
     if (notes || file || days) {
         m->repos[1].beside = true;
-        m->repos[1].days = days;
+        m->repos[1].git = days;
+        if (str_eq(name, "commit")) files_invent_commit(m->repos[1].files, k_past_chosen, k_past_one);
         Sheets* sheets = repo_sheets(m, &m->repos[1]);
         if (page) sheets_invent(sheets, k_notes, "README.md", k_readme, k_readme_hunks);
         else if (drawing) sheets_invent(sheets, k_notes, "tests/golden/volume.svg", k_drawing, "");

@@ -6,6 +6,7 @@
 #include "celere/ui/terminal.h"
 #include "claude_files.h"
 #include "files.h"
+#include "past.h"
 #include "session.h"
 #include "sheets.h"
 #include "talk.h"
@@ -69,7 +70,8 @@ struct Repo {
     Sheets* sheets = nullptr; // the notes and the files that are open, from the first time they are asked for
     bool beside = false;      // they are shown, beside the chats...
     f32 share = 0.5f;         // ...with this much of the room
-    bool days = false;        // and in front of them how the repository has changed, a day at a time
+    bool git = false;         // and in front of them its history, with what can be done with it
+    Past* past = nullptr;     // which is read from the first time it is looked at
 };
 
 struct Model {

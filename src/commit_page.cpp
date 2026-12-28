@@ -180,7 +180,7 @@ void commit_open(const Repo& r) {
     }
     commit_begin(r);
     g_from = ui::focus();
-    format(g_chosen, sizeof(g_chosen), "%s", r.beside && !r.days && r.sheets ? Str(sheet_now(r.sheets)->path) : Str()); // the one that is in front
+    format(g_chosen, sizeof(g_chosen), "%s", r.beside && !r.git && r.sheets ? Str(sheet_now(r.sheets)->path) : Str()); // the one that is in front
     g_opens = true;
 }
 
@@ -205,7 +205,7 @@ void commit_page(Model* m, Repo* r, ui::Color color) {
     ui::TextStyle words;
     words.ellipsis = true;
     words.font = t.font_medium;
-    ui::text("Da registrare", words);
+    ui::text("Da committare", words);
     ui::spacer();
     if (ui::icon_button(ui::Icon::Close, "all_files")) leaves = true;
     ui::tooltip("Torna a tutti i file");
@@ -217,7 +217,7 @@ void commit_page(Model* m, Repo* r, ui::Color color) {
     all.w = all.h = ui::grow();
     all.pad = ui::Edges{0, 5, 0, 5};
     ui::begin(all, g_list, "commit_list");
-    ui::access_describe(AccessRole::List, "Da registrare");
+    ui::access_describe(AccessRole::List, "Da committare");
     if (focus.keys) keys(m, r);
     ui::begin_scroll("commit_files", {.w = ui::grow(), .h = ui::grow()});
     const ui::ListClip clip = ui::begin_list_clip(c.row_count, k_row);
@@ -264,9 +264,9 @@ void commit_page(Model* m, Repo* r, ui::Color color) {
     ui::begin(wide, 0, "commit_go");
     char label[60];
     if (busy) format(label, sizeof(label), "Registro\xE2\x80\xA6");
-    else if (c.ticked == 1) format(label, sizeof(label), "Registra un file");
-    else if (c.ticked) format(label, sizeof(label), "Registra %u file", c.ticked);
-    else format(label, sizeof(label), "Registra");
+    else if (c.ticked == 1) format(label, sizeof(label), "Commit di un file");
+    else if (c.ticked) format(label, sizeof(label), "Commit di %u file", c.ticked);
+    else format(label, sizeof(label), "Commit");
     if (ui::button(ui::Icon::Check, label, ui::ButtonKind::Secondary, commit_can())) go = true;
     ui::end();
     ui::end();

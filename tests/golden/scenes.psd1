@@ -41,8 +41,8 @@
     @{ Name = 'leggi-sola'; Args = @('--scene', 'leggi', '--size', '1100x900', '--key', 'F11', '--mouse', '700,400', '--wheel', '30') } # one, from its first question
     @{ Name = 'leggi-scrive'; Args = @('--scene', 'leggi', '--size', '1200x700', '--key', 'F11', '--click', '700,651', '--type', 'Sì, ma solo se lo si chiede.', '--key', 'Shift+Enter', '--key', 'Shift+Enter', '--type', 'E prima fammi vedere come viene: due disegni, uno con i numeri che lampeggiano e uno con la barra che cambia colore, sulla barra sottile e su quella alta.') } # an answer of more than one line
     @{ Name = 'leggi-scelta'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--key', 'Ctrl+3', '--key', 'Alt+Right', '--key', 'Ctrl+Shift+D', '--key', 'Alt+Down', '--key', 'Ctrl+Shift+D') } # a choice, and a permission: they are answered in the terminal
-    @{ Name = 'registra'; Args = @('--scene', 'file', '--size', '1200x700', '--key', 'Ctrl+Shift+K') } # what there is to commit, chat by chat: that of the one in front is ticked, and its name is the message
-    @{ Name = 'registra-2x'; Args = @('--scene', 'aspetta', '--size', '2400x1400', '--scale', '2', '--key', 'Ctrl+Shift+K', '--mouse', '60,400') }
+    @{ Name = 'da-committare'; Args = @('--scene', 'file', '--size', '1200x700', '--key', 'Ctrl+Shift+K') } # what there is to commit, chat by chat: that of the one in front is ticked, and its name is the message
+    @{ Name = 'da-committare-2x'; Args = @('--scene', 'aspetta', '--size', '2400x1400', '--scale', '2', '--key', 'Ctrl+Shift+K', '--mouse', '60,400') }
     @{ Name = 'elimina-file'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--click', '90,450', '--key', 'Delete') }
     @{ Name = 'menu-albero'; Args = @('--scene', 'aspetta', '--size', '1200x800', '--right-click', '90,740') } # where there are no files
     @{ Name = 'menu-file'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--right-click', '100,379') }
@@ -94,6 +94,13 @@
     @{ Name = 'tutte-frecce'; Args = @('--scene', 'tutte', '--size', '1200x700', '--key', 'Down', '--key', 'Down') } # from one to the next with the arrows
     @{ Name = 'molte'; Args = @('--scene', 'molte', '--size', '1300x400') }           # their names share the room, that in front has its own
     @{ Name = 'molte-strette'; Args = @('--scene', 'molte', '--size', '1000x400') }   # not even the first letters are left: the colors
-    @{ Name = 'giorni'; Args = @('--scene', 'giorni', '--size', '1500x860') }
-    @{ Name = 'giorni-scelto'; Args = @('--scene', 'giorni', '--size', '1500x860', '--click', '420,200') } # the explorer has the files of that day only
+    @{ Name = 'git'; Args = @('--scene', 'git', '--size', '1500x860') } # the history: what is not in a commit yet, the branches, the days
+    @{ Name = 'git-2x'; Args = @('--scene', 'git', '--size', '3000x1720', '--scale', '2') }
+    @{ Name = 'git-commit'; Args = @('--scene', 'commit', '--size', '1500x860') } # one chosen: the explorer has its words and its files only
+    @{ Name = 'git-giorno'; Args = @('--scene', 'git', '--size', '1500x860', '--click', '385,491') } # a day chosen: the files of that day
+    @{ Name = 'git-merge'; Args = @('--scene', 'git', '--size', '1500x860', '--click', '500,553', '--wait', '600', '--mouse', '500,587') } # a merge opened, and the line of the one under the pointer alone
+    @{ Name = 'git-menu'; Args = @('--scene', 'git', '--size', '1500x860', '--right-click', '500,323') } # what can be done with the last commit
+    @{ Name = 'git-cerca'; Args = @('--scene', 'git', '--size', '1500x860', '--click', '730,98', '--type', 'barra') }
+    @{ Name = 'git-mappa'; Args = @('--scene', 'git', '--size', '1500x860', '--click', '390,98') }
+    @{ Name = 'git-stretta'; Args = @('--scene', 'git', '--size', '1080x760') } # narrow: the numbers go before the words
 ) }

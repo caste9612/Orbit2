@@ -1,5 +1,7 @@
 #include "commit.h"
 
+#include "git_hands.h"
+#include "git_start.h"
 #include "talk_line.h"
 #include "wrote.h"
 
@@ -29,6 +31,7 @@ struct State {
     char said[8192] = ""; // by git: the last of it
     usize said_length = 0;
     u32 paths = 0;
+    char before[44] = ""; // the commit one was at
     char list_in[800] = "", fresh_in[800] = "", message_in[800] = "", folder[800] = "";
     bool listed = false;
     JobHandle job;
@@ -68,23 +71,6 @@ void forget_ticks() {
     ++g.changed;
 }
 
-// Which chat it is of: the one that is writing it now; else the one whose conversation says so last; else one that has it
-// among those of its last turn.
-i32 chat_of(const Model& m, const Repo& r, Str path) {
-    i32 touched = -1;
-    for (u32 i = 0; i < r.count; ++i) {
-        const Talk* talk = chat_talk(m.chats[r.chats[i]]);
-        char inside[520];
-        for (u32 f = 0; talk && f < talk->count; ++f) {
-            if (!path_inside(r.folder, talk->files[f].path, inside, sizeof(inside)) || !str_eq(inside, path)) continue;
-            if (talk->files[f].writing()) return static_cast<i32>(r.chats[i]);
-            if (touched < 0) touched = static_cast<i32>(r.chats[i]);
-        }
-    }
-    const i32 wrote = wrote_by(path);
-    return wrote >= 0 ? wrote : touched;
-}
-
 // The name of the chat all of whose files these are, and nobody else's: what one would write. Empty: it is not one's.
 Str name_of_it(const Model& m) {
     i32 whose = k_none;
@@ -110,7 +96,7 @@ void make_rows(const Model& m, const Repo& r) {
     for (u32 i = 0; i < news.count; ++i) {
         const FileChange& f = news.files[i];
         const Str path = push_str_copy(&g.files_arena, f.path);
-        c.files[i] = {path, f.change, f.added, f.removed, chat_of(m, r, f.path), false};
+        c.files[i] = {path, f.change, f.added, f.removed, whose_file(m, r, f.path), false};
         of_first |= c.files[i].chat == g.first;
         of_one &= c.files[i].chat == c.files[0].chat;
     }
@@ -211,7 +197,7 @@ void work_goes_on(Repo* r) {
     if (code) {
         const Str why = commit_problem(Str(g.said, g.said_length));
         char text[400];
-        format(text, sizeof(text), "%s", why.len ? why : Str("git non l'ha registrato"));
+        format(text, sizeof(text), "%s", why.len ? why : Str("git non ha fatto il commit"));
         return work_ends(text);
     }
     if (g.c.work == CommitWork::Adding) {
@@ -219,10 +205,7 @@ void work_goes_on(Repo* r) {
         return start(CommitWork::Committing);
     }
     work_ends(nullptr);
-    char told[60];
-    if (g.paths == 1) format(told, sizeof(told), "Registrato un file");
-    else format(told, sizeof(told), "Registrati %u file", g.paths);
-    ui::toast(told, ui::TagKind::Ok);
+    hand_committed(g.c.repository, g.before, g.paths);
     forget_ticks();
     g.first = k_none; // the others wait to be chosen
     g.c.message[0] = g.suggested[0] = 0;
@@ -235,16 +218,49 @@ void work_goes_on(Repo* r) {
 
 } // namespace
 
+// Which chat it is of: the one that is writing it now; else the one whose conversation says so last; else one that has it
+// among those of its last turn.
+i32 whose_file(const Model& m, const Repo& r, Str path) {
+    i32 touched = -1;
+    for (u32 i = 0; i < r.count; ++i) {
+        const Talk* talk = chat_talk(m.chats[r.chats[i]]);
+        char inside[520];
+        for (u32 f = 0; talk && f < talk->count; ++f) {
+            if (!path_inside(r.folder, talk->files[f].path, inside, sizeof(inside)) || !str_eq(inside, path)) continue;
+            if (talk->files[f].writing()) return static_cast<i32>(r.chats[i]);
+            if (touched < 0) touched = static_cast<i32>(r.chats[i]);
+        }
+    }
+    const i32 wrote = wrote_by(path);
+    return wrote >= 0 ? wrote : touched;
+}
+
+u32 whose_update(const Model& m, const Repo& r) {
+    if (!r.files || files_reading(r.files)) return 0;
+    const u32 answered = files_answered(r.files);
+    u64 of = hash_bytes(&answered, sizeof(answered));
+    for (u32 i = 0; i < r.count; ++i) {
+        const Talk* talk = chat_talk(m.chats[r.chats[i]]);
+        if (!talk || !talk->count) continue;
+        const u32 now[] = {i, talk->count, talk->files[0].writing()};
+        of = hash_str(talk->files[0].path, hash_bytes(now, sizeof(now), of));
+    }
+    const u32 read = app::capturing() ? 1 : wrote_update(m, r, static_cast<u32>(of));
+    if (!read) return 0;
+    of = hash_bytes(&read, sizeof(read), of);
+    return max_of(static_cast<u32>(of ^ (of >> 32)), 1u);
+}
+
 const Commit& commit_now() { return g.c; }
 
 bool commit_on(const Repo& r) { return g.c.on && str_eq(g.c.repository, r.folder); }
 
-void commit_begin(const Repo& r) {
+void commit_begin(const Repo& r, i32 chat) {
     if (g.c.work != CommitWork::None) return;
     commit_end();
     g.c.on = true;
     format(g.c.repository, sizeof(g.c.repository), "%s", r.folder);
-    g.first = r.count ? static_cast<i32>(r.chats[r.current]) : k_none;
+    g.first = chat != k_chat_here ? chat : r.count ? static_cast<i32>(r.chats[r.current]) : k_none;
     app::request_frame();
 }
 
@@ -267,18 +283,10 @@ void commit_update(Model* m) {
     if (g.c.work != CommitWork::None) work_goes_on(r);
     if (!r) return commit_end();
     if (g.c.work != CommitWork::None || m->all || r != &m->repos[m->current] || !r->files || files_reading(r->files)) return;
-    const u32 answered = files_answered(r->files);
-    u64 of = hash_bytes(&answered, sizeof(answered));
-    for (u32 i = 0; i < r->count; ++i) {
-        const Talk* talk = chat_talk(m->chats[r->chats[i]]);
-        if (!talk || !talk->count) continue;
-        const u32 now[] = {i, talk->count, talk->files[0].writing()};
-        of = hash_str(talk->files[0].path, hash_bytes(now, sizeof(now), of));
-    }
-    const u32 read = app::capturing() ? 1 : wrote_update(*m, *r, static_cast<u32>(of));
+    const u32 read = whose_update(*m, *r);
     if (!read) return;
     const u32 more[] = {read, g.changed};
-    of = hash_bytes(more, sizeof(more), of);
+    const u64 of = hash_bytes(more, sizeof(more));
     if (of == g.made_of) return;
     g.made_of = of;
     make_rows(*m, *r);
@@ -328,6 +336,7 @@ void commit_go(const Model& m, const Repo& r) {
     g.list = Str(list, length);
     g.fresh = Str(unknown, fresh);
     g.c.problem[0] = 0;
+    format(g.before, sizeof(g.before), "%s", files_news(r.files).last);
     // In the folder of what Orbit keeps, and not in the repository.
     Str folder = m.notes_in;
     while (folder.len && folder.ptr[folder.len - 1] != '/' && folder.ptr[folder.len - 1] != '\\') --folder.len;

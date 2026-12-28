@@ -113,3 +113,27 @@ TEST(git_says_which_lines_are_gone) {
     CHECK(one.gone_count == 1 && one.gone[0].len == 3999);
     arena_destroy(&arena);
 }
+
+TEST(how_far_from_the_server) {
+    Arena arena = arena_create(CELERE_MB(4));
+    const GitNews both = read("# branch.head main\n# branch.upstream origin/main\n# branch.ab +2 -13\n", &arena);
+    CHECK(both.follows && both.ahead == 2 && both.behind == 13);
+    const GitNews even = read("# branch.head main\n# branch.upstream origin/main\n# branch.ab +0 -0\n", &arena);
+    CHECK(even.follows && !even.ahead && !even.behind);
+    const GitNews alone = read("# branch.head prova\n", &arena); // it goes with none
+    CHECK(!alone.follows && !alone.ahead);
+    const char* const broken[] = {"# branch.ab +", "# branch.ab +2", "# branch.ab +2 ", "# branch.ab +2 -", "# branch.ab +x -y"};
+    for (const char* line : broken) CHECK(!read(line, &arena).follows);
+    CHECK(read("# branch.ab +99999999999 -1\n", &arena).ahead == 99999);
+    arena_destroy(&arena);
+}
+
+TEST(the_name_of_a_branch) {
+    const char* const good[] = {"main", "prova/mia", "v2.0", "tema-chiaro", "\xC3\xA8-nuovo", "a@b", "x{y}", "#12"};
+    for (const char* name : good) CHECK(branch_name_ok(name));
+    const char* const bad[] = {"", "-D", "--force", "/a", "a/", ".a", "a.", "a..b", "a//b", "a/.b", "a@{1}", "a.lock", "a.lock/b", "HEAD", "@", "a b", "a\tb", "a~1", "a^", "a:b", "a?", "a*", "a[b", "a\\b", "a\"b", "a\x7F"};
+    for (const char* name : bad) CHECK(!branch_name_ok(name));
+    char longest[121];
+    for (char& c : longest) c = 'a';
+    CHECK(branch_name_ok(Str(longest, 120)) && !branch_name_ok(Str(longest, 121)));
+}

@@ -71,3 +71,8 @@ TEST(days_take_any_line) {
     CHECK(h.count == 1 && h.days[0].commit_count == 1 && !h.days[0].count);
     CHECK(days_between(20261226, 20261227) == 1 && days_between(20260228, 20260301) == 1 && days_between(20240228, 20240301) == 2 && days_between(20251231, 20260101) == 1);
 }
+
+TEST(the_day_before) {
+    CHECK(day_before(20261228) == 20261227 && day_before(20270101) == 20261231 && day_before(20261201) == 20261130);
+    CHECK(day_before(20260301) == 20260228 && day_before(20280301) == 20280229 && day_before(21000301) == 21000228);
+}

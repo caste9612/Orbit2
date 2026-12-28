@@ -15,6 +15,7 @@ celere_add_tests(orbit2_tests
     tests/test_claude_files.cpp
     tests/test_commit.cpp
     tests/test_days.cpp
+    tests/test_graph.cpp
     tests/test_disk.cpp
     tests/test_git_news.cpp
     tests/test_inside.cpp
@@ -32,6 +33,7 @@ celere_add_tests(orbit2_tests
     src/claude_files.cpp
     src/commit_rows.cpp
     src/days.cpp
+    src/graph.cpp
     src/disk.cpp
     src/git_news.cpp
     src/git_start.cpp

@@ -4,6 +4,7 @@
 #include "commit_page.h"
 #include "find.h"
 #include "found.h"
+#include "git_signs.h"
 #include "inside.h"
 #include "paste.h"
 #include "signs.h"
@@ -106,7 +107,7 @@ const char* change_name(Change c) {
 }
 
 // The one that is open in front, beside the chats: its name is heavier, wherever it is written.
-bool is_in_front(const Repo& r, Str path) { return r.beside && !r.days && r.sheets && path.len && str_eq(sheet_now(r.sheets)->path, path); }
+bool is_in_front(const Repo& r, Str path) { return r.beside && !r.git && r.sheets && path.len && str_eq(sheet_now(r.sheets)->path, path); }
 
 ui::Color name_color(const FileRow& row) {
     const ui::Theme& t = ui::theme();
@@ -599,6 +600,83 @@ void tree(Model* m, Repo* r, bool enter, bool down) { // `enter`, `down`: struck
 }
 
 // At the end of the foot: a word, since a tick by itself would say that all is well.
+// The commit that was chosen in the history: what it says, who made it and when. Under it, the files it has touched.
+void commit_told(Repo* r, ui::Color color) {
+    const ui::Theme& t = ui::theme();
+    const Graph* graph = past_graph(r->past);
+    const u32 at = graph ? graph_find(*graph, files_commit(r->files)) : k_nowhere;
+    ui::Style box;
+    box.w = ui::grow();
+    box.pad = ui::Edges{14, 9, 4, 11};
+    box.gap = 6;
+    box.bg = gfx::mix(t.bg, color, 0.12f);
+    ui::begin(box, 0, "commit_told");
+    ui::Style line;
+    line.dir = ui::Dir::Row;
+    line.w = ui::grow();
+    line.gap = 4;
+    ui::begin(line, 0, "line");
+    const GraphCommit* c = at == k_nowhere ? nullptr : &graph->commits[at];
+    ui::Style words;
+    words.w = ui::grow();
+    words.pad = ui::Edges{0, 2, 0, 0};
+    ui::begin(words, 0, "words");
+    ui::TextStyle title;
+    title.font = t.font_medium;
+    title.size = 13.5f;
+    title.wrap = title.color_emoji = true;
+    ui::text(c ? c->subject : files_commit(r->files), title);
+    ui::end();
+    if (ui::icon_button(ui::Icon::Close, "all_files")) files_show_commit(r->files, {});
+    ui::tooltip("Torna a tutti i file");
+    ui::end();
+    if (const char* said = c ? past_words(r->past, c->hash) : nullptr; said && said[0]) {
+        ui::Style some;
+        some.w = ui::grow();
+        some.max_h = 132; // a long one scrolls
+        some.pad = ui::Edges{0, 0, 10, 0};
+        ui::begin_scroll("said", some);
+        ui::TextStyle small;
+        small.wrap = small.color_emoji = true;
+        small.size = 12.5f;
+        small.color = gfx::mix(t.text, t.text_muted, 0.5f);
+        ui::text(said, small);
+        ui::end_scroll();
+    }
+    if (c) {
+        line.gap = 8;
+        line.cross = ui::Align::Baseline;
+        line.pad = ui::Edges{0, 2, 8, 0};
+        ui::begin(line, 0, "who");
+        who_sign(*c, branch_color(r->color, graph->lines[c->line].color), c->sent || !graph->server);
+        char when[40], text[160];
+        const os::DateTime made = os::local_time(c->when);
+        day_name(date_of(c->when), when);
+        format(text, sizeof(text), "%s, %s %02d:%02d", c->claude ? Str("Claude") : str_eq(c->email, past_me(r->past)) ? Str("Tu") : c->author, when, made.hour, made.minute);
+        ui::TextStyle small = ui::status_style();
+        small.ellipsis = true;
+        ui::text(ui::frame_str(text), small);
+        ui::spacer();
+        const u64 id = ui::make_id("hash");
+        const ui::Signal s = ui::interact(id);
+        ui::Style place;
+        ui::begin(place, id, "hash");
+        ui::access_describe(AccessRole::Button, "Copia l'hash", c->hash);
+        ui::TextStyle mono;
+        mono.font = t.font_mono;
+        mono.size = 11;
+        mono.color = s.hovered ? t.text : t.text_muted;
+        ui::text(Str(c->hash.ptr, min_of<usize>(c->hash.len, 7)), mono);
+        ui::end();
+        ui::tooltip("Copia l'hash");
+        if (s.hovered) ui::set_cursor(ui::Cursor::Hand);
+        if (s.clicked && ui::clipboard_set(c->hash)) ui::toast("Hash copiato");
+        ui::end();
+    }
+    ui::end();
+    ui::separator();
+}
+
 bool to_commit() {
     const ui::Theme& t = ui::theme();
     const u64 id = ui::make_id("commit");
@@ -608,12 +686,12 @@ bool to_commit() {
     place.radius = t.radius;
     place.bg = gfx::mix(t.control, t.control_hover, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
     ui::begin(place, id, "to_commit");
-    ui::access_describe(AccessRole::Button, "Registra");
+    ui::access_describe(AccessRole::Button, "Commit");
     ui::TextStyle word = ui::status_style();
     word.color = t.text;
-    ui::text("Registra", word);
+    ui::text("Commit", word);
     ui::end();
-    ui::tooltip("In un commit (Ctrl Maiusc K)");
+    ui::tooltip("Che cosa va nel commit (Ctrl Maiusc K)");
     if (s.hovered) ui::set_cursor(ui::Cursor::Hand);
     return s.clicked;
 }
@@ -687,7 +765,7 @@ void explorer_search_ends() {
 
 void explorer_search(const Repo& r) {
     search_opens(1);
-    const Sheet* sheet = r.beside && !r.days && r.sheets ? sheet_now(r.sheets) : nullptr;
+    const Sheet* sheet = r.beside && !r.git && r.sheets ? sheet_now(r.sheets) : nullptr;
     if (!sheet || !sheet->there || sheet->text.state != edit::DocState::Ready) return;
     const edit::Document& d = sheet->text;
     const u32 from = min_of(d.caret.at, d.caret.anchor), to = max_of(d.caret.at, d.caret.anchor);
@@ -852,7 +930,10 @@ void explorer(Model* m, f32 width) {
     if (!inside) inside_stop();
 
     const Day* const day = files_day(r->files);
-    if (!g_searching && day) { // only what that day has touched, and the way back
+    const bool of_commit = files_commit(r->files).len != 0;
+    if (!g_searching && of_commit) {
+        commit_told(r, color);
+    } else if (!g_searching && day) { // only what that day has touched, and the way back
         char name[40];
         day_name(day->date, name);
         ui::Style title;
@@ -895,20 +976,20 @@ void explorer(Model* m, f32 width) {
         foot.dir = ui::Dir::Row;
         foot.w = ui::grow();
         foot.h = ui::px(27);
-        const bool commits = !day && news.count;
+        const bool commits = !day && !of_commit && news.count;
         foot.pad = ui::Edges{14, 0, commits ? 4.0f : 12.0f, 0};
         foot.gap = 8;
         foot.cross = ui::Align::Baseline;
         ui::begin(foot, 0, "explorer_footer");
-        const u32 changed = day ? day->count : news.count;
+        const u32 changed = day ? day->count : of_commit ? 0 : news.count;
         ui::TextStyle words = ui::status_style();
         words.ellipsis = true;
-        if (!changed) ui::text("Niente di cambiato", words);
+        if (!changed) ui::text(of_commit ? "" : "Niente di cambiato", words);
         else if (changed == 1) ui::text("Un file cambiato", words);
         else ui::textf(words, "%u file cambiati", changed);
         ui::spacer();
         if (day) line_counts(day->added, day->removed);
-        else if (!news.partial) line_counts(news.added, news.removed);
+        else if (!news.partial && !of_commit) line_counts(news.added, news.removed);
         if (commits) {
             if (to_commit()) commit_open(*r);
         }

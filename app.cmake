@@ -18,7 +18,10 @@ set(APP_ID      "Celere.orbit2")
 # check (docs/prestazioni.md).
 set(APP_SOURCES
     src/main.cpp
+    src/map_page.cpp
     src/page.cpp
+    src/past.cpp
+    src/past_page.cpp
     src/link_path.cpp
     src/arranging.cpp
     src/beside.cpp
@@ -29,14 +32,16 @@ set(APP_SOURCES
     src/commit_page.cpp
     src/commit_rows.cpp
     src/days.cpp
-    src/days_page.cpp
     src/disk.cpp
     src/explorer.cpp
     src/files.cpp
     src/find.cpp
     src/found.cpp
+    src/git_hands.cpp
     src/git_log.cpp
+    src/graph.cpp
     src/git_news.cpp
+    src/git_signs.cpp
     src/git_start.cpp
     src/home.cpp
     src/html.cpp

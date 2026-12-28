@@ -167,4 +167,14 @@ i32 days_between(i32 before, i32 after) {
     return number(after) - number(before);
 }
 
+i32 day_before(i32 date) {
+    i32 year = date / 10000, month = date / 100 % 100;
+    if (date % 100 > 1) return date - 1;
+    if (month == 1) return (year - 1) * 10000 + 1231;
+    --month;
+    const bool leap = (year % 4 == 0 && year % 100) || year % 400 == 0;
+    const i32 last = month == 2 ? (leap ? 29 : 28) : month == 4 || month == 6 || month == 9 || month == 11 ? 30 : 31;
+    return year * 10000 + month * 100 + last;
+}
+
 } // namespace orbit

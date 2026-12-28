@@ -5,12 +5,12 @@
 #
 # In debug, where the assertions are: a text given a number it does not use shows only there.
 #
-#     ./tests/e2e.ps1 [-Config release] [-Round again|arranges|commits|days|files|helpers|html|indents|names|pictures|reads|returns|shells|sites|terminal|touches|waits|writes]
-param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'commits', 'days', 'files', 'helpers', 'html', 'indents', 'names', 'pages', 'pictures', 'reads', 'returns', 'shells', 'sites', 'terminal', 'touches', 'waits', 'writes')][string]$Round = '')
+#     ./tests/e2e.ps1 [-Config release] [-Round again|arranges|commits|files|git|helpers|html|indents|names|pictures|reads|returns|shells|sites|terminal|touches|waits|writes]
+param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'commits', 'files', 'git', 'helpers', 'html', 'indents', 'names', 'pages', 'pictures', 'reads', 'returns', 'shells', 'sites', 'terminal', 'touches', 'waits', 'writes')][string]$Round = '')
 $ErrorActionPreference = 'Stop'
 if (-not $Round) {
     $me = $PSCommandPath
-    $rounds = 'again', 'arranges', 'commits', 'days', 'files', 'helpers', 'html', 'indents', 'names', 'pages', 'pictures', 'reads', 'returns', 'shells', 'sites', 'terminal', 'touches', 'waits', 'writes'
+    $rounds = 'again', 'arranges', 'commits', 'files', 'git', 'helpers', 'html', 'indents', 'names', 'pages', 'pictures', 'reads', 'returns', 'shells', 'sites', 'terminal', 'touches', 'waits', 'writes'
     $results = $rounds | ForEach-Object -ThrottleLimit 10 -Parallel {
         $said = & (Get-Process -Id $PID).Path -NoProfile -File $using:me -Config $using:Config -Round $_ 2>&1 | Out-String
         [pscustomobject]@{ Round = $_; Said = $said; Code = $LASTEXITCODE }
@@ -32,14 +32,7 @@ $null = New-Item -ItemType Directory -Force "$work\Misure\src", "$work\Misure\bu
 [IO.File]::WriteAllText("$work\Misure\.gitignore", "build/`n")
 [IO.File]::WriteAllText("$work\Misure\build\out.txt", "x")
 Push-Location "$work\Misure"
-if ($Round -eq 'days') { # one commit of another month, and one of today
-    [IO.File]::WriteAllText("$work\Misure\src\vecchio.cpp", "uno`ndue`n")
-    git init -q -b main; git @git add src/vecchio.cpp
-    $env:GIT_COMMITTER_DATE = $env:GIT_AUTHOR_DATE = [DateTime]::Now.AddDays(-40).ToString('yyyy-MM-ddT12:00:00')
-    git @git commit -q -m 'Quella di prima'
-    $env:GIT_COMMITTER_DATE = $env:GIT_AUTHOR_DATE = $null
-}
-if ($Round -ne 'days') { git init -q -b main }
+git init -q -b main
 git @git add -A; git @git commit -q -m 'La prima'
 Pop-Location
 [IO.File]::WriteAllText("$work\Misure\src\misure.cpp", "a`nB`nc`nd`n") # two more lines, one less
@@ -123,22 +116,162 @@ if ($Round -eq 'again') {
     Check 'a question that needs no answer waits no more' ($titles -match 'ti aspetta' -and $titles[-1] -eq 'Misure - Orbit 2')
     Check 'also the next time' ("$(Get-Content "$work\data\session.txt")" -match "chat $id Prova del titolo heard [0-9a-f]{8}")
     Check 'another program, the same conversation' ($last.BaseName -ne $process -and (Get-Content $last -Raw | ConvertFrom-Json).sessionId -eq $id)
-} elseif ($Round -eq 'days') {
-    # Its own page, and one of the days is chosen: the explorer has the files of that one only.
-    "repo $work\Misure`nshell`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
-    Run @('--wait', '900', '--key', 'Ctrl+Shift+G', '--wait', '2600', '--click', '400,212', '--wait', '2200') 'the days' 4.2
-    Check 'today, with what is not committed yet' ($tree -match 'listitem "Oggi: 2 file, 1 non ancora in un commit. La prima"')
-    Check 'and the day of another month' ($tree -match 'listitem "[^"]+: 1 file. Quella di prima" \[[^\]]*selected')
-    Check 'the explorer has the files of the day that is chosen' ($tree -match 'Torna a tutti i file' -and $tree -match 'listitem "vecchio\.cpp"' -and $tree -notmatch 'listitem "misure\.cpp"')
-    if ($failed) { $tree }
-    Check 'it ends well' ($code -eq 0)
-    Run @('--wait', '900', '--key', 'Ctrl+Shift+G', '--wait', '3600') 'a commit while one looks' 4 1.9 { git -C "$work\Misure" @git commit -q -a -m 'Di nuovo' }
-    Check 'a commit is there as soon as it is made' ($tree -match 'listitem "Oggi: 2 file\. Di nuovo\. La prima"')
-    if ($failed) { $tree }
-    foreach ($letter in 'e', 'f') { git -C "$work\Misure" @git commit -q --allow-empty -m ($letter * 600) } # a whole letter to a commit, as some write them
-    Run @('--wait', '900', '--key', 'Ctrl+Shift+G', '--wait', '1800') 'commits with very long names' 1.9
-    Check 'commits with very long names are cut' ($code -eq 0 -and $tree -match 'listitem "Oggi: 2 file\. fffff')
-    if ($failed) { $tree }
+} elseif ($Round -eq 'git') {
+    # The history of a repository with a server (a folder beside it), and all that can be done from there: push, fetch, pull, a
+    # commit and its way back, revert, amend, a branch made, taken up, merged, with a conflict too, and thrown away.
+    . "$PSScriptRoot\hands-on-window.ps1"
+    $here = "$work\Misure"; $other = "$work\Altrui"; $server = "$work\server.git"
+    function Ours { git -C $here @git @args 2>$null }
+    function Theirs { git -C $other @git @args 2>$null }
+    function Put([string]$file, [string]$text) { [IO.File]::WriteAllText($file, $text) }
+    function Is([string]$what, [string]$wanted, [double]$seconds = 8) { # what git answers becomes that, soon
+        $until = [DateTime]::Now.AddSeconds($seconds)
+        do { $script:now = (Ours @($what -split ' ')) -join '|'; if ($script:now -ceq $wanted) { return $true }; Start-Sleep -Milliseconds 80 } while ([DateTime]::Now -lt $until)
+        $false
+    }
+    Push-Location $here
+    git config user.name 'Ada Corsi'; git config user.email ada@example.invalid; git config core.autocrlf false; git config commit.gpgsign false
+    git checkout -q -- .
+    git switch -q -c notifiche; Put "$here\notifiche.txt" "uno`n"; git add -A; git commit -q -m 'Le notifiche'; Put "$here\notifiche.txt" "uno`ndue`n"; git commit -q -a -m 'Le notifiche si raggruppano'
+    git switch -q main; git merge -q --no-ff notifiche -m "Merge branch 'notifiche'"; git branch -q -d notifiche
+    git init -q --bare -b main $server; git remote add origin $server; git push -q -u origin main 2>$null
+    Put "$here\colori.txt" "blu`n"; git add -A; git commit -q -m "I colori`n`nQuelli della barra.`n`nCo-Authored-By: Claude <noreply@anthropic.com>"
+    Pop-Location
+    git clone -q -c core.autocrlf=false $server $other 2>$null
+    Put "$here\src\misure.cpp" "a`nB`nc`nd`n"
+    "repo $here`nshell`nbeside 560 open`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
+    $apart = -16000
+    $start = [Diagnostics.ProcessStartInfo]::new($exe)
+    foreach ($a in '--background', '--size', '1300x800', '--scale', '1', '--claude', $fake, '--data', "$work\data", '--instance', 'e2e-git') { $start.ArgumentList.Add($a) }
+    $start.UseShellExecute = $false
+    $start.RedirectStandardError = $true
+    $start.Environment['CLAUDE_CONFIG_DIR'] = "$work\config"
+    $p = [Diagnostics.Process]::Start($start)
+    $heard = $p.StandardError.ReadToEndAsync()
+    function Press([string]$name) { # once it can be: on a busy machine git may still be at the gesture before
+        [void](Reads "`"$([regex]::Escape($name))`" \[(?![^\]]*disabled)" 8)
+        PressOn invoke $name
+    }
+    function Step([string]$what, [bool]$ok) { # each needs the one before: at the first that fails it stops, and says what there was to see
+        Check $what $ok
+        if ($ok) { return }
+        "git: $now"
+        (Tree) -split "`n" | Select-String 'text "|listitem|button|menuitem|edit' | ForEach-Object { '  ' + $_.Line.Trim() } | Select-Object -First 90
+        throw 'stop'
+    }
+    try {
+    Step 'the page of git can be opened' (Reads 'tab "Git"' 15)
+    $null = Sees 'nothing' 0.1
+    [void](ClickRow 'tab "Git"')
+    Step 'the last commit is there, by Claude, and not sent' (Reads 'listitem "I colori, Claude, [^"]*1 file, \+1 -0, non ancora su origin' 8)
+    Step 'the branch that was merged is one row' ((Tree) -match "listitem `"Merge branch 'notifiche'[^`"]*`" \[[^\]]*closed" -and (Tree) -notmatch 'Le notifiche si raggruppano')
+    Step 'what is not in a commit is there' ((Tree) -match 'listitem "Modifiche: 1 file non ancora in un commit"')
+    [void](ClickRow "listitem `"Merge branch 'notifiche'")
+    Step 'it opens' (Reads 'listitem "Le notifiche si raggruppano, Ada Corsi' 3)
+    [void](ClickRow 'listitem "I colori')
+    Step 'the explorer says what a commit has done' (Reads 'text "Quelli della barra\."' 4)
+    $now = Tree
+    Step 'and has its files only, and not who signed it' ($now -match 'listitem "colori\.txt"' -and $now -notmatch 'listitem "misure\.cpp"' -and $now -notmatch 'Co-Authored')
+
+    Press 'Push 1'
+    Step 'push' (Is 'rev-parse origin/main' (Ours rev-parse HEAD))
+    Step 'the server has it' ((git -C $server rev-parse main) -ceq (Ours rev-parse HEAD) -and (Reads 'Push fatto' 3))
+    Step 'and there is nothing else to send' (-not (Reads 'button "Push' 0.1))
+
+    Theirs pull -q; Put "$other\loro.txt" "loro`n"; Theirs add -A; Theirs commit -q -m 'Da un altro PC'; Theirs push -q
+    Press 'Fetch'
+    Step 'fetch says that there is something new' (Reads 'button "Pull 1"' 8)
+    Press 'Pull 1'
+    Step 'pull' (Is 'log -1 --format=%s' 'Da un altro PC')
+    Step 'the file being worked on is as it was' ([IO.File]::ReadAllText("$here\src\misure.cpp") -ceq "a`nB`nc`nd`n")
+
+    $before = Ours rev-parse HEAD
+    [void](ClickRow 'listitem "Modifiche: 1 file')
+    Step 'its files are ticked' (Reads 'checkbox "misure\.cpp" \[ on' 5)
+    PressOn set 'Messaggio' 'Le misure nuove'
+    Start-Sleep -Milliseconds 300
+    Press 'Commit di un file'
+    Step 'a commit' (Is 'log -1 --format=%s' 'Le misure nuove')
+    Step 'its notice' (Reads 'Commit fatto: un file' 3)
+    Step 'it is in the history' (Reads 'listitem "Le misure nuove, Ada Corsi' 5)
+    [void](ClickRow 'listitem "Le misure nuove' $true)
+    Step 'the menu of the last one' (Reads 'menuitem "Undo commit"' 3)
+    Press 'Undo commit'
+    Step 'undo: the commit is gone' (Is 'rev-parse HEAD' $before)
+    Step 'and its changes are not' ([IO.File]::ReadAllText("$here\src\misure.cpp") -ceq "a`nB`nc`nd`n" -and (Is 'diff HEAD --name-only' 'src/misure.cpp'))
+    Ours commit -q -a -m "Le misure nuove`n`nCon il corpo."
+
+    Step 'made from outside, it is there again' (Reads 'listitem "Le misure nuove, prova' 6)
+    [void](ClickRow 'listitem "I colori')
+    [void](Reads 'text "Quelli della barra' 3)
+    [void](ClickRow 'listitem "Le misure nuove' $true)
+    [void](Reads 'menuitem "Amend' 3)
+    Press 'Amend: cambia il messaggio'
+    Start-Sleep -Milliseconds 300
+    Step 'the commit in the explorer keeps its words, while the dialog has others' (Reads 'text "Quelli della barra' 2)
+    Step 'amend asks for the words' (Reads 'edit "[^"]*" = "Le misure nuove"' 3)
+    PressOn set 'Messaggio' 'Le misure di oggi'
+    Start-Sleep -Milliseconds 400
+    Press 'Amend'
+    Step 'amend, and what was under the first line stays' (Is 'log -1 --format=%B' 'Le misure di oggi||Con il corpo.|')
+
+    $before = Ours rev-parse HEAD
+    [void](ClickRow 'listitem "I colori' $true)
+    [void](Reads 'menuitem "Revert"' 3)
+    Press 'Revert'
+    Step 'revert' ((Is 'log -1 --format=%s' 'Revert "I colori"') -and -not (Test-Path "$here\colori.txt"))
+    [void](Reads 'listitem "Revert' 5)
+    [OnWindow]::Key($window, 0x5A, 0x11)
+    Step 'Ctrl+Z goes back' ((Is 'rev-parse HEAD' $before) -and (Test-Path "$here\colori.txt"))
+
+    [void](ClickRow 'listitem "La prima' $true)
+    [void](Reads 'menuitem "Nuovo branch' 3)
+    Press 'Nuovo branch da qui'
+    [void](Reads 'button "Crea"' 3)
+    PressOn set 'Nome del branch' 'prova-mia'
+    Start-Sleep -Milliseconds 400
+    Press 'Crea'
+    Step 'a branch from an old commit' (Is 'log -1 --format=%s prova-mia' 'La prima')
+    Step 'two branches: there is a map' (Reads 'button "I branch, tutti insieme"' 5)
+    Press 'I branch, tutti insieme'
+    Step 'the map' (Reads 'button "prova-mia"' 4)
+    Press 'prova-mia'
+    [void](Reads 'menuitem "Switch"' 3)
+    Press 'Switch'
+    Step 'switch' (Is 'branch --show-current' 'prova-mia')
+    Put "$here\src\misure.cpp" "a`nmia`nc`n"; Ours commit -q -a -m 'Un altro modo'
+    [void](Reads 'button "main"' 5)
+    Start-Sleep -Milliseconds 700
+    $before = Ours rev-parse HEAD
+    Press 'main'
+    [void](Reads 'menuitem "Merge in prova-mia"' 3)
+    Press 'Merge in prova-mia'
+    Step 'a merge with a conflict says so' (Reads 'un conflitto' 8)
+    Step 'and leaves all as it was' ((Is 'status --porcelain' '') -and (Ours rev-parse HEAD) -ceq $before -and [IO.File]::ReadAllText("$here\src\misure.cpp") -ceq "a`nmia`nc`n")
+    Press 'main'
+    [void](Reads 'menuitem "Switch"' 3)
+    Press 'Switch'
+    Step 'back on main' (Is 'branch --show-current' 'main')
+    [void](Reads 'button "prova-mia"' 5)
+    Start-Sleep -Milliseconds 500
+    Press 'prova-mia'
+    [void](Reads 'menuitem "Elimina il branch"' 3)
+    Press 'Elimina il branch'
+    Step 'a branch with something that is nowhere else is not thrown away' ((Reads 'in nessun altro branch' 5) -and (Is 'log -1 --format=%s prova-mia' 'Un altro modo'))
+
+    $there = git -C $server rev-parse main # a server that never answers: here, a hook that takes its time
+    [IO.File]::WriteAllText("$here\.git\hooks\pre-push", "#!/bin/sh`nsleep 6`nexit 1`n")
+    [void](Reads 'button "Push 1" \[ \]' 5)
+    Press 'Push 1'
+    Start-Sleep -Milliseconds 700
+    Press 'Push 1'
+    Step 'pressed again, a push stops' (Reads 'Push fermato' 3)
+    Step 'and all can be done again, as before' ((Reads 'button "Push 1" \[ \]' 3) -and (git -C $server rev-parse main) -ceq $there)
+    } catch { if ("$_" -ne 'stop') { "$_"; ++$failed } }
+    [void]$p.CloseMainWindow()
+    Check 'it ends well' ($p.WaitForExit(8000) -and $p.ExitCode -eq 0)
+    if (-not $p.HasExited) { $p.Kill() }
+    $code = 0; $titles = @(); $log = $heard.Result
 } elseif ($Round -eq 'html') {
     # An HTML is what a browser shows, with the browser that is part of Windows. What it draws is not in the tree of the window: its
     # colours are looked at, and the hands are messages to that window.
@@ -287,7 +420,7 @@ if ($Round -eq 'again') {
     Pop-Location
     "repo $work\Misure`nchat $two Le misure`nchat $one Il file nuovo`ncurrent 1`none`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
     $go = @('--wait', '3500', '--key', 'Ctrl+Shift+K', '--wait', '900')
-    Run ($go + @('--type', 'Il primo', '--key', 'Enter', '--wait', '2500')) 'the first one' 4.2 -lookFor 'Registra 2 file'
+    Run ($go + @('--type', 'Il primo', '--key', 'Enter', '--wait', '2500')) 'the first one' 4.2 -lookFor 'Commit di 2 file'
     $said = git -C "$work\Misure" -c core.quotePath=false log -1 --format=%s --name-only | Where-Object { $_ }
     Check 'what the chat in front has written goes in, and only that' (($said -join '|') -ceq 'Il primo|src/comando.cpp|src/nuovo.h')
     Check 'what git had been told before is as it was' ((git -C "$work\Misure" status --porcelain suo.txt) -ceq 'A  suo.txt')
@@ -298,7 +431,7 @@ if ($Round -eq 'again') {
     [IO.File]::WriteAllText($hook, "#!/bin/sh`necho 'Le prove sono rosse' >&2`nexit 1`n")
     Run ($go + @('--click', '60,126', '--wait', '500', '--click', '120,677', '--wait', '2600', '--click', '120,677', '--wait', '2500')) 'the others' 5.2 6.6 { Remove-Item $hook } 'Le prove sono rosse'
     Check 'each file is under the chat that wrote it, also long ago' ($tree -match 'checkbox "Le misure"[\s\S]*listitem "misure\.cpp"[\s\S]*checkbox "Altri file"[\s\S]*listitem "suo\.txt"')
-    Check 'a hook that refuses it is told in its own words, and nothing is lost' ($tree -match 'Le prove sono rosse' -and $tree -match 'checkbox "misure\.cpp" \[ on' -and $tree -match 'checkbox "suo\.txt" \[ off' -and $tree -match 'Registra 2 file')
+    Check 'a hook that refuses it is told in its own words, and nothing is lost' ($tree -match 'Le prove sono rosse' -and $tree -match 'checkbox "misure\.cpp" \[ on' -and $tree -match 'checkbox "suo\.txt" \[ off' -and $tree -match 'Commit di 2 file')
     $said = git -C "$work\Misure" -c core.quotePath=false log -1 --format=%s --name-only | Where-Object { $_ }
     Check 'then all of that chat goes in, under its name' ($said.Count -eq 3 -and $said[0] -ceq 'Le misure' -and $said -contains 'src/misure.cpp' -and "$said" -match '\[1\]\.txt')
     Check 'and what is of nobody is still there' ((@(git -C "$work\Misure" status --porcelain) -join '|') -ceq 'A  suo.txt')

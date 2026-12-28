@@ -466,6 +466,8 @@ void model_update(Model* m) {
         }
         if (!repo.files) repo.files = files_open(repo.folder);
         files_update(repo.files);
+        if (repo.past && ((repo.beside && repo.git) || files_commit(repo.files).len) && files_in_git(repo.files) && !files_reading(repo.files))
+            past_update(repo.past, files_news(repo.files).last, files_answered(repo.files));
         if (repo.sheets) {
             repo.sheets->with_gone = commit_on(repo);
             sheets_update(repo.sheets, repo.files, repo.beside);
@@ -494,6 +496,7 @@ void model_close(Model* m) {
         }
     for (u32 r = 0; r < m->count; ++r) {
         if (m->repos[r].files) files_close(m->repos[r].files);
+        if (m->repos[r].past) past_close(m->repos[r].past);
         if (m->repos[r].sheets) sheets_free(m->repos[r].sheets);
     }
     if (g_conversations.base) arena_destroy(&g_conversations);
@@ -516,6 +519,7 @@ i32 repo_open(Model* m, Str folder) {
 void repo_close(Model* m, u32 repo) {
     while (m->repos[repo].count) chat_close(m, repo, m->repos[repo].count - 1);
     if (m->repos[repo].files) files_close(m->repos[repo].files);
+    if (m->repos[repo].past) past_close(m->repos[repo].past);
     if (m->repos[repo].sheets) sheets_free(m->repos[repo].sheets);
     for (u32 i = repo; i + 1 < m->count; ++i) m->repos[i] = m->repos[i + 1];
     --m->count;
@@ -737,14 +741,14 @@ void repo_show_file(Model* m, Repo* r, Str path, i32 line, bool stays, Stretch p
     sheet_open(repo_sheets(m, r), path, line, stays, piece);
     if (!r->beside) m->changed = true;
     r->beside = true;
-    r->days = false;
+    r->git = false;
 }
 
 void repo_show_site(Model* m, Repo* r, Str address) {
     sheet_open_site(repo_sheets(m, r), address);
     if (!r->beside) m->changed = true;
     r->beside = true;
-    r->days = false;
+    r->git = false;
 }
 
 void repo_show_change(Model* m, Repo* r, Str path) {

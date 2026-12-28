@@ -27,6 +27,8 @@ struct GitNews {
     u32 ignored_count = 0, ignored_room = 0;
     char branch[128] = "";
     char last[44] = ""; // the commit one is at; "(initial)": there is none yet
+    bool follows = false;   // the branch has one on the server that it goes with...
+    u32 ahead = 0, behind = 0; // ...and these are the commits that only one of the two has, as of the last time it was asked
     u32 added = 0, removed = 0; // in all: git_news_total
     bool partial = false;       // the new files were too many to count their lines: the total is not one
 };
@@ -64,5 +66,7 @@ bool git_ignores(const GitNews& news, Str path); // it, or a folder it is in
 Str git_plain_path(Str path, Arena* arena);
 
 i32 path_order(Str a, Str b); // byte by byte: below 0 when a comes first
+
+bool branch_name_ok(Str name); // git would take it for a new one, and a command line reads it as it is
 
 } // namespace orbit

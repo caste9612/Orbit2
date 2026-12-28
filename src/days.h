@@ -37,6 +37,9 @@ constexpr const char* k_history = "log --since=90.days --max-count=2000 --relati
 // The same from a moment on, as one day: %d is its time, in seconds since 1970.
 constexpr const char* k_history_since = "log --since=%d --max-count=2000 --relative --no-renames --ignore-cr-at-eol --raw --numstat --pretty=tformat:%%x0110000101%%x09%%P%%x09%%s";
 
+// And one commit by itself, as one day: %s is its name. Of a merge, what it has brought.
+constexpr const char* k_history_one = "log -1 -m --first-parent --relative --no-renames --ignore-cr-at-eol --raw --numstat --date=format-local:%%Y%%m%%d --pretty=tformat:%%x01%%cd%%x09%%P%%x09%%s %s --";
+
 void history_line(History* h, Arena* arena, Str line); // one of its lines, in their order
 void history_end(History* h, Arena* arena);            // there are no others
 
@@ -49,5 +52,6 @@ bool changes_together(const FileChange* committed, const FileChange* open, FileC
 
 const FileChange* day_find(const Day& day, Str path); // null: not touched
 i32 days_between(i32 before, i32 after);              // of two dates
+i32 day_before(i32 date); // 20260301 -> 20260228
 
 } // namespace orbit

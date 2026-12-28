@@ -52,7 +52,9 @@ FilesTold files_told(const Files* f);
 // A day at a time. The commits are asked to git while somebody wants them: at every frame, that is.
 const Day* files_days(Files* f, u32* count); // the last one first; the first is today, with what is not committed yet. Null: not read yet
 void files_show_day(Files* f, i32 date);     // the tree is of what that day has touched; 0: of all there is
-const Day* files_day(const Files* f);        // the one it shows, or null
+void files_show_commit(Files* f, Str hash);  // the same, of what one commit has touched; empty: of all there is
+Str files_commit(const Files* f);            // the one it shows, also while git is asked what it has touched; or empty
+const Day* files_day(const Files* f);        // the one it shows, or null. Of a commit: that one, as if it were a day
 // How a file is different: from the last commit, or from when the day that is shown began. Null: it is not.
 const FileChange* files_change(const Files* f, Str path);
 Str files_since(const Files* f); // the commit that this is from
@@ -80,5 +82,6 @@ bool path_inside(Str repository, Str path, char* out, usize capacity);
 // An invented state, for a picture and for the tests: folders are "name/", one line for each path; the texts of git.
 void files_invent(Files* f, Str paths, Str open_folders, Str status, Str numstat, Str lit);
 void files_invent_days(Files* f, Str log); // as k_history makes it
+void files_invent_commit(Files* f, Str hash, Str log); // and it is the one that is shown
 
 } // namespace orbit

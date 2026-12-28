@@ -69,6 +69,7 @@ public static class OnWindow {
         PostMessage(h, 0x200, IntPtr.Zero, At(x, y)); PostMessage(h, down, (IntPtr)held, At(x, y)); PostMessage(h, down + 1, IntPtr.Zero, At(x, y));
     }
     public static void Click(IntPtr h, int x, int y) { Press(h, x, y, 0x201, 1); }
+    public static void ClickScreen(IntPtr h, int x, int y, bool right) { Place p; p.x = x; p.y = y; ScreenToClient(h, ref p); Press(h, p.x, p.y, right ? 0x204u : 0x201u, right ? 2u : 1u); }
     public static bool ClickPage(IntPtr h, int x, int y, bool right) { IntPtr p = Page(h, ref x, ref y); if (p == IntPtr.Zero) return false; Press(p, x, y, right ? 0x204u : 0x201u, right ? 2u : 1u); return true; }
     public static void OverPage(IntPtr h, int x, int y) { IntPtr p = Page(h, ref x, ref y); PostMessage(p, 0x200, IntPtr.Zero, At(x, y)); }
     public static void CtrlKeyPage(IntPtr h, int code) { // Ctrl is held for the threads of that window only, and not at the keyboard
@@ -82,6 +83,12 @@ public static class OnWindow {
         System.Threading.Thread.Sleep(200); IntPtr p = Inside(h, "Chrome_WidgetWin_1"); foreach (char c in text) PostMessage(p, 0x102, (IntPtr)c, (IntPtr)1); }
     public static void WheelPage(IntPtr h, int x, int y, int notches) {
         Place s; s.x = x; s.y = y; ClientToScreen(h, ref s); IntPtr p = Page(h, ref x, ref y); PostMessage(p, 0x20A, (IntPtr)((notches * 120) << 16), At(s.x, s.y));
+    }
+    public static void Key(IntPtr h, int code, int with) { // in the window itself, with another key held for its threads only, and not at the keyboard
+        uint p, page = GetWindowThreadProcessId(h, out p), me = GetCurrentThreadId(); var keys = new byte[256]; long scan = (long)MapVirtualKey((uint)code, 0) << 16;
+        AttachThreadInput(me, page, true); GetKeyboardState(keys); keys[with] = 0x80; SetKeyboardState(keys);
+        PostMessage(h, 0x100, (IntPtr)code, (IntPtr)(1 | scan)); PostMessage(h, 0x101, (IntPtr)code, (IntPtr)(int)(0xC0000001 | scan)); System.Threading.Thread.Sleep(200);
+        keys[with] = 0; SetKeyboardState(keys); AttachThreadInput(me, page, false);
     }
     public static void KeyPage(IntPtr h, int code) { // after a click in the page. The keyboard is in another window of the browser than the mouse
         IntPtr p = Inside(h, "Chrome_WidgetWin_1"); long scan = (long)MapVirtualKey((uint)code, 0) << 16;
@@ -113,7 +120,7 @@ function Sees([string]$colour, [double]$seconds = 6, [int]$atY = $y) { # a point
 function Tree { (& "$root\celere.ps1" access tree -ProcessId $p.Id 6>$null | Out-String) -replace '\x1b\[[0-9;]*m', '' }
 function Reads([string]$what, [double]$seconds = 5) { # the window says it, soon
     $until = [DateTime]::Now.AddSeconds($seconds)
-    do { if ((Tree) -match $what) { return $true }; Start-Sleep -Milliseconds 100 } while ([DateTime]::Now -lt $until)
+    do { if (($script:last = Tree) -match $what) { return $true }; Start-Sleep -Milliseconds 100 } while ([DateTime]::Now -lt $until)
     $false
 }
 function Holds([string]$file, [string]$what, [double]$seconds = 6) { # a file has it, soon
@@ -132,4 +139,12 @@ function EndsWell { # and no browser is left
         $left = @(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.CommandLine -like "*$Config-$Round*" })
     } while ($left.Count -and [DateTime]::Now -lt $until)
     Check 'and leaves no browser behind' (-not $left.Count)
+}
+# On the row whose line in the tree matches, with the mouse: for what a client of automation has no word for.
+function ClickRow([string]$like, [bool]$right = $false) {
+    if (-not (Reads $like)) { return $false } # (a tree read while a widget goes away ends there: it is read again)
+    $line = @($script:last -split "`n" | Where-Object { $_ -match $like })[0]
+    if ("$line" -notmatch '\((-?\d+),(-?\d+) (\d+)x(\d+)\)') { return $false }
+    [OnWindow]::ClickScreen($script:window, [int]$Matches[1] + [int]$Matches[3] / 2, [int]$Matches[2] + [int]$Matches[4] / 2, $right)
+    $true
 }

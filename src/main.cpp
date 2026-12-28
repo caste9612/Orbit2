@@ -12,12 +12,14 @@
 #include "commit_page.h"
 #include "explorer.h"
 #include "find.h"
+#include "git_hands.h"
 #include "home.h"
 #include "html.h"
 #include "inside.h"
 #include "layout.h"
 #include "link_path.h"
 #include "page.h"
+#include "past_page.h"
 #include "paste.h"
 #include "reading_page.h"
 #include "resume.h"
@@ -99,8 +101,8 @@ constexpr ui::Command k_to_above = {.label = "Alla chat di sopra", .keys = {Key:
 constexpr ui::Command k_to_below = {.label = "Alla chat di sotto", .keys = {Key::Down, Mod_Alt}};
 constexpr ui::Command k_all = {"&Tutte le chat", ui::Icon::List, {Key::A, Mod_Ctrl | Mod_Shift}};
 constexpr ui::Command k_reading = {"Leggi la c&hat", ui::Icon::Eye, {Key::D, Mod_Ctrl | Mod_Shift}}; // and back to its terminal
-constexpr ui::Command k_days = {"&Giorni", ui::Icon::Clock, {Key::G, Mod_Ctrl | Mod_Shift}};
-constexpr ui::Command k_commit = {"Registra &le modifiche", ui::Icon::Check, {Key::K, Mod_Ctrl | Mod_Shift}};
+constexpr ui::Command k_git = {"&Git", ui::Icon::Branch, {Key::G, Mod_Ctrl | Mod_Shift}};
+constexpr ui::Command k_commit = {"Co&mmit", ui::Icon::Check, {Key::K, Mod_Ctrl | Mod_Shift}};
 constexpr ui::Command k_beside = {"A&ppunti e file", ui::Icon::Note, {Key::E, Mod_Ctrl | Mod_Shift}};
 constexpr ui::Command k_find = {"&Cerca nel file", ui::Icon::Search, {Key::F, Mod_Ctrl}}; // or in the notes: whichever is in front
 constexpr ui::Command k_replace = {"S&ostituisci nel file", ui::Icon::Edit, {Key::H, Mod_Ctrl}};
@@ -117,7 +119,7 @@ constexpr ui::Command k_settings = {"I&mpostazioni\xE2\x80\xA6", ui::Icon::Adjus
 constexpr ui::Command k_send = {"&Manda alla chat", ui::Icon::ArrowRight, {Key::Enter, Mod_Ctrl}}; // while one is in the notes
 constexpr ui::Command k_save = {"&Salva", ui::Icon::Save, {Key::S, Mod_Ctrl}};                       // in a file, or in the notes
 // What the terminals leave to the application.
-constexpr ui::Keys k_kept[] = {k_all.keys, k_reading.keys, k_days.keys, k_commit.keys, k_beside.keys, k_new_chat.keys, k_new_shell.keys, k_open.keys, k_one.keys, k_arrange.keys, k_next.keys, k_previous.keys, {Key::F12, 0}, {Key::F12, Mod_Ctrl},
+constexpr ui::Keys k_kept[] = {k_all.keys, k_reading.keys, k_git.keys, k_commit.keys, k_beside.keys, k_new_chat.keys, k_new_shell.keys, k_open.keys, k_one.keys, k_arrange.keys, k_next.keys, k_previous.keys, {Key::F12, 0}, {Key::F12, Mod_Ctrl},
                               k_resume.keys, k_waiting.keys, k_to_left.keys, k_to_right.keys, k_to_above.keys, k_to_below.keys,
                               {Key::Num1, Mod_Ctrl}, {Key::Num2, Mod_Ctrl}, {Key::Num3, Mod_Ctrl}, {Key::Num4, Mod_Ctrl}, {Key::Num5, Mod_Ctrl}, {Key::Num6, Mod_Ctrl}, {Key::Num7, Mod_Ctrl}, {Key::Num8, Mod_Ctrl}, {Key::Num9, Mod_Ctrl},
                               {Key::Plus, Mod_Ctrl}, {Key::Minus, Mod_Ctrl}, {Key::Num0, Mod_Ctrl},
@@ -197,7 +199,7 @@ void go_to(u32 repo, u32 place) {
 // With the arrows, from a chat to the one beside it. The notes are on the left of all of them, and on the left of the notes the files.
 void go_beside(Repo* r, i32 across, i32 down) {
     const bool with_files = r->files && window_room().width >= k_with_files, in_files = with_files && explorer_has_keyboard();
-    const bool in_text = g.beside.in_notes || g.beside.in_file, text = r->beside && r->sheets && !r->days;
+    const bool in_text = g.beside.in_notes || g.beside.in_file, text = r->beside && r->sheets && !r->git;
     if (in_files && across < 0) return;
     if (in_files && text && across > 0) {
         r->sheets->take_focus = true;
@@ -435,7 +437,7 @@ void put_in_notes(Repo* r, Str text) {
     g.for_notes.at_pointer = false;
     if (!r->beside) g.model.changed = true;
     r->beside = true;
-    r->days = false;
+    r->git = false;
     sheet_show(sheets, 0);
     app::request_frame();
 }
@@ -477,15 +479,15 @@ void turn_all() {
     app::request_frame();
 }
 
-// How the repository has changed, beside the chats; and away again.
-void turn_days(Repo* r) {
-    if (r->beside && r->days) {
+// The history of the repository, beside the chats; and away again.
+void turn_git(Repo* r) {
+    if (r->beside && r->git) {
         turn_beside(r);
         return;
     }
     if (!r->beside) turn_beside(r);
     r->sheets->take_focus = false;
-    r->days = true;
+    r->git = true;
 }
 
 // ---- what is not a text ----
@@ -654,11 +656,11 @@ void commands() {
     if (ui::command(k_all, {.enabled = r != nullptr, .checked = g.model.all}) && r) turn_all();
     if (g.model.all) r = nullptr; // what follows is of a repository that is in view
     const bool in_git = r && r->files && files_in_git(r->files);
-    if (r && r->files && !in_git && !files_reading(r->files) && (struck(k_days) || struck(k_search) || struck(k_commit))) ui::toast("Solo in un repository git");
+    if (r && r->files && !in_git && !files_reading(r->files) && (struck(k_git) || struck(k_search) || struck(k_commit))) ui::toast("Solo in un repository git");
     if (ui::command(k_beside, {.enabled = r != nullptr, .checked = r && r->beside}) && r) turn_beside(r);
-    if (ui::command(k_days, {.enabled = in_git, .checked = r && r->beside && r->days}) && r) turn_days(r);
+    if (ui::command(k_git, {.enabled = in_git, .checked = r && r->beside && r->git}) && r) turn_git(r);
     const bool to_commit = in_git && (commit_on(*r) || files_news(r->files).count) && window_room().width >= k_with_files;
-    if (in_git && !to_commit && struck(k_commit)) ui::toast("Niente da registrare");
+    if (in_git && !to_commit && struck(k_commit)) ui::toast("Niente da committare");
     if (ui::command(k_commit, {.enabled = to_commit, .checked = r && commit_on(*r)}) && r) {
         explorer_search_ends(); // it takes the place of the tree
         commit_open(*r);
@@ -669,11 +671,11 @@ void commands() {
         if (g.beside.in_notes && ui::command(k_send)) send_notes(r);
         if ((g.beside.in_notes || g.beside.in_file) && ui::command(k_save)) sheet_save(r->sheets, sheet_now(r->sheets));
         Sheet* sheet = sheet_now(r->sheets);
-        const bool text = !r->days && sheet->there && sheet->text.state == edit::DocState::Ready && !sheet->text.loading;
+        const bool text = !r->git && sheet->there && sheet->text.state == edit::DocState::Ready && !sheet->text.loading;
         const bool elsewhere = g.typing_in == k_none && !g.beside.in_notes && !g.beside.in_file; // in the tree, where it was opened: they are for the one in front
         const bool page = text && page_shown(*sheet);
         const bool site = is_site(*sheet); // there is no text of it here
-        if (!r->days && html_shown(*sheet) && (g.beside.in_file || elsewhere) && ui::command(k_again)) html_again();
+        if (!r->git && html_shown(*sheet) && (g.beside.in_file || elsewhere) && ui::command(k_again)) html_again();
         if (page_can(*sheet) && !site && (((g.beside.in_file || elsewhere) && ui::command(k_read, {.checked = page})) || g.beside.turn)) {
             page_turn(sheet, g.beside.turn ? g.beside.turn > 0 : !page);
             if (!gfx::image_is_drawing(sheet->path)) {
@@ -701,7 +703,7 @@ void commands() {
             page_turn(sheet, false);
             line_open(&sheet->text);
         }
-        if (!r->days && sheet->path[0] && (g.beside.in_file || elsewhere) && ui::command(k_close)) {
+        if (!r->git && sheet->path[0] && (g.beside.in_file || elsewhere) && ui::command(k_close)) {
             sheet_close(r->sheets, r->sheets->current);
             r->sheets->take_focus = true;
             sheet = sheet_now(r->sheets);
@@ -904,7 +906,7 @@ void top_bar() {
             ui::menu_item(k_resume);
             ui::menu_item(k_beside);
             ui::menu_item(k_reading);
-            ui::menu_item(k_days);
+            ui::menu_item(k_git);
             ui::menu_item(k_commit);
             ui::menu_item(k_search_name);
             ui::menu_item(k_search);
@@ -1781,6 +1783,7 @@ void frame(void*) {
     do_what_was_asked();
     disk_update(&g.model);
     commit_update(&g.model);
+    hands_update(&g.model);
     model_update(&g.model);
     commands();
     ui::Style root;
@@ -1830,12 +1833,12 @@ void frame(void*) {
             if (r->arranged && both) r->share = min_of(r->share, max_of(k_least_beside, all - k_well_wide * static_cast<f32>(arrangement_of(*r).columns)) / all);
             wide = both ? clamp(all * r->share, k_least_beside, all - k_least_beside) : all;
             const i32 to = chat_for_notes(*r);
-            const bool for_them = g.for_notes.text[0] && !r->sheets->current && !r->days && str_eq(g.for_notes.folder, r->folder);
+            const bool for_them = g.for_notes.text[0] && !r->sheets->current && !r->git && str_eq(g.for_notes.folder, r->folder);
             r->sheets->insert = for_them ? Str(g.for_notes.text) : Str();
             r->sheets->insert_at_pointer = for_them && g.for_notes.at_pointer;
             r->sheets->would_take = g.moves == State::Moves::File && g.far && beside_on_notes(*r);
             if (r->sheets->would_take) g.onto = k_the_notes;
-            g.beside = beside(r, wide, to >= 0 ? chat_name(g.model.chats[r->chats[to]]) : Str(), g.model.editor);
+            g.beside = beside(&g.model, r, wide, to >= 0 ? chat_name(g.model.chats[r->chats[to]]) : Str(), g.model.editor);
             g.for_notes.at_pointer = r->sheets->insert_at_pointer;
             if (for_them && !r->sheets->insert.len) g.for_notes.text[0] = 0; // it is in them
             if (g.beside.paste_other) paste_in_notes(*r);
@@ -1886,6 +1889,8 @@ void shutdown(void*) {
     inside_close();
     disk_close();
     commit_close();
+    hands_close();
+    past_page_close();
     wrote_close();
     paste_close();
     model_save_now(&g.model);

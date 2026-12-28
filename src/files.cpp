@@ -115,6 +115,8 @@ struct Files {
     bool days_stale = false; // to be made again from what is known
     i32 days_of = 0;         // what day it was then
     i32 day = 0;             // the one that is shown; 0: none
+    char commit[44] = "";   // or the commit
+    GitLog one;              // what it has touched
 
     // what was committed since a chat was asked something: one for each chat
     struct Turn {
@@ -379,6 +381,11 @@ void make_days(Files* f) {
 }
 
 void update_days(Files* f) {
+    if (f->commit[0] && f->in_git && !f->invented) {
+        char arguments[400];
+        format(arguments, sizeof(arguments), k_history_one, f->commit);
+        if (git_log_update(&f->one, f->repository, arguments, f->commit, true) && f->one.whole) f->rows_old = true;
+    }
     const bool wanted = f->in_git && (f->days_wanted || f->day);
     f->days_wanted = false; // the page says it again at every frame it is in
     if (git_log_update(&f->log, f->repository, k_history, f->news.last, wanted)) f->days_stale = true;
@@ -535,8 +542,12 @@ void add_day(Rows* rows, Arena* arena, const Day& day) {
     }
 }
 
+// What the last commit that was asked for has touched: until git answers of another one its rows are still these.
+const Day* commit_read(const Files* f) { return f->one.whole && f->one.history.count ? &f->one.history.days[0] : nullptr; }
+
 void make_rows(Files* f) {
     f->rows_old = false;
+    if (f->commit[0] && !commit_read(f)) return; // those there are stay
     if (!f->rows_arena.base) f->rows_arena = arena_create(CELERE_MB(256));
     arena_reset(&f->rows_arena);
     Rows rows;
@@ -551,7 +562,7 @@ void make_rows(Files* f) {
                 row->name = name_of(row->path);
                 describe(f, row);
             }
-    } else if (const Day* day = files_day(f)) {
+    } else if (const Day* day = f->commit[0] ? commit_read(f) : files_day(f)) {
         add_day(&rows, &f->rows_arena, *day);
     } else if (f->folder_count) {
         add_folder(f, &rows, &f->rows_arena, *f->folders[0], 0);
@@ -581,6 +592,7 @@ void files_close(Files* f) {
     if (f->command) os::command_close(f->command);
     if (f->naming) os::command_close(f->naming);
     git_log_close(&f->log);
+    git_log_close(&f->one);
     for (Files::Turn& t : f->turns) git_log_close(&t.log);
     job_wait(f->counting);
     for (u32 i = 0; i < f->folder_count; ++i) {
@@ -678,13 +690,27 @@ const Day* files_days(Files* f, u32* count) {
 
 void files_show_day(Files* f, i32 date) {
     f->day = date;
+    f->commit[0] = 0;
     f->rows_old = true;
     f->chosen[0] = 0;
     if (f->words[0]) files_find(f, "");
     app::request_frame();
 }
 
+void files_show_commit(Files* f, Str hash) {
+    if (str_eq(f->commit, hash)) return;
+    f->day = 0;
+    f->chosen[0] = 0;
+    if (f->words[0]) files_find(f, "");
+    f->rows_old |= !hash.len || f->invented; // else what there was stays until git has answered
+    format(f->commit, sizeof(f->commit), "%s", hash);
+    app::request_frame();
+}
+
+Str files_commit(const Files* f) { return f->commit; }
+
 const Day* files_day(const Files* f) {
+    if (f->commit[0]) return str_eq(f->one.last, f->commit) && !f->one.command && !f->one.ends ? commit_read(f) : nullptr;
     for (u32 i = 0; i < f->day_count && f->day; ++i)
         if (f->days[i].date == f->day) return &f->days[i];
     return nullptr;
@@ -742,7 +768,7 @@ void files_choose(Files* f, Str path) {
 void files_reveal(Files* f, Str path) {
     if (!path.len || path.len >= sizeof(f->chosen)) return;
     if (f->words[0]) files_find(f, "");
-    if (f->day && !files_change(f, path)) files_show_day(f, 0); // the day has not touched it: all of them
+    if ((f->day || files_day(f)) && !files_change(f, path)) files_show_day(f, 0); // the day has not touched it: all of them
     files_choose(f, path);
     for (usize i = 0; i < path.len; ++i)
         if (path.ptr[i] == '/') folder_open(f, Str(path.ptr, i));
@@ -885,6 +911,15 @@ void files_invent_days(Files* f, Str log) {
     history_end(&f->log.history, &f->log.arena);
     f->log.known = true;
     make_days(f);
+}
+
+void files_invent_commit(Files* f, Str hash, Str log) {
+    f->one.arena = arena_create(CELERE_MB(1));
+    for (Str line; next_line(&log, &line);) history_line(&f->one.history, &f->one.arena, line);
+    history_end(&f->one.history, &f->one.arena);
+    f->one.known = f->one.whole = true;
+    format(f->one.last, sizeof(f->one.last), "%s", hash);
+    files_show_commit(f, hash);
 }
 
 } // namespace orbit

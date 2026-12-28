@@ -27,7 +27,7 @@ struct BesideSignal {
 };
 // Of the repository in view; `to`: the name of the chat the notes go to, empty if there is none that can take them; `text`: of
 // the files, and one larger that of the notes.
-BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text);
+BesideSignal beside(Model* m, Repo* r, f32 width, Str to, const Lettering& text);
 // Whether the pointer is on the notes, and they can be written in: what is dropped there is for them.
 bool beside_on_notes(const Repo& r);
 // What goes to the chat: what is selected in the notes, or the piece the caret is in. Empty: there is nothing.
