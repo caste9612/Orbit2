@@ -1,6 +1,6 @@
 {
   "nome": "Orbit 2",
-  "adesso": "Un Markdown si legge come una pagina, e ogni chat dice che cosa sta facendo. Da provare per primi: aprire un .md dall'albero, come disporre le chat, sostituire in un file.",
+  "adesso": "Un Markdown si legge come una pagina, e ogni chat dice che cosa sta facendo. Da provare per primi: aprire un .md dall'albero, come disporre le chat, sostituire in un file, Alt+Z per le righe lunghe.",
   "versioni": [
     { "numero": "0.1.0", "commit": "9be0712", "cosa": "Repository e chat affiancate", "stato": "approvata" },
     { "numero": "0.2.0", "commit": "ccd473c", "cosa": "L'explorer a colori, il terminale \u00aba filo\u00bb", "stato": "approvata" },
@@ -33,7 +33,8 @@
     { "numero": "0.13.0", "commit": "46e0f43", "cosa": "Un disegno SVG si guarda, da solo e in una pagina", "stato": "da-provare", "schermata": "disegno" },
     { "numero": "0.13.1", "commit": "9d4f69f", "cosa": "Le pagine si leggono meglio in poco spazio, e le loro immagini seguono i file", "stato": "da-provare", "schermata": "pagina" },
     { "numero": "0.13.2", "commit": "d536af7", "cosa": "Le tabelle nella colonna stretta non spezzano le parole", "stato": "da-provare", "schermata": "pagina" },
-    { "numero": "0.14.0", "commit": "e81a69f", "cosa": "Le righe lunghe del codice vanno a capo con Alt+Z", "stato": "da-provare", "schermata": "righe-a-capo" }
+    { "numero": "0.14.0", "commit": "e81a69f", "cosa": "Le righe lunghe del codice vanno a capo con Alt+Z", "stato": "da-provare", "schermata": "righe-a-capo" },
+    { "numero": "0.14.1", "commit": "71f4497", "cosa": "Un file tutto su una riga ha tutti i suoi colori", "stato": "da-provare", "schermata": "righe-a-capo" }
   ],
   "parti": [
     {
