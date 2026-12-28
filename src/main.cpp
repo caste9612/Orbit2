@@ -604,12 +604,15 @@ void commands() {
         const bool page = text && page_shown(*sheet);
         if (page_can(*sheet) && (((g.beside.in_file || elsewhere) && ui::command(k_read, {.checked = page})) || g.beside.turn)) {
             page_turn(sheet, g.beside.turn ? g.beside.turn > 0 : !page);
-            g.model.changed |= g.model.as_text != sheet->writing;
-            r->sheets->as_text = g.model.as_text = sheet->writing; // and so the next ones
+            if (!gfx::image_is_drawing(sheet->path)) {
+                g.model.changed |= g.model.as_text != sheet->writing;
+                r->sheets->as_text = g.model.as_text = sheet->writing; // and so the next ones
+            }
             if (!page_shown(*sheet) || g.beside.in_file) r->sheets->take_focus = true;
         }
         // A page is searched as it is read; what is changed is in the text.
         if (text && (((g.beside.in_notes || g.beside.in_file || elsewhere) && ui::command(k_find)) || g.beside.find)) {
+            if (drawing_shown(*sheet)) page_turn(sheet, false); // there are no words in it
             find_open({&sheet->text, page_shown(*sheet) ? &sheet->page : nullptr});
         }
         if (text && (((g.beside.in_notes || g.beside.in_file || elsewhere) && ui::command(k_replace)) || g.beside.replace)) {
@@ -626,8 +629,11 @@ void commands() {
             sheet = sheet_now(r->sheets);
         }
         const bool in_file = text && sheet->path[0] && (g.beside.in_file || elsewhere);
-        if ((in_file && ui::command(k_change_next)) || (text && g.beside.change > 0)) sheet_next_change(sheet, true);
-        if ((in_file && ui::command(k_change_before)) || (text && g.beside.change < 0)) sheet_next_change(sheet, false);
+        const bool after = (in_file && ui::command(k_change_next)) || (text && g.beside.change > 0);
+        const bool before = (in_file && ui::command(k_change_before)) || (text && g.beside.change < 0);
+        if ((after || before) && drawing_shown(*sheet)) page_turn(sheet, false); // the lines that have changed are in its text
+        if (after) sheet_next_change(sheet, true);
+        if (before) sheet_next_change(sheet, false);
         if (text && find_is_open() && (g.beside.in_notes || g.beside.in_file)) {
             if (ui::shortcut(Key::F3)) find_step(1);
             if (ui::shortcut(Key::F3, Mod_Shift)) find_step(-1);

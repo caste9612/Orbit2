@@ -28,13 +28,14 @@ struct Sheet {
     bool invented = false;  // of a picture: git is not asked
     const char* problem = nullptr; // it could not be saved
     bool picture = false;   // it is looked at, and not written: there is no text
-    app::PictureViewState look;
+    app::PictureViewState look; // also of a drawing, which has its text too (page.h)...
+    os::FileStamp drawn;        // ...and the file as it was when it was drawn
     i32 go_to = -1;         // a line to go to, once it has been read...
     Stretch go_piece;         // ...and what is chosen in it
     bool go_change = false; // or to the first of the lines that have changed, as soon as git has said which
     u64 seen = 0, tried = 0; // the revisions of the text: the last one seen, and the last one saved without being asked
     f64 edited = 0;          // when it was changed last
-    bool writing = false;    // of a Markdown: its text is on the screen, and not the page it is (page.h)
+    bool writing = false;    // of a Markdown, or a drawing: its text is on the screen, and not the page it is (page.h)
     ui::Reader page;
     app::PagePictures pictures; // those of the page
     bool paged = false;      // there is one

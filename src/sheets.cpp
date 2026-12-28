@@ -43,7 +43,7 @@ void picture_watch(Sheet* sheet) {
 void wake(Sheets* s, Sheet* sheet) {
     if (sheet->there) return;
     sheet->there = true;
-    sheet->writing = s->as_text;
+    sheet->writing = s->as_text && !gfx::image_is_drawing(sheet->path);
     Document* d = &sheet->text;
     document_init(d);
     char path[1200], draft[900];
@@ -222,7 +222,7 @@ void update(Sheets* s, Sheet* sheet, const Files* files) {
             const u32 end = buffer_line_end(d->buffer, buffer_line_of(d->buffer, d->caret.at)), start = d->caret.at;
             ui::editor_select(d, min_of(start + sheet->go_piece.from, end), min_of(start + sheet->go_piece.to, end));
         }
-        if (sheet->go_piece.to > sheet->go_piece.from) sheet->writing = true; // the words that were looked for are seen in the text
+        if (sheet->go_piece.to > sheet->go_piece.from || gfx::image_is_drawing(sheet->path)) sheet->writing = true; // the words that were looked for are seen in the text
         sheet->page_line = sheet->go_to;
         sheet->go_to = -1;
         sheet->go_change = false;

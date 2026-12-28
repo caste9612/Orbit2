@@ -171,6 +171,7 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 | Quando si salvano gli appunti | Un secondo e mezzo dopo l'ultima lettera |
 | Se intanto l'ha scritto una chat | Salvando da sé non si copre mai: si chiede «Tieni il mio» o «Prendi quello». Finché non si sceglie, il testo resta da parte, anche chiudendo Orbit |
 | Righe cambiate | `git diff -U0`, dall'ultimo commit o, se nell'albero è scelto un giorno, da prima di quel giorno: verdi quelle nuove o cambiate, un segno rosso dove ne sono state tolte |
+| Guardare un'immagine, o un disegno SVG | Si apre com'è, con le sue misure in fondo; la rotella la ingrandisce. Di un SVG «Scrivi», o Ctrl+Maiusc+V, porta al testo, e «Guarda» riporta al disegno |
 | Leggere un Markdown | Si apre come una pagina: titoli, tabelle, immagini, codice a colori, una barra verde accanto a ciò che è cambiato. «Scrivi» in fondo, o Ctrl+Maiusc+V, porta al testo nello stesso punto, e di nuovo alla pagina; l'ultima scelta vale per i prossimi, e resta |
 | I collegamenti di una pagina | Un file del repository si apre accanto, al titolo o alla riga che il collegamento dice; una cartella si vede nell'albero; un indirizzo va al browser |
 | Aprire un file | Un clic per guardarlo (il prossimo prende il suo posto), due per tenerlo, Invio dalla tastiera; anche da un nome nel terminale, alla sua riga |
@@ -209,6 +210,7 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 | Dopo un menu aperto con Alt ciò che si scriveva andava perso | corretto nella 0.104.0 |
 | Un menu col tasto destro nel testo | 0.105.0: `ui::begin_context_menu()` dopo `ui::editor()` |
 | Un Markdown come una pagina da leggere, con le sue immagini | 0.106.0 e 0.107.0: `ui::reader`, `app::page_picture`; 0.109.0: `ui::reader_find`. Servirà anche a una chat vista a messaggi |
+| Un disegno SVG come un'immagine, nitido a ogni misura, scritte comprese; un fondo chiaro sotto quelli neri | 0.110.0 |
 | Una fotografia chiesta male apriva una finestra vera | corretto nella 0.106.0 |
 | Le virgolette dentro un argomento (`\"`) non sono lette | lasciato così: cambierebbe le applicazioni già installate |
 
@@ -221,5 +223,5 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 - Le righe +/− sono quelle che git conta nel file: se due chat toccano lo stesso, le vedono tutte e due.
 - Chiudendo Orbit le chat si fermano; riaprendolo riprendono la conversazione, quando il loro repository è davanti.
 - Quindici file aperti per repository, oltre agli appunti; il prossimo prende il posto di quello aperto da più tempo.
-- Nella pagina di un Markdown le immagini SVG e quelle prese da un indirizzo non si vedono: c'è la loro didascalia, e un clic le apre. Una ridisegnata da un altro programma si vede nuova quando si riapre il file.
+- Nella pagina di un Markdown le immagini prese da un indirizzo non si vedono: c'è la loro didascalia, e un clic le apre. Una ridisegnata da un altro programma si vede nuova quando si riapre il file.
 - La ricerca nei file non entra nei sottomoduli, e si ferma a duemila righe.

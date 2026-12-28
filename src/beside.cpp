@@ -175,7 +175,7 @@ void picture_page(const Repo& r, Sheet* sheet) {
     page.bg = ui::theme().well;
     page.main = page.cross = ui::Align::Center;
     page.gap = 14;
-    app::begin_picture_view("picture", sheet->text.path, {}, &sheet->look, page);
+    app::begin_picture_view("picture", sheet->invented ? sheet->path : sheet->text.path, {}, &sheet->look, page);
     if (sheet->look.failed) {
         ui::TextStyle words;
         words.color = ui::theme().text_muted;
@@ -184,6 +184,8 @@ void picture_page(const Repo& r, Sheet* sheet) {
     }
     app::end_picture_view();
 }
+
+void picture_size(const Sheet& sheet) { ui::textf(ui::status_style(), "%d \xC3\x97 %d", sheet.look.file_width, sheet.look.file_height); }
 
 void begin_foot() {
     ui::separator();
@@ -377,11 +379,16 @@ BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
 
     Sheet* sheet = sheet_now(s);
     edit::Document* d = &sheet->text;
-    const bool notes = !sheet->path[0], page = page_shown(*sheet);
+    const bool notes = !sheet->path[0], page = page_shown(*sheet), drawing = drawing_shown(*sheet);
     if (sheet->there) trouble(s, sheet);
     bool here = false, something = false;
-    if (sheet->picture) {
+    if (sheet->picture || drawing) {
+        if (drawing && !(sheet->drawn == d->stamp)) { // written here, or by somebody else: drawn again
+            sheet->drawn = d->stamp;
+            app::picture_view_close(&sheet->look);
+        }
         picture_page(*r, sheet);
+        if (drawing && sheet->look.failed) page_turn(sheet, false); // there is its text, to see why
         s->take_focus = false;
     } else if (!sheet->there || d->loading || d->state != edit::DocState::Ready) {
         no_text(*r, *sheet);
@@ -495,9 +502,11 @@ BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
         }
         ui::spacer();
         if (sheet_unsaved(*sheet)) ui::text("da salvare", ui::status_style());
+        if (drawing && sheet->look.file_width) picture_size(*sheet);
         if (page_can(*sheet)) {
-            if (ui::button(page ? ui::Icon::Edit : ui::Icon::Eye, page ? "Scrivi" : "Leggi", ui::ButtonKind::Ghost)) out.turn = page ? -1 : 1;
-            ui::tooltip(page ? "Il testo com'\xC3\xA8 scritto (Ctrl Maiusc V)" : "Come una pagina (Ctrl Maiusc V)");
+            const bool drawn = gfx::image_is_drawing(sheet->path);
+            if (ui::button(page ? ui::Icon::Edit : ui::Icon::Eye, page ? "Scrivi" : drawn ? "Guarda" : "Leggi", ui::ButtonKind::Ghost)) out.turn = page ? -1 : 1;
+            ui::tooltip(page ? "Il testo com'\xC3\xA8 scritto (Ctrl Maiusc V)" : drawn ? "Il disegno (Ctrl Maiusc V)" : "Come una pagina (Ctrl Maiusc V)");
         } else if (sheet->there && d->state == edit::DocState::Ready && !d->loading) {
             u32 line = 0, column = 0;
             ui::editor_position(*d, &line, &column);
@@ -505,7 +514,7 @@ BesideSignal beside(Repo* r, f32 width, Str to, const Lettering& text) {
             format(number, sizeof(number), "Riga %u", line);
             ui::text(ui::frame_str(number), ui::status_style());
         } else if (sheet->look.file_width) {
-            ui::textf(ui::status_style(), "%d \xC3\x97 %d", sheet->look.file_width, sheet->look.file_height);
+            picture_size(*sheet);
         }
     }
     if (sheet->there && d->state == edit::DocState::Ready) {

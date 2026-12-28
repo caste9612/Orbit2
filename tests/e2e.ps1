@@ -303,6 +303,20 @@ if ($Round -eq 'again') {
     Run @('--wait', '1500', '--middle-click', '460,57', '--wait', '600') 'the middle button'
     Check 'the middle button closes a file' ([IO.File]::ReadAllText("$work\data\session.txt") -notmatch 'segno\.png')
     if ($failed) { $after; $tree; Get-Content "$work\data\session.txt" }
+
+    # A drawing is looked at too, and its text is one key away: written, it is saved and drawn again.
+    $drawing = "$work\Misure\segno.svg"
+    function Drawing([int]$wide) { [IO.File]::WriteAllText($drawing, "<svg xmlns=`"http://www.w3.org/2000/svg`" width=`"$wide`" height=`"12`"><rect width=`"9`" height=`"9`" fill=`"#0a0`"/></svg>`n") }
+    Drawing 24
+    "repo $work\Misure`nbeside 500 open`nfile segno.svg`nsheet 1`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
+    Run @('--wait', '4000') 'a drawing' 2 1.2 { Drawing 48 } '48 \u00D7 12'
+    Check 'a drawing is looked at, as it is now' ($tree -match '48 \u00D7 12' -and $tree -match 'button "Scrivi"')
+    if ($failed) { $tree }
+    Run @('--wait', '1200', '--key', 'Ctrl+Shift+V', '--wait', '400', '--type', ' ', '--key', 'Ctrl+Shift+V', '--wait', '900', '--look', "$work\seen.txt") 'its text'
+    $seen = [IO.File]::ReadAllText("$work\seen.txt")
+    Check 'one writes in its text, and goes back to what is drawn' ([IO.File]::ReadAllText($drawing).StartsWith(' <svg') -and $seen -match '"Scrivi"' -and $seen -notmatch 'editor_text')
+    Check 'which says nothing of how a Markdown is wanted' ([IO.File]::ReadAllText("$work\data\session.txt") -notmatch 'markdown')
+    if ($failed) { [IO.File]::ReadAllText($drawing); $seen }
 } elseif ($Round -eq 'returns') {
     # One goes to another repository while git answers for this one, and a file comes meanwhile: git is slow here, it waits for a program that sleeps, twice.
     [IO.File]::WriteAllText("$work\slow.sh", "#!/bin/sh`nsleep 0.4`nexit 1`n")

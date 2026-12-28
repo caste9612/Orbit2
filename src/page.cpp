@@ -13,11 +13,13 @@ constexpr u32 k_longest_page = 2u << 20; // past it, it is a text: nobody reads 
 
 bool page_can(const Sheet& sheet) {
     const Document& d = sheet.text;
-    return sheet.path[0] && sheet.there && !sheet.picture && !d.loading && d.state == DocState::Ready && d.language == Language::Markdown && buffer_len(d.buffer) &&
-           buffer_len(d.buffer) <= k_longest_page;
+    return sheet.path[0] && sheet.there && !sheet.picture && !d.loading && d.state == DocState::Ready && buffer_len(d.buffer) &&
+           (gfx::image_is_drawing(sheet.path) || (d.language == Language::Markdown && buffer_len(d.buffer) <= k_longest_page));
 }
 
 bool page_shown(const Sheet& sheet) { return !sheet.writing && page_can(sheet); }
+
+bool drawing_shown(const Sheet& sheet) { return page_shown(sheet) && gfx::image_is_drawing(sheet.path); }
 
 void page_turn(Sheet* sheet, bool as_page) {
     if (as_page == page_shown(*sheet)) return;
@@ -70,7 +72,7 @@ ui::ReaderSignal page_show(Sheet* sheet, const char* repository, const Lettering
     look.picture = [](void* user, Str source, i32 side) { // those of the repository; nothing is taken from the net
         const Whose& of = *static_cast<const Whose*>(user);
         LinkPath to;
-        if (!link_path(of.sheet->path, source, &to) || !is_picture(to.path)) return ui::ReaderPicture{.failed = true};
+        if (!link_path(of.sheet->path, source, &to) || !(is_picture(to.path) || gfx::image_is_drawing(to.path))) return ui::ReaderPicture{.failed = true};
         char path[1200];
         if (of.sheet->invented) format(path, sizeof(path), "%s", to.path);
         else format(path, sizeof(path), "%s/%s", of.repository, to.path);
