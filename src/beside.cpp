@@ -30,7 +30,7 @@ void sheet_tab(Repo* r, u32 which, f32 room, bool in_words) {
     const ui::Theme& t = ui::theme();
     Sheets* s = r->sheets;
     Sheet* sheet = s->items[which];
-    const bool chosen = which == s->current && !r->git, notes = !which;
+    const bool chosen = which == s->current, notes = !which;
     const Str name = notes ? Str("Appunti") : file_name(*sheet);
     const bool site = is_site(*sheet);
     ui::push_id(notes ? 1 : ui::make_id(site ? site_origin(sheet->path) : Str(sheet->path)));
@@ -40,7 +40,7 @@ void sheet_tab(Repo* r, u32 which, f32 room, bool in_words) {
     if (!notes) ui::tooltip(sheet->path);
     else if (!in_words) ui::tooltip(name);
     if (!notes && ui::begin_context_menu("menu")) {
-        if (ui::menu_item(ui::Icon::Close, "&Chiudi", ui::keys_text(k_close_file))) sheet_close(s, which);
+        if (ui::menu_item(ui::Icon::Close, "&Chiudi", ui::keys_text(k_close_file))) repo_close_sheet(r, which);
         if (ui::menu_item("Chiudi gli &altri", {}, {.enabled = s->count > 2})) {
             sheet_show(s, which);
             for (u32 i = 1; i < s->count; ++i)
@@ -48,7 +48,11 @@ void sheet_tab(Repo* r, u32 which, f32 room, bool in_words) {
         }
         ui::menu_separator();
         if (site && ui::menu_item(ui::Icon::Copy, "C&opia l'indirizzo")) ui::clipboard_set(sheet->path);
-        if (!site && ui::menu_item(ui::Icon::File, "Mostra nell'al&bero")) files_reveal(r->files, sheet->path);
+        if (!site && ui::menu_item(ui::Icon::File, "Mostra nell'al&bero")) {
+            if (r->git) r->beside = true; // the file stays where it is
+            r->git = r->git_file = false;
+            files_reveal(r->files, sheet->path);
+        }
         if (!site && ui::menu_item(ui::Icon::Copy, "C&opia il percorso")) copy_path(*r, sheet->path, true);
         if (!site && ui::menu_item(ui::Icon::Folder, "Mostra in Win&dows")) show_outside(*r, sheet->path);
         ui::end_menu();
@@ -75,7 +79,7 @@ void sheet_tab(Repo* r, u32 which, f32 room, bool in_words) {
     if (in_words) ui::text(name, words);
     if (closes) {
         ui::spacer();
-        if (ui::icon_button(ui::Icon::Close, "close")) sheet_close(s, which);
+        if (ui::icon_button(ui::Icon::Close, "close")) repo_close_sheet(r, which);
         ui::tooltip("Chiude il file");
     }
     ui::end();
@@ -83,42 +87,36 @@ void sheet_tab(Repo* r, u32 which, f32 room, bool in_words) {
     ui::divider();
     if (signal.pressed || signal.clicked || (focus.keys && ui::key_struck(Key::Enter))) {
         if (chosen && signal.pressed) sheet->passing = false; // pressed again: it is to stay
-        r->git = false;
         sheet_show(s, which);
         s->take_focus = true;
     }
-    if (!notes && signal.hovered && ui::input().pressed[2]) sheet_close(s, which);
+    if (!notes && signal.hovered && ui::input().pressed[2]) repo_close_sheet(r, which);
 }
 
-// Between the notes and the files: the history of the repository.
-void git_tab(Repo* r, bool in_words) {
+// Over the history, a file of those that have changed: the way back to it, and its name.
+bool back_to_history() {
     const ui::Theme& t = ui::theme();
-    const u64 id = ui::make_id("git_tab");
-    const ui::Signal signal = ui::interact(id);
-    const ui::Focus focus = ui::focusable(id);
-    if (!in_words) ui::tooltip("Git");
+    const u64 id = ui::make_id("history");
+    const ui::Signal s = ui::interact(id);
+    const ui::Focus f = ui::focusable(id);
     ui::Style tab;
     tab.dir = ui::Dir::Row;
     tab.h = ui::grow();
-    tab.pad = ui::Edges{12, 0, in_words ? 14.0f : 12.0f, 0};
+    tab.pad = ui::Edges{12, 0, 14, 0};
     tab.gap = 7;
     tab.cross = ui::Align::Baseline;
-    tab.bg = r->git ? t.well : gfx::fade(t.control, ui::animate(id, 0, signal.hovered ? 1.0f : 0.0f, 30.0f));
-    tab.ring = focus.visible ? ui::Ring::Inside : ui::Ring::None;
-    ui::begin(tab, id, "git_tab");
-    ui::access_describe(AccessRole::TabItem, "Git", {}, r->git ? Access_Selected : 0);
-    ui::icon(ui::Icon::Branch, r->git ? t.text : t.text_muted, 14);
+    tab.bg = gfx::fade(t.control, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
+    tab.ring = f.visible ? ui::Ring::Inside : ui::Ring::None;
+    ui::begin(tab, id, "to_history");
+    ui::access_describe(AccessRole::Button, "Storia");
+    ui::icon(ui::Icon::ArrowLeft, t.text_muted, 14);
     ui::TextStyle words;
-    words.color = r->git ? t.text : t.text_muted;
-    if (in_words) ui::text("Git", words);
+    words.color = gfx::mix(t.text_muted, t.text, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
+    ui::text("Storia", words);
     ui::end();
+    ui::tooltip("Torna alla storia (Ctrl W)");
     ui::divider();
-    if (signal.pressed || signal.clicked || (focus.keys && ui::key_struck(Key::Enter))) {
-        Sheet* sheet = sheet_now(r->sheets);
-        if (!r->git && sheet->there) sheet_left(r->sheets, sheet);
-        r->git = true;
-        app::request_frame();
-    }
+    return s.clicked || (f.keys && ui::key_struck(Key::Enter));
 }
 
 // The file here and the one on the disk have gone different ways, or it cannot be written: the user chooses.
@@ -332,7 +330,7 @@ Str beside_take(Repo* r, Arena* arena) {
 
 bool beside_on_notes(const Repo& r) {
     const Sheets* s = r.sheets;
-    if (!r.beside || !s || s->current || r.git || !s->items[0]->there || s->items[0]->text.state != edit::DocState::Ready || s->items[0]->text.loading) return false;
+    if (!repo_sheet(r) || s->current || !s->items[0]->there || s->items[0]->text.state != edit::DocState::Ready || s->items[0]->text.loading) return false;
     ui::push_id(ui::make_id(r.folder));
     ui::Rect all = ui::last_rect(ui::make_id("beside"));
     ui::pop_id();
@@ -341,7 +339,44 @@ bool beside_on_notes(const Repo& r) {
     return gfx::rect_contains(all, ui::input().mouse_x, ui::input().mouse_y);
 }
 
-BesideSignal beside(Model* m, Repo* r, f32 width, Str to, const Lettering& text) {
+// The notes, and the files that are open: that in front has its whole name, and the others share what is left. Where that is
+// little the notes say their name only in front; where it is less, the files there is no room for are in a menu.
+void sheet_tabs(Repo* r, f32 width) {
+    Sheets* s = r->sheets;
+    const u32 count = s->count;
+    const bool on_notes = !s->current;
+    f32* wants = static_cast<f32*>(ui::frame_alloc(sizeof(f32) * count, alignof(f32)));
+    for (u32 i = 1; i < count; ++i) wants[i - 1] = tab_wants(*s->items[i]);
+    f32 room = width - 34 - 92 - static_cast<f32>(count);
+    const bool in_words = (s->current ? wants[s->current - 1] : 0) + static_cast<f32>(count - 1 - (s->current ? 1 : 0)) * k_least_named <= room;
+    if (!in_words) room += on_notes ? 0.0f : 54.0f;
+    const int files = static_cast<int>(count) - 1;
+    const ui::TabsFit fit = ui::tabs_fit(wants, files, static_cast<int>(s->current) - 1, room, k_small_tab, 40, static_cast<int>(s->first_tab));
+    s->first_tab = static_cast<u32>(fit.first);
+    const f32 each = fit.each < k_least_named ? min_of(fit.each, k_small_tab) : fit.each;
+    sheet_tab(r, 0, 0, in_words || on_notes);
+    const u32 from = 1 + s->first_tab, past = from + static_cast<u32>(fit.shown);
+    for (u32 i = from; i < past; ++i) {
+        const f32 its = i == s->current ? fit.front : min_of(wants[i - 1], each);
+        sheet_tab(r, i, its, i == s->current || its > k_small_tab);
+    }
+    if (fit.shown == files) return;
+    char more[8];
+    format(more, sizeof(more), "+%d", files - fit.shown);
+    if (!ui::begin_menu(ui::frame_str(more))) return;
+    for (u32 i = 1; i < count; ++i) {
+        if (i >= from && i < past) continue;
+        ui::push_id(static_cast<u64>(i));
+        if (ui::menu_item(s->items[i]->path)) {
+            sheet_show(s, i);
+            s->take_focus = true;
+        }
+        ui::pop_id();
+    }
+    ui::end_menu();
+}
+
+BesideSignal beside(Model* m, Repo* r, f32 width, Str to, const Lettering& text, bool alone) {
     const ui::Theme& t = ui::theme();
     Sheets* s = r->sheets;
     BesideSignal out;
@@ -353,57 +388,34 @@ BesideSignal beside(Model* m, Repo* r, f32 width, Str to, const Lettering& text)
     panel.clip = true;
     ui::begin(panel, ui::make_id("beside"), "beside");
 
-    ui::Style head;
-    head.dir = ui::Dir::Row;
-    head.w = ui::grow();
-    head.h = ui::px(k_header);
-    head.pad = ui::Edges{0, 0, 3, 0};
-    head.cross = ui::Align::Baseline;
-    head.bg = t.surface;
-    ui::begin(head, 0, "beside_header");
-    const u32 count = s->count;
-    const bool in_git = r->files && files_in_git(r->files);
-    // The file in front has its whole name, and the others share what is left. Where that is little, the notes and the days
-    // say their names only in front; where it is less, the files there is no room for are in a menu.
-    const bool on_notes = !s->current && !r->git;
-    f32* wants = static_cast<f32*>(ui::frame_alloc(sizeof(f32) * count, alignof(f32)));
-    for (u32 i = 1; i < count; ++i) wants[i - 1] = tab_wants(*s->items[i]);
-    f32 room = width - 34 - 92 - (in_git ? 82.0f : 0.0f) - static_cast<f32>(count);
-    const bool in_words = (s->current ? wants[s->current - 1] : 0) + static_cast<f32>(count - 1 - (s->current ? 1 : 0)) * k_least_named <= room;
-    if (!in_words) room += (on_notes ? 0.0f : 54.0f) + (in_git && !r->git ? 44.0f : 0.0f);
-    const int files = static_cast<int>(count) - 1;
-    const ui::TabsFit fit = ui::tabs_fit(wants, files, static_cast<int>(s->current) - 1, room, k_small_tab, 40, static_cast<int>(s->first_tab));
-    s->first_tab = static_cast<u32>(fit.first);
-    const f32 each = fit.each < k_least_named ? min_of(fit.each, k_small_tab) : fit.each;
-    sheet_tab(r, 0, 0, in_words || on_notes);
-    if (in_git) git_tab(r, in_words || r->git);
-    const u32 from = 1 + s->first_tab, past = from + static_cast<u32>(fit.shown);
-    for (u32 i = from; i < past; ++i) {
-        const f32 its = i == s->current ? fit.front : min_of(wants[i - 1], each);
-        sheet_tab(r, i, its, i == s->current || its > k_small_tab);
-    }
-    if (fit.shown < files) {
-        char more[8];
-        format(more, sizeof(more), "+%d", files - fit.shown);
-        if (ui::begin_menu(ui::frame_str(more))) {
-            for (u32 i = 1; i < count; ++i) {
-                if (i >= from && i < past) continue;
-                ui::push_id(static_cast<u64>(i));
-                if (ui::menu_item(s->items[i]->path)) {
-                    r->git = false;
-                    sheet_show(s, i);
-                    s->take_focus = true;
-                }
-                ui::pop_id();
-            }
-            ui::end_menu();
+    const bool history = repo_history(*r);
+    if (!history || alone) { // (alone: there is no panel on its left to say where one is, nor to go away from there)
+        ui::Style head;
+        head.dir = ui::Dir::Row;
+        head.w = ui::grow();
+        head.h = ui::px(k_header);
+        head.pad = ui::Edges{history ? 14.0f : 0.0f, 0, 3, 0};
+        head.cross = ui::Align::Baseline;
+        head.bg = t.surface;
+        ui::begin(head, 0, "beside_header");
+        if (history) {
+            ui::TextStyle words;
+            words.font = t.font_medium;
+            ui::text("Git", words);
+        } else if (r->git) {
+            if (back_to_history()) out.history = true;
+            sheet_tab(r, s->current, min_of(tab_wants(*sheet_now(s)), max_of(width - 130, 80.0f)), true);
+        } else {
+            sheet_tabs(r, width);
         }
+        ui::spacer();
+        if (history || !r->git) {
+            if (ui::icon_button(ui::Icon::Close, "close")) out.close = true;
+            ui::tooltip(history ? "Chiude Git (Ctrl Maiusc G)" : "Chiude (Ctrl Maiusc E)");
+        }
+        ui::end();
     }
-    ui::spacer();
-    if (ui::icon_button(ui::Icon::Close, "close")) out.close = true;
-    ui::tooltip("Chiude appunti e file (Ctrl Maiusc E)");
-    ui::end();
-    if (r->git && in_git) {
+    if (history) {
         past_page(m, r, width);
         ui::end();
         ui::pop_id();

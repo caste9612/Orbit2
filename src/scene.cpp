@@ -460,7 +460,8 @@ void scene_make(Model* m, Str name) {
     if (notes || file || days) {
         m->repos[1].beside = true;
         m->repos[1].git = days;
-        if (str_eq(name, "commit")) files_invent_commit(m->repos[1].files, k_past_chosen, k_past_one);
+        if (days) files_invent_commit(m->repos[1].files, k_past_chosen, k_past_one);
+        if (days && !str_eq(name, "commit")) files_show_commit(m->repos[1].files, {}); // it is there for when one is chosen
         Sheets* sheets = repo_sheets(m, &m->repos[1]);
         if (page) sheets_invent(sheets, k_notes, "README.md", k_readme, k_readme_hunks);
         else if (drawing) sheets_invent(sheets, k_notes, "tests/golden/volume.svg", k_drawing, "");

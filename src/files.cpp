@@ -364,7 +364,7 @@ void update_days(Files* f) {
     if (f->commit[0] && f->in_git && !f->invented) {
         char arguments[400];
         format(arguments, sizeof(arguments), k_history_one, f->commit);
-        if (git_log_update(&f->one, f->repository, arguments, f->commit, true) && f->one.whole) f->rows_old = true;
+        if (git_log_update(&f->one, f->repository, arguments, f->commit, true) && !files_commit_waits(f)) f->rows_old = true;
     }
     const bool wanted = f->in_git && (f->days_wanted || f->day);
     f->days_wanted = false; // the page says it again at every frame it is in
@@ -513,12 +513,12 @@ void add_day(Rows* rows, Arena* arena, const Day& day) {
     }
 }
 
-// What the last commit that was asked for has touched: until git answers of another one its rows are still these.
+// What the last commit that was asked for has touched.
 const Day* commit_read(const Files* f) { return f->one.whole && f->one.history.count ? &f->one.history.days[0] : nullptr; }
 
 void make_rows(Files* f) {
     f->rows_old = false;
-    if (f->commit[0] && !commit_read(f)) return; // those there are stay
+    if (files_commit_waits(f)) return; // those there are stay
     if (!f->rows_arena.base) f->rows_arena = arena_create(CELERE_MB(256));
     arena_reset(&f->rows_arena);
     Rows rows;
@@ -533,9 +533,9 @@ void make_rows(Files* f) {
                 row->name = path_name(row->path);
                 describe(f, row);
             }
-    } else if (const Day* day = f->commit[0] ? commit_read(f) : files_day(f)) {
+    } else if (const Day* day = files_day(f)) {
         add_day(&rows, &f->rows_arena, *day);
-    } else if (f->folder_count) {
+    } else if (f->folder_count && !f->commit[0]) {
         add_folder(f, &rows, &f->rows_arena, *f->folders[0], 0);
     }
     f->rows = rows.items;
@@ -675,13 +675,16 @@ void files_show_commit(Files* f, Str hash) {
     if (f->words[0]) files_find(f, "");
     f->rows_old |= !hash.len || f->invented; // else what there was stays until git has answered
     format(f->commit, sizeof(f->commit), "%s", hash);
+    if (f->invented && hash.len) format(f->one.last, sizeof(f->one.last), "%s", hash); // of any of them the same
     app::request_frame();
 }
 
 Str files_commit(const Files* f) { return f->commit; }
 
+bool files_commit_waits(const Files* f) { return f->commit[0] && (!str_eq(f->one.last, f->commit) || f->one.command || f->one.ends); }
+
 const Day* files_day(const Files* f) {
-    if (f->commit[0]) return str_eq(f->one.last, f->commit) && !f->one.command && !f->one.ends ? commit_read(f) : nullptr;
+    if (f->commit[0]) return files_commit_waits(f) ? nullptr : commit_read(f);
     for (u32 i = 0; i < f->day_count && f->day; ++i)
         if (f->days[i].date == f->day) return &f->days[i];
     return nullptr;

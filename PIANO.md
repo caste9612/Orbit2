@@ -28,6 +28,7 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | Git (tavola 40, 28 dicembre) | **Nell'explorer**: i file cambiati, chat per chat, con la spunta; a destra il testo, che si può ancora modificare. Offerte e non scelte: una pagina sola con tutte le modifiche; la storia dei commit |
 | La storia e i branch (tavole 45 e 46, 28 dicembre) | «La gestione di git la voglio molto bella e curata»: **la storia con i branch a colori e, accanto, la mappa**; Push e Pull, Revert di un commit e di un pezzo, «Annulla» dopo ogni gesto. Quando è stretta spariscono prima il codice, poi i file e i numeri. I termini di git in inglese |
 | Se ciò che ha fatto funziona (tavola 43, 28 dicembre) | **In fondo alla chat**: un segno solo, com'è finita l'ultima prova o compilazione; se da allora la chat ha scritto altro, il segno si svuota. Offerte e non scelte: le altre due della tavola |
+| Dove stanno i comandi (tavola 47, 28 dicembre) | «I controlli delle chat dovrebbero stare nella stessa barra delle chat», come nel primo Orbit: **una barra delle chat** sopra di loro, e in cima alla finestra solo i repository. «La pagina git messa in quel modo non ne capisco il senso, come fosse un file»: **Git accanto ai File**, a sinistra, e non più una scheda tra gli appunti. **Via «Appunti e file»** («mi pare apra solo appunti»): la colonna si apre da sé con un file, e per gli appunti resta una matita |
 | Resta nell'Orbit di oggi | Le soluzioni .NET |
 
 ## I passi
@@ -44,7 +45,7 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | 5c | Explorer e file: cercare dentro i file, Ctrl+F in un file, sostituire, andare a una riga, commentare e spostare righe; creare, rinominare ed eliminare dall'albero; il rientro da solo, da una modifica all'altra (F7), le immagini, i colori del codice, un Markdown come pagina (0.11.0), un HTML come nel browser (0.15.0) | ◐ fatto, da provare con l'utente |
 | 5d | Aspetto e impostazioni: una finestra di impostazioni, il testo di file e appunti, l'icona di Orbit 2 (tavola 37) | ◐ fatto, da provare con l'utente |
 | 6 | Ciò che manca all'osservabilità (la tabella qui sotto): che cosa sta facendo ognuna (0.10.0), poi la chat da leggere (0.19.0) | ◐ fatto, da provare con l'utente |
-| 7 | Git: le modifiche con la spunta e il commit, nell'explorer (tavola 40, 0.18.0); la storia, la mappa dei branch, Push e Pull, tornare indietro (tavole 45 e 46, 0.24.0) | ◐ fatto, da provare con l'utente |
+| 7 | Git: le modifiche con la spunta e il commit, nell'explorer (tavola 40, 0.18.0); la storia, la mappa dei branch, Push e Pull, tornare indietro (tavole 45 e 46, 0.24.0); accanto ai File (tavola 47, 0.26.0) | ◐ fatto, da provare con l'utente |
 
 ## L'osservabilità: a che punto è
 
@@ -163,28 +164,31 @@ Che cosa non fa: niente immagini nei messaggi; le righe che un comando ha cambia
 
 ## Il commit
 
-«Commit», in fondo all'explorer (o Ctrl+Maiusc+K): al posto dell'albero, i file cambiati chat per chat, con la spunta.
+Con «Git» a sinistra, al posto dell'albero, i file cambiati chat per chat, con la spunta. «Commit», in fondo ai file, o Ctrl+Maiusc+K: lo stesso, già
+sul messaggio.
 
 | Che cosa | Come |
 |---|---|
 | Che cosa è già spuntato | I file della chat in cui si è. Se una sola chat ha cambiato qualcosa, i suoi. Un file che arriva dopo non toglie né mette spunte agli altri |
-| Di chi è un file | Della chat che lo ha scritto per ultima, anche giorni fa e anche con un comando o un sotto-agente: lo dicono le conversazioni delle chat aperte in quel repository, lette dall'inizio finché il pannello è aperto (`src/wrote.*`). Di nessuna: «Altri file», in fondo |
+| Di chi è un file | Della chat che lo ha scritto per ultima, anche giorni fa e anche con un comando o un sotto-agente: lo dicono le conversazioni delle chat aperte in quel repository, lette dall'inizio finché l'elenco è in vista (`src/wrote.*`). Di nessuna: «Altri file», in fondo |
 | Il messaggio | Il nome della chat di cui sono i file spuntati, già scelto tutto: si scrive sopra, o si preme Invio |
 | Che cosa entra | Solo ciò che ha la spunta (`git commit --only`, i nomi in un file: nessun limite, nessun carattere speciale). Ciò che era già nell'indice resta com'era. Un file aperto e non salvato si salva prima |
 | Se non riesce | Si legge perché, con le parole di git o della prova del repository che lo ha fermato, sopra il messaggio; spunte e messaggio restano |
-| Che cosa è cambiato | Il file si apre sulla prima modifica. Tra le sue righe ci sono anche quelle tolte, in rosso e senza numero (0.20.0), finché il pannello è aperto; la tastiera le salta. Di un file con più di 20 000 righe tolte resta solo il segno sul bordo. In un Markdown aperto come pagina non si vedono: «Scrivi» mostra il testo. Una riga di cui è cambiato solo l'a capo non è cambiata, qui e nell'explorer (0.23.0) |
+| Che cosa è cambiato | Un clic su un file: sta in mezzo, sopra la storia, sulla prima modifica; «Storia», o Ctrl+W, riporta a quella. Tra le sue righe ci sono anche quelle tolte, in rosso e senza numero (0.20.0), finché si è in Git; la tastiera le salta. Di un file con più di 20 000 righe tolte resta solo il segno sul bordo. In un Markdown aperto come pagina non si vedono: «Scrivi» mostra il testo. Una riga di cui è cambiato solo l'a capo non è cambiata, qui e nell'explorer (0.23.0) |
 | Rimettere un pezzo com'era (0.24.0) | «Revert», sulle righe cambiate dove è il puntatore o il cursore, o dal tasto destro: tornano quelle dell'ultimo commit. È un passo di Ctrl+Z, si salva subito, e l'avviso ha «Annulla» |
 | Che cosa non fa | Scegliere solo alcune righe di un file. Un file in conflitto non si spunta |
 
 ## Git: la storia, la mappa, i gesti
 
-La scheda «Git» (Ctrl+Maiusc+G; 0.24.0, tavole 45 e 46), al posto di «Giorni». **I termini di git restano in inglese** (Commit, Push, Pull, Fetch, Merge,
+**«File | Git 8»**, sotto il nome del repository (0.26.0, tavola 47), o Ctrl+Maiusc+G: a sinistra ciò che c'è da committare, in mezzo la storia (0.24.0, tavole
+45 e 46), a destra le chat come stavano. Tornando ai File si ritrova la colonna com'era; il messaggio e le spunte restano. In una finestra stretta, dove la colonna di
+sinistra non c'è, la storia ha la sua ×. **I termini di git restano in inglese** (Commit, Push, Pull, Fetch, Merge,
 Revert, Amend, Undo, Switch, Branch): «è un software per sviluppatori, non serve tradurre ogni singola cosa».
 
 | Che cosa | Come |
 |---|---|
 | La storia | In cima ciò che non è ancora in un commit, chat per chat, ognuna con il suo «Commit». Sotto i commit con i branch come linee: quella su cui si è ha il colore del repository. Un branch già unito è una riga sola, che si apre. Il segno dice chi (Claude, o le iniziali di una persona); vuoto, il commit non è ancora sul server |
-| Un commit | Un clic, o le frecce: l'explorer mostra le sue parole, chi, quando, e i suoi file soltanto. Un clic sul nome di un giorno: i file di quel giorno |
+| Un commit | Un clic, o le frecce: a sinistra, al posto di ciò che c'è da committare, le sue parole, chi, quando, e i suoi file soltanto; la × riporta alle modifiche. Un clic sul nome di un giorno: i file di quel giorno |
 | Cercare | La lente: nel messaggio, nei nomi dei branch e delle versioni, nell'hash. Gli altri si spengono, e non spariscono |
 | La mappa | «5 branch»: da sinistra a destra nel tempo. La linea vuota è ciò che il server non ha, i punti ciò che non è in un commit. Un branch senza commit suoi sta sotto quello da cui parte. Un clic su un nome: Switch, Merge in quello su cui si è, copia, elimina |
 | Push, Pull, Fetch | Push e Pull ci sono solo quando c'è qualcosa, con il numero. Pull va avanti (`--ff-only`); se anche qui ci sono commit nuovi fa un merge, e con un conflitto resta tutto com'era. Mentre aspetta il server, premere di nuovo ferma |
@@ -201,10 +205,11 @@ Si leggono gli ultimi 4000 commit e fino a quattordici branch oltre a quello su 
 
 | Che cosa | Come |
 |---|---|
-| Spostare una chat | Si prende dal nome e si lascia su un'altra: si scambiano il posto. Lo stesso con le schede, quando se ne vede una alla volta; o col tasto destro sul nome. Esc lascia tutto com'era |
+| La barra delle chat (0.26.0) | Sopra di loro: i nomi, con il segno di chi lavora o ti aspetta; una chat nuova, un terminale nuovo; a destra come stanno. Quando se ne vede una sola la sua intestazione non c'è: occhio, «Tutte affiancate» e × stanno nella barra. A sinistra una matita, se la colonna degli appunti è chiusa |
+| Spostare una chat | Si prende dal nome e si lascia su un'altra: si scambiano il posto. Lo stesso con i nomi nella barra; o col tasto destro sul nome. Esc lascia tutto com'era |
 | Spostare un repository | Si trascina la sua scheda, o tasto destro |
-| Disporle | Il disegno in alto, accanto ad «Appunti e file»: affiancate, su più colonne, una sopra l'altra, secondo lo spazio. Ctrl+Maiusc+L: la prossima. Resta per ogni repository |
-| Rinominare | Due clic sul nome, F2 dalla chat, o tasto destro. Il nome dell'utente vince su quello che la chat si dà; cancellandolo torna quello |
+| Disporle | Il disegno a destra, nella loro barra: affiancate, su più colonne, una sopra l'altra, secondo lo spazio. Ctrl+Maiusc+L: la prossima. Resta per ogni repository |
+| Rinominare | Due clic sul nome, nella barra o sulla chat; F2 dalla chat, o tasto destro. Il nome dell'utente vince su quello che la chat si dà; cancellandolo torna quello |
 | Un tasto che non può fare niente | Dice perché, in un angolo: «Qui ci sono già sei chat», «Nessuna chat ti aspetta», «Solo in un repository git» |
 | Riprendere una conversazione vecchia | Ctrl+Maiusc+R: quelle di questo repository, dall'ultima, con una ricerca nel nome e nell'ultima richiesta. Quelle già aperte qui non ci sono; quelle aperte in un altro programma lo dicono. Compaiono man mano che si leggono, le ultime per prime: la prima volta dopo l'accensione l'antivirus guarda ogni file, e con centinaia di chat servono secondi |
 | Quando il suo programma finisce | Lo dice, e il cursore sparisce: Invio, o «Riprendi» in basso, e la conversazione va avanti; un terminale si riapre |
@@ -251,6 +256,7 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 
 | Che cosa | Come |
 |---|---|
+| Aprire la colonna | Un file aperto la apre da sé; gli appunti, la matita nella barra delle chat o Ctrl+Maiusc+E. La × la chiude, e ciò che c'era si ritrova |
 | Che cosa si manda | Ciò che è selezionato; se no il pezzo in cui è il cursore, che si vede dal fondo colorato. Una riga vuota divide un pezzo dall'altro; sotto un titolo con `#` resta tutto insieme, e il titolo non parte |
 | A chi | Alla chat di Claude in cui si era, o alla prima che c'è. Se la chat ha una domanda aperta non si scrive: Orbit lo dice |
 | Quando si salva un file | Con Ctrl+S; andando a un'altra scheda, a una chat, a un altro programma, o chiudendo; dopo 15 secondi senza scrivere |

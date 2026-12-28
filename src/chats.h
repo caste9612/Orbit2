@@ -70,7 +70,8 @@ struct Repo {
     Sheets* sheets = nullptr; // the notes and the files that are open, from the first time they are asked for
     bool beside = false;      // they are shown, beside the chats...
     f32 share = 0.5f;         // ...with this much of the room
-    bool git = false;         // and in front of them its history, with what can be done with it
+    bool git = false;         // the panel on the left is of git and not of the files, and in the middle there is the history...
+    bool git_file = false;    // ...or, over it, a file of those that have changed
     Past* past = nullptr;     // which is read from the first time it is looked at
 };
 
@@ -92,6 +93,13 @@ struct Model {
     bool starts_programs = true; // false: nobody is at the window, and no program is started for nobody
     bool changed = false;        // the session is not as it was written last
 };
+
+// Between the panel on the left and the chats: the history, or notes and files, or nothing.
+inline bool repo_history(const Repo& r) { return r.git && !r.git_file; }
+inline bool repo_sheet(const Repo& r) { return r.sheets && (r.git ? r.git_file : r.beside); }
+inline bool repo_middle(const Repo& r) { return r.git || (r.beside && r.sheets); }
+void repo_git(Model* m, Repo* r, bool on); // the panel on the left
+void repo_close_sheet(Repo* r, u32 which); // over the history: that comes back
 
 void model_init(Model* m, const char* saved_in);  // and what was open the last time, asleep
 void model_update(Model* m);                      // at the start of every frame

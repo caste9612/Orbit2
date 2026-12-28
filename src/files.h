@@ -54,6 +54,7 @@ const Day* files_days(Files* f, u32* count); // the last one first; the first is
 void files_show_day(Files* f, i32 date);     // the tree is of what that day has touched; 0: of all there is
 void files_show_commit(Files* f, Str hash);  // the same, of what one commit has touched; empty: of all there is
 Str files_commit(const Files* f);            // the one it shows, also while git is asked what it has touched; or empty
+bool files_commit_waits(const Files* f);     // git has not answered of it yet
 const Day* files_day(const Files* f);        // the one it shows, or null. Of a commit: that one, as if it were a day
 // How a file is different: from the last commit, or from when the day that is shown began. Null: it is not.
 const FileChange* files_change(const Files* f, Str path);

@@ -12,6 +12,7 @@ constexpr f32 k_row = 25;
 
 char g_chosen[520] = ""; // the row one is on
 u64 g_from = 0;          // who had the keyboard before
+u64 g_field = 0, g_list = 0;
 constexpr const char* k_list = "Da committare##commit_list";
 ui::ListState g_rows;
 bool g_opens = false;    // the keyboard is to go to the message
@@ -158,14 +159,11 @@ void list(Model* m, Repo* r, ui::Color color) {
 
 } // namespace
 
-void commit_open(const Repo& r) {
-    if (commit_on(r)) {
-        commit_end();
-        return;
-    }
-    commit_begin(r);
+bool commit_has_keyboard() { return ui::focus() && (ui::focus() == g_field || ui::focus() == g_list); }
+
+void commit_write(const Repo& r) {
+    if (!commit_on(r)) commit_begin(r);
     g_from = ui::focus();
-    format(g_chosen, sizeof(g_chosen), "%s", r.beside && !r.git && r.sheets ? Str(sheet_now(r.sheets)->path) : Str()); // the one that is in front
     g_opens = true;
 }
 
@@ -173,29 +171,14 @@ void commit_page(Model* m, Repo* r, ui::Color color) {
     const Commit& c = commit_now();
     const ui::Theme& t = ui::theme();
     const bool busy = c.work != CommitWork::None;
-    const u64 field = ui::make_id("##message");
-    const u64 rows = ui::make_id(k_list);
-    bool leaves = (ui::focus() == field || ui::focus() == rows) && ui::key_struck(Key::Escape); // asked first: the field takes it for itself
-
-    ui::Style title;
-    title.dir = ui::Dir::Row;
-    title.w = ui::grow();
-    title.h = ui::px(34);
-    title.gap = 8;
-    title.pad = ui::Edges{14, 0, 4, 0};
-    title.cross = ui::Align::Baseline;
-    title.bg = gfx::mix(t.bg, color, 0.12f);
-    ui::begin(title, 0, "commit_title");
-    ui::icon(ui::Icon::Check, color, 14);
-    ui::TextStyle words;
-    words.ellipsis = true;
-    words.font = t.font_medium;
-    ui::text("Da committare", words);
-    ui::spacer();
-    if (ui::icon_button(ui::Icon::Close, "all_files")) leaves = true;
-    ui::tooltip("Torna a tutti i file");
-    ui::end();
-    ui::separator();
+    const u64 field = g_field = ui::make_id("##message");
+    g_list = ui::make_id(k_list);
+    if (commit_has_keyboard() && ui::key_struck(Key::Escape) && !busy) { // asked first: the field takes it for itself
+        ui::set_focus(g_from);
+        if (r->git_file) r->git_file = false; // one step at a time
+        else repo_git(m, r, false);
+        app::request_frame();
+    }
 
     ui::Style all;
     all.w = all.h = ui::grow();
@@ -235,7 +218,7 @@ void commit_page(Model* m, Repo* r, ui::Color color) {
     wide.cross = ui::Align::Stretch;
     ui::begin(wide, 0, "commit_go");
     char label[60];
-    if (busy) format(label, sizeof(label), "Registro\xE2\x80\xA6");
+    if (busy) format(label, sizeof(label), "Commit in corso\xE2\x80\xA6");
     else if (c.ticked == 1) format(label, sizeof(label), "Commit di un file");
     else if (c.ticked) format(label, sizeof(label), "Commit di %u file", c.ticked);
     else format(label, sizeof(label), "Commit");
@@ -243,10 +226,6 @@ void commit_page(Model* m, Repo* r, ui::Color color) {
     ui::end();
     ui::end();
     if (go) commit_go(*m, *r);
-    if (leaves && !busy) {
-        commit_end();
-        if (ui::focus() == field || ui::focus() == rows) ui::set_focus(g_from);
-    }
 }
 
 } // namespace orbit

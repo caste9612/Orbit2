@@ -463,11 +463,11 @@ void model_update(Model* m) {
         }
         if (!repo.files) repo.files = files_open(repo.folder);
         files_update(repo.files);
-        if (repo.past && ((repo.beside && repo.git) || files_commit(repo.files).len) && files_in_git(repo.files) && !files_reading(repo.files))
+        if (repo.past && (repo.git || files_commit(repo.files).len) && files_in_git(repo.files) && !files_reading(repo.files))
             past_update(repo.past, files_news(repo.files).last, files_answered(repo.files));
         if (repo.sheets) {
-            repo.sheets->with_gone = commit_on(repo);
-            sheets_update(repo.sheets, repo.files, repo.beside);
+            repo.sheets->with_gone = repo.git;
+            sheets_update(repo.sheets, repo.files, repo_sheet(repo));
             m->changed = m->changed || repo.sheets->changed;
             repo.sheets->changed = false;
         }
@@ -734,18 +734,41 @@ Sheets* repo_sheets(Model* m, Repo* r) {
     return r->sheets;
 }
 
-void repo_show_file(Model* m, Repo* r, Str path, i32 line, bool stays, Stretch piece) {
-    sheet_open(repo_sheets(m, r), path, line, stays, piece);
+// In the middle: over the history while one is with git, which stays under it; or beside the chats.
+void show_sheet(Model* m, Repo* r) {
+    if (r->git) {
+        r->git_file = true;
+        return;
+    }
     if (!r->beside) m->changed = true;
     r->beside = true;
-    r->git = false;
+}
+
+void repo_git(Model* m, Repo* r, bool on) {
+    if (r->git == on && !r->git_file) return;
+    Sheets* const sheets = repo_sheets(m, r);
+    if (repo_sheet(*r) && sheet_now(sheets)->there) sheet_left(sheets, sheet_now(sheets));
+    sheets->take_focus = false;
+    r->git = on;
+    r->git_file = false;
+    if (!on && r->files && (files_commit(r->files).len || files_day(r->files))) files_show_day(r->files, 0); // the files are all of them again
+    app::request_frame();
+}
+
+void repo_close_sheet(Repo* r, u32 which) {
+    const Sheet* const front = sheet_now(r->sheets);
+    sheet_close(r->sheets, which);
+    if (sheet_now(r->sheets) != front) r->git_file = false;
+}
+
+void repo_show_file(Model* m, Repo* r, Str path, i32 line, bool stays, Stretch piece) {
+    sheet_open(repo_sheets(m, r), path, line, stays, piece);
+    show_sheet(m, r);
 }
 
 void repo_show_site(Model* m, Repo* r, Str address) {
     sheet_open_site(repo_sheets(m, r), address);
-    if (!r->beside) m->changed = true;
-    r->beside = true;
-    r->git = false;
+    show_sheet(m, r);
 }
 
 void repo_show_change(Model* m, Repo* r, Str path) {

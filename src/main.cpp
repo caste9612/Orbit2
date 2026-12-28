@@ -78,6 +78,7 @@ struct State {
     u32 move_repo[2] = {k_none, k_none}; // from, to
     // The name that is being written.
     u32 renaming = k_none; // a place in Model::chats
+    bool rename_in_bar = false;
     bool rename_opens = false;
     char new_name[128] = "";
     BesideSignal beside; // of the frame before: which commands there are
@@ -103,7 +104,7 @@ constexpr ui::Command k_all = {"&Tutte le chat", ui::Icon::List, {Key::A, Mod_Ct
 constexpr ui::Command k_reading = {"Leggi la c&hat", ui::Icon::Eye, {Key::D, Mod_Ctrl | Mod_Shift}}; // and back to its terminal
 constexpr ui::Command k_git = {"&Git", ui::Icon::Branch, {Key::G, Mod_Ctrl | Mod_Shift}};
 constexpr ui::Command k_commit = {"Co&mmit", ui::Icon::Check, {Key::K, Mod_Ctrl | Mod_Shift}};
-constexpr ui::Command k_beside = {"A&ppunti e file", ui::Icon::Note, {Key::E, Mod_Ctrl | Mod_Shift}};
+constexpr ui::Command k_beside = {"A&ppunti", ui::Icon::Edit, {Key::E, Mod_Ctrl | Mod_Shift}};
 constexpr ui::Command k_find = {"&Cerca nel file", ui::Icon::Search, {Key::F, Mod_Ctrl}}; // or in the notes: whichever is in front
 constexpr ui::Command k_replace = {"S&ostituisci nel file", ui::Icon::Edit, {Key::H, Mod_Ctrl}};
 constexpr ui::Command k_line = {.label = "Vai alla ri&ga", .keys = {Key::G, Mod_Ctrl}};
@@ -153,7 +154,7 @@ Room window_room() {
 // is beside it, and nothing jumps.
 Arrangement arrangement_of(const Repo& r) {
     const f32 window = window_room().width, free = window >= k_with_files ? window - 258 : window;
-    return arrange(r.count, r.beside ? free * 0.5f : free, window_room().height - k_bar, r.columns);
+    return arrange(r.count, repo_middle(r) ? free * 0.5f : free, window_room().height - k_bar - k_header, r.columns);
 }
 
 void leave_terminals() { // none of them has the keyboard any more
@@ -198,8 +199,8 @@ void go_to(u32 repo, u32 place) {
 
 // With the arrows, from a chat to the one beside it. The notes are on the left of all of them, and on the left of the notes the files.
 void go_beside(Repo* r, i32 across, i32 down) {
-    const bool with_files = r->files && window_room().width >= k_with_files, in_files = with_files && explorer_has_keyboard();
-    const bool in_text = g.beside.in_notes || g.beside.in_file, text = r->beside && r->sheets && !r->git;
+    const bool with_files = r->files && !r->git && window_room().width >= k_with_files, in_files = with_files && explorer_has_keyboard();
+    const bool in_text = g.beside.in_notes || g.beside.in_file, text = repo_sheet(*r);
     if (in_files && across < 0) return;
     if (in_files && text && across > 0) {
         r->sheets->take_focus = true;
@@ -254,8 +255,9 @@ bool any_waits() {
     return false;
 }
 
-void rename(u32 slot) {
+void rename(u32 slot, bool in_bar = false) { // where its name is written twice, in the one that was pressed
     g.renaming = slot;
+    g.rename_in_bar = in_bar;
     g.rename_opens = true;
     format(g.new_name, sizeof(g.new_name), "%s", chat_name(g.model.chats[slot]));
     app::request_frame();
@@ -434,22 +436,29 @@ void put_in_notes(Repo* r, Str text) {
     format(g.for_notes.text, sizeof(g.for_notes.text), "%s", text);
     format(g.for_notes.folder, sizeof(g.for_notes.folder), "%s", r->folder);
     g.for_notes.at_pointer = false;
+    repo_git(&g.model, r, false);
     if (!r->beside) g.model.changed = true;
     r->beside = true;
-    r->git = false;
     sheet_show(sheets, 0);
     app::request_frame();
 }
 
-// Not there: it comes, with the keyboard. There: it goes, and the keyboard with it to the chat.
+// The notes come, with the keyboard, and beside them the files that are open; there already, all of it goes, and the keyboard
+// with it to the chat.
 void turn_beside(Repo* r) {
-    r->beside = !r->beside;
-    repo_sheets(&g.model, r)->take_focus = r->beside;
-    if (!r->beside) {
-        if (sheet_now(r->sheets)->there) sheet_left(r->sheets, sheet_now(r->sheets));
+    Sheets* const sheets = repo_sheets(&g.model, r);
+    const bool comes = r->git || !r->beside;
+    repo_git(&g.model, r, false);
+    if (comes) {
+        sheet_show(sheets, 0);
+        sheets->take_focus = true;
+    } else {
+        if (sheet_now(sheets)->there) sheet_left(sheets, sheet_now(sheets));
+        sheets->take_focus = false;
         g.beside = {};
         if (r->count) g.focus = r->chats[r->current];
     }
+    r->beside = comes;
     g.model.changed = true;
     app::request_frame();
 }
@@ -478,15 +487,12 @@ void turn_all() {
     app::request_frame();
 }
 
-// The history of the repository, beside the chats; and away again.
+// What there is to commit and the history, in place of the files; and back.
 void turn_git(Repo* r) {
-    if (r->beside && r->git) {
-        turn_beside(r);
-        return;
-    }
-    if (!r->beside) turn_beside(r);
-    r->sheets->take_focus = false;
-    r->git = true;
+    explorer_search_ends();
+    g.beside = {};
+    if (r->git && r->count) g.focus = r->chats[r->current];
+    repo_git(&g.model, r, !r->git);
 }
 
 // ---- what is not a text ----
@@ -656,25 +662,37 @@ void commands() {
     if (g.model.all) r = nullptr; // what follows is of a repository that is in view
     const bool in_git = r && r->files && files_in_git(r->files);
     if (r && r->files && !in_git && !files_reading(r->files) && (struck(k_git) || struck(k_search) || struck(k_commit))) ui::toast("Solo in un repository git");
-    if (ui::command(k_beside, {.enabled = r != nullptr, .checked = r && r->beside}) && r) turn_beside(r);
-    if (ui::command(k_git, {.enabled = in_git, .checked = r && r->beside && r->git}) && r) turn_git(r);
-    const bool to_commit = in_git && (commit_on(*r) || files_news(r->files).count) && window_room().width >= k_with_files;
+    if (ui::command(k_beside, {.enabled = r != nullptr, .checked = r && r->beside && !r->git}) && r) turn_beside(r);
+    if (ui::command(k_git, {.enabled = in_git, .checked = r && r->git}) && r) turn_git(r);
+    const bool to_commit = in_git && files_news(r->files).count && window_room().width >= k_with_files;
     if (in_git && !to_commit && struck(k_commit)) ui::toast("Niente da committare");
-    if (ui::command(k_commit, {.enabled = to_commit, .checked = r && commit_on(*r)}) && r) {
-        explorer_search_ends(); // it takes the place of the tree
-        commit_open(*r);
+    if (ui::command(k_commit, {.enabled = to_commit}) && r) {
+        if (r->git && commit_has_keyboard()) {
+            turn_git(r);
+        } else {
+            if (!r->git) turn_git(r);
+            files_show_day(r->files, 0); // what was chosen in the history is not what there is to commit
+            commit_write(*r);
+        }
     }
-    if (ui::command(k_search, {.enabled = in_git && window_room().width >= k_with_files}) && r) explorer_search(*r);
-    if (ui::command(k_search_name, {.enabled = r && r->files && window_room().width >= k_with_files})) explorer_search_name();
-    if (r && r->beside && r->sheets) { // their keys are of the programs in the terminals, when one is there
+    const bool to_search = r && r->files && window_room().width >= k_with_files; // among the files
+    if (ui::command(k_search, {.enabled = in_git && to_search}) && r) {
+        explorer_search(*r);
+        repo_git(&g.model, r, false);
+    }
+    if (ui::command(k_search_name, {.enabled = to_search}) && r) {
+        explorer_search_name();
+        repo_git(&g.model, r, false);
+    }
+    if (r && repo_sheet(*r)) { // their keys are of the programs in the terminals, when one is there
         if (g.beside.in_notes && ui::command(k_send)) send_notes(r);
         if ((g.beside.in_notes || g.beside.in_file) && ui::command(k_save)) sheet_save(r->sheets, sheet_now(r->sheets));
         Sheet* sheet = sheet_now(r->sheets);
-        const bool text = !r->git && sheet->there && sheet->text.state == edit::DocState::Ready && !sheet->text.loading;
+        const bool text = sheet->there && sheet->text.state == edit::DocState::Ready && !sheet->text.loading;
         const bool elsewhere = g.typing_in == k_none && !g.beside.in_notes && !g.beside.in_file; // in the tree, where it was opened: they are for the one in front
         const bool page = text && page_shown(*sheet);
         const bool site = is_site(*sheet); // there is no text of it here
-        if (!r->git && html_shown(*sheet) && (g.beside.in_file || elsewhere) && ui::command(k_again)) html_again();
+        if (html_shown(*sheet) && (g.beside.in_file || elsewhere) && ui::command(k_again)) html_again();
         if (page_can(*sheet) && !site && (((g.beside.in_file || elsewhere) && ui::command(k_read, {.checked = page})) || g.beside.turn)) {
             page_turn(sheet, g.beside.turn ? g.beside.turn > 0 : !page);
             if (!gfx::image_is_drawing(sheet->path)) {
@@ -702,8 +720,8 @@ void commands() {
             page_turn(sheet, false);
             line_open(&sheet->text);
         }
-        if (!r->git && sheet->path[0] && (g.beside.in_file || elsewhere) && ui::command(k_close)) {
-            sheet_close(r->sheets, r->sheets->current);
+        if (sheet->path[0] && (g.beside.in_file || elsewhere) && ui::command(k_close)) {
+            repo_close_sheet(r, r->sheets->current);
             r->sheets->take_focus = true;
             sheet = sheet_now(r->sheets);
         }
@@ -885,7 +903,7 @@ void top_bar() {
     const ui::TabsFit fit = ui::tabs_fit(wants, static_cast<int>(g.model.count), front, room, 22, 0, 0);
     const bool named = fit.shown == static_cast<int>(g.model.count);
     if (!named) room += 8.0f * static_cast<f32>(g.model.count - 1); // (what is between a folder and its name)
-    if (g.model.count) all_tab(width >= 640.0f + names);
+    if (g.model.count) all_tab(width >= 430.0f + names);
     for (u32 i = 0; i < g.model.count; ++i) {
         const f32 most = static_cast<int>(i) == front ? (room < 24 ? 0 : room) : named ? fit.each : 0;
         repo_tab(i, min_of(wants[i], most), width >= 330.0f + names);
@@ -896,9 +914,6 @@ void top_bar() {
     if (g.model.count) ui::icon_button(ui::Icon::Add, k_open);
     ui::spacer();
     if (g.model.count) {
-        if (Repo* r = current_repo(); r && !g.model.all && r->count > 1 && width >= 400.0f + names) arrange_button(&g.model, r, r->one ? Arrangement{} : arrangement_of(*r));
-        if (width >= 610.0f + names) ui::button(k_beside, ui::ButtonKind::Ghost);
-        if (width >= 500.0f + names) ui::button(k_new_chat, ui::ButtonKind::Ghost);
         if (ui::begin_menu("A&ltro")) {
             ui::menu_item(k_new_chat);
             ui::menu_item(k_new_shell);
@@ -995,10 +1010,10 @@ bool name_field(u32 slot, bool whole) { // `whole`: all the room there is
 }
 
 // Of the right button, on the name of a chat.
-void chat_menu(Repo* r, u32 place) {
+void chat_menu(Repo* r, u32 place, bool in_bar = false) {
     if (!ui::begin_context_menu("menu")) return;
     const u32 slot = r->chats[place];
-    if (ui::menu_item(ui::Icon::Edit, "&Rinomina", g.model.chats[slot].claude ? Str("F2") : Str())) rename(slot);
+    if (ui::menu_item(ui::Icon::Edit, "&Rinomina", g.model.chats[slot].claude ? Str("F2") : Str())) rename(slot, in_bar);
     if (r->count > 1) {
         if (ui::menu_item(ui::Icon::ArrowLeft, "Sposta &indietro", {}, {.enabled = place > 0}) && place > 0) swap(slot, r->chats[place - 1]);
         if (ui::menu_item(ui::Icon::ArrowRight, "Sposta &avanti", {}, {.enabled = place + 1 < r->count}) && place + 1 < r->count) swap(slot, r->chats[place + 1]);
@@ -1010,19 +1025,21 @@ void chat_menu(Repo* r, u32 place) {
     ui::end_menu();
 }
 
-// The names of all of them in place of one, when one is shown at a time: whole if there is room, or that in front at least.
+// The names of all of them: whole if there is room, or that in front at least. `alone`: one is shown at a time, and what it is
+// at is said here only.
 // How much of `width` is left.
-f32 chat_tabs(Repo* r, f32 width) {
+f32 chat_tabs(Repo* r, f32 width, bool alone) {
     const ui::Theme& t = ui::theme();
     const f32 k = ui::scale(), least = min_of(48.0f, std::floor(width / static_cast<f32>(r->count))); // they are six at most: all are there
+    const bool in_field = alone || g.rename_in_bar;
     f32 wants[k_most_in_repo] = {};
-    bool in_words = true; // "ti aspetta": where there is no room for all of them the names come first, and a mark says it
+    bool in_words = alone; // "ti aspetta": where there is no room for all of them the names come first, and a mark says it
     for (f32 all = width + 1; all > width;) {
         all = 0;
         for (u32 i = 0; i < r->count; ++i) {
             const Chat& chat = g.model.chats[r->chats[i]];
             const f32 beside = chat.ended ? 8 + ui::measure_text("finita", ui::status_style()).width / k : chat_waits(chat) ? (in_words ? 70.0f : 15.0f) : chat_works(chat) ? 24.0f : chat.claude ? 0.0f : 22.0f;
-            wants[i] = std::ceil(clamp(ui::measure_text(chat_name(chat)).width / k, g.renaming == r->chats[i] ? 200.0f : 30.0f, 260.0f) + beside) + k_chat_pad * 2 + 1;
+            wants[i] = std::ceil(clamp(ui::measure_text(chat_name(chat)).width / k, in_field && g.renaming == r->chats[i] ? 200.0f : 30.0f, 260.0f) + beside) + k_chat_pad * 2 + 1;
             all += wants[i];
         }
         if (!in_words) break;
@@ -1053,12 +1070,15 @@ f32 chat_tabs(Repo* r, f32 width) {
         if (s.pressed) take(State::Moves::Chat, r->chats[i]);
         if (would_take(State::Moves::Chat, r->chats[i], s.rect)) tab.bg = gfx::mix(t.surface, repo_color(r->color), 0.25f);
         ui::begin(tab, id, "chat_tab");
-        ui::access_describe(AccessRole::TabItem, chat_name(chat), {}, i == r->current ? Access_Selected : 0);
+        char said[300]; // its marks are drawings: here they are in words
+        const char* const state = chat.ended ? (chat.claude ? ", finita" : ", finito") : chat_waits(chat) ? ", ti aspetta" : chat_works(chat) ? ", lavora" : "";
+        format(said, sizeof(said), "%s%s", chat_name(chat), state);
+        ui::access_describe(AccessRole::TabItem, ui::frame_str(said), {}, i == r->current ? Access_Selected : 0);
         ui::TextStyle name;
         name.ellipsis = true;
         name.color = is_moving(State::Moves::Chat, r->chats[i]) ? t.text_disabled : i == r->current ? t.text : t.text_muted;
         if (!chat.claude) shell_sign();
-        if (!name_field(r->chats[i], true)) ui::text(chat_name(chat), name);
+        if (!in_field || !name_field(r->chats[i], true)) ui::text(chat_name(chat), name);
         const bool cut = room < (i == r->current ? whole : wants[i]);
         if (chat_waits(chat) && !in_words) {
             ui::Style mark;
@@ -1070,9 +1090,9 @@ f32 chat_tabs(Repo* r, f32 width) {
         }
         ui::end();
         if (cut) ui::tooltip(chat_name(chat));
-        chat_menu(r, i);
+        chat_menu(r, i, true);
         ui::pop_id();
-        if (s.clicked && !g.far && clicked_twice(id)) rename(r->chats[i]);
+        if (s.clicked && !g.far && clicked_twice(id)) rename(r->chats[i], true);
         else if (s.clicked || (f.keys && ui::key_struck(Key::Enter))) go_to_chat(r, i);
     }
     return left;
@@ -1414,62 +1434,11 @@ void chat_footer(const Repo& r, const Chat& chat, const Talk* talk) {
     ui::end();
 }
 
-void show_chat(Repo* r, u32 place, Room room) {
-    const bool all_of_it = room.height > 260; // or only the terminal: what was asked, and the foot, would leave it too little
-    const ui::Theme& t = ui::theme();
+// What can be done with one of them, at the end of its head: or of the bar, for the only one that is shown.
+void chat_tools(Repo* r, u32 place, f32 width) {
     const u32 slot = r->chats[place];
-    Chat& chat = g.model.chats[slot];
-    ui::push_id(slot + 1);
-    const u64 id = ui::make_id("chat");
-    ui::Style column;
-    column.w = column.h = ui::grow();
-    ui::begin(column, id, "chat");
-
-    ui::Style head;
-    head.dir = ui::Dir::Row;
-    head.w = ui::grow();
-    head.h = ui::px(k_header);
-    head.pad = ui::Edges{r->one ? 0.0f : k_chat_pad, 0, 3, 0};
-    head.gap = r->one ? 0.0f : 8.0f;
-    head.cross = ui::Align::Baseline;
-    head.bg = t.surface;
-    const u64 grip = ui::make_id("header"); // it is taken by its name, and put on another
-    const ui::Signal taken = r->one ? ui::Signal{} : ui::interact(grip);
-    if (taken.pressed) take(State::Moves::Chat, slot);
-    if (!r->one) chat_menu(r, place); // (it follows the widget just before: here, not after the buttons)
-    ui::begin(head, r->one ? 0 : grip, "chat_header");
-    f32 in_tabs = 0;
-    if (r->one) {
-        in_tabs = chat_tabs(r, room.width - 100);
-    } else {
-        ui::TextStyle name;
-        name.ellipsis = true;
-        name.font = t.font_medium;
-        name.size = 13.5f;
-        name.color = r->count == 1 || place == r->current ? t.text : t.text_muted;
-        if (!chat.claude) shell_sign();
-        if (!name_field(slot, false)) ui::text(chat_name(chat), name);
-        chat_state(chat, true, repo_color(r->color));
-    }
-    const Talk* talk = chat_talk(chat);
-    const Str question = chat_question(chat);
-    if (!question.len && (!r->one || in_tabs > 160) && chat_at_work(chat, r->one)) {
-        // (said)
-    } else if (r->one || all_of_it || room.width < 440 || (!question.len && !(talk && talk->asked[0]))) {
-        ui::spacer();
-    } else { // no room for a line of its own: here, where there is some
-        ui::Style rest;
-        rest.w = ui::grow();
-        rest.pad = ui::pad(4, 0);
-        ui::begin(rest, 0, "in_brief");
-        ui::TextStyle words;
-        words.ellipsis = true;
-        words.color_emoji = true;
-        words.color = question.len ? t.text : t.text_muted;
-        ui::text(question.len ? question : Str(talk->asked), words);
-        ui::end();
-    }
-    if (chat.claude && chat.terminal && (chat.reads || room.width >= 300)) { // (in less, the name has more need of the room: it is in the menu)
+    const Chat& chat = g.model.chats[slot];
+    if (chat.claude && chat.terminal && (chat.reads || width >= 300)) { // (in less, the name has more need of the room: it is in the menu)
         if (ui::icon_button(chat.reads ? ui::Icon::Terminal : ui::Icon::Eye, "reads")) turn_reading(r, place);
         ui::tooltip(chat.reads ? "Il terminale (Ctrl Maiusc D)" : "Leggi la chat (Ctrl Maiusc D)");
     }
@@ -1488,10 +1457,107 @@ void show_chat(Repo* r, u32 place, Room room) {
     }
     if (ui::icon_button(ui::Icon::Close, "close")) close_chat(slot);
     ui::tooltip(chat.claude ? "Chiude la chat" : "Chiude il terminale");
+}
+
+bool one_alone(const Repo& r) { return r.one || r.count == 1; } // its name is in the bar, and not over it again
+
+// Over all of them: their names, another one, and how they stand.
+void chats_bar(Repo* r, f32 width) {
+    const bool alone = one_alone(*r), notes = !repo_middle(*r);
+    ui::push_id(ui::make_id("chats_bar"));
+    ui::Style bar;
+    bar.dir = ui::Dir::Row;
+    bar.w = ui::grow();
+    bar.h = ui::px(k_header);
+    bar.pad = ui::Edges{0, 0, 3, 0};
+    bar.cross = ui::Align::Baseline;
+    bar.bg = ui::theme().surface;
+    ui::begin(bar, 0, "chats_bar");
+    if (notes) {
+        ui::Style pen;
+        pen.pad = ui::pad(3, 0);
+        ui::begin(pen, 0, "to_notes");
+        ui::icon_button(ui::Icon::Edit, k_beside);
+        ui::end();
+        ui::divider();
+    }
+    f32 left = 0;
+    if (r->count) left = chat_tabs(r, width - (notes ? 36.0f : 0.0f) - 62 - (alone ? 96.0f : 34.0f), alone);
+    ui::Style gap;
+    gap.w = ui::px(3);
+    ui::box(gap);
+    ui::icon_button(ui::Icon::Add, k_new_chat);
+    ui::icon_button(ui::Icon::Terminal, k_new_shell);
+    if (!alone || left <= 160 || chat_question(g.model.chats[r->chats[r->current]]).len || !chat_at_work(g.model.chats[r->chats[r->current]], true)) ui::spacer();
+    if (alone) {
+        ui::push_id(r->chats[r->current] + 1);
+        chat_tools(r, r->current, width);
+        ui::pop_id();
+    } else if (r->count) {
+        arrange_button(&g.model, r, arrangement_of(*r));
+    }
     ui::end();
-    if (taken.clicked && !g.far) {
-        if (clicked_twice(grip)) rename(slot);
-        else if (g.renaming != slot) go_to_chat(r, place);
+    ui::separator();
+    ui::pop_id();
+}
+
+void show_chat(Repo* r, u32 place, Room room) {
+    const bool all_of_it = room.height > 260; // or only the terminal: what was asked, and the foot, would leave it too little
+    const ui::Theme& t = ui::theme();
+    const u32 slot = r->chats[place];
+    Chat& chat = g.model.chats[slot];
+    ui::push_id(slot + 1);
+    const u64 id = ui::make_id("chat");
+    ui::Style column;
+    column.w = column.h = ui::grow();
+    ui::begin(column, id, "chat");
+
+    const Talk* talk = chat_talk(chat);
+    const Str question = chat_question(chat);
+    if (!one_alone(*r)) {
+        ui::Style head;
+        head.dir = ui::Dir::Row;
+        head.w = ui::grow();
+        head.h = ui::px(k_header);
+        head.pad = ui::Edges{k_chat_pad, 0, 3, 0};
+        head.gap = 8;
+        head.cross = ui::Align::Baseline;
+        head.bg = t.surface;
+        const u64 grip = ui::make_id("header"); // it is taken by its name, and put on another
+        const ui::Signal taken = ui::interact(grip);
+        if (taken.pressed) take(State::Moves::Chat, slot);
+        chat_menu(r, place); // (it follows the widget just before: here, not after the buttons)
+        ui::begin(head, grip, "chat_header");
+        ui::TextStyle name;
+        name.ellipsis = true;
+        name.font = t.font_medium;
+        name.size = 13.5f;
+        name.color = place == r->current ? t.text : t.text_muted;
+        if (!chat.claude) shell_sign();
+        if (g.rename_in_bar || !name_field(slot, false)) ui::text(chat_name(chat), name);
+        chat_state(chat, true, repo_color(r->color));
+        if (!question.len && chat_at_work(chat, false)) {
+            // (said)
+        } else if (all_of_it || room.width < 440 || (!question.len && !(talk && talk->asked[0]))) {
+            ui::spacer();
+        } else { // no room for a line of its own: here, where there is some
+            ui::Style rest;
+            rest.w = ui::grow();
+            rest.pad = ui::pad(4, 0);
+            ui::begin(rest, 0, "in_brief");
+            ui::TextStyle words;
+            words.ellipsis = true;
+            words.color_emoji = true;
+            words.color = question.len ? t.text : t.text_muted;
+            ui::text(question.len ? question : Str(talk->asked), words);
+            ui::end();
+        }
+        chat_tools(r, place, room.width);
+        ui::end();
+        if (taken.clicked && !g.far) {
+            if (clicked_twice(grip)) rename(slot);
+            else if (g.renaming != slot) go_to_chat(r, place);
+        }
     }
     const bool reads = chat.reads && chat.claude && chat.terminal;
     if (reads) { // it has all of this in its own place
@@ -1525,7 +1591,7 @@ void show_chat(Repo* r, u32 place, Room room) {
         ui::box(border, 0, "lit_border");
     }
     const bool takes = chat.terminal && !chat.ended && would_take(State::Moves::File, slot, ui::last_rect(id));
-    if (takes || !r->one) {
+    if (takes || !one_alone(*r)) {
         const bool onto = takes || would_take(State::Moves::Chat, slot, ui::last_rect(id)), moving = is_moving(State::Moves::Chat, slot);
         if (onto) {
             takes_veil(repo_color(r->color));
@@ -1819,7 +1885,7 @@ void frame(void*) {
         if (!with_files) find_light({});
         if (with_files) { // in a narrow window the chats come first
             // As wide as it was made, where there is room for the others.
-            const f32 most = room.width - 1 - k_least_beside * (r->beside && r->sheets ? 2.0f : 1.0f);
+            const f32 most = room.width - 1 - k_least_beside * (repo_middle(*r) ? 2.0f : 1.0f);
             const f32 its = max_of(min_of(g.model.explorer, most), k_least_files);
             explorer(&g.model, its);
             take_file(explorer_taken());
@@ -1830,7 +1896,7 @@ void frame(void*) {
             room.width -= its + 1;
         }
         const u64 other = ui::make_id("beside_border");
-        const bool with_beside = r->beside && r->sheets, both = with_beside && room.width >= 2 * k_least_beside;
+        const bool with_beside = repo_middle(*r), both = with_beside && room.width >= 2 * k_least_beside;
         f32 wide = 0;
         g.beside = {};
         if (with_beside) {
@@ -1843,7 +1909,7 @@ void frame(void*) {
             r->sheets->insert_at_pointer = for_them && g.for_notes.at_pointer;
             r->sheets->would_take = g.moves == State::Moves::File && g.far && beside_on_notes(*r);
             if (r->sheets->would_take) g.onto = k_the_notes;
-            g.beside = beside(&g.model, r, wide, to >= 0 ? chat_name(g.model.chats[r->chats[to]]) : Str(), g.model.editor);
+            g.beside = beside(&g.model, r, wide, to >= 0 ? chat_name(g.model.chats[r->chats[to]]) : Str(), g.model.editor, !with_files);
             g.for_notes.at_pointer = r->sheets->insert_at_pointer;
             if (for_them && !r->sheets->insert.len) g.for_notes.text[0] = 0; // it is in them
             if (g.beside.paste_other) paste_in_notes(*r);
@@ -1852,7 +1918,12 @@ void frame(void*) {
             if (g.beside.link.len) open_page_link(r, g.beside.link);
             if (g.beside.note.len) put_in_notes(r, g.beside.note);
             if (g.beside.outside) open_in_browser(is_site(*sheet_now(r->sheets)) ? sheet_now(r->sheets)->path : sheet_now(r->sheets)->text.path);
-            if (g.beside.close) turn_beside(r);
+            if (g.beside.history) {
+                if (sheet_now(r->sheets)->there) sheet_left(r->sheets, sheet_now(r->sheets));
+                r->git_file = false;
+                app::request_frame();
+            }
+            if (g.beside.close) r->git ? turn_git(r) : turn_beside(r);
             if (both)
                 if (const Drag* drag = border_line(other, true, wide, 0)) {
                     r->share = clamp(drag->before + drag->moved, k_least_beside, all - k_least_beside) / all;
@@ -1862,8 +1933,14 @@ void frame(void*) {
         }
         r->arranged = false;
         if (both || !with_beside) {
+            ui::Style side;
+            side.w = side.h = ui::grow();
+            ui::begin(side, 0, "chats_side");
+            chats_bar(r, room.width);
+            room.height -= k_header + 1;
             if (!r->count) empty_page("Nessuna chat in questo repository", k_new_chat, &k_resume);
             else show_repo(r, room);
+            ui::end();
         }
         ui::end();
     }

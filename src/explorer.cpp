@@ -18,6 +18,7 @@ constexpr f32 k_step = 16; // for each folder one is in
 
 char g_words[128] = "";
 bool g_searching = false, g_search_opens = false;
+u64 g_commits_of = 0;             // the repository whose files to commit were there at the last frame
 u64 g_search_from = 0;           // who had the keyboard before the search: it goes back there
 constexpr const char* k_tree = "File##tree";
 ui::ListState g_rows;
@@ -99,7 +100,7 @@ const char* change_name(Change c) {
 }
 
 // The one that is open in front, beside the chats: its name is heavier, wherever it is written.
-bool is_in_front(const Repo& r, Str path) { return r.beside && !r.git && r.sheets && path.len && str_eq(sheet_now(r.sheets)->path, path); }
+bool is_in_front(const Repo& r, Str path) { return repo_sheet(r) && path.len && str_eq(sheet_now(r.sheets)->path, path); }
 
 ui::Color name_color(const FileRow& row) {
     const ui::Theme& t = ui::theme();
@@ -585,7 +586,7 @@ void commit_told(Repo* r, ui::Color color) {
     ui::text(c ? c->subject : files_commit(r->files), title);
     ui::end();
     if (ui::icon_button(ui::Icon::Close, "all_files")) files_show_commit(r->files, {});
-    ui::tooltip("Torna a tutti i file");
+    ui::tooltip("Torna alle modifiche");
     ui::end();
     if (const char* said = c ? past_words(r->past, c->hash) : nullptr; said && said[0]) {
         ui::Style some;
@@ -630,6 +631,58 @@ void commit_told(Repo* r, ui::Color color) {
         if (s.clicked && ui::clipboard_set(c->hash)) ui::toast("Hash copiato");
         ui::end();
     }
+    ui::end();
+    ui::separator();
+}
+
+// The two things the panel is of: half of it each. `count`: what has changed, for git.
+bool side_tab(Str name, ui::Icon icon, u32 count, bool chosen, ui::Color color) {
+    const ui::Theme& t = ui::theme();
+    const u64 id = ui::make_id(name);
+    const ui::Signal s = ui::interact(id);
+    const ui::Focus f = ui::focusable(id);
+    const ui::Color ink = chosen ? t.text : gfx::mix(t.text_muted, t.text, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
+    ui::Style tab;
+    tab.dir = ui::Dir::Row;
+    tab.w = tab.h = ui::grow();
+    tab.main = ui::Align::Center;
+    tab.cross = ui::Align::Baseline;
+    tab.gap = 8;
+    tab.bg = chosen ? t.control : ui::Color{};
+    tab.ring = f.visible ? ui::Ring::Inside : ui::Ring::None;
+    ui::begin(tab, id, "side_tab");
+    ui::access_describe(AccessRole::TabItem, name, {}, static_cast<u16>(chosen ? Access_Selected : 0));
+    ui::icon(icon, ink, 14);
+    ui::TextStyle words;
+    words.color = ink;
+    if (chosen) words.font = t.font_medium;
+    ui::text(name, words);
+    if (count) ui::textf(ui::status_style(), "%u", count);
+    if (chosen) {
+        ui::Style line;
+        line.floating = true;
+        line.anchor_y = line.pivot_y = 1;
+        line.w = ui::pct(100);
+        line.h = ui::px(2);
+        line.bg = color;
+        ui::box(line, 0, "chosen");
+    }
+    ui::end();
+    return s.clicked || (f.keys && ui::key_struck(Key::Enter));
+}
+
+void side_tabs(Model* m, Repo* r, ui::Color color) {
+    ui::Style row;
+    row.dir = ui::Dir::Row;
+    row.w = ui::grow();
+    row.h = ui::px(33);
+    row.cross = ui::Align::Stretch;
+    ui::begin(row, 0, "side_tabs");
+    if (side_tab("File", ui::Icon::Folder, 0, !r->git, color)) repo_git(m, r, false);
+    ui::tooltip("I file del repository");
+    ui::divider();
+    if (side_tab("Git", ui::Icon::Branch, files_news(r->files).count, r->git, color)) repo_git(m, r, true);
+    ui::tooltip("Commit, storia e branch (Ctrl Maiusc G)");
     ui::end();
     ui::separator();
 }
@@ -722,7 +775,7 @@ void explorer_search_ends() {
 
 void explorer_search(const Repo& r) {
     search_opens(1);
-    const Sheet* sheet = r.beside && !r.git && r.sheets ? sheet_now(r.sheets) : nullptr;
+    const Sheet* sheet = repo_sheet(r) ? sheet_now(r.sheets) : nullptr;
     if (!sheet || !sheet->there || sheet->text.state != edit::DocState::Ready) return;
     const edit::Document& d = sheet->text;
     const u32 from = min_of(d.caret.at, d.caret.anchor), to = max_of(d.caret.at, d.caret.anchor);
@@ -839,13 +892,14 @@ void explorer(Model* m, f32 width) {
     }
     if (ui::icon_button(g_searching ? ui::Icon::Close : ui::Icon::Search, "find")) {
         g_searching = !g_searching;
+        if (g_searching) repo_git(m, r, false); // it is among the files
         g_search_from = 0;
         g_words[0] = 0;
         g_search_opens = g_searching;
         app::request_frame();
     }
     ui::tooltip(g_searching ? "Torna ai file" : "Cerca (Ctrl Maiusc P)");
-    if (!g_searching && !commit_on(*r)) {
+    if (!g_searching && !r->git) {
         if (ui::icon_button(ui::Icon::Collapse, "close_all")) folders_close(r->files);
         ui::tooltip("Chiude tutte le cartelle");
     }
@@ -872,11 +926,27 @@ void explorer(Model* m, f32 width) {
         if (g_where) ui::text(found_count(), ui::status_style());
         ui::end();
     }
-    if (!g_searching && commit_on(*r)) {
+    if (r->git && !files_in_git(r->files) && !files_reading(r->files)) repo_git(m, r, false); // it is no repository any more
+    if (!g_searching && files_in_git(r->files)) side_tabs(m, r, color);
+    // To commit; or, under here, what has been chosen in the history: from when git has said what it has touched.
+    const u64 commits_of = ui::make_id("commits");
+    const bool chosen = files_commit(r->files).len ? g_commits_of != commits_of || !files_commit_waits(r->files) : files_day(r->files) != nullptr;
+    g_commits_of = !g_searching && r->git && !chosen ? commits_of : 0;
+    if (g_commits_of) {
         files_find(r->files, {});
         find_light({});
         inside_stop();
-        commit_page(m, r, color);
+        g_has = false;
+        if (!commit_on(*r) && files_news(r->files).count) commit_begin(*r);
+        if (commit_on(*r)) {
+            commit_page(m, r, color);
+        } else if (!files_reading(r->files) && !files_news(r->files).count) {
+            ui::Style none;
+            none.pad = ui::Edges{14, 12, 14, 0};
+            ui::begin(none, 0, "none");
+            small_text("Niente da committare");
+            ui::end();
+        }
         ui::end();
         ui::pop_id();
         return;
@@ -911,7 +981,7 @@ void explorer(Model* m, f32 width) {
         ui::text(ui::frame_str(name), words);
         ui::spacer();
         if (ui::icon_button(ui::Icon::Close, "all_files")) files_show_day(r->files, 0);
-        ui::tooltip("Torna a tutti i file");
+        ui::tooltip("Torna alle modifiche");
         ui::end();
         ui::separator();
     } else if (!g_searching) {
@@ -948,7 +1018,10 @@ void explorer(Model* m, f32 width) {
         if (day) line_counts(day->added, day->removed);
         else if (!news.partial && !of_commit) line_counts(news.added, news.removed);
         if (commits) {
-            if (to_commit()) commit_open(*r);
+            if (to_commit()) {
+                repo_git(m, r, true);
+                commit_write(*r);
+            }
         }
         ui::end();
     }

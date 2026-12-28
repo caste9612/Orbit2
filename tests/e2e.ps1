@@ -213,6 +213,14 @@ if ($Round -eq 'again') {
     [void](ClickRow 'listitem "Modifiche: 1 file')
     Step 'its files are ticked' (Reads 'checkbox "misure\.cpp" \[ on' 5)
     PressOn set 'Messaggio' 'Le misure nuove'
+    [void](ClickRow 'listitem "misure\.cpp"')
+    Step 'one of them is seen in place of the history' ((Reads 'button "Storia"' 4) -and (Reads 'document "misure\.cpp"' 3) -and (Tree) -notmatch 'button "Fetch"')
+    Press 'Storia'
+    Step 'and the history comes back, with the message as it was' ((Reads 'button "Fetch"' 4) -and (Tree) -match 'edit "Messaggio" = "Le misure nuove"')
+    PressOn select 'File'
+    Step 'the files are all there' (Reads 'listitem "\.gitignore"' 4)
+    PressOn select 'Git'
+    Step 'and what was being prepared too' (Reads 'edit "Messaggio" = "Le misure nuove"' 4)
     Start-Sleep -Milliseconds 300
     Press 'Commit di un file'
     Step 'a commit' (Is 'log -1 --format=%s' 'Le misure nuove')
@@ -242,7 +250,7 @@ if ($Round -eq 'again') {
     Step 'and its changes are not' ((Mine) -ceq "a`nB`nc`nd`n" -and (Is 'diff HEAD --name-only' 'src/misure.cpp'))
     Ours commit -q -a -m "Le misure nuove`n`nCon il corpo."
 
-    Step 'made from outside, it is there again' (Reads 'listitem "Le misure nuove, prova' 6)
+    Step 'made from outside, it is there again' (Reads '(?s)\A(?=.*listitem "Le misure nuove, prova)(?!.*listitem "Modifiche)' 6) # (the row of what was not in a commit goes away, and those under it move up)
     [void](ClickRow 'listitem "I colori')
     [void](Reads 'text "Quelli della barra' 3)
     [void](ClickRow 'listitem "Le misure nuove' $true)
@@ -590,10 +598,10 @@ if ($Round -eq 'again') {
     [IO.File]::WriteAllText("$work\config\sessions\$PID.json", "{`"pid`":$PID,`"sessionId`":`"$busy`",`"status`":`"idle`"}")
     "repo $work\Misure`nchat $([guid]::NewGuid()) Prima`nchat $([guid]::NewGuid()) Seconda`nrepo $work\Altro`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
     # (The dialogs of the past and of the settings are left with Esc, first.)
-    # Two clicks on the name, and another is written; its header is taken and Esc leaves it there; its header is put on the other chat; the old one is found by a word; with
+    # Two clicks on the name in the bar, and another is written; its header is taken and Esc leaves it there; its header is put on the other chat; the old one is found by a word; with
     # the arrows from there to the large one and back; the first repository is put after the second.
     Run @('--wait', '900', '--click', '300,57', '--click', '300,57', '--wait', '200', '--type', 'I turni', '--key', 'Enter', '--wait', '300',
-        '--hold', '300,57,1000,300', '--key', 'Escape', '--wait', '100', '--click', '300,300', '--wait', '100', '--drag', '300,57,1000,300', '--wait', '300', '--key', 'Ctrl+Shift+R', '--wait', '300', '--type', 'zz', '--key', 'Escape', '--wait', '100', '--key', 'Ctrl+Comma', '--wait', '200', '--key', 'Escape', '--wait', '100',
+        '--hold', '300,92,1000,300', '--key', 'Escape', '--wait', '100', '--click', '300,300', '--wait', '100', '--drag', '300,92,1000,300', '--wait', '300', '--key', 'Ctrl+Shift+R', '--wait', '300', '--type', 'zz', '--key', 'Escape', '--wait', '100', '--key', 'Ctrl+Comma', '--wait', '200', '--key', 'Escape', '--wait', '100',
         '--key', 'Ctrl+Shift+R', '--wait', '700', '--type', 'vecchia data', '--wait', '2500', '--key', 'Enter', '--wait', '900',
         '--key', 'Alt+Left', '--wait', '200', '--key', 'Alt+Right', '--wait', '200', '--drag', '200,18,400,18', '--wait', '700') 'names and places' 4.2 -lookFor '(?s)\A(?!.*nessuno cerca).*listitem "Quella vecchia' # (written in the same instant: either may come first)
     Check 'the conversations of the past are in the list, those that answer' ($tree -match 'listitem "Quella vecchia, adesso"' -and $tree -notmatch 'nessuno cerca')
@@ -612,14 +620,14 @@ if ($Round -eq 'again') {
 } elseif ($Round -eq 'files') {
     # From the tree: without a chat, which would write files of its own. The rows: build, src, and what is in src.
     "repo $work\Misure`nbeside 500 open`nfile src/misure.cpp`nsheet 1`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
-    $src = '60,136'; $first = '307,91'
-    Run @('--wait', '1500', '--right-click', $src, '--wait', '200', '--click', '100,173', '--wait', '500', '--type', 'nuovo.txt', '--key', 'Enter', '--wait', '900', '--type', 'ciao', '--wait', '300', '--click', '60,500', '--wait', '900') 'a new file' 3.4 -lookFor 'nuovo\.txt'
+    $src = '60,170'; $first = '307,91'
+    Run @('--wait', '1500', '--right-click', $src, '--wait', '200', '--click', '100,207', '--wait', '500', '--type', 'nuovo.txt', '--key', 'Enter', '--wait', '900', '--type', 'ciao', '--wait', '300', '--click', '60,500', '--wait', '900') 'a new file' 3.4 -lookFor 'nuovo\.txt'
     Check 'a file is made in the folder, and one writes in it' ((Test-Path "$work\Misure\src\nuovo.txt") -and [IO.File]::ReadAllText("$work\Misure\src\nuovo.txt") -ceq 'ciao')
     Check 'it is in the tree, and open' ($tree -match 'listitem "nuovo\.txt" \[[^\]]*selected' -and $tree -match 'tab "nuovo\.txt"')
     if ($failed) { $tree }
 
     # The file that is open has another name, with something in it that was not saved yet.
-    Run @('--wait', '1500', '--click', $src, '--wait', '600', '--click', '450,57', '--wait', '300', '--click', $first, '--type', 'Z', '--key', 'Ctrl+Plus', '--key', 'Ctrl+Plus', '--key', 'Ctrl+Minus', '--click', '90,160', '--wait', '300', '--key', 'F2', '--type', 'altra', '--key', 'Enter', '--wait', '1200') 'another name' 4.2
+    Run @('--wait', '1500', '--click', $src, '--wait', '600', '--click', '450,57', '--wait', '300', '--click', $first, '--type', 'Z', '--key', 'Ctrl+Plus', '--key', 'Ctrl+Plus', '--key', 'Ctrl+Minus', '--click', '90,194', '--wait', '300', '--key', 'F2', '--type', 'altra', '--key', 'Enter', '--wait', '1200') 'another name' 4.2
     $names = (Get-ChildItem "$work\Misure\src" | ForEach-Object Name) -join ' '
     Check 'the file has another name, and what was being written' ($names -ceq 'altra.cpp nuovo.txt' -and [IO.File]::ReadAllText("$work\Misure\src\altra.cpp") -ceq "Za`nB`nc`nd`n")
     Check 'the sheet that was open has gone with it' ($tree -match 'tab "altra\.cpp"' -and $tree -notmatch 'tab "misure\.cpp"')
@@ -653,11 +661,11 @@ if ($Round -eq 'again') {
     [IO.File]::WriteAllText("$work\Misure\uno.txt", "uno`n    e buongiorno a te`n")
 
     # Opened from the tree with an Enter: which is not written, neither in it nor in the one that was there before.
-    Run @('--wait', '1500', '--click', $src, '--wait', '600', '--click', '90,160', '--wait', '300', '--key', 'Down', '--key', 'Down', '--key', 'Enter', '--wait', '700', '--type', 'E', '--wait', '200', '--click', '60,600', '--wait', '900') 'an Enter in the tree'
+    Run @('--wait', '1500', '--click', $src, '--wait', '600', '--click', '90,194', '--wait', '300', '--key', 'Down', '--key', 'Down', '--key', 'Enter', '--wait', '700', '--type', 'E', '--wait', '200', '--click', '60,600', '--wait', '900') 'an Enter in the tree'
     Check 'an Enter in the tree opens a file, and is not written in one' ([IO.File]::ReadAllText("$work\Misure\src\nuovo.txt") -ceq 'Eciao' -and [IO.File]::ReadAllText("$work\Misure\src\altra.cpp") -ceq "Za`nB`nc`nd`n" -and [IO.File]::ReadAllText("$work\Misure\uno.txt") -ceq "uno`n    e buongiorno a te`n")
 
     # Thrown away: the bin has it, and it is taken out of there again.
-    Run @('--wait', '1500', '--click', $src, '--wait', '600', '--click', '90,208', '--wait', '300', '--key', 'Delete', '--wait', '400', '--key', 'Enter', '--wait', '1500') 'a file is thrown away'
+    Run @('--wait', '1500', '--click', $src, '--wait', '600', '--click', '90,242', '--wait', '300', '--key', 'Delete', '--wait', '400', '--key', 'Enter', '--wait', '1500') 'a file is thrown away'
     Check 'a file goes, and the others stay' (-not (Test-Path "$work\Misure\src\nuovo.txt") -and (Test-Path "$work\Misure\src\altra.cpp"))
     $bin = (New-Object -ComObject Shell.Application).NameSpace(10)
     $ours = @($bin.Items() | Where-Object { $_.ExtendedProperty('System.Recycle.DeletedFrom') -eq "$work\Misure\src" })
@@ -819,10 +827,10 @@ if ($Round -eq 'again') {
     $runs = @('--wait', '600', '--key', 'Ctrl+Shift+T', '--wait', '5000', '--type', 'ping -n 60 127.0.0.1', '--key', 'Enter', '--wait', '2000')
     Run ($runs + @('--click', $close, '--wait', '1500')) 'a shell runs something' 7 -lookFor 'sta girando: si ferma'
     Check 'closing it asks, and says what would stop' ($tree -match 'Chiudere il terminale' -and $tree -match '(?i)ping sta girando: si ferma')
-    Check 'and it has the name of that' ($tree -match '(?i)text "ping"')
+    Check 'and it has the name of that' ($tree -match '(?i)tab "ping"')
     "repo $work\Misure`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
-    Run ($runs + @('--click', $close, '--wait', '400', '--key', 'Escape', '--wait', '300', '--key', 'Ctrl+C', '--wait', '2500')) 'what it runs is stopped' 9.5 -lookFor 'text "Terminale"'
-    Check 'stopped with Ctrl+C it is a terminal again' ($tree -match 'text "Terminale"')
+    Run ($runs + @('--click', $close, '--wait', '400', '--key', 'Escape', '--wait', '300', '--key', 'Ctrl+C', '--wait', '2500')) 'what it runs is stopped' 9.5 -lookFor 'tab "Terminale"'
+    Check 'stopped with Ctrl+C it is a terminal again' ($tree -match 'tab "Terminale"')
     "repo $work\Misure`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
     Run @('--wait', '600', '--key', 'Ctrl+Shift+T', '--wait', '5000', '--click', $close, '--wait', '900') 'one that runs nothing closes'
     Check 'and at its prompt it closes at once' ([IO.File]::ReadAllText("$work\data\session.txt") -notmatch '(?m)^shell')
@@ -840,8 +848,8 @@ if ($Round -eq 'again') {
 
     # One that has ended goes on with an Enter, that is not written in it.
     Remove-Item "$work\config\sessions\*.json"
-    Run @('--wait', '3000', '--click', $chat, '--wait', '200', '--key', 'Ctrl+D', '--wait', '3000', '--key', 'Enter', '--wait', '3500') 'it ends, and goes on' 4 -lookFor 'text "finita"'
-    Check 'a chat whose program has ended says so, and offers to go on' ($tree -match 'text "finita"' -and $tree -match 'button "Riprendi"')
+    Run @('--wait', '3000', '--click', $chat, '--wait', '200', '--key', 'Ctrl+D', '--wait', '3000', '--key', 'Enter', '--wait', '3500') 'it ends, and goes on' 4 -lookFor 'tab "Prova del titolo, finita"'
+    Check 'a chat whose program has ended says so, and offers to go on' ($tree -match 'tab "Prova del titolo, finita"' -and $tree -match 'button "Riprendi"')
     Check 'and an Enter is enough' (@(Get-ChildItem "$work\config\sessions\*.json").Count -eq 2 -and @(Get-ChildItem "$work\config\projects" -Recurse -Filter '*.jsonl').Count -eq 1 -and (Typed) -ceq 'x')
 
     # A file that falls on a chat is written there; a folder is opened.

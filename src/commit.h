@@ -36,7 +36,7 @@ struct Commit {
 };
 
 const Commit& commit_now();
-bool commit_on(const Repo& r); // its explorer shows it, in place of the tree
+bool commit_on(const Repo& r); // it is of that one
 constexpr i32 k_chat_here = -3; // the one the user is in
 void commit_begin(const Repo& r, i32 chat = k_chat_here); // the files of that one are ticked; -1: those of none
 void commit_end();

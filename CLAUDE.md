@@ -111,7 +111,7 @@ $s = 0; [void](Add-Type -PassThru -Name Q -Namespace T -MemberDefinition '[DllIm
   percorso c'è quasi sempre già: `str_…` e `path_…` in `core/text.h`.
 - **Le novità di aspetto si mostrano con poche figure ferme**, su forme già note, senza niente che chieda una
   legenda. La base sono le sei figure della tavola 32. Le tavole sono pagine in
-  `D:\Progetti\Github\Celere\design` (`proposte-NN.html`; la prossima è la 47), e non si registrano in git.
+  `D:\Progetti\Github\Celere\design` (`proposte-NN.html`; la prossima è la 48), e non si registrano in git.
 - **Mai avviare `claude` in una prova:** consuma. C'è `tests/fake-claude.ps1`, con una `CLAUDE_CONFIG_DIR` fatta apposta.
 - **Le chat aperte sono lavoro dell'utente.** `preview` chiude la finestra aperta prima, e con lei le chat che
   ci girano dentro: non si rilancia senza chiederlo («Per cominciare», sopra).
@@ -120,7 +120,7 @@ $s = 0; [void](Add-Type -PassThru -Name Q -Namespace T -MemberDefinition '[DllIm
   solo se lì c'era proprio quello di prima, e solo come testo. Un file del disco si apre nel browser solo dal suo menu.
 - **Dei file di Claude si legge solo ciò che serve:** `sessions/<processo>.json` e, delle chat aperte, l'ultimo turno
   della conversazione (che cosa è stato chiesto, che cosa ha detto o domandato, quali file). Delle altre conversazioni dello stesso repository
-  il nome e l'ultima richiesta, e solo quando l'utente apre «Riprendi una chat». Mentre è aperto «Da committare», delle chat del repository
+  il nome e l'ultima richiesta, e solo quando l'utente apre «Riprendi una chat». Mentre è in vista ciò che c'è da committare, delle chat del repository
   si legge la conversazione intera, ma solo i nomi dei file che hanno scritto (`wrote_line`). Niente ne esce né si salva. I file `.key` accanto e le
   credenziali non si aprono mai.
 - **Un file dell'utente non si copre mai senza che lo dica:** ciò che si salva da sé passa per `document_save(d, true)`, e ciò che non
@@ -140,7 +140,7 @@ $s = 0; [void](Add-Type -PassThru -Name Q -Namespace T -MemberDefinition '[DllIm
 
 ```
 app.cmake              che cos'è l'applicazione: nome, titolo, versione, icona, file sorgente
-src/main.cpp           l'interfaccia: la barra con i repository, le chat, le domande
+src/main.cpp           l'interfaccia: la barra con i repository, quella delle chat, le chat, le domande
 src/chats.*            i repository aperti e le loro chat: avvio, stato, ripresa, ciò che si salva
 src/claude_files.*     che cosa si legge dei file di Claude Code (solo testo: si prova senza finestra)
 src/talk.*             l'ultimo turno di una conversazione: la richiesta, i file, che cosa ha detto e se domanda qualcosa (solo testo)
@@ -163,16 +163,16 @@ src/git_start.*        git, avviato in una cartella
 src/git_news.*         ciò che dice git, letto (solo testo)
 src/days.*             che cosa è cambiato, giorno per giorno: la storia di git, letta (solo testo)
 src/git_log.*          i commit, chiesti a git quando l'ultimo è un altro
-src/explorer.*         il pannello a sinistra: i file, o quelli del giorno o del commit scelto
+src/explorer.*         il pannello a sinistra: i file, o Git: ciò che c'è da committare, o i file del giorno o del commit scelto nella storia
 src/commit.*           ciò che c'è da mettere in un commit, chat per chat, le spunte, e git avviato un passo dopo l'altro; commit_rows.cpp è la parte di solo testo
-src/commit_page.*      lo stesso, nel pannello a sinistra, al posto dell'albero
+src/commit_page.*      come si vede, nel pannello a sinistra quando è su Git
 src/wrote.*            quale chat ha scritto un file per ultima, dall'inizio delle conversazioni; wrote_line.cpp è la parte di solo testo
 src/lines_in.h         le righe nuove di un file che cresce
 src/trial.*            quale comando è una prova, e com'è finita da ciò che ha scritto (solo testo): se non si capisce non lo dice, mai un verde falso
-src/beside.*           il pannello in mezzo: gli appunti, git e i file aperti
+src/beside.*           il pannello in mezzo: gli appunti e i file aperti; con Git la storia, o un file sopra di lei (`repo_history`, `repo_sheet` in chats.h)
 src/graph.*            la storia letta: linee, colori, branch uniti, dove va ogni riga e la mappa (solo testo e numeri)
 src/past.*             la stessa, chiesta a git per ogni repository: branch, commit, quante righe, le parole di uno
-src/past_page.*        la scheda «Git»: la storia, la ricerca, il tasto destro su un commit
+src/past_page.*        la storia, in mezzo quando a sinistra c'è Git: la ricerca, il tasto destro su un commit
 src/map_page.*         la mappa dei branch, al suo posto
 src/git_hands.*        i gesti: Push, Pull, Undo, Revert, Merge…, uno alla volta, e tornare indietro
 src/git_signs.*        i colori dei branch, chi ha fatto un commit, la targa di un branch o di una versione
@@ -186,7 +186,7 @@ src/site_address.*     un indirizzo di questo PC (localhost), che si apre accant
 src/link_path.*        dove porta un collegamento scritto in un file (solo testo)
 src/notes.*            quale pezzo degli appunti va alla chat (solo testo)
 src/signs.*            i segni, uguali dappertutto: colori, targa, chi lavora, tipo di file
-src/arranging.*        il disegno in alto e la scelta di come stanno le chat di un repository
+src/arranging.*        il disegno nella barra delle chat, e la scelta di come stanno
 src/layout.*           quante colonne di chat, quante in ognuna, e quale sta accanto a quale
 src/session.*          ciò che era aperto, come testo
 src/scene.*            stati inventati, per le fotografie
