@@ -1,6 +1,6 @@
 {
   "nome": "Orbit 2",
-  "adesso": "Git, tutto da qui: la storia con i suoi branch, la mappa, Push e Pull, Revert di un commit o di un pezzo, e \u00abAnnulla\u00bb dopo ogni gesto. Da provare per primi: la scheda \u00abGit\u00bb (Ctrl+Maiusc+G), l'occhio sull'intestazione di una chat, un clic su localhost in un terminale. Il prossimo pezzo: in fondo a ogni chat, se ci\u00f2 che ha fatto funziona (tavola 43, la prima).",
+  "adesso": "In fondo a ogni chat, e in \u00abTutte le chat\u00bb: se ci\u00f2 che ha fatto funziona, cio\u00e8 com'\u00e8 finita l'ultima prova e se da allora ha scritto altro. Da provare per primi: la scheda \u00abGit\u00bb (Ctrl+Maiusc+G), l'occhio sull'intestazione di una chat, un clic su localhost in un terminale.",
   "versioni": [
     { "numero": "0.1.0", "commit": "9be0712", "cosa": "Repository e chat affiancate", "stato": "approvata" },
     { "numero": "0.2.0", "commit": "ccd473c", "cosa": "L'explorer a colori, il terminale \u00aba filo\u00bb", "stato": "approvata" },
@@ -44,7 +44,8 @@
     { "numero": "0.22.0", "commit": "30f3b04", "cosa": "Mentre si legge una chat si vede che comando sta girando; ci\u00f2 che si stava scrivendo resta alla riapertura", "stato": "da-provare", "schermata": "leggi" },
     { "numero": "0.23.0", "commit": "fdaf4d6", "cosa": "Claude si ferma da dove si legge, con il quadratino o Esc; un file con altri a capo non \u00e8 pi\u00f9 tutto rosso e verde", "stato": "da-provare", "schermata": "leggi" },
     { "numero": "0.24.0", "commit": "88d2a14", "cosa": "Git, tutto da qui: la storia con i suoi branch, la mappa, Push e Pull, Undo, Amend e Revert, un pezzo di file rimesso com'era, e \u00abAnnulla\u00bb dopo ogni gesto", "stato": "da-provare", "schermata": "git" },
-    { "numero": "0.24.1", "commit": "41c611f", "cosa": "Cercando, una maiuscola accentata vale come la minuscola; nell'albero file2 viene prima di file10", "stato": "da-provare", "schermata": "git" }
+    { "numero": "0.24.1", "commit": "41c611f", "cosa": "Cercando, una maiuscola accentata vale come la minuscola; nell'albero file2 viene prima di file10", "stato": "da-provare", "schermata": "git" },
+    { "numero": "0.25.0", "commit": "2627ec2", "cosa": "Se ci\u00f2 che ha fatto funziona: com'\u00e8 finita l'ultima prova, in fondo alla chat", "stato": "da-provare", "schermata": "prove" }
   ],
   "parti": [
     {
@@ -392,6 +393,12 @@
           "decisione": "\u00abTutte quelle azioni che scorrono non mi sembrano utili\u00bb: solo ci\u00f2 che dura, una cosa alla volta",
           "schermate": ["esegue", "esegue-una", "esegue-tutte"], "prove": ["e2e helpers", "test_talk"],
           "filo": [ { "scena": "esegue", "misura": "1500x860", "ritaglio": ["chat_header#0"], "gesto": "Accanto al nome" }, { "scena": "esegue", "misura": "1500x860", "azioni": "--key Ctrl+Shift+A", "ritaglio": ["chat_row#1", "chat_row#3"], "gesto": "In tutte le chat" } ] },
+        { "id": "att-funziona", "nome": "Se funziona", "da": "0.25.0", "stato": "da-provare",
+          "cosa": "In fondo alla chat, com'\u00e8 finita l'ultima prova: \u00abProve passate\u00bb, \u00abProve rosse\u00bb, e \u00abDa riprovare\u00bb se da allora ha scritto altro. Di una compilazione: \u00abCompila\u00bb, \u00abNon compila\u00bb. Se nella chat non c'\u00e8 mai stata una prova non compare niente; se non si capisce com'\u00e8 finita, resta com'era. Restando sul segno: quale comando, e quando.",
+          "decisione": "Tavola 43, la prima: in fondo alla chat",
+          "schermate": ["prove", "prove-quando", "tutte"], "prove": ["e2e tries", "test_trial", "test_talk"],
+          "codice": ["src/trial.*"],
+          "filo": [ { "scena": "prove", "misura": "1500x620", "ritaglio": ["chat_footer#0"], "taglio": [0.6, 0, 1, 1], "gesto": "Passate" }, { "scena": "prove", "misura": "1500x620", "ritaglio": ["chat_footer#1"], "taglio": [0.4, 0, 1, 1], "gesto": "Poi ha scritto altro" }, { "scena": "prove", "misura": "1500x620", "ritaglio": ["chat_footer#2"], "taglio": [0.4, 0, 1, 1], "gesto": "Non passate" }, { "scena": "tutte", "misura": "1500x860", "ritaglio": ["chat_row#2"], "gesto": "In tutte le chat" } ] },
         { "id": "att-mappa", "nome": "Questa mappa, dentro Orbit", "stato": "idea", "cosa": "Per ogni repository. Quando una chat tocca un file, si accende la funzione a cui appartiene." }
       ]
     },
