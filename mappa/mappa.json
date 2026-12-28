@@ -32,7 +32,8 @@
     { "numero": "0.12.0", "commit": "9267505", "cosa": "Razor, Svelte, Rust e gli altri a colori; in una pagina si cerca", "stato": "da-provare", "schermata": "razor" },
     { "numero": "0.13.0", "commit": "46e0f43", "cosa": "Un disegno SVG si guarda, da solo e in una pagina", "stato": "da-provare", "schermata": "disegno" },
     { "numero": "0.13.1", "commit": "9d4f69f", "cosa": "Le pagine si leggono meglio in poco spazio, e le loro immagini seguono i file", "stato": "da-provare", "schermata": "pagina" },
-    { "numero": "0.13.2", "commit": "d536af7", "cosa": "Le tabelle nella colonna stretta non spezzano le parole", "stato": "da-provare", "schermata": "pagina" }
+    { "numero": "0.13.2", "commit": "d536af7", "cosa": "Le tabelle nella colonna stretta non spezzano le parole", "stato": "da-provare", "schermata": "pagina" },
+    { "numero": "0.14.0", "commit": "e81a69f", "cosa": "Le righe lunghe del codice vanno a capo con Alt+Z", "stato": "da-provare", "schermata": "righe-a-capo" }
   ],
   "parti": [
     {
