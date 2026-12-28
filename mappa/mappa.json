@@ -40,7 +40,8 @@
     { "numero": "0.18.0", "commit": "a2905d9", "cosa": "Si registra dall'explorer, chat per chat; i siti di questo PC si aprono accanto", "stato": "da-provare", "schermata": "registra" },
     { "numero": "0.19.0", "commit": "0b2bcb1", "cosa": "Una chat si legge a tappe, dall'inizio, e le si risponde da l\u00ec", "stato": "da-provare", "schermata": "leggi" },
     { "numero": "0.20.0", "commit": "da5e8a9", "cosa": "Le righe tolte, in rosso tra le altre, mentre si registra", "stato": "da-provare", "schermata": "registra" },
-    { "numero": "0.21.0", "commit": "5b83797", "cosa": "Si risponde da dove si legge, su pi\u00f9 righe; il tasto destro copia o mette negli appunti", "stato": "da-provare", "schermata": "leggi-scrive" }
+    { "numero": "0.21.0", "commit": "5b83797", "cosa": "Si risponde da dove si legge, su pi\u00f9 righe; il tasto destro copia o mette negli appunti", "stato": "da-provare", "schermata": "leggi-scrive" },
+    { "numero": "0.22.0", "commit": "30f3b04", "cosa": "Mentre si legge una chat si vede che comando sta girando; ci\u00f2 che si stava scrivendo resta alla riapertura", "stato": "da-provare", "schermata": "leggi" }
   ],
   "parti": [
     {
