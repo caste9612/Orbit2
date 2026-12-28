@@ -36,7 +36,8 @@
     { "numero": "0.14.0", "commit": "e81a69f", "cosa": "Le righe lunghe del codice vanno a capo con Alt+Z", "stato": "da-provare", "schermata": "righe-a-capo" },
     { "numero": "0.14.1", "commit": "71f4497", "cosa": "Un file tutto su una riga ha tutti i suoi colori", "stato": "da-provare", "schermata": "righe-a-capo" },
     { "numero": "0.15.0", "commit": "6b18f0a", "cosa": "Un HTML si apre come nel browser", "stato": "da-provare", "schermata": "html" },
-    { "numero": "0.16.0", "commit": "6e9f249", "cosa": "Nella pagina si indica un punto alla chat, e si corregge il testo", "stato": "da-provare", "schermata": "html-indica" }
+    { "numero": "0.16.0", "commit": "6e9f249", "cosa": "Nella pagina si indica un punto alla chat, e si corregge il testo", "stato": "da-provare", "schermata": "html-indica" },
+    { "numero": "0.18.0", "commit": "a2905d9", "cosa": "Si registra dall'explorer, chat per chat; i siti di questo PC si aprono accanto", "stato": "da-provare", "schermata": "registra" }
   ],
   "parti": [
     {
@@ -216,10 +217,10 @@
           "schermate": ["html-indica"], "prove": ["test_html_place", "e2e touches"], "codice": ["src/html_place.*", "src/html_hands.h"],
           "filo": [ { "scena": "indica", "misura": "1500x860", "azioni": "--frames 12", "ritaglio": ["beside"], "gesto": "Il mirino in fondo, e il pezzo" },
                     { "scena": "indica", "misura": "1500x860", "azioni": "--click @sheet_tab#0:40 --frames 12", "ritaglio": ["beside"], "gesto": "Un clic: \u00e8 negli appunti" } ] },
-        { "id": "file-html-siti", "nome": "Vedere i siti in sviluppo", "da": "0.17.0", "stato": "da-provare",
+        { "id": "file-html-siti", "nome": "Vedere i siti in sviluppo", "da": "0.18.0", "stato": "da-provare",
           "cosa": "Un clic su un indirizzo di questo PC (localhost:4200) nel terminale, e il sito si apre accanto alla chat. Dentro si naviga; in fondo c'\u00e8 dove si \u00e8, con indietro, ricarica (F5) e il mirino. Se il server non c'\u00e8 ancora lo dice, e la pagina arriva da sola quando parte. Gli indirizzi di altri vanno nel browser.",
           "decisione": "Tavola 42, figura C1, scelta senza l'utente: l'altra \u00e8 un indirizzo da scrivere (C2)",
-          "schermate": ["html-sito"], "prove": ["test_site_address", "e2e sites"], "codice": ["src/site_address.*", "src/html.*"],
+          "comandi": ["k_again"], "schermate": ["html-sito"], "prove": ["test_site_address", "e2e sites"], "codice": ["src/site_address.*", "src/html.*"],
           "filo": [ { "scena": "sito", "misura": "1500x860", "azioni": "--frames 12", "ritaglio": ["beside"], "gesto": "Clic sull'indirizzo, nel terminale" } ] },
         { "id": "file-html-ritocca", "nome": "Ritoccare il testo nella pagina", "da": "0.16.0", "stato": "da-provare",
           "cosa": "Due clic su una frase e la si corregge l\u00ec. Invio la scrive nel file, Esc la lascia com'era, Ctrl+Z la riprende. Nel file cambiano solo quelle lettere. Un testo che lo scrive uno script non si tocca, e lo dice.",
@@ -432,12 +433,12 @@
         { "id": "git-modifiche", "nome": "Vedere che cosa c'\u00e8 da registrare", "da": "0.18.0", "stato": "da-provare",
           "cosa": "\u00abRegistra\u00bb in fondo all'explorer, o Ctrl+Maiusc+K: i file cambiati, chat per chat, anche quelli scritti giorni fa. In fondo quelli di nessuna chat. Un clic apre il file sulla prima modifica, e lo si pu\u00f2 ancora correggere.",
           "decisione": "Tavola 40, la prima delle tre",
-          "comandi": ["k_commit"], "schermate": ["registra", "registra-2x"], "prove": ["e2e commits", "test_commit"], "codice": ["src/commit.*", "src/commit_page.*", "src/wrote.*"],
+          "comandi": ["k_commit"], "schermate": ["registra", "registra-2x"], "prove": ["e2e commits", "test_commit"], "codice": ["src/commit.*", "src/commit_page.*", "src/wrote.*", "src/wrote_line.*", "src/lines_in.*"],
           "filo": [ { "scena": "file", "ritaglio": ["explorer_footer"], "gesto": "In fondo all'explorer" }, { "scena": "file", "azioni": "--key Ctrl+Shift+K", "ritaglio": ["explorer"], "gesto": "Chat per chat" } ] },
         { "id": "git-commit", "nome": "Fare un commit", "da": "0.18.0", "stato": "da-provare",
           "cosa": "I file della chat in cui sei hanno gi\u00e0 la spunta, e il messaggio \u00e8 il suo nome: lo cambi, o premi Invio. Il nome di un'altra chat spunta tutti i suoi. Entra solo ci\u00f2 che ha la spunta. Se git o una prova del repository lo rifiuta, si legge perch\u00e9 e non si perde niente.",
           "decisione": "Tavola 40, la prima delle tre. Niente push: un commit resta su questo PC",
-          "schermate": ["registra"], "prove": ["e2e commits", "test_commit"], "codice": ["src/commit.*", "src/git_start.*"],
+          "schermate": ["registra"], "prove": ["e2e commits", "test_commit"], "codice": ["src/commit.*", "src/commit_rows.*", "src/git_start.*"],
           "filo": [ { "scena": "file", "azioni": "--key Ctrl+Shift+K", "ritaglio": ["commit_foot"], "margine": 6, "gesto": "Il messaggio, e Invio" }, { "scena": "file", "azioni": "--key Ctrl+Shift+K --click 80,201", "ritaglio": ["commit_list", "commit_foot"], "gesto": "Un clic sul nome dell'altra chat" } ] },
         { "id": "git-storia", "nome": "La storia", "stato": "da-fare", "cosa": "I commit uno per uno, e i branch. Che cosa \u00e8 cambiato ogni giorno c'\u00e8 gi\u00e0, in \u00abGiorni\u00bb." }
       ]
