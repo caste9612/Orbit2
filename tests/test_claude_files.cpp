@@ -8,7 +8,7 @@ namespace {
 constexpr const char* k_id = "5f0c1a2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b";
 ClaudeNote read(const char* status) {
     char json[400];
-    format(json, sizeof(json), "{\"pid\":18868,\"sessionId\":\"%s\",\"cwd\":\"D:\\\\Progetti\\\\Misure\",\"peerFeatures\":[\"status\",\"x\"],\"status\":\"%s\"}", k_id, status);
+    format(json, sizeof(json), "{\"pid\":18868,\"sessionId\":\"%s\",\"cwd\":\"D:\\\\Progetti\\\\Citt\\u00e0\",\"startedAt\":1798495200123,\"peerFeatures\":[\"status\",\"x\"],\"status\":\"%s\"}", k_id, status);
     ClaudeNote note;
     CHECK(claude_note_read(json, &note));
     return note;
@@ -22,6 +22,13 @@ TEST(note_says_what_a_chat_does) {
     CHECK(read("idle").doing == Doing::Resting);
     CHECK(read("waiting").doing == Doing::Asking);
     CHECK(read("").doing == Doing::Unknown);
+}
+
+TEST(note_says_where_and_since_when) {
+    const ClaudeNote note = read("busy");
+    CHECK(str_eq(note.folder, "D:\\Progetti\\Citt\xC3\xA0") && note.started == 1798495200);
+    ClaudeNote bare;
+    CHECK(claude_note_read("{\"sessionId\":\"5f0c1a2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b\"}", &bare) && !bare.folder[0] && !bare.started);
 }
 
 TEST(note_half_written_is_not_read) {

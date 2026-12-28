@@ -117,17 +117,17 @@ u32 wrote_update(const Model& m, const Repo& r, u32 now) {
         g.arena = arena;
         g.turn = turn;
         format(g.repository, sizeof(g.repository), "%s", r.folder);
-        char folder[256];
-        if (claude_folder_name(r.folder, folder, sizeof(folder)))
-            for (u32 i = 0; i < r.count; ++i) {
-                const Chat& chat = m.chats[r.chats[i]];
-                if (!chat.claude || !chat.session[0]) continue;
-                Reader& reader = g.readers[g.count++];
-                reader.chat = r.chats[i];
-                format(reader.session, sizeof(reader.session), "%s", chat.session);
-                format(reader.path, sizeof(reader.path), "%s/projects/%s/%s.jsonl", m.config, folder, chat.session);
-                format(reader.helpers, sizeof(reader.helpers), "%s/projects/%s/%s/subagents", m.config, folder, chat.session);
-            }
+        for (u32 i = 0; i < r.count; ++i) {
+            const Chat& chat = m.chats[r.chats[i]];
+            char folder[256];
+            if (!chat.claude || !chat.session[0]) continue;
+            Reader& reader = g.readers[g.count++];
+            reader.chat = r.chats[i];
+            format(reader.session, sizeof(reader.session), "%s", chat.session);
+            if (!claude_folder_name(chat_folder(r, chat), folder, sizeof(folder))) continue; // (its files are not found, then)
+            format(reader.path, sizeof(reader.path), "%s/projects/%s/%s.jsonl", m.config, folder, chat.session);
+            format(reader.helpers, sizeof(reader.helpers), "%s/projects/%s/%s/subagents", m.config, folder, chat.session);
+        }
     }
     g.now = now;
     g.going = true;

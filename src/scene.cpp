@@ -364,6 +364,10 @@ void scene_make(Model* m, Str name) {
     const bool all = str_eq(name, "tutte"), days = str_eq(name, "git") || str_eq(name, "commit"), notes = str_eq(name, "appunti"), picture = str_eq(name, "immagine"),
                page = str_eq(name, "pagina"), razor = str_eq(name, "razor"), drawing = str_eq(name, "disegno"), html = str_eq(name, "html") || str_eq(name, "indica") || str_eq(name, "ritocca") || str_eq(name, "sito"),
                file = str_eq(name, "file") || str_eq(name, "scontro") || picture || page || razor || drawing || html, many = str_eq(name, "tanti"), runs = str_eq(name, "esegue"), tried = str_eq(name, "prove"), reads = str_eq(name, "leggi");
+    if (str_eq(name, "copia")) { // what was open could not be read
+        m->unread = true;
+        m->copy_of = 20261226;
+    }
     if (str_eq(name, "molte")) { // more repositories than there is room for
         constexpr const char* k_more[] = {"microscopio.net", "Banco", "Tavolo luminoso", "dotfiles", "Compressore", "un-progetto-dal-nome-che-non-finisce-mai", "Appunti", "Sito"};
         for (const char* more : k_more) {
@@ -397,7 +401,14 @@ void scene_make(Model* m, Str name) {
         add_chat(m, 1, "Orologio con i secondi", Doing::Working);
         add_chat(m, 1, "Tema chiaro", Doing::Working);
         add_chat(m, 1, "Due monitor", Doing::Working);
-    } else if (str_eq(name, "aspetta") || all) {
+    } else if (str_eq(name, "persa")) {
+        add_chat(m, 1, "Tema chiaro", Doing::Working);
+        Chat& lost = add_chat(m, 1, "Volume", Doing::Unknown);
+        term::terminal_destroy(lost.terminal);
+        lost.terminal = nullptr;
+        lost.talked = lost.lost = true;
+        lost.problem = "La conversazione non c'\xC3\xA8 pi\xC3\xB9";
+    } else if (str_eq(name, "aspetta") || str_eq(name, "copia") || all) {
         add_chat(m, 1, "Tema chiaro", Doing::Working);
         add_chat(m, 1, "Orologio con i secondi", Doing::Resting, true);
         Chat& shell = add_chat(m, 1, "", Doing::Unknown);

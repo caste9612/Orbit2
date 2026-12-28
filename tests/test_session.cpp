@@ -43,6 +43,11 @@ TEST(session_comes_back_as_it_was) {
     format(s->repos[1].files[0], sizeof(s->repos[1].files[0]), "src/con uno spazio.cpp");
     format(s->repos[1].files[1], sizeof(s->repos[1].files[1]), "LEGGIMI.md");
     s->repos[1].sheet = 2;
+    s->repos[1].notes = {3, 40};
+    s->repos[1].at[1] = {0, 7};
+    s->repos[1].folders = "src\nsrc/con uno spazio\n";
+    s->repos[1].chats[2].talked = true;
+    format(s->repos[1].chats[2].folder, sizeof(SavedChat::folder), "D:\\Citt\xC3\xA0\\web app");
     session_read(session_write(*s, scratch.arena), back, scratch.arena);
     CHECK(back->count == 2 && back->current == 1 && back->explorer == 300);
     CHECK(back->lettering.size == 17 && str_eq(back->lettering.family, "JetBrains Mono"));
@@ -61,6 +66,30 @@ TEST(session_comes_back_as_it_was) {
     CHECK(str_eq(back->repos[1].chats[2].asks, "Lo aggiungo anche alle prove?") && !back->repos[1].chats[0].asks[0]);
     CHECK(back->repos[1].beside == 420 && back->repos[1].beside_open && back->repos[1].file_count == 2 && back->repos[1].sheet == 2 && !back->repos[0].beside);
     CHECK(str_eq(back->repos[1].files[0], "src/con uno spazio.cpp") && str_eq(back->repos[1].files[1], "LEGGIMI.md"));
+    CHECK(back->repos[1].notes.top == 3 && back->repos[1].notes.caret == 40 && !back->repos[0].notes.caret);
+    CHECK(!back->repos[1].at[0].caret && !back->repos[1].at[1].top && back->repos[1].at[1].caret == 7);
+    CHECK(str_eq(back->repos[1].folders, s->repos[1].folders) && !back->repos[0].folders.len);
+    CHECK(back->repos[1].chats[2].talked && !back->repos[1].chats[0].talked);
+    CHECK(str_eq(back->repos[1].chats[2].folder, s->repos[1].chats[2].folder) && !back->repos[1].chats[0].folder[0]);
+}
+
+TEST(session_that_is_not_whole) {
+    Scratch scratch;
+    SavedSession* s = push_new<SavedSession>(scratch.arena);
+    CHECK(session_whole(session_write(*s, scratch.arena))); // nothing was open: that is something to know too
+    s->count = 1;
+    format(s->repos[0].folder, sizeof(s->repos[0].folder), "D:\\a\\front 0");
+    const Str text = session_write(*s, scratch.arena);
+    CHECK(session_whole(text));
+    CHECK(!session_whole(Str(text.ptr, 18))); // cut
+    CHECK(!session_whole(""));
+    char zeros[64] = {};
+    CHECK(!session_whole(Str(zeros, sizeof(zeros)))); // what a disk leaves when the power goes
+}
+
+TEST(session_name_of_a_folder_kept) {
+    CHECK(key_of_path("D:\\Progetti\\Misure") == key_of_path("d:/progetti/misure"));
+    CHECK(key_of_path("D:\\Progetti\\Misure") != key_of_path("D:\\Progetti\\Misura"));
 }
 
 TEST(session_full_has_room) {
@@ -74,6 +103,9 @@ TEST(session_full_has_room) {
         repo.current = k_most_in_repo - 1;
         repo.beside = 900;
         repo.file_count = repo.sheet = k_most_files;
+        repo.notes = {1u << 30, 1u << 30};
+        for (LinePlace& at : repo.at) at = repo.notes;
+        repo.folders = "a\nb\nc\nd\ne\nf\ng\nh\n"; // the most that is added to each letter
         for (auto& file : repo.files) std::memset(file, 'c', sizeof(file) - 1);
         for (SavedChat& chat : repo.chats) {
             format(chat.session, sizeof(chat.session), "%s", k_id);
@@ -81,12 +113,16 @@ TEST(session_full_has_room) {
             std::memset(chat.own, 'b', sizeof(chat.own) - 1);
             std::memset(chat.asks, 'b', sizeof(chat.asks) - 1);
             chat.heard = 0xFFFFFFFF;
+            chat.talked = true;
+            std::memset(chat.folder, 'd', sizeof(chat.folder) - 1);
         }
     }
     session_read(session_write(*s, scratch.arena), back, scratch.arena);
     CHECK(back->count == k_most_repos);
     CHECK(str_eq(back->repos[k_most_repos - 1].chats[k_most_in_repo - 1].name, s->repos[0].chats[0].name));
     CHECK(str_eq(back->repos[k_most_repos - 1].files[k_most_files - 1], s->repos[0].files[0]) && back->repos[0].sheet == k_most_files);
+    CHECK(back->repos[k_most_repos - 1].at[k_most_files - 1].caret == 1u << 30 && str_eq(back->repos[k_most_repos - 1].folders, s->repos[0].folders));
+    CHECK(str_eq(back->repos[k_most_repos - 1].chats[k_most_in_repo - 1].folder, s->repos[0].chats[0].folder));
 }
 
 TEST(session_touched_by_hand_does_no_harm) {

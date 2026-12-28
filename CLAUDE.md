@@ -194,7 +194,9 @@ mappa/                 la mappa del lavoro: mappa.json dice le funzioni, il loro
 tests/                 i test; e2e.ps1, il giro intero con il finto Claude (in debug, dove sono le asserzioni); hands-on-window.ps1, le mani in una pagina HTML senza toccare quelle dell'utente; golden, le schermate approvate
 ```
 
-Ciò che era aperto sta in `%LOCALAPPDATA%\orbit2\session.txt`; gli appunti, e ciò che non si è potuto salvare, in `notes` lì accanto.
+Ciò che era aperto sta in `%LOCALAPPDATA%\orbit2\session.txt`; lì accanto, in `closed` i repository tolti, com'erano, in `copies` una copia per
+giorno, in `notes` gli appunti e ciò che non si è potuto salvare. Una riga nuova di `session.txt` si aggiunge in `session.cpp` (chi non la conosce la salta),
+e «front» resta scritta dopo tutti i repository: è da lì che si capisce se il file è intero.
 
 ## Una modifica è finita quando
 

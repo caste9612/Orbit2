@@ -43,14 +43,43 @@ Str unfolded(Str line, Arena* arena) {
     return Str(out, at);
 }
 
+usize place_line(const char* word, LinePlace at, char* out, usize room) { return at.top || at.caret ? format(out, room, "%s %u %u\n", word, at.top, at.caret) : 0; }
+
+LinePlace place_of(Str line) {
+    LinePlace at;
+    i64 number = 0;
+    const usize length = parse_i64(line, &number);
+    if (!length || number < 0) return at;
+    at.top = static_cast<u32>(min_of<i64>(number, 1u << 30));
+    if (line.len > length + 1 && parse_i64(Str(line.ptr + length + 1, line.len - length - 1), &number) && number >= 0) at.caret = static_cast<u32>(min_of<i64>(number, 1u << 30));
+    return at;
+}
+
 } // namespace
 
+u64 key_of_path(Str text) {
+    u64 key = k_hash_seed;
+    for (usize i = 0; i < text.len; ++i) {
+        const char c = text.ptr[i] == '\\' ? '/' : text.ptr[i] >= 'A' && text.ptr[i] <= 'Z' ? static_cast<char>(text.ptr[i] + 32) : text.ptr[i];
+        key = hash_mix(key ^ static_cast<u8>(c));
+    }
+    return key;
+}
+
+bool session_whole(Str text) { // "front" is written after every repository
+    for (Str line; next_line(&text, &line);)
+        if (take_word(&line, "front")) return true;
+    return false;
+}
+
 Str session_write(const SavedSession& s, Arena* arena) {
-    constexpr usize k_line = 800;
+    constexpr usize k_line = 1500;
     usize room = 256;
     for (u32 r = 0; r < s.count; ++r) {
         room += k_line * 2 + (s.repos[r].count + s.repos[r].file_count) * k_line;
         for (u32 c = 0; c < s.repos[r].count; ++c) room += s.repos[r].chats[c].writes.len * 2 + 16;
+        for (usize i = 0; i < s.repos[r].folders.len; ++i) room += s.repos[r].folders.ptr[i] == '\n' ? 9 : 1;
+        room += 9;
     }
     char* out = static_cast<char*>(arena_push(arena, room, 1));
     usize at = 0;
@@ -78,12 +107,21 @@ Str session_write(const SavedSession& s, Arena* arena) {
             }
             if (chat.heard) at += format(out + at, room - at, "heard %08x\n", chat.heard);
             if (chat.asks[0]) at += format(out + at, room - at, "asks %s\n", chat.asks);
+            if (chat.talked) at += format(out + at, room - at, "talked\n");
+            if (chat.folder[0]) at += format(out + at, room - at, "in %s\n", chat.folder);
         }
         if (repo.current) at += format(out + at, room - at, "current %u\n", repo.current);
         if (repo.one) at += format(out + at, room - at, "one\n");
         if (repo.beside) at += format(out + at, room - at, "beside %u%s\n", repo.beside, repo.beside_open ? " open" : "");
-        for (u32 f = 0; f < repo.file_count; ++f) at += format(out + at, room - at, "file %s\n", repo.files[f]);
+        at += place_line("notes", repo.notes, out + at, room - at);
+        for (u32 f = 0; f < repo.file_count; ++f) {
+            at += format(out + at, room - at, "file %s\n", repo.files[f]);
+            at += place_line("at", repo.at[f], out + at, room - at);
+        }
         if (repo.sheet) at += format(out + at, room - at, "sheet %u\n", repo.sheet);
+        Str folders = repo.folders;
+        for (Str line; next_line(&folders, &line);)
+            if (line.len) at += format(out + at, room - at, "folder %s\n", line);
     }
     at += format(out + at, room - at, "front %u\n", s.current);
     if (s.explorer) at += format(out + at, room - at, "explorer %u\n", s.explorer);
@@ -133,6 +171,10 @@ void session_read(Str text, SavedSession* out, Arena* arena) {
             if (line.len > 37) name_into(Str(line.ptr + 37, line.len - 37), chat.name);
         } else if (take_word(&line, "named")) {
             if (repo->count) name_into(line, repo->chats[repo->count - 1].own);
+        } else if (take_word(&line, "talked")) {
+            if (repo->count) repo->chats[repo->count - 1].talked = true;
+        } else if (take_word(&line, "in")) {
+            if (repo->count && line.len < sizeof(SavedChat::folder)) name_into(line, repo->chats[repo->count - 1].folder);
         } else if (take_word(&line, "asks")) {
             if (repo->count) name_into(line, repo->chats[repo->count - 1].asks);
         } else if (take_word(&line, "reads")) {
@@ -165,6 +207,17 @@ void session_read(Str text, SavedSession* out, Arena* arena) {
             repo->beside_open = str_eq(Str(line.ptr + length, line.len - length), " open");
         } else if (take_word(&line, "file")) {
             if (line.len && line.len < sizeof(repo->files[0]) && repo->file_count < k_most_files) format(repo->files[repo->file_count++], sizeof(repo->files[0]), "%s", line);
+        } else if (take_word(&line, "notes")) {
+            repo->notes = place_of(line);
+        } else if (take_word(&line, "at")) {
+            if (repo->file_count) repo->at[repo->file_count - 1] = place_of(line);
+        } else if (take_word(&line, "folder")) {
+            if (!line.len) continue;
+            if (!repo->folders.len) repo->folders.ptr = static_cast<char*>(arena_push(arena, text.len + line.len + 1, 1)); // there cannot be more of them
+            char* const list = const_cast<char*>(repo->folders.ptr) + repo->folders.len;
+            std::memcpy(list, line.ptr, line.len);
+            list[line.len] = '\n';
+            repo->folders.len += line.len + 1;
         } else if (take_word(&line, "sheet")) {
             if (parse_i64(line, &number) && number > 0) repo->sheet = static_cast<u32>(min_of<i64>(number, k_most_files));
         } else if (take_word(&line, "current")) {

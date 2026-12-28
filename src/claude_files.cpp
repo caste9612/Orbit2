@@ -1,5 +1,8 @@
 #include "claude_files.h"
 
+#include "celere/core/arena.h"
+#include "celere/core/json.h"
+
 namespace orbit {
 namespace {
 
@@ -60,6 +63,12 @@ bool claude_note_read(Str json, ClaudeNote* out) {
     if (!json_text(json, "sessionId", &session) || !is_session_id(session)) return false;
     *out = ClaudeNote{};
     format(out->session, sizeof(out->session), "%s", session);
+    out->started = static_cast<i64>(json_number(json, "startedAt") / 1000);
+    if (Str folder; json_text(json, "cwd", &folder)) {
+        Scratch scratch;
+        folder = json_unescaped(folder, scratch.arena);
+        if (folder.len < sizeof(out->folder)) format(out->folder, sizeof(out->folder), "%s", folder);
+    }
     if (!json_text(json, "status", &status) || !status.len) return true;
     // "shell": its turn is over and a command it has started goes on; when that ends, so does the rest.
     if (str_eq(status, "busy") || str_eq(status, "shell")) out->doing = Doing::Working;

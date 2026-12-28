@@ -7,6 +7,7 @@
 #include "celere/app/page_pictures.h"
 #include "celere/ui/reader.h"
 #include "files.h"
+#include "session.h"
 
 namespace orbit {
 
@@ -44,6 +45,8 @@ struct Sheet {
     u64 page_of = 0;         // the revision of the text it was made of
     i32 page_line = -1;      // a line of the text it is to be at, and a heading
     char page_heading[200] = "";
+    LinePlace last;          // where one was the last time...
+    bool goes_back = false;  // ...and is to be again, once it has been read
     os::Command* diff = nullptr;
     u64 diff_of = 0;         // what was asked to git: a file, as it was
     Arena lines_arena;
@@ -78,7 +81,9 @@ struct Sheets {
 bool is_picture(Str path); // by its name
 bool is_site(const Sheet& sheet); // not a file: its path is the address of a site of this computer (site_address.h)
 Sheets* sheets_make(const char* repository, const char* kept_in);
-void sheets_restore(Sheets* s, const char (*files)[520], u32 count, u32 current); // those of the last time: read when they are looked at
+// What there was the last time, read when it is looked at: each at the place where it was left.
+void sheets_restore(Sheets* s, const SavedRepo& from);
+LinePlace sheet_place(const Sheet& sheet); // where one is in it
 void sheets_free(Sheets* s);                             // saved
 void sheets_update(Sheets* s, const Files* files, bool shown); // every frame, for the repository in view; `shown`: they are on the screen
 void sheets_leave(Sheets* s);                            // no longer in view: saved, and not watched

@@ -56,7 +56,7 @@ struct State {
     } for_notes;
     // What was asked for in a frame is done at the start of the next, when nothing draws the terminals any more.
     u32 wake = k_none, close = k_none; // places in Model::chats
-    u32 close_repo = k_none;
+    u32 close_repo = k_none, begin_again = k_none;
     u32 focus = k_none; // the chat to give the keyboard to
     u32 typing_in = k_none; // the one that had it in the last frame
     u32 waiting = 0; // chats that wait for the user, in the last frame
@@ -605,6 +605,8 @@ void take_dropped(const Str* paths, u32 count) {
 void do_what_was_asked() {
     u32 repo = 0, place = 0;
     if (g.wake != k_none && find_place(g.wake, &repo, &place)) chat_wake(&g.model, repo, place);
+    if (g.begin_again != k_none && find_place(g.begin_again, &repo, &place)) chat_begin_again(&g.model, repo, place);
+    g.begin_again = k_none;
     if (g.close != k_none && find_place(g.close, &repo, &place)) {
         chat_close(&g.model, repo, place);
         const Repo& r = g.model.repos[repo];
@@ -616,7 +618,7 @@ void do_what_was_asked() {
     if (g.move_repo[0] != k_none) repo_move(&g.model, g.move_repo[0], g.move_repo[1]);
     g.move_repo[0] = g.move_repo[1] = k_none;
     if (g.close_repo != k_none) repo_close(&g.model, g.close_repo);
-    g.wake = g.close = g.close_repo = k_none;
+    g.wake = g.close = g.close_repo = g.begin_again = k_none;
     if (g.choose_folder) { // (it waits for the answer)
         g.choose_folder = false;
         char folder[600];
@@ -1564,10 +1566,24 @@ void show_chat(Repo* r, u32 place, Room room) {
         body.w = body.h = ui::grow();
         body.main = body.cross = ui::Align::Center;
         body.bg = t.well;
+        body.gap = 14;
         ui::begin(body, 0, "asleep");
         ui::TextStyle words;
         words.color = t.text_muted;
+        if (chat.lost) words.color = t.text, words.size = t.title_size;
         ui::text(chat.problem ? chat.problem : "Riprende quando la guardi", words);
+        if (chat.lost) {
+            words.color = t.text_muted;
+            words.size = 0;
+            ui::text("Claude Code le tiene per un mese, di solito", words);
+            ui::Style row;
+            row.dir = ui::Dir::Row;
+            row.gap = 8;
+            ui::begin(row, 0, "lost");
+            if (ui::button(ui::Icon::Add, "Ricomincia", ui::ButtonKind::Primary)) g.begin_again = slot;
+            if (ui::button(ui::Icon::Refresh, "Riprova", ui::ButtonKind::Ghost)) wake(slot);
+            ui::end();
+        }
         ui::end();
     }
     if (all_of_it) chat_footer(*r, chat, talk);
@@ -1742,7 +1758,7 @@ void questions() {
         break;
     case State::Ask::CloseRepo:
         format(title, sizeof(title), "Togliere %s da Orbit?", g.model.repos[g.ask_about].name);
-        d.message = "Le sue chat si chiudono. I file e le conversazioni restano dove sono.";
+        d.message = "Le sue chat si chiudono. Riaprendo la cartella tornano com'erano.";
         d.yes = "Togli";
         break;
     case State::Ask::Quit:
@@ -1839,6 +1855,18 @@ void init(void*) {
     if (Repo* r = current_repo()) g.focus = r->count ? r->chats[r->current] : k_none;
 }
 
+// What was open the last time could not be read.
+void tell_unread() {
+    char day[40], words[160];
+    g.model.unread = false;
+    if (!g.model.copy_of) return ui::toast("Che cosa era aperto non si legge pi\xC3\xB9: si riparte da capo", ui::TagKind::Warn);
+    day_name(g.model.copy_of, day);
+    const bool named = day[0] > '9'; // "Ieri", and not "18 dicembre"
+    if (named) day[0] |= 0x20;
+    format(words, sizeof(words), "Che cosa era aperto non si legge pi\xC3\xB9: torna la copia %s %s", named ? "di" : "del", day);
+    ui::toast(words, ui::TagKind::Warn);
+}
+
 void frame(void*) {
     move_on();
     do_what_was_asked();
@@ -1847,6 +1875,7 @@ void frame(void*) {
     hands_update(&g.model);
     sheets_notice();
     model_update(&g.model);
+    if (g.model.unread) tell_unread();
     commands();
     ui::Style root;
     root.w = root.h = ui::grow();

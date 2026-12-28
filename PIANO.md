@@ -61,6 +61,8 @@ La bozza è approvata («Va bene così», 27 dicembre): poi l'utente ha voluto p
 | Che cosa ha fatto in un turno, da leggere e non da scorrere | ☑ (0.19.0) «Le tappe»: la sezione qui sotto |
 | Se ciò che ha fatto funziona (prove, compilazione) | ☑ (0.25.0) in fondo alla chat e in «Tutte le chat»: «Prove passate», «Da riprovare», «Prove rosse». La sezione qui sotto |
 | Quale parte del programma sta cambiando, e non solo quali file | ☐ un'idea: la mappa dentro Orbit |
+| A che cosa sta lavorando nell'insieme: lo scopo, i passi, che cosa resta | ☐ un'idea, il «foglio dell'agente»: lo scriverebbe lui, e costa token a ogni richiesta |
+| Che cosa ha lasciato sul PC: programmi accesi, installazioni, avvio di Windows | ✗ messa da parte (28 dicembre): «mi sembrano feature fragili». Windows non dice quale chat ha fatto che cosa, e darebbe la colpa a quella sbagliata |
 
 ## Se funziona
 
@@ -219,6 +221,20 @@ Si leggono gli ultimi 4000 commit e fino a quattordici branch oltre a quello su 
 
 F2 in un terminale che non è di Claude resta a PowerShell, che lo usa.
 
+## Che cosa si ricorda
+
+«Una funzione indispensabile, e magari ora possiamo anche farla meglio di prima e più robusta» (28 dicembre). Dalla 0.1.0 tornano i repository
+e le loro chat; dalla 0.27.0 tutto ciò che segue.
+
+| Che cosa | Come |
+|---|---|
+| Che cosa torna | I repository e il loro ordine; di ognuno le chat, il loro nome e come stanno, la domanda rimasta aperta, ciò che si stava scrivendo; i file aperti, **il punto in cui si era in ognuno**, le cartelle aperte nell'albero |
+| **Un repository tolto e riaperto** | È com'era quando lo si è tolto, chat comprese. Vale anche dopo mesi |
+| **Un `claude` avviato a mano in un terminale** | Finché gira è una chat come le altre: nome, domanda, file, «ti aspetta». La volta dopo riprende, nella cartella in cui era. Quando finisce, torna il terminale |
+| **Una conversazione che non c'è più** | La chat lo dice e tiene nome e posto: «Ricomincia» ne apre una nuova lì, «Riprova» guarda ancora. Prima se ne apriva una vuota senza dirlo. Claude Code cancella da sé quelle più vecchie di 30 giorni (`cleanupPeriodDays`) |
+| **Se ciò che era aperto non si legge** | Torna la copia dell'ultimo giorno buono, e un avviso lo dice. Le copie sono quelle degli ultimi 14 giorni in cui si è usato Orbit; il file che non si legge resta accanto (`session-unread.txt`) |
+| Quando si scrive | A ogni cambiamento, in un passo solo: il file è quello di prima o quello nuovo, mai mezzo. Il punto nei file si scrive con il cambiamento successivo e quando si chiude, non a ogni giro di rotella |
+
 ## Il terminale
 
 | Che cosa | Come |
@@ -315,6 +331,7 @@ nella 0.6.0, mai arrivata a lui; dalla 0.122.0 non la fa più neanche il framewo
 | Rinominare senza coprire un file che c'è già, in un passo solo | 0.120.0: `os::file_rename(da, a, false)` |
 | Una pagina HTML dentro la finestra, con i menu sopra e i tasti che passano | 0.112.0: `web::view_box`, `ViewDesc::address`, `web::view_find` |
 | Una fotografia chiesta male apriva una finestra vera | corretto nella 0.106.0 |
+| Il numero del programma che gira in un terminale, per riconoscere un `claude` avviato a mano | 0.125.0: l'ultimo argomento di `term::terminal_running` |
 | Le virgolette dentro un argomento (`\"`) non sono lette | lasciato così: cambierebbe le applicazioni già installate |
 
 ## Limiti di oggi
@@ -324,7 +341,8 @@ nella 0.6.0, mai arrivata a lui; dalla 0.122.0 non la fa più neanche il framewo
 - Sei chat per repository, sedici repository, 48 chat in tutto.
 - Un file scritto da un comando in un'altra cartella si accende nell'albero, ma non sotto il nome della chat.
 - Le righe +/− sono quelle che git conta nel file: se due chat toccano lo stesso, le vedono tutte e due.
-- Chiudendo Orbit le chat si fermano; riaprendolo riprendono la conversazione, quando il loro repository è davanti.
+- Chiudendo Orbit le chat si fermano; riaprendolo riprendono la conversazione, quando il loro repository è davanti. Un terminale si riapre vuoto.
+- Se Orbit cade, il punto in cui si era in un file è quello dell'ultimo cambiamento salvato.
 - Quindici file aperti per repository, oltre agli appunti; il prossimo prende il posto di quello aperto da più tempo.
 - Nella pagina di un Markdown le immagini prese da un indirizzo non si vedono: c'è la loro didascalia, e un clic le apre.
 - Una pagina HTML alla volta, quella davanti: passando a un'altra si ricarica, e torna dov'era. Pesa circa 170 MB e sei processi del

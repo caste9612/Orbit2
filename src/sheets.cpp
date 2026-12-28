@@ -3,6 +3,7 @@
 #include "celere/core/parse.h"
 #include "disk.h"
 #include "html.h"
+#include "page.h"
 #include "site_address.h"
 
 namespace orbit {
@@ -12,15 +13,6 @@ using namespace edit;
 
 constexpr f64 k_notes_rest = 1.5; // seconds after the last letter: notes are saved while one writes them...
 constexpr f64 k_file_rest = 15;   // ...and a file, which others read, when one stops for a while or goes elsewhere
-
-u64 key_of_path(Str text) { // the same for "C:\a" and "c:/A"
-    u64 key = k_hash_seed;
-    for (usize i = 0; i < text.len; ++i) {
-        const char c = text.ptr[i] == '\\' ? '/' : text.ptr[i] >= 'A' && text.ptr[i] <= 'Z' ? static_cast<char>(text.ptr[i] + 32) : text.ptr[i];
-        key = hash_mix(key ^ static_cast<u8>(c));
-    }
-    return key;
-}
 
 void whole_path(const Sheets& s, const Sheet& sheet, char (&out)[1200]) { format(out, sizeof(out), "%s/%s", s.repository, sheet.path); }
 
@@ -229,6 +221,29 @@ void hear_git(Sheet* sheet) {
     else if (code == 0) mark(sheet), give_gone(sheet);
 }
 
+// Where one was the last time. How tall a line is, only the editor knows, and once it has drawn it: until then the text is
+// said to be of lines one high, and what is at the top stays there when they are given their own.
+void go_back(Sheet* sheet) {
+    constexpr f32 k_not_drawn = 1;
+    Document* d = &sheet->text;
+    const u32 end = d->buffer.line_count - 1, top = min_of(sheet->last.top, end);
+    const f64 row = static_cast<f64>(document_row_of_line(*d, top));
+    if (d->line_l <= 0) {
+        d->caret.at = d->caret.anchor = buffer_line_start(d->buffer, min_of(sheet->last.caret, end));
+        if (page_shown(*sheet)) {
+            sheet->page_line = static_cast<i32>(top);
+            sheet->goes_back = false;
+            return;
+        }
+        d->line_l = k_not_drawn;
+        d->scroll_y = d->shown_y = row;
+    } else if (d->line_l != k_not_drawn) {
+        d->scroll_y = d->shown_y = row * static_cast<f64>(d->line_l);
+        sheet->goes_back = false;
+    }
+    app::request_frame();
+}
+
 void update(Sheets* s, Sheet* sheet, const Files* files) {
     Document* d = &sheet->text;
     if (d->loading && job_done(d->job)) {
@@ -249,6 +264,11 @@ void update(Sheets* s, Sheet* sheet, const Files* files) {
     if (!d->watch && d->path[0] && !d->saving && !sheet->held) watch(sheet);
     document_follow(d);
     if (d->draft[0] && !d->refreshing && !buffer_modified(d->buffer)) document_drop_draft(d); // what is on the disk was taken
+    if (sheet->goes_back && (sheet->go_to >= 0 || sheet->go_change || sheet->page_heading[0])) { // one goes elsewhere in it
+        sheet->goes_back = false;
+        if (d->line_l == 1) d->line_l = 0;
+    }
+    if (sheet->goes_back) go_back(sheet);
     if (sheet->go_to >= 0) {
         ui::editor_go_to_line(d, static_cast<u32>(sheet->go_to));
         if (sheet->go_piece.to > sheet->go_piece.from) { // (the line may be another by now)
@@ -352,9 +372,25 @@ Sheets* sheets_make(const char* repository, const char* kept_in) {
     return s;
 }
 
-void sheets_restore(Sheets* s, const char (*files)[520], u32 count, u32 current) {
-    for (u32 i = 0; i < count && s->count < k_most_sheets; ++i) format(add(s)->path, sizeof(Sheet::path), "%s", files[i]);
-    s->current = current < s->count ? current : 0;
+void sheets_restore(Sheets* s, const SavedRepo& from) {
+    for (u32 i = 0; i < from.file_count && s->count < k_most_sheets; ++i) format(add(s)->path, sizeof(Sheet::path), "%s", from.files[i]);
+    s->current = from.sheet < s->count ? from.sheet : 0;
+    for (u32 i = 0; i < s->count; ++i) {
+        Sheet& sheet = *s->items[i];
+        sheet.last = i ? from.at[i - 1] : from.notes;
+        sheet.goes_back = sheet.last.top || sheet.last.caret;
+    }
+}
+
+LinePlace sheet_place(const Sheet& sheet) {
+    const Document& d = sheet.text;
+    if (!ready(sheet) || sheet.goes_back || sheet.picture || is_site(sheet) || html_shown(sheet)) return sheet.last; // (not looked at, or it has no lines)
+    LinePlace at;
+    at.caret = buffer_line_of(d.buffer, d.caret.at);
+    u32 sub = 0;
+    if (page_shown(sheet)) at.top = sheet.paged ? ui::reader_line(sheet.page) : sheet.last.top;
+    else if (d.line_l > 0) at.top = document_line_at_row(d, static_cast<u64>(max_of(0.0, d.shown_y) / static_cast<f64>(d.line_l) + 0.5), &sub);
+    return at;
 }
 
 void sheets_free(Sheets* s) {

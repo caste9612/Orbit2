@@ -21,6 +21,8 @@ enum class Doing : u8 {
 struct ClaudeNote {
     char session[40] = ""; // the conversation: it changes when the user clears it or goes to another
     Doing doing = Doing::Unknown;
+    char folder[600] = ""; // where it was started; empty: not known
+    i64 started = 0;       // seconds since 1970; 0: not known
 };
 bool claude_note_read(Str json, ClaudeNote* out); // false: not such a file, or one half written
 

@@ -5,6 +5,9 @@
 #include "lines_in.h"
 #include "reading.h"
 
+#include "celere/core/parse.h"
+#include "celere/core/text.h"
+
 #include <algorithm>
 #include <atomic>
 #include <cstdlib>
@@ -37,7 +40,7 @@ constexpr struct {
 // refuses to resume it.
 bool conversation_exists(const Model& m, const Repo& repo, const Chat& chat) {
     char folder[256], path[1200];
-    if (!claude_folder_name(repo.folder, folder, sizeof(folder))) return true; // it cannot be told: Claude Code says so itself
+    if (!claude_folder_name(chat_folder(repo, chat), folder, sizeof(folder))) return true; // it cannot be told: Claude Code says so itself
     format(path, sizeof(path), "%s/projects/%s/%s.jsonl", m.config, folder, chat.session);
     return os::path_kind(path) == os::PathKind::File;
 }
@@ -121,7 +124,7 @@ void conversation_end(Chat* chat) {
 
 void conversation_begin(const Model& m, const Repo& repo, Chat* chat) {
     char folder[256];
-    if (!chat->session[0] || !claude_folder_name(repo.folder, folder, sizeof(folder))) return;
+    if (!chat->session[0] || !claude_folder_name(chat_folder(repo, *chat), folder, sizeof(folder))) return;
     if (!g_conversations.base) g_conversations = arena_create(CELERE_MB(16));
     Conversation* c = g_free_conversations;
     if (c) g_free_conversations = c->next_free;
@@ -172,7 +175,34 @@ void conversation_update(Conversation* c, bool follow) {
 
 std::atomic<bool> g_wrote[k_most_chats]; // the terminal of that place has written since it was looked at
 
-void look_at_shell(Chat* chat, std::atomic<bool>* wrote) {
+// What a shell ran by hand has ended: it is a shell again.
+void shell_again(Model* m, Chat* chat) {
+    conversation_end(chat);
+    chat->claude = chat->by_hand = chat->talked = chat->reads = chat->unseen = false;
+    chat->session[0] = chat->name[0] = chat->asks[0] = chat->folder[0] = 0;
+    chat->heard = 0;
+    chat->enter_at = 0;
+    chat->doing = Doing::Unknown;
+    m->changed = true;
+    app::request_frame();
+}
+
+// Another program in a shell. If it is Claude Code it has a file of its own, as those that are started from here: when that
+// is there, the shell is a chat (take_note), and the next time it is resumed as they are.
+void look_for_claude(Model* m, Chat* chat, u32 process) {
+    if (chat->by_hand) shell_again(m, chat);
+    job_wait(chat->reading);
+    os::watch_end(chat->watch);
+    chat->watch = 0;
+    chat->read_going = false;
+    chat->process = process;
+    chat->read_asked = process != 0; // it may be there already
+    if (!process) return;
+    format(chat->file, sizeof(chat->file), "%s/sessions/%u.json", m->config, process);
+    chat->watch = os::file_watch(app::window(), chat->file, os::file_stamp(chat->file));
+}
+
+void look_at_shell(Model* m, Chat* chat, std::atomic<bool>* wrote) {
     constexpr f64 k_often = 0.3, k_a_while = 0.6, k_seldom = 1.0; // seconds
     const f64 now = ui::now();
     const bool news = wrote->load() || !str_eq(chat->running, chat->passing);
@@ -183,7 +213,9 @@ void look_at_shell(Chat* chat, std::atomic<bool>* wrote) {
     chat->looked_at = now;
     wrote->store(false);
     char name[sizeof(chat->passing)];
-    term::terminal_running(chat->terminal, name, sizeof(name));
+    u32 process = 0;
+    term::terminal_running(chat->terminal, name, sizeof(name), &process);
+    if (process != chat->process) look_for_claude(m, chat, process);
     if (!str_eq(name, chat->passing)) {
         format(chat->passing, sizeof(chat->passing), "%s", name);
         chat->passing_since = now;
@@ -208,6 +240,8 @@ void forget_program(Chat* chat) {
     chat->ended = chat->unseen = false;
     chat->running[0] = chat->passing[0] = 0;
     chat->looked_at = 0;
+    chat->by_hand = false;
+    chat->process = 0;
     chat->doing = Doing::Unknown;
     chat->view = ui::TerminalState{};
 }
@@ -219,6 +253,13 @@ void reading_end(Chat* chat) {
 
 void take_note(Model* m, Chat* chat) {
     const ClaudeNote& note = chat->read;
+    if (!chat->claude) {
+        if (!chat->process || (note.started && note.started < chat->started)) return; // the system gives the number of a process again: it was of another
+        chat->claude = chat->by_hand = true;
+        for (u32 r = 0; r < m->count; ++r)
+            for (u32 c = 0; c < m->repos[r].count; ++c)
+                if (&m->chats[m->repos[r].chats[c]] == chat && !path_same(m->repos[r].folder, note.folder)) format(chat->folder, sizeof(chat->folder), "%s", note.folder);
+    }
     if (chat->doing == Doing::Working && note.doing != Doing::Working) chat->unseen = true;
     if (note.doing == Doing::Working) chat->unseen = false;
     if (note.doing != Doing::Unknown) chat->doing = note.doing;
@@ -227,6 +268,7 @@ void take_note(Model* m, Chat* chat) {
         format(chat->session, sizeof(chat->session), "%s", note.session);
         conversation_end(chat);
         chat->asks[0] = 0;
+        chat->talked = false;
         m->changed = true;
     }
 }
@@ -235,46 +277,96 @@ struct Saving {
     Arena arena;
     Str text;
     char path[700];
+    char copy[760] = ""; // where what is there now goes first, if that day has none yet; empty: nowhere
     JobHandle job;
 };
-Saving g_saving;
+Saving g_saving, g_closing; // what is open; a repository that is taken away
+Arena g_kept;               // what was read of the last time, that is looked at later
 
-void collect(const Model& m, SavedSession* s) {
-    for (u32 r = 0; r < m.count; ++r) {
-        const Repo& repo = m.repos[r];
-        SavedRepo& to = s->repos[s->count++];
-        format(to.folder, sizeof(to.folder), "%s", repo.folder);
-        to.current = repo.current;
-        to.color = repo.color;
-        to.one = repo.one;
-        to.columns = repo.columns;
-        for (u32 i = 0; i < k_most_in_repo && repo.wide[0] > 0; ++i) {
-            to.wide[i] = static_cast<u32>(repo.wide[i] * 1000.0f);
-            to.tall[i] = static_cast<u32>(repo.tall[i] * 1000.0f);
-        }
-        if (repo.sheets) {
-            to.beside = static_cast<u32>(repo.share * 1000.0f);
-            to.beside_open = repo.beside;
-            for (u32 i = 1; i < repo.sheets->count; ++i) {
-                const Sheet& sheet = *repo.sheets->items[i];
-                if (sheet.passing || sheet.closing || to.file_count == k_most_files) continue; // one that is only looked at is not kept
-                format(to.files[to.file_count++], sizeof(to.files[0]), "%s", sheet.path);
-                if (i == repo.sheets->current) to.sheet = to.file_count;
-            }
-        }
-        for (u32 c = 0; c < repo.count; ++c) {
-            const Chat& chat = m.chats[repo.chats[c]];
-            SavedChat& kept = to.chats[to.count++];
-            kept.claude = chat.claude;
-            format(kept.session, sizeof(kept.session), "%s", chat.session);
-            format(kept.name, sizeof(kept.name), "%s", chat.name);
-            format(kept.own, sizeof(kept.own), "%s", chat.own);
-            kept.heard = chat.heard;
-            format(kept.asks, sizeof(kept.asks), "%s", chat.asks);
-            kept.reads = chat.reads;
-            if (chat.page) kept.writes = Str(chat.page->draft);
+constexpr u32 k_most_copies = 14; // days
+
+// One for each day there was something open: as it was at the first change of that day.
+void copy_away(const Saving& s) {
+    if (!s.copy[0] || os::path_kind(s.copy) == os::PathKind::File) return;
+    Scratch scratch;
+    Str was;
+    if (!os::file_read(s.path, scratch.arena, &was) || !session_whole(was) || !str_begins(was, "repo ")) return;
+    if (!os::file_write_atomic(s.copy, was.ptr, was.len)) return;
+    char folder[760];
+    format(folder, sizeof(folder), "%s", path_folder(s.copy));
+    const os::DirList list = os::dir_list(folder, scratch.arena);
+    const auto is_copy = [&](u32 i) { return !list.entries[i].is_dir && str_begins(list.entries[i].name, "session-"); };
+    for (u32 i = 0; i < list.count; ++i) { // the oldest go: their names are in the order of the days
+        u32 newer = 0;
+        for (u32 j = 0; j < list.count; ++j) newer += is_copy(j) && str_order(list.entries[j].name, list.entries[i].name) > 0;
+        if (!is_copy(i) || newer < k_most_copies) continue;
+        char path[1000];
+        format(path, sizeof(path), "%s/%s", folder, list.entries[i].name);
+        os::file_delete(path);
+    }
+}
+
+void write_away(void* user) {
+    const Saving* s = static_cast<Saving*>(user);
+    copy_away(*s);
+    os::file_write_atomic(s->path, s->text.ptr, s->text.len);
+}
+
+void begin_writing(Saving* s, const SavedSession& what) {
+    if (!s->arena.base) s->arena = arena_create(CELERE_MB(16));
+    arena_reset(&s->arena);
+    s->text = session_write(what, &s->arena);
+    s->job = job_start(write_away, s);
+}
+
+// The file of a repository that is not open any more.
+void closed_path(const Model& m, Str folder, char (&out)[1000]) {
+    const Str name = path_name(folder);
+    format(out, sizeof(out), "%sclosed/%s-%08x.txt", m.kept_in, name.len ? name : Str("disco"), static_cast<u32>(key_of_path(folder)));
+}
+
+void collect_repo(const Model& m, const Repo& repo, SavedRepo* out, Arena* arena) {
+    SavedRepo& to = *out;
+    format(to.folder, sizeof(to.folder), "%s", repo.folder);
+    to.current = repo.current;
+    to.color = repo.color;
+    to.one = repo.one;
+    to.columns = repo.columns;
+    for (u32 i = 0; i < k_most_in_repo && repo.wide[0] > 0; ++i) {
+        to.wide[i] = static_cast<u32>(repo.wide[i] * 1000.0f);
+        to.tall[i] = static_cast<u32>(repo.tall[i] * 1000.0f);
+    }
+    to.folders = repo.files ? files_folders(repo.files, arena) : repo.folders;
+    if (repo.sheets) {
+        to.beside = static_cast<u32>(repo.share * 1000.0f);
+        to.beside_open = repo.beside;
+        to.notes = sheet_place(*repo.sheets->items[0]);
+        for (u32 i = 1; i < repo.sheets->count; ++i) {
+            const Sheet& sheet = *repo.sheets->items[i];
+            if (sheet.passing || sheet.closing || to.file_count == k_most_files) continue; // one that is only looked at is not kept
+            to.at[to.file_count] = sheet_place(sheet);
+            format(to.files[to.file_count++], sizeof(to.files[0]), "%s", sheet.path);
+            if (i == repo.sheets->current) to.sheet = to.file_count;
         }
     }
+    for (u32 c = 0; c < repo.count; ++c) {
+        const Chat& chat = m.chats[repo.chats[c]];
+        SavedChat& kept = to.chats[to.count++];
+        kept.claude = chat.claude;
+        kept.talked = chat.talked;
+        format(kept.folder, sizeof(kept.folder), "%s", chat.folder);
+        format(kept.session, sizeof(kept.session), "%s", chat.session);
+        format(kept.name, sizeof(kept.name), "%s", chat.name);
+        format(kept.own, sizeof(kept.own), "%s", chat.own);
+        kept.heard = chat.heard;
+        format(kept.asks, sizeof(kept.asks), "%s", chat.asks);
+        kept.reads = chat.reads;
+        if (chat.page) kept.writes = Str(chat.page->draft);
+    }
+}
+
+void collect(const Model& m, SavedSession* s, Arena* arena) {
+    for (u32 r = 0; r < m.count; ++r) collect_repo(m, m.repos[r], &s->repos[s->count++], arena);
     s->current = m.current;
     s->explorer = static_cast<u32>(m.explorer);
     s->lettering = m.lettering;
@@ -288,12 +380,10 @@ void save(Model* m) {
     m->changed = false;
     Scratch scratch;
     SavedSession* s = push_new<SavedSession>(scratch.arena);
-    collect(*m, s);
-    if (!g_saving.arena.base) g_saving.arena = arena_create(CELERE_MB(4));
-    arena_reset(&g_saving.arena);
-    g_saving.text = session_write(*s, &g_saving.arena);
+    collect(*m, s, scratch.arena);
     format(g_saving.path, sizeof(g_saving.path), "%s", m->saved_in);
-    g_saving.job = job_start([](void*) { os::file_write_atomic(g_saving.path, g_saving.text.ptr, g_saving.text.len); }, nullptr);
+    format(g_saving.copy, sizeof(g_saving.copy), "%scopies/session-%d.txt", m->kept_in, today());
+    begin_writing(&g_saving, *s);
 }
 
 i32 free_chat(Model* m) {
@@ -329,6 +419,87 @@ i32 repo_add(Model* m, Str folder) {
     return static_cast<i32>(m->count++);
 }
 
+// As it was when it was left; -1: there is no room.
+i32 restore_repo(Model* m, Str folder, const SavedRepo& from) {
+    const i32 at = repo_add(m, folder);
+    if (at < 0) return at;
+    for (u32 c = 0; c < from.count; ++c) {
+        const SavedChat& kept = from.chats[c];
+        bool elsewhere = false; // it has been opened again since, in another repository
+        for (const Chat& other : m->chats) elsewhere = elsewhere || (kept.claude && other.used && other.claude && str_eq(other.session, kept.session));
+        if (elsewhere) continue;
+        const i32 place = chat_add(m, static_cast<u32>(at), kept.claude);
+        if (place < 0) break;
+        Chat& chat = chat_at(m, static_cast<u32>(at), static_cast<u32>(place));
+        chat.talked = kept.talked;
+        format(chat.folder, sizeof(chat.folder), "%s", kept.folder);
+        format(chat.session, sizeof(chat.session), "%s", kept.session);
+        format(chat.name, sizeof(chat.name), "%s", kept.name);
+        format(chat.own, sizeof(chat.own), "%s", kept.own);
+        chat.heard = kept.heard;
+        format(chat.asks, sizeof(chat.asks), "%s", kept.asks);
+        chat.reads = kept.reads;
+        if (const Str writes = kept.writes; writes.len && writes.len < sizeof(Reading::draft)) {
+            chat.page = reading_make();
+            std::memcpy(chat.page->draft, writes.ptr, writes.len);
+            chat.page->draft[writes.len] = 0;
+        }
+    }
+    Repo& repo = m->repos[at];
+    repo.color = from.color;
+    repo.one = from.one && repo.count > 1;
+    repo.columns = from.columns;
+    for (u32 i = 0; i < k_most_in_repo && from.wide[0] && from.tall[0]; ++i) {
+        repo.wide[i] = static_cast<f32>(from.wide[i]) / 1000.0f;
+        repo.tall[i] = static_cast<f32>(from.tall[i]) / 1000.0f;
+    }
+    repo.current = min_of(from.current, max_of(repo.count, 1u) - 1);
+    if (from.folders.len) {
+        if (!g_kept.base) g_kept = arena_create(CELERE_MB(64));
+        repo.folders = push_str_copy(&g_kept, from.folders);
+    }
+    if (from.beside) {
+        Sheets* sheets = repo_sheets(m, &repo);
+        repo.beside = from.beside_open;
+        repo.share = static_cast<f32>(from.beside) / 1000.0f;
+        sheets_restore(sheets, from);
+    }
+    return at;
+}
+
+// What was open the last time. If it cannot be read, the copy of the last day there is one of: and the file that could not
+// be read is put aside, since it is about to be written over.
+bool read_session(Model* m, Arena* arena, Str* text) {
+    bool read = os::file_read(m->saved_in, arena, text);
+    const bool there = os::path_kind(m->saved_in) == os::PathKind::File;
+    for (u32 i = 0; i < 5 && !read && there; ++i) { // somebody is looking at it, as an antivirus does
+        os::sleep_ms(40);
+        read = os::file_read(m->saved_in, arena, text);
+    }
+    if (read && session_whole(*text)) return true;
+    char folder[760], path[1000];
+    format(folder, sizeof(folder), "%scopies", m->kept_in);
+    const os::DirList list = os::dir_list(folder, arena);
+    Str best;
+    for (u32 i = 0; i < list.count; ++i) {
+        const os::DirEntry& e = list.entries[i];
+        i64 day = 0;
+        Str its;
+        if (e.is_dir || !str_begins(e.name, "session-") || !parse_i64(Str(e.name.ptr + 8, e.name.len - 8), &day) || day <= m->copy_of || day > 99999999) continue;
+        format(path, sizeof(path), "%s/%s", folder, e.name);
+        if (!os::file_read(path, arena, &its) || !session_whole(its)) continue;
+        m->copy_of = static_cast<i32>(day);
+        best = its;
+    }
+    m->unread = there || m->copy_of;
+    if (there) {
+        format(path, sizeof(path), "%ssession-unread.txt", m->kept_in);
+        os::file_rename(m->saved_in, path);
+    }
+    *text = best;
+    return m->copy_of != 0;
+}
+
 // What it asks, for when it will be asleep. (Not a choice: that ends with its program.)
 void keep_question(Model* m, Chat* chat) {
     if (!chat->terminal || chat->ended || !chat->conversation->known) return;
@@ -336,6 +507,13 @@ void keep_question(Model* m, Chat* chat) {
     if (str_eq(chat->asks, asks)) return;
     format(chat->asks, sizeof(chat->asks), "%s", asks);
     m->changed = true;
+}
+
+// That there is something to go back to.
+void keep_talked(Model* m, Chat* chat) {
+    const Conversation& c = *chat->conversation;
+    if (chat->talked || !c.known || !(c.talk.asked[0] || c.talk.said[0] || c.talk.recap[0])) return;
+    chat->talked = m->changed = true;
 }
 
 } // namespace
@@ -354,51 +532,22 @@ void model_init(Model* m, const char* saved_in) {
     format(m->saved_in, sizeof(m->saved_in), "%s", saved_in);
     usize folder = std::strlen(saved_in);
     while (folder && saved_in[folder - 1] != '/' && saved_in[folder - 1] != '\\') --folder;
-    format(m->notes_in, sizeof(m->notes_in), "%snotes", Str(saved_in, folder));
+    format(m->kept_in, sizeof(m->kept_in), "%s", Str(saved_in, folder));
+    format(m->notes_in, sizeof(m->notes_in), "%snotes", m->kept_in);
     os::dir_create(m->notes_in);
+    for (const char* const one : {"closed", "copies"}) {
+        char path[760];
+        format(path, sizeof(path), "%s%s", m->kept_in, one);
+        os::dir_create(path);
+    }
     Scratch scratch;
     Str text;
-    if (!os::file_read(saved_in, scratch.arena, &text)) return;
+    if (!read_session(m, scratch.arena, &text)) return;
     SavedSession* s = push_new<SavedSession>(scratch.arena);
     session_read(text, s, scratch.arena);
     m->as_text = s->as_text; // (before their files are there)
     m->wrap = s->wrap;
-    for (u32 r = 0; r < s->count; ++r) {
-        const SavedRepo& from = s->repos[r];
-        const i32 at = repo_add(m, from.folder);
-        if (at < 0) continue;
-        for (u32 c = 0; c < from.count; ++c) {
-            const i32 place = chat_add(m, static_cast<u32>(at), from.chats[c].claude);
-            if (place < 0) break;
-            Chat& chat = chat_at(m, static_cast<u32>(at), static_cast<u32>(place));
-            format(chat.session, sizeof(chat.session), "%s", from.chats[c].session);
-            format(chat.name, sizeof(chat.name), "%s", from.chats[c].name);
-            format(chat.own, sizeof(chat.own), "%s", from.chats[c].own);
-            chat.heard = from.chats[c].heard;
-            format(chat.asks, sizeof(chat.asks), "%s", from.chats[c].asks);
-            chat.reads = from.chats[c].reads;
-            if (const Str writes = from.chats[c].writes; writes.len && writes.len < sizeof(Reading::draft)) {
-                chat.page = reading_make();
-                std::memcpy(chat.page->draft, writes.ptr, writes.len);
-                chat.page->draft[writes.len] = 0;
-            }
-        }
-        m->repos[at].color = from.color;
-        m->repos[at].one = from.one && m->repos[at].count > 1;
-        m->repos[at].columns = from.columns;
-        for (u32 i = 0; i < k_most_in_repo && from.wide[0] && from.tall[0]; ++i) {
-            m->repos[at].wide[i] = static_cast<f32>(from.wide[i]) / 1000.0f;
-            m->repos[at].tall[i] = static_cast<f32>(from.tall[i]) / 1000.0f;
-        }
-        m->repos[at].current = min_of(from.current, max_of(m->repos[at].count, 1u) - 1);
-        if (from.beside) {
-            Repo& repo = m->repos[at];
-            Sheets* sheets = repo_sheets(m, &repo);
-            repo.beside = from.beside_open;
-            repo.share = static_cast<f32>(from.beside) / 1000.0f;
-            sheets_restore(sheets, from.files, from.file_count, from.sheet);
-        }
-    }
+    for (u32 r = 0; r < s->count; ++r) restore_repo(m, s->repos[r].folder, s->repos[r]);
     m->current = m->count ? min_of(s->current, m->count - 1) : 0;
     if (s->explorer) m->explorer = static_cast<f32>(s->explorer);
     m->lettering = s->lettering;
@@ -424,7 +573,7 @@ void model_update(Model* m) {
             chat.running[0] = chat.passing[0] = 0;
             app::request_frame();
         }
-        if (!chat.claude && !chat.ended && m->starts_programs) look_at_shell(&chat, &g_wrote[&chat - m->chats]);
+        if ((!chat.claude || chat.by_hand) && !chat.ended && m->starts_programs) look_at_shell(m, &chat, &g_wrote[&chat - m->chats]);
         char title[256];
         if (term::terminal_take_title(chat.terminal, title, sizeof(title)) && chat.claude) {
             const Str name = title_name(title); // (that of a shell is a path, and says nothing)
@@ -455,14 +604,23 @@ void model_update(Model* m) {
             const bool goes_on = !chat.ended && (chat.doing != Doing::Resting || !chat.conversation->talk.ended);
             conversation_update(chat.conversation, r == m->current || goes_on);
             keep_question(m, &chat);
+            keep_talked(m, &chat);
         }
         if (r != m->current) {
             if (repo.files) files_leave(repo.files);
             if (repo.sheets) sheets_leave(repo.sheets);
             continue;
         }
-        if (!repo.files) repo.files = files_open(repo.folder);
+        if (!repo.files) {
+            repo.files = files_open(repo.folder);
+            files_folders_again(repo.files, repo.folders);
+            repo.turned = files_turned(repo.files);
+        }
         files_update(repo.files);
+        if (repo.turned != files_turned(repo.files)) {
+            repo.turned = files_turned(repo.files);
+            m->changed = true;
+        }
         if (repo.past && (repo.git || files_commit(repo.files).len) && files_in_git(repo.files) && !files_reading(repo.files))
             past_update(repo.past, files_news(repo.files).last, files_answered(repo.files));
         if (repo.sheets) {
@@ -477,12 +635,16 @@ void model_update(Model* m) {
 
 void model_save_now(Model* m) {
     for (u32 r = 0; r < m->count; ++r)
-        if (m->repos[r].sheets) sheets_save_now(m->repos[r].sheets);
+        if (m->repos[r].sheets) {
+            sheets_save_now(m->repos[r].sheets);
+            m->changed = true; // the place where one is in each: it is not written at every turn of the wheel
+        }
     for (const Chat& chat : m->chats)
         if (chat.used && chat.page && chat.page->draft_kept_at > 0) m->changed = true;
     job_wait(g_saving.job);
     save(m);
     job_wait(g_saving.job);
+    job_wait(g_closing.job);
 }
 
 void model_close(Model* m) {
@@ -497,7 +659,8 @@ void model_close(Model* m) {
         if (m->repos[r].sheets) sheets_free(m->repos[r].sheets);
     }
     if (g_conversations.base) arena_destroy(&g_conversations);
-    if (g_saving.arena.base) arena_destroy(&g_saving.arena);
+    for (Arena* a : {&g_saving.arena, &g_closing.arena, &g_kept})
+        if (a->base) arena_destroy(a);
 }
 
 i32 repo_open(Model* m, Str folder) {
@@ -507,13 +670,29 @@ i32 repo_open(Model* m, Str folder) {
     format(path, sizeof(path), "%s", folder);
     if (os::path_kind(path) != os::PathKind::Folder) return -1;
     for (u32 i = 0; i < m->count; ++i)
-        if (str_eq(m->repos[i].folder, path)) return static_cast<i32>(i);
-    const i32 at = repo_add(m, path);
+        if (path_same(m->repos[i].folder, path)) return static_cast<i32>(i);
+    Scratch scratch;
+    SavedSession* s = push_new<SavedSession>(scratch.arena);
+    char closed[1000];
+    closed_path(*m, path, closed);
+    job_wait(g_closing.job); // (it may have been taken away just now)
+    if (Str text; m->kept_in[0] && os::file_read(closed, scratch.arena, &text) && session_whole(text)) session_read(text, s, scratch.arena);
+    const i32 at = s->count ? restore_repo(m, s->repos[0].folder, s->repos[0]) : repo_add(m, path); // (written as it was: the folder of its conversations is called so)
     if (at >= 0) m->changed = true;
     return at;
 }
 
 void repo_close(Model* m, u32 repo) {
+    if (m->kept_in[0]) { // for when it is opened again
+        Scratch scratch;
+        SavedSession* s = push_new<SavedSession>(scratch.arena);
+        collect_repo(*m, m->repos[repo], &s->repos[s->count++], scratch.arena);
+        job_wait(g_closing.job);
+        char path[1000];
+        closed_path(*m, m->repos[repo].folder, path);
+        format(g_closing.path, sizeof(g_closing.path), "%s", path);
+        begin_writing(&g_closing, *s);
+    }
     while (m->repos[repo].count) chat_close(m, repo, m->repos[repo].count - 1);
     if (m->repos[repo].files) files_close(m->repos[repo].files);
     if (m->repos[repo].past) past_close(m->repos[repo].past);
@@ -538,11 +717,20 @@ void chat_wake(Model* m, u32 repo, u32 place) {
     const Repo& r = m->repos[repo];
     if (!m->starts_programs) return;
     forget_program(&chat);
+    chat.lost = false;
+    chat.problem = nullptr;
     char line[1000] = "";
     if (!chat.claude) {
         // (below)
     } else if (chat.session[0] && conversation_exists(*m, r, chat)) {
         format(line, sizeof(line), "%s --resume %s", m->claude, chat.session);
+        chat.talked = true;
+    } else if (chat.talked) { // another in its place, without a word, would look as if this one had forgotten everything
+        chat.lost = true;
+        chat.problem = "La conversazione non c'\xC3\xA8 pi\xC3\xB9";
+        chat.asks[0] = 0; // nobody can answer it any more
+        m->changed = true;
+        return;
     } else {
         new_session_id(chat.session);
         chat.name[0] = chat.asks[0] = 0; // what it was, and what it had asked, went with the conversation
@@ -551,7 +739,7 @@ void chat_wake(Model* m, u32 repo, u32 place) {
     }
     term::TerminalDesc desc;
     desc.command = line;
-    desc.folder = r.folder;
+    desc.folder = chat_folder(r, chat);
     desc.environment = k_environment;
     desc.wake = [](void* wrote) { // one frame: what moves more than the lines of a terminal asks for the other by itself
         static_cast<std::atomic<bool>*>(wrote)->store(true);
@@ -563,12 +751,17 @@ void chat_wake(Model* m, u32 repo, u32 place) {
         desc.command = k_shells[i].line;
         if (os::command_found(k_shells[i].name)) chat.terminal = term::terminal_create(desc);
     }
-    chat.problem = chat.terminal ? nullptr : os::path_kind(r.folder) != os::PathKind::Folder ? "La cartella non c'\xC3\xA8 pi\xC3\xB9" : chat.claude ? "Claude Code non si avvia" : "Il terminale non si avvia";
+    chat.problem = chat.terminal ? nullptr : os::path_kind(chat_folder(r, chat)) != os::PathKind::Folder ? "La cartella non c'\xC3\xA8 pi\xC3\xB9" : chat.claude ? "Claude Code non si avvia" : "Il terminale non si avvia";
     chat.started = time_now();
     if (!chat.terminal || !chat.claude) return;
     format(chat.file, sizeof(chat.file), "%s/sessions/%u.json", m->config, term::terminal_process_id(chat.terminal));
     // The system gives the number of a process again: a file that is there already was left by another.
     chat.watch = os::file_watch(app::window(), chat.file, os::file_stamp(chat.file));
+}
+
+void chat_begin_again(Model* m, u32 repo, u32 place) {
+    chat_at(m, repo, place).talked = false;
+    chat_wake(m, repo, place);
 }
 
 void chat_close(Model* m, u32 repo, u32 place) {
@@ -609,7 +802,7 @@ bool chat_resume(Model* m, u32 repo, Str session, Str name, u32* its_repo, u32* 
     Chat& chat = chat_at(m, repo, *its_place);
     format(chat.session, sizeof(chat.session), "%s", session);
     format(chat.name, sizeof(chat.name), "%s", name);
-    m->changed = true;
+    chat.talked = m->changed = true;
     chat_wake(m, repo, *its_place);
     return true;
 }

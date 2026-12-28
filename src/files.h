@@ -64,6 +64,10 @@ bool files_change_since(Files* f, i64 began, Str path, FileChange* out);
 
 void folder_toggle(Files* f, Str path);
 void folders_close(Files* f); // all of them
+// Those that are open, one on each line, for the next time; and as they were. files_turned: another number when they are others.
+Str files_folders(const Files* f, Arena* arena);
+void files_folders_again(Files* f, Str folders);
+u32 files_turned(const Files* f);
 Str files_chosen(const Files* f);
 void files_choose(Files* f, Str path);
 void files_reveal(Files* f, Str path);  // opens the folders it is in, and chooses it

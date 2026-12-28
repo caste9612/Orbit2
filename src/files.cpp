@@ -69,6 +69,7 @@ struct Files {
     char repository[600] = "";
     Folder* folders[k_most_folders] = {};
     u32 folder_count = 0;
+    u32 turned = 0; // how many times one was opened or closed
     u32 watch = 0;
     bool in_view = false;
     bool invented = false;
@@ -143,6 +144,7 @@ Folder* folder_at(const Files* f, Str path) {
 
 Folder* folder_open(Files* f, Str path) {
     if (Folder* there = folder_at(f, path)) {
+        f->turned += there->open ? 0 : 1;
         there->open = true;
         return there;
     }
@@ -160,6 +162,7 @@ Folder* folder_open(Files* f, Str path) {
     place->arena = now;
     place->next = next;
     place->used = place->open = true;
+    ++f->turned;
     format(place->path, sizeof(place->path), "%s", path);
     format(place->whole, sizeof(place->whole), "%s%s%s", f->repository, path.len ? "/" : "", path);
     return place;
@@ -176,7 +179,10 @@ void update_folders(Files* f) {
             d.entries = d.next_entries;
             d.count = d.next_ok ? d.next_count : 0;
             d.gone = !d.next_ok;
-            if (d.gone && i) d.open = false;
+            if (d.gone && i && d.open) {
+                d.open = false;
+                ++f->turned;
+            }
             d.ready = true;
             f->rows_old = true;
         }
@@ -724,15 +730,33 @@ Str files_since(const Files* f) {
 
 void folder_toggle(Files* f, Str path) {
     Folder* d = folder_at(f, path);
-    if (d && d->open) d->open = false;
+    if (d && d->open) d->open = false, ++f->turned;
     else if (Folder* opened = folder_open(f, path)) opened->old = true;
     f->rows_old = true;
 }
 
 void folders_close(Files* f) {
     for (u32 i = 1; i < f->folder_count; ++i) f->folders[i]->open = false;
+    ++f->turned;
     f->rows_old = true;
 }
+
+Str files_folders(const Files* f, Arena* arena) {
+    usize room = 0, at = 0;
+    for (u32 i = 1; i < f->folder_count; ++i) room += f->folders[i]->open ? std::strlen(f->folders[i]->path) + 1 : 0;
+    char* const out = static_cast<char*>(arena_push(arena, room + 1, 1));
+    for (u32 i = 1; i < f->folder_count; ++i)
+        if (f->folders[i]->open) at += format(out + at, room + 1 - at, "%s\n", f->folders[i]->path);
+    return Str(out, at);
+}
+
+void files_folders_again(Files* f, Str folders) {
+    for (Str line; next_line(&folders, &line);)
+        if (line.len) folder_open(f, line);
+    f->rows_old = true;
+}
+
+u32 files_turned(const Files* f) { return f->turned; }
 
 Str files_chosen(const Files* f) { return f->chosen; }
 void files_choose(Files* f, Str path) {
@@ -764,6 +788,7 @@ void files_moved(Files* f, Str from, Str to) {
         format(d.path, sizeof(d.path), "%s", path);
         format(d.whole, sizeof(d.whole), "%s/%s", f->repository, path);
         d.old = true;
+        ++f->turned;
     }
     if (under(f->chosen)) {
         char path[520];

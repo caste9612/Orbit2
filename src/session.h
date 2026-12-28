@@ -6,6 +6,8 @@
 //     wide 1350 1000 1000 1000 1000 1000
 //     tall 1000 1000 1000 1000 1000 1000
 //     chat 5f0c...-... La tabella dei turni
+//     talked
+//     in D:\Progetti\Misure\web
 //     heard 3f205e07
 //     asks Lo aggiungo anche alle prove?
 //     reads
@@ -15,8 +17,11 @@
 //     current 1
 //     one
 //     beside 500 open
+//     notes 12 14
 //     file src/tema.cpp
+//     at 120 134
 //     sheet 1
+//     folder src
 //     front 0
 //     text 15
 //     font JetBrains Mono
@@ -29,8 +34,10 @@
 // "heard" is of the chat before it: the question it ended with, which the user has said needs no answer (a number made from its text);
 // "asks", the one that is waiting for an answer; "named", the name the user has given it; "reads": it is shown to be read, and not as a terminal; "writes",
 // what was being written to it there, its lines and its backslashes with one before. "one": the chats of that repository are seen one at a time.
+// "talked": there is a conversation to go back to; "in", the folder it is of, where it is not the repository (one begun by hand in a terminal).
 // "beside" is the share of the room that notes and files have, in thousandths, and whether they are there; "file" one that is
-// open, "sheet" which is in front (0: the notes). "text" and "font" are of all the terminals, "editor" and "editor-font" of files and notes,
+// open, "sheet" which is in front (0: the notes); "at", and "notes" for those, the first line that was in view and the one of the caret. "folder" is
+// one that is open in the tree. "text" and "font" are of all the terminals, "editor" and "editor-font" of files and notes,
 // where they are not as they come. "markdown text": those files are opened as they are written, and not as pages.
 
 #include "lettering.h"
@@ -46,11 +53,16 @@ constexpr u32 k_most_repos = 16;
 constexpr u32 k_most_in_repo = 6;
 constexpr u32 k_most_files = 15; // open beside the chats: with the notes, k_most_sheets
 
+struct LinePlace { // in a text: the first line in view, and that of the caret. From 0
+    u32 top = 0, caret = 0;
+};
 struct SavedChat {
     bool claude = true;
+    bool talked = false;   // something was said in it: its conversation is on the disk, or was
     char session[40] = "";
     char name[128] = ""; // what it calls itself
     char own[128] = "";  // what the user calls it
+    char folder[600] = ""; // its conversation is of this one, and not of the repository; empty: of that
     u32 heard = 0;
     char asks[400] = "";
     bool reads = false; // it is shown to be read, and not as a terminal
@@ -70,6 +82,8 @@ struct SavedRepo {
     char files[k_most_files][520] = {};
     u32 file_count = 0;
     u32 sheet = 0;
+    LinePlace notes, at[k_most_files]; // where one was in each
+    Str folders;                       // open in the tree, one on each line: of who gives them, or in the arena of session_read
 };
 struct SavedSession {
     SavedRepo repos[k_most_repos];
@@ -82,5 +96,8 @@ struct SavedSession {
 };
 Str session_write(const SavedSession& s, Arena* arena);
 void session_read(Str text, SavedSession* out, Arena* arena); // lines it does not understand are left out
+bool session_whole(Str text); // it is one, to its end. (Of a file that is of zeros, or cut, or of something else: no)
+
+u64 key_of_path(Str path); // the same for "C:\a" and "c:/A": in the names of the files that are kept for a repository
 
 } // namespace orbit

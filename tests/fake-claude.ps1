@@ -17,8 +17,9 @@ if (-not $config -or (Resolve-Path $config).Path -eq (Join-Path $HOME '.claude')
 $id = if ($Resume) { $Resume } else { $SessionId }
 New-Item -ItemType Directory -Force "$config/sessions" | Out-Null
 $file = "$config/sessions/$PID.json"
+$began = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
 function Say([string]$status) {
-    @{ pid = $PID; sessionId = $id; cwd = "$PWD"; status = $status } | ConvertTo-Json -Compress | Set-Content -NoNewline $file
+    @{ pid = $PID; sessionId = $id; cwd = "$PWD"; startedAt = $began; status = $status } | ConvertTo-Json -Compress | Set-Content -NoNewline $file
 }
 $folder = "$config/projects/" + ("$PWD" -replace '[^A-Za-z0-9]', '-')
 New-Item -ItemType Directory -Force $folder | Out-Null

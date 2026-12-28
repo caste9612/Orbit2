@@ -22,6 +22,11 @@ struct Reading;      // the chat as it is read, instead of its terminal: reading
 struct Chat {
     bool used = false;
     bool claude = true; // false: a shell
+    bool by_hand = false; // the user has started it in a shell: that is there again when it ends
+    u32 process = 0;      // what a shell runs
+    bool talked = false; // something was said in it: there is a conversation to go back to...
+    bool lost = false;   // ...and it is not there any more: `problem` says so, and the user chooses
+    char folder[600] = ""; // it is of this one, and not of the repository; empty: of that
     char session[40] = "";
     char name[128] = ""; // what it calls itself
     char own[128] = "";  // what the user calls it: this one, if there is
@@ -70,6 +75,8 @@ struct Repo {
     Sheets* sheets = nullptr; // the notes and the files that are open, from the first time they are asked for
     bool beside = false;      // they are shown, beside the chats...
     f32 share = 0.5f;         // ...with this much of the room
+    Str folders;              // open in the tree the last time: for when it is looked at, in the arena of what was kept
+    u32 turned = 0;           // files_turned, as it was kept
     bool git = false;         // the panel on the left is of git and not of the files, and in the middle there is the history...
     bool git_file = false;    // ...or, over it, a file of those that have changed
     Past* past = nullptr;     // which is read from the first time it is looked at
@@ -85,6 +92,9 @@ struct Model {
     char config[600] = "";       // the folder of Claude Code: its own variable, or .claude in that of the user
     char saved_in[700] = "";     // the file the session is kept in; empty: nowhere
     char notes_in[700] = "";     // the folder of the notes; empty: nowhere
+    char kept_in[700] = "";      // that of the session, with its slash: there are also closed/, the repositories that were taken away, and copies/
+    bool unread = false;         // the session of the last time could not be read, and what is here is of a copy...
+    i32 copy_of = 0;             // ...of this day (20261227); 0: there was none
     f32 explorer = 258;          // logical pixels
     Lettering lettering;         // of all the terminals
     Lettering editor;            // of files and notes
@@ -106,10 +116,13 @@ void model_update(Model* m);                      // at the start of every frame
 void model_save_now(Model* m);                    // before the program ends: it waits for the file
 void model_close(Model* m);                       // every program ends
 
-i32 repo_open(Model* m, Str folder);              // its place, also if it was open already; -1: no room, or no such folder
+// Its place, also if it was open already; -1: no room, or no such folder. If it was open once, it is as it was when it was closed.
+i32 repo_open(Model* m, Str folder);
 void repo_close(Model* m, u32 repo);
 bool chat_open(Model* m, u32 repo, bool claude);  // false: there is no room for another
 void chat_wake(Model* m, u32 repo, u32 place);    // starts one that is asleep or has ended, where it had come to
+inline const char* chat_folder(const Repo& repo, const Chat& chat) { return chat.folder[0] ? chat.folder : repo.folder; } // where its program is
+void chat_begin_again(Model* m, u32 repo, u32 place); // one that is lost: from nothing, in the same place and with the name it was given
 void chat_close(Model* m, u32 repo, u32 place);
 // A conversation of the past, in that repository. If it is open already, wherever it is, nothing is started. False: there is no room.
 bool chat_resume(Model* m, u32 repo, Str session, Str name, u32* its_repo, u32* its_place);
