@@ -87,8 +87,8 @@ void replace_all(edit::Document* d) {
     const u32 count = g.valid ? edit::finder_replace_all(g.finder, d, g.with) : 0;
     if (!count) return;
     char said[64];
-    format(said, sizeof(said), count == 1 ? "Uno cambiato" : "%u cambiati", count);
-    ui::toast(said);
+    format(said, sizeof(said), "%u cambiati", count);
+    ui::toast(count == 1 ? Str("Uno cambiato") : Str(said));
     app::request_frame();
 }
 
