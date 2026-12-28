@@ -325,8 +325,25 @@ void sheets_free(Sheets* s) {
     arena_destroy(&own);
 }
 
+// The pages that are open have pictures from other files: those that somebody has drawn again.
+void tell_pictures(Sheets* s, const FilesTold& told) {
+    if (!told.count && !told.lost) return;
+    const auto tell = [&](const char* path) {
+        for (u32 i = 0; i < s->count; ++i)
+            if (s->items[i]->paged) app::page_picture_changed(&s->items[i]->pictures, path);
+    };
+    if (told.lost) return tell(nullptr);
+    for (u32 i = 0; i < told.count; ++i) {
+        if (!is_picture(told.paths[i]) && !gfx::image_is_drawing(told.paths[i])) continue;
+        char path[1200];
+        format(path, sizeof(path), "%s/%s", s->repository, told.paths[i]);
+        tell(path);
+    }
+}
+
 void sheets_update(Sheets* s, const Files* files, bool shown) {
     s->in_view = true;
+    tell_pictures(s, files_told(files));
     if (s->wanted[0]) open_wanted(s);
     if (shown) wake(s, sheet_now(s));
     for (u32 i = 0; i < s->count; ++i)

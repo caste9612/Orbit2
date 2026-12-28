@@ -39,6 +39,13 @@ bool files_reading(const Files* f); // nothing to show yet
 bool files_gone(const Files* f);    // the folder of the repository is not there any more
 bool file_lit(const Files* f, Str path);
 u32 files_written(const Files* f); // another number when a file of the repository has changed
+// What has changed on the disk since the frame before: paths from the repository, also of what git ignores.
+struct FilesTold {
+    const Str* paths = nullptr;
+    u32 count = 0;
+    bool lost = false; // any of them may have
+};
+FilesTold files_told(const Files* f);
 
 // A day at a time. The commits are asked to git while somebody wants them: at every frame, that is.
 const Day* files_days(Files* f, u32* count); // the last one first; the first is today, with what is not committed yet. Null: not read yet

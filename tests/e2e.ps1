@@ -304,6 +304,18 @@ if ($Round -eq 'again') {
     Check 'the middle button closes a file' ([IO.File]::ReadAllText("$work\data\session.txt") -notmatch 'segno\.png')
     if ($failed) { $after; $tree; Get-Content "$work\data\session.txt" }
 
+    # Those of a page follow their files too, while it is read.
+    $solid = { param($path, [int]$wide, $color) $b = [System.Drawing.Bitmap]::new($wide, 100); $g = [System.Drawing.Graphics]::FromImage($b); $g.Clear($color); $g.Dispose(); $b.Save($path); $b.Dispose() }
+    & $solid "$work\Misure\colore.png" 200 ([System.Drawing.Color]::FromArgb(0, 200, 0))
+    "# Una pagina`n`n![](colore.png)`n" | Set-Content -NoNewline "$work\Misure\pagina.md"
+    "repo $work\Misure`nbeside 500 open`nfile pagina.md`nsheet 1`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
+    Run @('--wait', '4000', '--look', "$work\page.png") 'a page whose picture changes' 0 1.8 { & $solid "$work\Misure\colore.png" 120 ([System.Drawing.Color]::FromArgb(200, 0, 200)) }
+    $shot = [System.Drawing.Bitmap]::new("$work\page.png"); $old = 0; $new = 0
+    for ($y = 0; $y -lt $shot.Height; $y += 10) { for ($x = 0; $x -lt $shot.Width; $x += 10) { $c = $shot.GetPixel($x, $y); if ($c.G -gt 190 -and $c.R -lt 10) { $old++ } elseif ($c.R -gt 190 -and $c.B -gt 190 -and $c.G -lt 10) { $new++ } } }
+    $shot.Dispose()
+    Check 'a picture of a page, drawn again by another program, is shown as it is now' ($old -eq 0 -and $new -ge 90 -and $new -le 150)
+    if ($failed) { "old $old, new $new" }
+
     # A drawing is looked at too, and its text is one key away: written, it is saved and drawn again.
     $drawing = "$work\Misure\segno.svg"
     function Drawing([int]$wide) { [IO.File]::WriteAllText($drawing, "<svg xmlns=`"http://www.w3.org/2000/svg`" width=`"$wide`" height=`"12`"><rect width=`"9`" height=`"9`" fill=`"#0a0`"/></svg>`n") }

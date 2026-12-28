@@ -131,6 +131,8 @@ struct Files {
     bool reveal = false;
     Lit lit[24];
     u32 written = 0;
+    Arena told_arena;
+    FilesTold told;
     bool asks_name = false, asks_folder = false; // a row whose name is being written
     char asks_in[520] = "";
 
@@ -219,7 +221,7 @@ void light(Files* f, Str path, f64 until) {
 
 void all_old(Files* f) {
     for (u32 i = 0; i < f->folder_count; ++i) f->folders[i]->old = true;
-    f->git_old = f->names_old = true;
+    f->git_old = f->names_old = f->told.lost = true;
     ++f->written;
 }
 
@@ -229,8 +231,14 @@ void take_changes(Files* f) {
     os::TreeChanges changes;
     if (!f->watch || !os::tree_changed(f->watch, scratch.arena, &changes)) return;
     if (changes.lost) all_old(f);
+    if (!f->told_arena.base) f->told_arena = arena_create(CELERE_MB(64));
+    arena_reset(&f->told_arena);
+    Str* told = push_array<Str>(&f->told_arena, max_of(changes.count, 1u));
+    f->told.paths = told;
+    f->told.count = changes.count;
     for (u32 i = 0; i < changes.count; ++i) {
         const Str path = changes.items[i].path;
+        told[i] = push_str_copy(&f->told_arena, path);
         if (begins(path, ".git/") || str_eq(path, ".git")) { // a commit, a file put in the index, another branch
             f->git_old = true;
             continue;
@@ -578,7 +586,7 @@ void files_close(Files* f) {
         if (f->folders[i]->arena.base) arena_destroy(&f->folders[i]->arena);
         if (f->folders[i]->next.base) arena_destroy(&f->folders[i]->next);
     }
-    for (Arena* a : {&f->news_arena, &f->next_arena, &f->rows_arena, &f->names_arena, &f->days_arena})
+    for (Arena* a : {&f->news_arena, &f->next_arena, &f->rows_arena, &f->names_arena, &f->days_arena, &f->told_arena})
         if (a->base) arena_destroy(a);
     Arena own = f->arena; // it is in there itself
     arena_destroy(&own);
@@ -586,6 +594,7 @@ void files_close(Files* f) {
 
 void files_update(Files* f) {
     CELERE_ZONE("files.all");
+    f->told = {};
     if (!f->invented) {
         if (!f->in_view) {
             f->in_view = true;
@@ -648,6 +657,7 @@ bool file_lit(const Files* f, Str path) {
 }
 
 u32 files_written(const Files* f) { return f->written; }
+FilesTold files_told(const Files* f) { return f->told; }
 
 const Day* files_days(Files* f, u32* count) {
     if (!f->invented && !str_eq(f->log.last, f->news.last)) app::request_frame(); // git is asked at the next one

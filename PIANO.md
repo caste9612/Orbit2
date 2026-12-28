@@ -209,7 +209,7 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 | Commentare, spostare, duplicare righe; la parentesi compagna; sostituire | 0.104.0: `ui::EditorCommand`, `edit::finder_replace_all` |
 | Dopo un menu aperto con Alt ciò che si scriveva andava perso | corretto nella 0.104.0 |
 | Un menu col tasto destro nel testo | 0.105.0: `ui::begin_context_menu()` dopo `ui::editor()` |
-| Un Markdown come una pagina da leggere, con le sue immagini | 0.106.0 e 0.107.0: `ui::reader`, `app::page_picture`; 0.109.0: `ui::reader_find`. Servirà anche a una chat vista a messaggi |
+| Un Markdown come una pagina da leggere, con le sue immagini | 0.106.0 e 0.107.0: `ui::reader`, `app::page_picture`; 0.109.0: `ui::reader_find`; 0.111.0: `app::page_picture_changed`. Servirà anche a una chat vista a messaggi |
 | Un disegno SVG come un'immagine, nitido a ogni misura, scritte comprese; un fondo chiaro sotto quelli neri | 0.110.0 |
 | Una fotografia chiesta male apriva una finestra vera | corretto nella 0.106.0 |
 | Le virgolette dentro un argomento (`\"`) non sono lette | lasciato così: cambierebbe le applicazioni già installate |
@@ -223,5 +223,5 @@ nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
 - Le righe +/− sono quelle che git conta nel file: se due chat toccano lo stesso, le vedono tutte e due.
 - Chiudendo Orbit le chat si fermano; riaprendolo riprendono la conversazione, quando il loro repository è davanti.
 - Quindici file aperti per repository, oltre agli appunti; il prossimo prende il posto di quello aperto da più tempo.
-- Nella pagina di un Markdown le immagini prese da un indirizzo non si vedono: c'è la loro didascalia, e un clic le apre. Una ridisegnata da un altro programma si vede nuova quando si riapre il file.
+- Nella pagina di un Markdown le immagini prese da un indirizzo non si vedono: c'è la loro didascalia, e un clic le apre.
 - La ricerca nei file non entra nei sottomoduli, e si ferma a duemila righe.
