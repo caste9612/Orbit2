@@ -100,7 +100,7 @@ foreach ($f in $functions) {
 function Invoke-Shots($list) {
     $failed = $list | ForEach-Object -ThrottleLimit 8 -Parallel {
         $w, $h = $_.Size -split 'x' | ForEach-Object { [int]$_ * $using:k }
-        $arguments = @('--scene', $_.Scene, '--size', "${w}x$h", '--scale', "$using:k", '--screenshot', "$($_.File).png", '--dump-ui', "$($_.File).txt") + $_.Words
+        $arguments = @('--scene', $_.Scene, '--size', "${w}x$h", '--scale', "$using:k", '--frames', '10', '--screenshot', "$($_.File).png", '--dump-ui', "$($_.File).txt") + $_.Words
         & $using:exe @arguments 2>$null | Out-Null
         if ($LASTEXITCODE -or -not (Test-Path "$($_.File).png")) { "$($_.Scene) $($_.Actions)" }
     }
