@@ -255,7 +255,8 @@
           "cosa": "Alt e una freccia: si va alla chat che sta da quella parte. A sinistra di tutte ci sono gli appunti, e poi i file.",
           "comandi": ["k_to_left", "k_to_right", "k_to_above", "k_to_below"], "schermate": [], "prove": ["e2e names", "e2e indents", "test_layout"],
           "filo": [ { "scena": "aspetta", "ritaglio": ["chats"], "gesto": "Sei nella grande" }, { "scena": "aspetta", "azioni": "--click @terminal#0 --key Alt+Right", "ritaglio": ["chats"], "gesto": "Alt+\u2192" } ] },
-        { "id": "chat-messaggi", "nome": "La vista a messaggi", "stato": "da-fare", "cosa": "La stessa chat come conversazione da leggere, con un tasto per tornare al terminale. Dopo il nucleo." }
+        { "id": "chat-messaggi", "nome": "La vista a messaggi", "stato": "da-fare", "cosa": "La stessa chat come conversazione da leggere, con un tasto per tornare al terminale. C'è già chi legge la conversazione intera; l'aspetto è da scegliere.",
+          "prove": ["test_story"], "codice": ["src/story.*"] }
       ]
     },
     {
