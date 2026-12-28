@@ -1,6 +1,6 @@
 {
   "nome": "Orbit 2",
-  "adesso": "Un HTML si apre come nel browser, accanto alle chat. Da provare per primi: aprire un .html dall'albero e seguirne i collegamenti, un .md, come disporre le chat, sostituire in un file.",
+  "adesso": "Si lavora sulla pagina HTML: indicare un punto alla chat e correggere una frase ci sono, poi i siti in sviluppo e git nell'explorer. Da provare per primi: il mirino in fondo a una pagina, due clic su una frase.",
   "versioni": [
     { "numero": "0.1.0", "commit": "9be0712", "cosa": "Repository e chat affiancate", "stato": "approvata" },
     { "numero": "0.2.0", "commit": "ccd473c", "cosa": "L'explorer a colori, il terminale \u00aba filo\u00bb", "stato": "approvata" },
@@ -35,7 +35,8 @@
     { "numero": "0.13.2", "commit": "d536af7", "cosa": "Le tabelle nella colonna stretta non spezzano le parole", "stato": "da-provare", "schermata": "pagina" },
     { "numero": "0.14.0", "commit": "e81a69f", "cosa": "Le righe lunghe del codice vanno a capo con Alt+Z", "stato": "da-provare", "schermata": "righe-a-capo" },
     { "numero": "0.14.1", "commit": "71f4497", "cosa": "Un file tutto su una riga ha tutti i suoi colori", "stato": "da-provare", "schermata": "righe-a-capo" },
-    { "numero": "0.15.0", "commit": "6b18f0a", "cosa": "Un HTML si apre come nel browser", "stato": "da-provare", "schermata": "html" }
+    { "numero": "0.15.0", "commit": "6b18f0a", "cosa": "Un HTML si apre come nel browser", "stato": "da-provare", "schermata": "html" },
+    { "numero": "0.16.0", "commit": "6e9f249", "cosa": "Nella pagina si indica un punto alla chat, e si corregge il testo", "stato": "da-provare", "schermata": "html-indica" }
   ],
   "parti": [
     {
