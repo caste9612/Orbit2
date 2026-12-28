@@ -140,7 +140,7 @@ bool settings_dialog(Lettering* terminals, Lettering* files, f32 height) {
     list.h = ui::grow();
     list.bg = ui::theme().well;
     constexpr const char* k_list = "Caratteri##fonts";
-    if (turned || !ui::focus()) ui::set_focus(ui::make_id(k_list)); // a click on something else takes it away: the arrows stay of the list
+    if (turned) ui::set_focus(ui::make_id(k_list));
     if (at >= 0 && turned) ui::scroll_to(k_list, static_cast<f64>(at) * k_row, static_cast<f64>(at + 1) * k_row);
     g.rows.selected = at;
     ui::begin_list(k_list, g.ready ? g.count : 0, k_row, &g.rows, list, {.hover = ui::theme().control});

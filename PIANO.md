@@ -231,7 +231,7 @@ F2 in un terminale che non è di Claude resta a PowerShell, che lo usa.
 | Incollare o trascinare file | Alla chat arrivano i percorsi, tra virgolette se serve. Un file trascinato, da Windows o dall'albero, va alla chat o agli appunti su cui cade; una cartella di Windows si apre come repository. Un file del repository ha il nome che vuole Claude Code: `@src/tema.cpp` |
 
 **Niente ricerca nei terminali**, scelta dell'utente (27 dicembre): «Ctrl+F cerca solo nei file, nelle chat non serve la ricerca». C'era
-nella 0.6.0, mai arrivata a lui; il framework la sa fare (`term::find_all`).
+nella 0.6.0, mai arrivata a lui; dalla 0.122.0 non la fa più neanche il framework.
 
 ## Explorer e file
 

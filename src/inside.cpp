@@ -49,10 +49,9 @@ void start() {
     g.started = ui::now();
     if (g.any) g.filling = 1 - g.shown;
     found_begin(&g.found[g.filling], g.words);
-    char words[600], arguments[800];
-    grep_words(g.words, words, sizeof(words));
-    format(arguments, sizeof(arguments), "grep -z -n --column -I -i --untracked --no-color -F -e %s", words);
-    g.command = git_start(g.repository, arguments);
+    Scratch scratch;
+    const Str words = os::command_argument(g.words, scratch.arena);
+    g.command = git_start(g.repository, push_strf(scratch.arena, "grep -z -n --column -I -i --untracked --no-color -F -e %s", words).ptr);
     if (!g.command) show_it();
 }
 
@@ -129,24 +128,6 @@ void found_keep_closed(const Found& before, Found* f) {
     for (u32 i = 0; i < before.file_count; ++i)
         for (u32 k = 0; before.files[i].closed && k < f->file_count; ++k)
             if (str_eq(before.files[i].path, f->files[k].path)) f->files[k].closed = true;
-}
-
-usize grep_words(Str words, char* out, usize capacity) {
-    usize length = 0, slashes = 0;
-    const auto put = [&](char c) {
-        if (length + 1 < capacity) out[length++] = c;
-    };
-    put('"');
-    for (usize i = 0; i < words.len; ++i) { // the backslashes before a quotation mark are written twice, and it has one of its own
-        if (words.ptr[i] == '"')
-            for (usize k = 0; k <= slashes; ++k) put('\\');
-        slashes = words.ptr[i] == '\\' ? slashes + 1 : 0;
-        put(words.ptr[i]);
-    }
-    for (usize k = 0; k < slashes; ++k) put('\\');
-    put('"');
-    out[length] = 0;
-    return length;
 }
 
 Found* inside_search(const char* repository, Str words, u32 written) {

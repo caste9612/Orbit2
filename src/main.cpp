@@ -821,7 +821,7 @@ void repo_tab(u32 index, f32 room, bool in_words) {
     ui::end();
     ui::tooltip(r.folder);
     if (ui::begin_context_menu("menu")) {
-        if (ui::menu_item(ui::Icon::Folder, "Mostra la &cartella") && !app::unattended()) os::shell_show(r.folder);
+        if (ui::menu_item(ui::Icon::Folder, "Mostra la &cartella")) app::show_outside(r.folder);
         if (g.model.count > 1) {
             if (ui::menu_item(ui::Icon::ArrowLeft, "Sposta &indietro", {}, {.enabled = index > 0})) move_repo(index, index - 1);
             if (ui::menu_item(ui::Icon::ArrowRight, "Sposta &avanti", {}, {.enabled = index + 1 < g.model.count})) move_repo(index, index + 1);
@@ -1122,19 +1122,10 @@ i32 line_of(Str word) { // "src/main.cpp:41:7" is of line 40, from 0; -1: it doe
     return line > 0 && line < 0x7FFFFFFF ? static_cast<i32>(line - 1) : -1;
 }
 
-// A link is what a program wrote. An address of the web is opened; a file is shown beside the chats, or in the Explorer of Windows
-// if it is of another folder, and never opened, since opening a program starts it; anything else is left alone.
-void open_outside(Str what, bool is_file, bool is_page = false) {
-    static struct {
-        char what[2048];
-        bool is_file;
-        JobHandle job;
-    } opening;
-    if (app::unattended() || !job_done(opening.job) || what.len >= sizeof(opening.what)) return;
-    if (!is_file && !is_page && !begins_with(what, "https://") && !begins_with(what, "http://") && !begins_with(what, "mailto:")) return;
-    format(opening.what, sizeof(opening.what), "%s", what);
-    opening.is_file = is_file;
-    opening.job = job_start([](void*) { opening.is_file ? os::shell_show(opening.what) : os::shell_open(opening.what); }, nullptr);
+// What a program wrote, opened only if it is an address. (A file of another folder is shown in the Explorer of Windows, and never
+// opened: opening a program starts it.)
+void open_address(Str what) {
+    if (begins_with(what, "https://") || begins_with(what, "http://") || begins_with(what, "mailto:")) app::open_outside(what);
 }
 
 void open_link(Repo* repo, const ui::TerminalSignal& signal) {
@@ -1147,14 +1138,14 @@ void open_link(Repo* repo, const ui::TerminalSignal& signal) {
     }
     if (!signal.is_file) {
         if (site_here(signal.link, site, sizeof(site))) return repo_show_site(&g.model, repo, site); // that is being made: beside who makes it
-        open_outside(signal.link, false);
+        open_address(signal.link);
     }
-    if (signal.is_file && file_of(r, signal.link, path)) open_outside(path, true);
+    if (signal.is_file && file_of(r, signal.link, path)) app::show_outside(path);
 }
 
 // A page of the disk, where the user reads those of the web: only from the menu of that page.
 void open_in_browser(const char* file) {
-    if (html_is(file) || site_is(file)) open_outside(file, false, true);
+    if (html_is(file) || site_is(file)) app::open_outside(file);
 }
 
 // The same, for one of a page: a file is opened beside it, a folder is found in the tree.
@@ -1163,7 +1154,7 @@ void open_page_link(Repo* r, Str link) {
     char site[520];
     if (site_here(link, site, sizeof(site))) return sheet_open_site(r->sheets, site);
     if (!link_path(sheet_now(r->sheets)->path, link, &to)) {
-        if (std::memchr(link.ptr, ':', link.len)) return open_outside(link, false);
+        if (std::memchr(link.ptr, ':', link.len)) return open_address(link);
         return ui::toast("\xC3\x88 fuori da questo repository");
     }
     char whole[1200];
@@ -1339,7 +1330,7 @@ void chat_reading(Repo* r, u32 place, f32 width) {
     char inside[600], whole[1400];
     if (signal.file.len) {
         if (r->files && path_inside(r->folder, signal.file, inside, sizeof(inside))) repo_show_change(&g.model, r, inside);
-        else open_outside(signal.file, true);
+        else app::show_outside(signal.file);
     }
     if (signal.link.len) {
         ui::TerminalSignal to;

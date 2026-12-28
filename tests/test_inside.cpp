@@ -73,15 +73,3 @@ TEST(inside_takes_any_line) {
     CHECK(!f.more && !take(&f, "c.txt", "2", "1", "tema") && f.more && f.line_count == k_most_found);
     arena_destroy(&f.arena);
 }
-
-TEST(inside_gives_the_words_to_git_as_they_are) {
-    char out[100];
-    const auto as = [&](Str words) {
-        grep_words(words, out, sizeof(out));
-        return Str(out);
-    };
-    CHECK(str_eq(as("due parole"), "\"due parole\""));
-    CHECK(str_eq(as("a\"b"), "\"a\\\"b\""));
-    CHECK(str_eq(as("C:\\x\\"), "\"C:\\x\\\\\""));
-    CHECK(str_eq(as("\\\""), "\"\\\\\\\"\""));
-}

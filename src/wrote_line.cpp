@@ -18,11 +18,8 @@ void wrote_line(Str line, void* user, TakeFile take) {
         if (path.len) take(user, path, when);
     }
     if (!json_member(result, "bashEditDiff", &diff) || !json_member(diff, "changedFiles", &paths)) return;
-    char text[1200];
     while (json_next(&paths, &path)) { // by a command
-        if (path.len + 16 > sizeof(text)) continue;
-        format(text, sizeof(text), "{\"p\":\"%s\"}", path); // as a member, whose escapes are resolved
-        if (const Str whole = json_string(text, "p", scratch.arena); whole.len) take(user, whole, when);
+        if (const Str whole = json_unescaped(path, scratch.arena); whole.len) take(user, whole, when);
     }
 }
 

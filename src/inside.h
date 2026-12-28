@@ -32,7 +32,6 @@ struct Found {
 void found_begin(Found* f, Str words);  // empty again
 bool found_take(Found* f, Str line);    // one of those of `git grep -z -n --column`; false: it is not one, or there is no room
 void found_keep_closed(const Found& before, Found* f); // the files that were closed are closed
-usize grep_words(Str words, char* out, usize capacity); // between quotation marks, as git reads its arguments
 
 // Every frame, while it is wanted. `written`: another number when a file of the repository has changed. Null: nothing to show yet.
 Found* inside_search(const char* repository, Str words, u32 written);

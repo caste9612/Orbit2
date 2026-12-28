@@ -80,7 +80,7 @@ bool trial_answered(Trials* t, Str block, Str line, i64 when) {
     trying_only(t, [&](const Trying& other) { return !str_eq(other.call, call); });
     Scratch scratch;
     Str text;
-    if (json_member(block, "content", &content) && content.ptr[-1] != '"') { // a list of parts
+    if (json_member(block, "content", &content) && json_kind(content) == JsonKind::Array) { // a list of parts
         for (Str part; json_next(&content, &part);)
             if (const Str words = json_string(part, "text", scratch.arena); words.len) text = words;
     } else {
@@ -174,11 +174,9 @@ void touched(Talk* talk, Str path, Str call) {
 void touched_by_command(Talk* talk, Str line, bool tried, i64 when) {
     Str result, diff, paths, path;
     if (!json_member(line, "toolUseResult", &result) || !json_member(result, "bashEditDiff", &diff) || !json_member(diff, "changedFiles", &paths)) return;
-    char text[sizeof(Touched::path) * 2 + 16];
     while (json_next(&paths, &path)) {
         Scratch scratch;
-        format(text, sizeof(text), "{\"p\":\"%s\"}", path); // as a member, whose escapes are resolved
-        const Str whole = json_string(text, "p", scratch.arena);
+        const Str whole = json_unescaped(path, scratch.arena);
         touched(talk, whole, "");
         if (!tried && file_counts(whole)) talk->trials.wrote = max_of(talk->trials.wrote, when);
     }
@@ -438,7 +436,7 @@ void talk_line(Talk* talk, Str line) {
     }
     Str message, content;
     if (!json_member(line, "message", &message) || !json_member(message, "content", &content)) return;
-    if (content.ptr[-1] == '"') { // a text, and not a list of blocks
+    if (json_kind(content) == JsonKind::Text) { // a text, and not a list of blocks
         Str origin;
         if (!of_user) return;
         if (json_member(line, "origin", &origin) && !json_is(origin, "kind", "human")) { // a notice, or another agent
@@ -479,7 +477,7 @@ void helper_line(Talk* talk, Str line) {
     const i64 when = unix_time(json_string(line, "timestamp"));
     if (!when || when < talk->began) return; // it was at work already before
     Str message, content;
-    if (!json_member(line, "message", &message) || !json_member(message, "content", &content) || content.ptr[-1] == '"') return;
+    if (!json_member(line, "message", &message) || !json_member(message, "content", &content) || json_kind(content) == JsonKind::Text) return;
     bool tried = false;
     for (Str block; json_next(&content, &block);) {
         if (of_claude && json_is(block, "type", "tool_use")) {

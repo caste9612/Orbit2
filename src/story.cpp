@@ -152,7 +152,7 @@ void command_wrote(Story* s, Str result, i64 when) {
     some = json_member(diff, "changedFiles", &names); // of some it says only which they are
     while (some && json_next(&names, &name)) {
         Scratch scratch;
-        const Str path = json_string(push_strf(scratch.arena, "{\"p\":\"%s\"}", name), "p", scratch.arena); // as a member, whose escapes are resolved
+        const Str path = json_unescaped(name, scratch.arena);
         bool there = !path.len;
         for (u32 i = before; i < s->step_count && !there; ++i) there = str_eq(s->steps[i].text, path);
         if (!there) step_add(s, StepKind::Wrote, when)->text = push_str_copy(&s->words, path);
@@ -225,7 +225,7 @@ void story_line(Story* s, Str line) {
         return;
     }
     if (!json_member(line, "message", &message) || !json_member(message, "content", &content)) return;
-    if (content.ptr[-1] == '"') { // a text, and not a list of blocks
+    if (json_kind(content) == JsonKind::Text) { // a text, and not a list of blocks
         if (!of_user || (json_member(line, "origin", &origin) && !json_is(origin, "kind", "human"))) return;
         user_says(s, json_string(message, "content", scratch.arena), when, false);
         return;

@@ -201,7 +201,7 @@ bool resume_dialog(const Model& m, f32 height, PastChat* out) {
     }
     const ui::Theme& t = ui::theme();
     const u64 field = ui::make_id("##words");
-    if (g.opens || !ui::focus()) ui::set_focus(field, true); // a click on nothing takes it away: one goes on writing, and with the arrows
+    if (g.opens) ui::set_focus(field, true);
     g.opens = false;
     ui::text_field("##words", g.words, sizeof(g.words), "Cerca");
 

@@ -822,11 +822,9 @@ void explorer_questions(Model* m) {
 }
 
 void show_outside(const Repo& r, Str path) {
-    static char what[1200];
-    static JobHandle job;
-    if (app::unattended() || !job_done(job)) return;
-    format(what, sizeof(what), "%s/%s", r.folder, path);
-    job = job_start([](void*) { os::shell_show(what); }, nullptr);
+    char whole[1200];
+    format(whole, sizeof(whole), "%s/%s", r.folder, path);
+    app::show_outside(whole);
 }
 
 void explorer(Model* m, f32 width) {
