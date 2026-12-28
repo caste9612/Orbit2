@@ -41,7 +41,8 @@
     { "numero": "0.19.0", "commit": "0b2bcb1", "cosa": "Una chat si legge a tappe, dall'inizio, e le si risponde da l\u00ec", "stato": "da-provare", "schermata": "leggi" },
     { "numero": "0.20.0", "commit": "da5e8a9", "cosa": "Le righe tolte, in rosso tra le altre, mentre si registra", "stato": "da-provare", "schermata": "registra" },
     { "numero": "0.21.0", "commit": "5b83797", "cosa": "Si risponde da dove si legge, su pi\u00f9 righe; il tasto destro copia o mette negli appunti", "stato": "da-provare", "schermata": "leggi-scrive" },
-    { "numero": "0.22.0", "commit": "30f3b04", "cosa": "Mentre si legge una chat si vede che comando sta girando; ci\u00f2 che si stava scrivendo resta alla riapertura", "stato": "da-provare", "schermata": "leggi" }
+    { "numero": "0.22.0", "commit": "30f3b04", "cosa": "Mentre si legge una chat si vede che comando sta girando; ci\u00f2 che si stava scrivendo resta alla riapertura", "stato": "da-provare", "schermata": "leggi" },
+    { "numero": "0.23.0", "commit": "fdaf4d6", "cosa": "Claude si ferma da dove si legge, con il quadratino o Esc; un file con altri a capo non \u00e8 pi\u00f9 tutto rosso e verde", "stato": "da-provare", "schermata": "leggi" }
   ],
   "parti": [
     {
@@ -303,7 +304,7 @@
           "comandi": ["k_reading"], "schermate": ["leggi", "leggi-sola"], "prove": ["e2e reads", "test_lines_in", "test_stages", "test_story", "test_session"], "codice": ["src/story.*", "src/stages.*", "src/reading.*", "src/reading_page.*"],
           "filo": [ { "scena": "aspetta", "ritaglio": ["chat_header#0"], "gesto": "L'occhio, o Ctrl+Maiusc+D" }, { "scena": "leggi", "ritaglio": ["reading_place#0"], "gesto": "Dall'inizio, domanda per domanda" } ] },
         { "id": "chat-scrivi", "nome": "Rispondere mentre la leggi", "da": "0.19.0", "stato": "da-provare",
-          "cosa": "Scrivi in fondo e premi Invio: arriva alla chat come dal terminale. Il campo cresce con il testo, Maiusc+Invio va a capo, e una schermata si incolla (0.21.0). Se domanda qualcosa, la domanda \u00e8 l\u00ec sopra. Una scelta o un permesso si danno nel terminale: \u00abRispondi\u00bb, o Invio, ti ci porta.",
+          "cosa": "Scrivi in fondo e premi Invio: arriva alla chat come dal terminale. Il campo cresce con il testo, Maiusc+Invio va a capo, e una schermata si incolla (0.21.0). Mentre lavora, il quadratino o Esc la ferma (0.23.0). Se domanda qualcosa, la domanda \u00e8 l\u00ec sopra. Una scelta o un permesso si danno nel terminale: \u00abRispondi\u00bb, o Invio, ti ci porta.",
           "schermate": ["leggi-scrive", "leggi-scelta"], "prove": ["e2e reads"], "codice": ["src/reading_page.*"],
           "filo": [ { "scena": "leggi", "azioni": "--click @text_area#0 --type Procedi.", "ritaglio": ["asks_whole#0", "write#0"], "margine": 6, "gesto": "Scrivi, e Invio" }, { "scena": "aspetta", "azioni": "--key Ctrl+3 --key Alt+Right --key Ctrl+Shift+D", "ritaglio": ["asks_whole#0", "write#0"], "margine": 6, "gesto": "Una scelta: nel terminale" } ] }
       ]
