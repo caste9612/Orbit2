@@ -902,7 +902,7 @@ if ($Round -eq 'again') {
         Step 'the list has the others, and what is found in the repository' (Reads 'menuitem "dev"' 8)
         Press 'Cade'
         Step 'one that ends badly says it, with its code' (Reads 'Non riuscito[\s\S]*codice 3' 20)
-        Step 'it is what the button starts now' ($last -match 'button "Cade"')
+        Step 'it is what the button starts now' (Reads 'button "Cade"' 3) # (read again: a command may end while the window is being read, half before and half after)
         Press ("Passa a $([char]0xAB)Prova del titolo$([char]0xBB)")
         Step 'its last lines go to the chat, without an Enter' (Holds "$work\config\typed.txt" "prima di cadere`r") # (the command has those words too)
         $typed = [IO.File]::ReadAllText("$work\config\typed.txt")

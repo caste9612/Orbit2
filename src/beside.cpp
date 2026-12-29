@@ -484,8 +484,6 @@ BesideSignal beside(Model* m, Repo* r, f32 width, Str to, const Lettering& text,
             look.numbers = look.current_line = false;
             look.hint = "Prepara qui i prompt. Una riga vuota li divide, un titolo con # li tiene insieme.";
             in.wrap = true;
-            const Piece piece = piece_at(d, edit::buffer_line_of(d->buffer, d->caret.at));
-            Scratch scratch;
             if (s->insert.len && s->insert_at_pointer) {
                 in.caret_at_pointer = true;
                 s->insert_at_pointer = false;
@@ -494,12 +492,6 @@ BesideSignal beside(Model* m, Repo* r, f32 width, Str to, const Lettering& text,
                 in.insert = as_a_word(*d, s->insert);
                 in.take_focus = true;
                 s->insert = {};
-            }
-            something = selects(*sheet) || piece_text(*d, piece, scratch.arena).len;
-            if (!selects(*sheet)) { // the lines that would go
-                in.block_from = piece.from;
-                in.block_to = piece.to;
-                in.block = repo_color(r->color);
             }
         } else {
             in.wrap = s->wrap || for_people(*sheet);
@@ -515,6 +507,16 @@ BesideSignal beside(Model* m, Repo* r, f32 width, Str to, const Lettering& text,
         looking = line_strip(d, &gone) || looking;
         found = found || gone;
         in.take_focus = in.take_focus || found; // the keyboard goes back to the text, where one has come to
+        if (notes) { // what would go: looked at now, as what has been found is selected and a line that is gone to has the caret
+            const Piece piece = piece_at(d, edit::buffer_line_of(d->buffer, d->caret.at));
+            Scratch scratch;
+            something = selects(*sheet) || piece_text(*d, piece, scratch.arena).len;
+            if (!selects(*sheet)) {
+                in.block_from = piece.from;
+                in.block_to = piece.to;
+                in.block = repo_color(r->color);
+            }
+        }
         in.command = s->command;
         s->command = ui::EditorCommand::None;
         const ui::EditorSignal signal = ui::editor(d, look, in);

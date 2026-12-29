@@ -39,9 +39,7 @@ u32 selected_to(const edit::Document& d) { return max_of(d.caret.at, d.caret.anc
 u32 selected_from(const Searched& in) { return in.page ? min_of(in.page->caret, in.page->anchor) : selected_from(*in.text); }
 
 i32 one_at(const edit::Document& d) { // the place that is selected, if what is selected is one
-    if (!g.valid || !g.finder.count || selected_to(d) - selected_from(d) != g.finder.needle_len) return -1;
-    const i32 at = edit::finder_step(g.finder, selected_from(d), 1);
-    return at >= 0 && g.finder.hits[at] == selected_from(d) ? at : -1;
+    return g.valid ? edit::finder_at(g.finder, d) : -1;
 }
 
 i32 one_at(const Searched& in) { return in.html ? html_found().at - 1 : in.page ? ui::reader_found(*in.page) : one_at(*in.text); }

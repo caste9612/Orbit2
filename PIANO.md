@@ -443,6 +443,7 @@ Lo **Shelf** (0.34.0), in fondo ai File: ciò a cui non si lavora.
 | Un avviso di Windows con i suoi pulsanti, e un suono breve | 0.129.0: `app/notices.h` |
 | Una chat in una finestra sua: con la sua barra, sopra le altre, al posto dell'ultima volta | 0.130.0: `own_title_bar`, `on_top`, `placement`, `closed` in `app::WindowDesc` |
 | Quante volte di fila non è arrivato alla fine; i membri di un oggetto JSON uno alla volta (due copie, qui); un'icona per lo Shelf | 0.132.0: `app::falls_in_a_row`, `json_next_member`, `ui::Icon::Archive` |
+| Ciò che si fa a ogni frame con un file aperto, e quale punto trovato è scelto (scritti qui e in Stilo); ogni schermata uguale anche dopo aver perso la scheda grafica, come in Desktop remoto | 0.135.0: `edit::document_update`, `edit::document_settle`, `edit::finder_at`; `golden -Lost`, un passo di `check` |
 | Le mani a caso anche nelle altre finestre | 0.130.0: la riga `window N` nel file di `--hands` |
 
 ## Limiti di oggi

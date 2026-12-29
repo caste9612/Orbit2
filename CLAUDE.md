@@ -235,9 +235,9 @@ e «front» resta scritta dopo tutti i repository: è da lì che si capisce se i
 
    ```powershell
    ./celere.ps1 publish -Notes build\novita.md -Unsigned              # l'installer, provato, e il testo da firmare
-   git tag v0.34.0; git push origin v0.34.0
-   gh release create v0.34.0 --draft --verify-tag --title "Orbit 2 0.34.0" --notes-file build\novita.md build\package\orbit2-0.34.0-setup.exe build\package\orbit2.update.unsigned
-   gh workflow run release.yml -f version=0.34.0
+   git tag v0.34.1; git push origin v0.34.1
+   gh release create v0.34.1 --draft --verify-tag --title "Orbit 2 0.34.1" --notes-file build\novita.md build\package\orbit2-0.34.1-setup.exe build\package\orbit2.update.unsigned
+   gh workflow run release.yml -f version=0.34.1
    ```
 
    Il primo passo controlla i file e scrive che cosa ha visto; poi **si ferma finché l'utente non approva**, su GitHub: solo allora firma e pubblica. Approva solo lui.

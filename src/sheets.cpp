@@ -98,30 +98,24 @@ void save(Sheet* sheet, bool careful) {
     document_save(d, careful);
 }
 
-void saved(Sheet* sheet) {
+// What has ended meanwhile, and what others have written in it.
+void hear_disk(Sheet* sheet) {
     Document* d = &sheet->text;
-    if (!document_saved(d) && !d->save_crossed) sheet->problem = "Non si riesce a salvare";
-    watch(sheet);
+    const DocumentNews news = document_update(d, app::window());
+    if (news.loaded) sheet->seen = d->buffer.revision;
+    if (news.not_saved && !d->save_crossed) sheet->problem = "Non si riesce a salvare";
 }
 
 // Saved, if it can be, before what comes next. What cannot is put aside.
 void settle(Sheets* s, Sheet* sheet) {
     Document* d = &sheet->text;
     if (!sheet->there) return;
-    if (d->loading) {
-        job_wait(d->job);
-        document_loaded(d);
-    }
-    if (d->saving) {
-        job_wait(d->save_job);
-        document_saved(d);
-    }
+    document_settle(d);
     if (d->state != DocState::Ready) return;
     if (!buffer_modified(d->buffer)) return document_drop_draft(d); // as it was again, a moment ago
     if (d->on_disk == OnDisk::Same && d->path[0]) {
         document_save(d, true);
-        job_wait(d->save_job);
-        document_saved(d);
+        document_settle(d);
     }
     char draft[900];
     if (buffer_modified(d->buffer) && draft_path(*s, *d, draft)) document_write_draft(d, draft, 0, false);
@@ -256,12 +250,8 @@ void go_back(Sheet* sheet) {
 
 void update(Sheets* s, Sheet* sheet, const Files* files) {
     Document* d = &sheet->text;
-    if (d->loading && job_done(d->job)) {
-        document_loaded(d);
-        sheet->seen = d->buffer.revision;
-        if (d->state == DocState::Ready) watch(sheet);
-    }
-    if (d->saving && job_done(d->save_job)) saved(sheet);
+    if (ready(*sheet) && !d->watch && d->path[0] && !d->saving && !sheet->held) watch(sheet); // it had been left, or moved
+    hear_disk(sheet);
     if (sheet->picture && !sheet->invented) {
         os::FileStamp now;
         if (!d->watch && !sheet->held) picture_watch(sheet);
@@ -271,8 +261,6 @@ void update(Sheets* s, Sheet* sheet, const Files* files) {
         }
     }
     if (!ready(*sheet)) return;
-    if (!d->watch && d->path[0] && !d->saving && !sheet->held) watch(sheet);
-    document_follow(d);
     keep_draft(*s, d);
     if (sheet->goes_back && (sheet->go_to >= 0 || sheet->go_change || sheet->page_heading[0])) { // one goes elsewhere in it
         sheet->goes_back = false;
@@ -492,8 +480,7 @@ void sheets_leave(Sheets* s) {
         Sheet* sheet = s->items[i];
         if (!sheet->there) continue;
         Document* d = &sheet->text;
-        if (d->loading && job_done(d->job)) document_loaded(d);
-        if (d->saving && job_done(d->save_job)) saved(sheet);
+        hear_disk(sheet);
         if (sheet_unsaved(*sheet) && sheet->tried != d->buffer.revision) sheet_left(s, sheet);
         if (sheet->diff) {
             os::command_close(sheet->diff);
