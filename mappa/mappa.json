@@ -1,6 +1,6 @@
 {
   "nome": "Orbit 2",
-  "adesso": "Gli avvisi ci sono: in Orbit, e di Windows quando Orbit \u00e8 installato. Per la prima Release serve la tua chiave. Ora arrivano le chat fuori dalla finestra.",
+  "adesso": "Le sei cose della tavola 48 ci sono tutte: da provare con te. Per la prima Release serve la tua chiave.",
   "versioni": [
     { "numero": "0.1.0", "commit": "9be0712", "cosa": "Repository e chat affiancate", "stato": "approvata" },
     { "numero": "0.2.0", "commit": "ccd473c", "cosa": "L'explorer a colori, il terminale \u00aba filo\u00bb", "stato": "approvata" },
@@ -54,7 +54,8 @@
     { "numero": "0.29.0", "commit": "aa59b8f", "cosa": "I tasti dei comandi si cambiano; le impostazioni sono a pagine", "stato": "da-provare", "schermata": "tasti" },
     { "numero": "0.30.0", "commit": "5b9bee1", "cosa": "Cinque temi, uno chiaro, e uno tuo", "stato": "da-provare", "schermata": "tema-chiaro" },
     { "numero": "0.31.0", "commit": "1e0a13b", "cosa": "Una versione nuova si trova, si scarica e si installa da s\u00e9", "stato": "da-provare", "schermata": "nuova" },
-    { "numero": "0.32.0", "commit": "1c67d29", "cosa": "Una chat che ti aspetta te lo dice, anche se sei altrove", "stato": "da-provare", "schermata": "avviso" }
+    { "numero": "0.32.0", "commit": "1c67d29", "cosa": "Una chat che ti aspetta te lo dice, anche se sei altrove", "stato": "da-provare", "schermata": "avviso" },
+    { "numero": "0.33.0", "commit": "d04ccb4", "cosa": "Una chat in una finestra sua, intera o a una riga", "stato": "da-provare", "schermata": "fuori-finestra" }
   ],
   "parti": [
     {
