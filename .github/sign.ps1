@@ -44,6 +44,14 @@ try {
     $signature = $key.SignData($bytes, [Security.Cryptography.HashAlgorithmName]::SHA256) # r and s, 64 bytes
 }
 finally { $key.Dispose() }
+# As the program will ask itself: with nothing but the public part that is in app.cmake.
+$known = [Security.Cryptography.ECParameters]::new()
+$known.Curve = [Security.Cryptography.ECCurve+NamedCurves]::nistP256
+$xy = [Convert]::FromHexString($Public)
+$known.Q = [Security.Cryptography.ECPoint]@{ X = $xy[0..31]; Y = $xy[32..63] }
+$believes = [Security.Cryptography.ECDsa]::Create($known)
+try { if (-not $believes.VerifyData($bytes, $signature, [Security.Cryptography.HashAlgorithmName]::SHA256)) { throw 'sign: the signature is not good' } }
+finally { $believes.Dispose() }
 $head = [Text.Encoding]::ASCII.GetBytes("celere-update $([Convert]::ToHexString($signature).ToLowerInvariant())`n")
 [IO.File]::WriteAllBytes((Join-Path $Folder 'orbit2.update'), [byte[]]($head + $bytes))
 "sign: orbit2 $Version is signed"
