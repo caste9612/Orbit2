@@ -1,6 +1,6 @@
 {
   "nome": "Orbit 2",
-  "adesso": "La 0.34.2 \u00e8 da provare con te: lo Shelf e i nomi in inglese. Poi, se la approvi, \u00e8 la prima Release che si installa da s\u00e9.",
+  "adesso": "La 0.34.3 \u00e8 da provare con te: lo Shelf e i nomi in inglese. Poi, se la approvi, \u00e8 la prima Release che si installa da s\u00e9.",
   "versioni": [
     { "numero": "0.1.0", "commit": "9be0712", "cosa": "Repository e chat affiancate", "stato": "approvata" },
     { "numero": "0.2.0", "commit": "ccd473c", "cosa": "L'explorer a colori, il terminale \u00aba filo\u00bb", "stato": "approvata" },
@@ -58,7 +58,8 @@
     { "numero": "0.33.0", "commit": "d04ccb4", "cosa": "Una chat in una finestra sua, intera o a una riga", "stato": "da-provare", "schermata": "fuori-finestra" },
     { "numero": "0.34.0", "commit": "65b7aa7", "cosa": "Lo Shelf in fondo ai File, i nomi tecnici in inglese, e dopo due cadute di fila le chat aspettano te", "stato": "da-provare", "schermata": "shelf-aperto" },
     { "numero": "0.34.1", "commit": "2d28fac", "cosa": "Su Celere 0.135.0: ogni schermata torna uguale anche dopo un passaggio in Desktop remoto", "stato": "da-provare", "schermata": "appunti-cerca" },
-    { "numero": "0.34.2", "commit": "2a87f03", "cosa": "Su Celere 0.136.0: un aggiornamento interrotto dice il motivo giusto, e un comando senza nome non perde l'ultima lettera", "stato": "da-provare", "schermata": "esegue" }
+    { "numero": "0.34.2", "commit": "2a87f03", "cosa": "Su Celere 0.136.0: un aggiornamento interrotto dice il motivo giusto, e un comando senza nome non perde l'ultima lettera", "stato": "da-provare", "schermata": "esegue" },
+    { "numero": "0.34.3", "commit": "a33c348", "cosa": "Chiudere un Terminal o un Run non chiude pi\u00f9 le PowerShell 7 aperte fuori da Orbit", "stato": "da-provare", "schermata": "esegue" }
   ],
   "parti": [
     {
