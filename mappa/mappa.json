@@ -1,6 +1,6 @@
 {
   "nome": "Orbit 2",
-  "adesso": "Le sei cose della tavola 48 ci sono tutte: da provare con te. Per la prima Release serve la tua chiave.",
+  "adesso": "La 0.34.0 \u00e8 da provare con te: lo Shelf e i nomi in inglese. Poi, se la approvi, \u00e8 la prima Release che si installa da s\u00e9.",
   "versioni": [
     { "numero": "0.1.0", "commit": "9be0712", "cosa": "Repository e chat affiancate", "stato": "approvata" },
     { "numero": "0.2.0", "commit": "ccd473c", "cosa": "L'explorer a colori, il terminale \u00aba filo\u00bb", "stato": "approvata" },
@@ -55,7 +55,8 @@
     { "numero": "0.30.0", "commit": "5b9bee1", "cosa": "Cinque temi, uno chiaro, e uno tuo", "stato": "da-provare", "schermata": "tema-chiaro" },
     { "numero": "0.31.0", "commit": "1e0a13b", "cosa": "Una versione nuova si trova, si scarica e si installa da s\u00e9", "stato": "da-provare", "schermata": "nuova" },
     { "numero": "0.32.0", "commit": "1c67d29", "cosa": "Una chat che ti aspetta te lo dice, anche se sei altrove", "stato": "da-provare", "schermata": "avviso" },
-    { "numero": "0.33.0", "commit": "d04ccb4", "cosa": "Una chat in una finestra sua, intera o a una riga", "stato": "da-provare", "schermata": "fuori-finestra" }
+    { "numero": "0.33.0", "commit": "d04ccb4", "cosa": "Una chat in una finestra sua, intera o a una riga", "stato": "da-provare", "schermata": "fuori-finestra" },
+    { "numero": "0.34.0", "commit": "65b7aa7", "cosa": "Lo Shelf in fondo ai File, i nomi tecnici in inglese, e dopo due cadute di fila le chat aspettano te", "stato": "da-provare", "schermata": "shelf-aperto" }
   ],
   "parti": [
     {
@@ -144,9 +145,9 @@
           "decisione": "Tavola 49: \u00abOrbit, da solo\u00bb, e i gruppi si possono fare e rinominare",
           "schermate": ["shelf", "shelf-aperto", "shelf-uguali", "shelf-menu", "shelf-gruppo", "shelf-trascina", "shelf-torna", "shelf-2x"], "prove": ["e2e shelf", "test_shelf"], "codice": ["src/shelf.*", "src/shelving.*"],
           "filo": [ { "scena": "shelf", "ritaglio": ["shelf"], "margine": 6, "gesto": "Chiuso: quante cose, e che cosa ci cambia" },
-                    { "scena": "shelf", "azioni": "--click @shelf:90 --wait 200", "ritaglio": ["shelf", "shelf_rows"], "gesto": "Un clic: i gruppi" },
+                    { "scena": "shelf", "azioni": "--click @shelf:90 --wait 200", "ritaglio": ["shelf", "file_row#16"], "gesto": "Un clic: i gruppi" },
                     { "scena": "shelf", "azioni": "--click @shelf:90 --wait 200 --right-click 70,515", "ritaglio": ["popup"], "gesto": "Tasto destro" },
-                    { "scena": "shelf", "azioni": "--click @shelf:90 --wait 200 --hold 70,491,90,611 --wait 200", "ritaglio": ["shelf", "shelf_rows"], "gesto": "O lo trascini in un gruppo" } ] },
+                    { "scena": "shelf", "azioni": "--click @shelf:90 --wait 200 --hold 70,491,90,611 --wait 200", "ritaglio": ["shelf", "file_row#16"], "gesto": "O lo trascini in un gruppo" } ] },
         { "id": "exp-crea", "nome": "Creare, rinominare, eliminare", "da": "0.7.0", "stato": "da-provare",
           "cosa": "File e cartelle, dall'albero. Una scheda aperta segue il suo file; ci\u00f2 che elimini va nel Cestino.",
           "schermate": ["nome-file", "nome-doppio", "nuovo-file", "elimina-file", "menu-albero"], "prove": ["e2e files", "test_disk"], "codice": ["src/disk.*", "src/tree_work.*"],
