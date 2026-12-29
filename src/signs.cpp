@@ -134,9 +134,9 @@ Str works_words(const Trials& trials) {
     const bool test = last == &trials.test;
     switch (w) {
     case Works::Unsaid: return {};
-    case Works::Yes: return test ? "Prove passate" : "Compila"; // to be built is not yet to be tried
+    case Works::Yes: return test ? "Tests passed" : "Build OK"; // to be built is not yet to be tried
     case Works::Again: return "Da riprovare";
-    case Works::No: return test ? "Prove rosse" : "Non compila";
+    case Works::No: return test ? "Tests failed" : "Build failed";
     }
     return {};
 }

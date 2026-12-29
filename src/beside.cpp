@@ -32,7 +32,7 @@ void sheet_tab(Repo* r, u32 which, f32 room, bool in_words) {
     Sheets* s = r->sheets;
     Sheet* sheet = s->items[which];
     const bool chosen = which == s->current, notes = !which;
-    const Str name = notes ? Str("Appunti") : file_name(*sheet);
+    const Str name = notes ? Str("Scratchpad") : file_name(*sheet);
     const bool site = is_site(*sheet);
     ui::push_id(notes ? 1 : ui::make_id(site ? site_origin(sheet->path) : Str(sheet->path)));
     const u64 id = ui::make_id("sheet");
@@ -109,13 +109,13 @@ bool back_to_history() {
     tab.bg = gfx::fade(t.control, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
     tab.ring = f.visible ? ui::Ring::Inside : ui::Ring::None;
     ui::begin(tab, id, "to_history");
-    ui::access_describe(AccessRole::Button, "Storia");
+    ui::access_describe(AccessRole::Button, "History");
     ui::icon(ui::Icon::ArrowLeft, t.text_muted, 14);
     ui::TextStyle words;
     words.color = gfx::mix(t.text_muted, t.text, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
-    ui::text("Storia", words);
+    ui::text("History", words);
     ui::end();
-    ui::tooltip(with_keys("Torna alla storia", k_close));
+    ui::tooltip(with_keys("Torna alla History", k_close));
     ui::divider();
     return s.clicked || (f.keys && ui::key_struck(Key::Enter));
 }
@@ -276,7 +276,7 @@ void page_menu(Sheets* s, const Sheet& sheet, BesideSignal* out) {
 void html_menu(BesideSignal* out, bool site) {
     if (!ui::begin_context_menu("html_menu")) return;
     const web::Pointed at = html_pointed();
-    if (ui::menu_item(ui::Icon::Aim, "&Indica negli appunti")) html_point_there();
+    if (ui::menu_item(ui::Icon::Aim, "&Indica nello Scratchpad")) html_point_there();
     ui::menu_separator();
     if (ui::menu_item(ui::Icon::Copy, "&Copia", ui::keys_text({Key::C, Mod_Ctrl}), {.enabled = at.selection.len != 0})) ui::clipboard_set(at.selection);
     if (at.link.len && ui::menu_item(ui::Icon::None, "Copia il &collegamento")) ui::clipboard_set(at.link);
@@ -572,7 +572,7 @@ BesideSignal beside(Model* m, Repo* r, f32 width, Str to, const Lettering& text,
         }
         if (html_shown(*sheet)) {
             if (ui::icon_button(ui::Icon::Aim, "point", {.active = html_pointing()})) html_point(!html_pointing());
-            ui::tooltip("Indica un punto della pagina: va negli appunti");
+            ui::tooltip("Indica un punto della pagina: va nello Scratchpad");
         }
         if (page_can(*sheet) && !site) {
             const bool drawn = gfx::image_is_drawing(sheet->path) || html_is(sheet->path);
@@ -590,7 +590,7 @@ BesideSignal beside(Model* m, Repo* r, f32 width, Str to, const Lettering& text,
     }
     if (sheet->there && d->state == edit::DocState::Ready) {
         out.find = ui::icon_button(ui::Icon::Search, "find_in_it") || out.find;
-        ui::tooltip(with_keys(notes ? "Cerca negli appunti" : "Cerca nel file", k_find));
+        ui::tooltip(with_keys(notes ? "Cerca nello Scratchpad" : "Cerca nel file", k_find));
     }
     ui::end();
     if (s->would_take) takes_veil(repo_color(r->color));

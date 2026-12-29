@@ -6,7 +6,7 @@ namespace orbit {
 namespace {
 
 constexpr f32 k_row = 30;
-constexpr const char* k_groups[] = {"CHAT", "REPOSITORY", "FILE E APPUNTI", "ORBIT"};
+constexpr const char* k_groups[] = {"CHAT", "REPOSITORY", "FILE E SCRATCHPAD", "ORBIT"};
 static_assert(CELERE_ARRAY_COUNT(k_groups) == static_cast<u32>(CommandGroup::Count));
 constexpr u32 k_most_rows = k_commands + CELERE_ARRAY_COUNT(k_groups);
 

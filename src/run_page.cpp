@@ -277,7 +277,7 @@ void run_go(Repo* r) {
 f32 run_button_width(const Repo& r, bool named) {
     if (!r.runs) return 0;
     const RunEntry* const e = run_first(*r.runs);
-    return 60 + (named ? name_width(e ? Str(e->name) : Str("Avvia")) + 72 : 0);
+    return 60 + (named ? name_width(e ? Str(e->name) : Str("Run")) + 72 : 0);
 }
 
 void run_button(Model* m, Repo* r, bool named) {
@@ -300,13 +300,13 @@ void run_button(Model* m, Repo* r, bool named) {
     ui::TextStyle name;
     name.ellipsis = true;
     ui::Style narrow;
-    narrow.w = ui::px(name_width(e ? Str(e->name) : Str("Avvia")));
+    narrow.w = ui::px(name_width(e ? Str(e->name) : Str("Run")));
     bool opens = false;
     if (goes) { // the sign stops it, and its name shows what it writes
-        const Part stop = begin_part("stop", "Ferma", 7);
+        const Part stop = begin_part("stop", "Stop", 7);
         ui::icon(ui::Icon::Stop, removed_color(), 14);
         ui::end();
-        ui::tooltip(run->end_at > 0 ? Str("Si sta fermando: ancora, e finisce subito") : with_keys("Ferma", k_run));
+        ui::tooltip(run->end_at > 0 ? Str("Si sta fermando: ancora, e finisce subito") : with_keys("Stop", k_run));
         if (stop.pressed) run_stop(&runs, static_cast<u32>(place));
         if (named) {
             const bool there = runs.shown && runs.current == static_cast<u32>(place);
@@ -324,11 +324,11 @@ void run_button(Model* m, Repo* r, bool named) {
             }
         }
     } else {
-        const Part play = begin_part("play", e ? Str(e->name) : Str("Avvia"), 7, !e && open);
+        const Part play = begin_part("play", e ? Str(e->name) : Str("Run"), 7, !e && open);
         ui::icon(ui::Icon::Play, e ? added_color() : t.text_muted, 14);
         if (named) {
             ui::begin(narrow, 0, "name");
-            ui::text(e ? Str(e->name) : Str("Avvia"), name);
+            ui::text(e ? Str(e->name) : Str("Run"), name);
             ui::end();
             if (run) state_sign(*run, repo_color(r->color));
         }
@@ -337,10 +337,10 @@ void run_button(Model* m, Repo* r, bool named) {
         if (play.pressed && e) start(r, *e);
         opens = play.pressed && !e;
     }
-    const Part more = begin_part("more", "Che cosa avviare", 6, open);
+    const Part more = begin_part("more", "Che cosa lanciare", 6, open);
     opens_sign(open ? t.text : t.text_muted);
     ui::end();
-    if (!open) ui::tooltip("Che cosa avviare");
+    if (!open) ui::tooltip("Che cosa lanciare");
     ui::end();
     ui::pop_id();
     if (more.pressed || opens) {
@@ -386,10 +386,10 @@ RunPage run_page(Repo* r, const ui::TerminalDesc& look, Str chat) {
     bool again = false, stop = false, hide = false;
     if (goes) {
         stop = ui::icon_button(ui::Icon::Stop, "stop");
-        ui::tooltip("Ferma");
+        ui::tooltip("Stop");
     } else {
         again = ui::icon_button(ui::Icon::Refresh, "again");
-        ui::tooltip("Avvia di nuovo");
+        ui::tooltip("Rerun");
     }
     hide = ui::icon_button(ui::Icon::Close, "hide");
     ui::tooltip(runs_going(runs) ? "Nascondi: chi gira continua" : "Chiudi");
@@ -461,7 +461,7 @@ void run_dialog(Repo* r, f32 height) {
     g.opens = false;
     if (!r || !r->runs) return;
     if (const char* const said = runs_saved(r->runs); said && said[0]) ui::toast(said, ui::TagKind::Error);
-    if (!ui::begin_dialog("runs", words("Comandi di %s", r->name), {.width = 720})) return;
+    if (!ui::begin_dialog("runs", words("Run di %s", r->name), {.width = 720})) return;
     const Runs& runs = *r->runs;
     if (runs.list.broken) {
         ui::TextStyle whole;

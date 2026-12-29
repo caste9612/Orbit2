@@ -43,6 +43,7 @@
     @{ Name = 'leggi-sola'; Args = @('--scene', 'leggi', '--size', '1100x900', '--key', 'F11', '--mouse', '700,400', '--wheel', '30') } # one, from its first question
     @{ Name = 'leggi-scrive'; Args = @('--scene', 'leggi', '--size', '1200x700', '--key', 'F11', '--click', '700,651', '--type', 'Sì, ma solo se lo si chiede.', '--key', 'Shift+Enter', '--key', 'Shift+Enter', '--type', 'E prima fammi vedere come viene: due disegni, uno con i numeri che lampeggiano e uno con la barra che cambia colore, sulla barra sottile e su quella alta.') } # an answer of more than one line
     @{ Name = 'persa'; Args = @('--scene', 'persa', '--size', '1200x700') } # a conversation that is not on the disk any more
+    @{ Name = 'caduto'; Args = @('--scene', 'caduto', '--size', '1200x700') } # it has fallen twice in a row: they wait for the user
     @{ Name = 'copia'; Args = @('--scene', 'copia', '--size', '1200x700') } # what was open is of a copy, and it is said
     @{ Name = 'leggi-scelta'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--key', 'Ctrl+3', '--key', 'Alt+Right', '--key', 'Ctrl+Shift+D', '--key', 'Alt+Down', '--key', 'Ctrl+Shift+D') } # a choice, and a permission: they are answered in the terminal
     @{ Name = 'da-committare'; Args = @('--scene', 'file', '--size', '1200x700', '--key', 'Ctrl+Shift+K') } # what there is to commit, chat by chat: that of the one in front is ticked, and its name is the message
@@ -60,6 +61,14 @@
     @{ Name = 'trascina-appunti'; Args = @('--scene', 'appunti', '--size', '1200x700', '--drag', '100,414,560,357', '--hold', '100,462,520,477') } # one is in the notes, another half way
     @{ Name = 'file'; Args = @('--scene', 'file', '--size', '1500x860') }
     @{ Name = 'file-affiancate'; Args = @('--scene', 'file', '--size', '1500x860', '--key', 'Ctrl+Shift+L') } # all beside, and the file gives them room
+    @{ Name = 'shelf'; Args = @('--scene', 'shelf', '--size', '1200x700') } # what is not worked at, at the foot of the files: how many, and what has changed in there
+    @{ Name = 'shelf-aperto'; Args = @('--scene', 'shelf', '--size', '1200x700', '--click', '90,657', '--wait', '200') } # in groups; those that are alike are one row
+    @{ Name = 'shelf-uguali'; Args = @('--scene', 'shelf', '--size', '1200x700', '--click', '90,657', '--wait', '200', '--click', '60,587', '--wait', '200') } # each of them, with where it is
+    @{ Name = 'shelf-menu'; Args = @('--scene', 'shelf', '--size', '1200x700', '--click', '90,657', '--wait', '200', '--right-click', '70,515', '--wait', '200', '--key', 'G') }
+    @{ Name = 'shelf-gruppo'; Args = @('--scene', 'shelf', '--size', '1200x700', '--click', '90,657', '--wait', '200', '--right-click', '70,515', '--wait', '200', '--key', 'G', '--wait', '300', '--key', 'N', '--wait', '400', '--type', 'Agenti & co') } # a new one is written where it will be
+    @{ Name = 'shelf-trascina'; Args = @('--scene', 'shelf', '--size', '1200x700', '--click', '90,657', '--wait', '200', '--hold', '70,491,90,611', '--wait', '200') } # over a row: its group takes it
+    @{ Name = 'shelf-torna'; Args = @('--scene', 'shelf', '--size', '1200x700', '--click', '90,657', '--wait', '200', '--hold', '70,491,120,330', '--wait', '200') } # back among the files
+    @{ Name = 'shelf-2x'; Args = @('--scene', 'shelf', '--size', '2400x1400', '--scale', '2', '--click', '180,1314', '--wait', '200') }
     @{ Name = 'codice'; Args = @('--scene', 'file', '--size', '1500x860', '--key', 'F11') } # one chat: the text has the room, and its colours are seen
     @{ Name = 'file-tre-colonne'; Args = @('--scene', 'file', '--size', '870x560') } # the explorer gives way, and the chats are still there
     @{ Name = 'file-cerca'; Args = @('--scene', 'file', '--size', '1200x700', '--click', '500,300', '--key', 'Ctrl+F', '--type', 'tema', '--key', 'Enter') }

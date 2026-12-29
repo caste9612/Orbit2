@@ -6,8 +6,10 @@
 #include "celere/core/profile.h"
 #include "clock.h"
 #include "git_log.h"
+#include "shelving.h"
 
 #include <algorithm>
+#include <initializer_list>
 
 namespace orbit {
 namespace {
@@ -60,6 +62,7 @@ struct Lit {
 };
 
 constexpr u32 k_most_turns = 8;
+constexpr const char k_shelf_open[] = "?shelf"; // among the folders that are open: no folder is called like this
 constexpr const char* k_unwatched[] = {".git/objects", ".git/logs", ".git/lfs", "node_modules"};
 
 } // namespace
@@ -117,6 +120,18 @@ struct Files {
     u32 written = 0;
     Arena told_arena;
     FilesTold told;
+
+    // the shelf
+    Shelving* shelving = nullptr;
+    u32 shelving_seen = 0;
+    Shelf shelf; // with the rows
+    ShelfSays shelf_says;
+    FileRow* shelf_rows = nullptr;
+    u32 shelf_row_count = 0;
+    bool shelf_open = false;
+    u64 many_open[32] = {}; // of those that are alike: group and key
+    f64 opened_at = 0;
+
     bool asks_name = false, asks_folder = false; // a row whose name is being written
     char asks_in[520] = "";
 
@@ -236,7 +251,11 @@ void take_changes(Files* f) {
             if (Folder* d = folder_at(f, path_folder(path))) d->old = true;
             if (Folder* d = folder_at(f, path)) d->old = true; // a folder that comes back: what it holds is not told
         }
-        if (git_ignores(f->news, path)) continue; // what a build writes says nothing of the repository
+        if (git_ignores(f->news, path)) { // what a build writes says nothing of the repository
+            const Ignored* const whole = changes.items[i].names ? git_ignored(f->news, path) : nullptr;
+            if (whole && (whole->folder || f->shelf_open)) f->git_old = true; // but it is on the shelf by itself, and it may be gone
+            continue;
+        }
         if (changes.items[i].names) f->names_old = true;
         f->git_old = true;
         ++f->written;
@@ -450,7 +469,7 @@ void describe(const Files* f, FileRow* row) {
     row->ignored = git_ignores(f->news, row->path);
 }
 
-void add_folder(const Files* f, Rows* rows, Arena* arena, const Folder& d, u32 depth) {
+void add_folder(const Files* f, Rows* rows, Arena* arena, const Folder& d, u32 depth, bool on_shelf = false) {
     if (f->asks_name && str_eq(f->asks_in, d.path)) { // the first of its folder: under the name of where it goes
         FileRow* row = add_row(rows, arena);
         row->fresh = true;
@@ -476,6 +495,7 @@ void add_folder(const Files* f, Rows* rows, Arena* arena, const Folder& d, u32 d
         }
         if (!e) break;
         const Str path = push_strf(arena, "%s%s%s", d.path, d.path[0] ? "/" : "", e->name);
+        if (!on_shelf && shelf_find(f->shelf, path)) continue;
         const Folder* inside = e->folder ? folder_at(f, path) : nullptr;
         FileRow* row = add_row(rows, arena);
         row->name = push_str_copy(arena, e->name);
@@ -484,7 +504,95 @@ void add_folder(const Files* f, Rows* rows, Arena* arena, const Folder& d, u32 d
         row->folder = e->folder;
         row->open = inside && inside->open;
         describe(f, row);
-        if (row->open && inside->ready && depth < 40) add_folder(f, rows, arena, *inside, depth + 1);
+        if (row->open && inside->ready && depth < 40) add_folder(f, rows, arena, *inside, depth + 1, on_shelf);
+    }
+}
+
+u64 key_of_many(const ShelfEntry& e) { return hash_bytes(e.key.ptr, e.key.len, hash_bytes(e.group.ptr, e.group.len)) | 1; }
+bool is_open(const Files* f, u64 many) {
+    for (const u64 one : f->many_open)
+        if (one == many) return true;
+    return false;
+}
+
+// What is on the shelf: those the user has put there, what git ignores, and among the folders that were read what goes there by its name.
+void fill_shelf(Files* f, Arena* arena) {
+    const ShelfRules& rules = shelving_rules(f->shelving);
+    ShelfThing* things = nullptr;
+    u32 count = 0, room = 0;
+    for (u32 i = 0; i < rules.count; ++i)
+        if (const ShelfRule& r = rules.rules[i]; !r.by_name && (r.kind == ShelfKind::Folder || r.kind == ShelfKind::File)) push_grow(arena, &things, &count, &room, ShelfThing{r.what, r.kind == ShelfKind::Folder, false});
+    for (u32 i = 0; i < f->news.ignored_count; ++i) push_grow(arena, &things, &count, &room, ShelfThing{f->news.ignored[i].path, f->news.ignored[i].folder, true});
+    for (u32 i = 0; i < f->folder_count; ++i) {
+        const Folder& d = *f->folders[i];
+        for (u32 k = 0; k < d.count && d.open; ++k) {
+            const Entry& e = d.entries[k];
+            const Str path = push_strf(arena, "%s%s%s", d.path, d.path[0] ? "/" : "", e.name);
+            if (shelf_group(rules, path, e.folder, false).len) push_grow(arena, &things, &count, &room, ShelfThing{path, e.folder, false});
+        }
+    }
+    shelf_fill(&f->shelf, rules, things, count, arena);
+}
+
+void add_entry(const Files* f, Rows* rows, Arena* arena, const ShelfEntry& e, u32 depth) {
+    const Folder* const inside = e.folder ? folder_at(f, e.path) : nullptr;
+    const Str in = path_folder(e.path);
+    FileRow* row = add_row(rows, arena);
+    row->shelf = OnShelf::One;
+    row->group = e.group;
+    row->path = e.path;
+    row->folder = e.folder;
+    row->depth = depth;
+    row->open = inside && inside->open;
+    const bool of_many = depth && e.folder; // they have all the same name: it is where they are that says which
+    row->name = of_many ? e.path : path_name(e.path);
+    if (!of_many) row->in = in;
+    describe(f, row);
+    if (row->open && inside->ready) add_folder(f, rows, arena, *inside, depth + 1, true);
+}
+
+void add_shelf(Files* f, Rows* rows, Arena* arena) {
+    const Shelf& s = f->shelf;
+    ShelfSays& says = f->shelf_says;
+    says = {.open = f->shelf_open};
+    for (u32 i = 0; i < f->news.count && s.count; ++i)
+        if (shelf_find(s, f->news.files[i].path)) {
+            ++says.changed;
+            says.added += f->news.files[i].added;
+            says.removed += f->news.files[i].removed;
+        }
+    for (u32 i = 0; i < s.count;) {
+        const ShelfEntry& e = s.items[s.shown[i]];
+        const bool first = !i || !str_eq(s.items[s.shown[i - 1]].group, e.group);
+        u32 alike = 1;
+        while (i + alike < s.count) {
+            const ShelfEntry& next = s.items[s.shown[i + alike]];
+            if (next.folder != e.folder || !str_same(next.key, e.key) || !str_eq(next.group, e.group)) break;
+            ++alike;
+        }
+        ++says.count;
+        if (f->shelf_open) {
+            if (first) {
+                FileRow* title = add_row(rows, arena);
+                title->shelf = OnShelf::Group;
+                title->title = true;
+                title->name = title->group = e.group;
+            }
+            const bool many = alike > 1, open = many && is_open(f, key_of_many(e));
+            if (many) {
+                FileRow* row = add_row(rows, arena);
+                row->shelf = OnShelf::Many;
+                row->group = e.group;
+                row->name = e.key;
+                row->path = push_strf(arena, "?%s/%s%s", e.group, e.key, e.folder ? "/" : ""); // no file is called like this
+                row->folder = true;
+                row->open = open;
+                row->ignored = e.ignored;
+                row->many = alike;
+            }
+            for (u32 k = 0; k < alike && (!many || open); ++k) add_entry(f, rows, arena, s.items[s.shown[i + k]], many ? 1 : 0);
+        }
+        i += alike;
     }
 }
 
@@ -527,7 +635,9 @@ void make_rows(Files* f) {
     if (files_commit_waits(f)) return; // those there are stay
     if (!f->rows_arena.base) f->rows_arena = arena_create(CELERE_MB(256));
     arena_reset(&f->rows_arena);
-    Rows rows;
+    Rows rows, on_shelf;
+    fill_shelf(f, &f->rows_arena);
+    add_shelf(f, &on_shelf, &f->rows_arena);
     if (f->words[0]) {
         // First those whose name has the words, then those that have them in the names of their folders.
         for (u32 pass = 0; pass < 2; ++pass)
@@ -546,12 +656,36 @@ void make_rows(Files* f) {
     }
     f->rows = rows.items;
     f->row_count = rows.count;
+    f->shelf_rows = on_shelf.items;
+    f->shelf_row_count = on_shelf.count;
+}
+
+void many_turns(Files* f, u64 many) {
+    for (u64& one : f->many_open)
+        if (one == many) {
+            one = 0;
+            return;
+        }
+    for (u64& one : f->many_open)
+        if (!one) {
+            one = many;
+            return;
+        }
+}
+
+void open_shelf_to(Files* f, Str path) { // if it is there
+    const ShelfEntry* const e = shelf_find(f->shelf, path);
+    if (!e) return;
+    f->turned += f->shelf_open ? 0 : 1;
+    f->shelf_open = true;
+    if (const u64 many = key_of_many(*e); !is_open(f, many)) many_turns(f, many);
 }
 
 } // namespace
 
-Files* files_open(const char* repository) {
+Files* files_open(const char* repository, const char* kept_in) {
     Files* f = arena_new_root<Files>(CELERE_MB(16));
+    f->shelving = shelving_open(repository, kept_in);
     format(f->repository, sizeof(f->repository), "%s", repository);
     folder_open(f, "");
     return f;
@@ -568,6 +702,7 @@ void files_close(Files* f) {
     files_leave(f);
     if (f->command) os::command_close(f->command);
     if (f->naming) os::command_close(f->naming);
+    shelving_close(f->shelving);
     git_log_close(&f->log);
     git_log_close(&f->one);
     for (Files::Turn& t : f->turns) git_log_close(&t.log);
@@ -589,6 +724,7 @@ void files_update(Files* f) {
     if (!f->invented) {
         if (!f->in_view) {
             f->in_view = true;
+            if (f->opened_at == 0) f->opened_at = ui::now();
             f->watch = os::tree_watch(app::window(), f->repository, {k_unwatched, CELERE_ARRAY_COUNT(k_unwatched)});
             all_old(f);
             files_ask_again(f); // (it may have been answering when one left, of how it was then)
@@ -599,8 +735,16 @@ void files_update(Files* f) {
         update_days(f);
         update_turns(f);
         update_names(f);
+        shelving_update(f->shelving, f->told);
     }
-    if (f->rows_old) {
+    if (f->shelving_seen != shelving_turned(f->shelving)) {
+        f->shelving_seen = shelving_turned(f->shelving);
+        f->rows_old = true;
+    }
+    // The first time what is ignored is not known yet: it would be in the tree for a moment, and the rest would jump.
+    const f64 left = f->invented || (f->asked_once && shelving_ready(f->shelving)) ? 0 : f->opened_at + 0.6 - ui::now();
+    if (left > 0) ui::request_frame_in(static_cast<f32>(left) + 0.01f);
+    if (f->rows_old && left <= 0) {
         CELERE_ZONE("files.rows");
         make_rows(f);
     }
@@ -631,7 +775,7 @@ void files_ask_again(Files* f) {
 
 bool files_in_git(const Files* f) { return f->in_git; }
 bool files_gone(const Files* f) { return f->folders[0]->ready && f->folders[0]->gone; }
-bool files_reading(const Files* f) { return f->words[0] ? f->naming != nullptr && !f->row_count : !f->folders[0]->ready; }
+bool files_reading(const Files* f) { return f->words[0] ? f->naming != nullptr && !f->row_count : !f->folders[0]->ready || !f->rows_arena.base; }
 
 bool files_has_twin(Files* f, Str name) {
     if (!f->in_git || !name.len) return false;
@@ -728,7 +872,34 @@ Str files_since(const Files* f) {
     return day ? Str(day->before) : Str("HEAD");
 }
 
+ShelfSays files_shelf(const Files* f) { return f->shelf_says; }
+u32 files_shelf_rows(const Files* f, const FileRow** rows) {
+    *rows = f->shelf_rows;
+    return f->shelf_row_count;
+}
+void files_shelf_opens(Files* f, bool open) {
+    if (f->shelf_open == open) return;
+    f->shelf_open = open;
+    f->rows_old = true;
+    ++f->turned;
+    app::request_frame();
+}
+void files_shelf_change(Files* f, const ShelfChange& change) { shelving_change(f->shelving, change); }
+const ShelfRules& files_shelf_rules(const Files* f) { return shelving_rules(f->shelving); }
+const ShelfEntry* files_shelved(const Files* f, Str path) { return shelf_find(f->shelf, path); }
+
 void folder_toggle(Files* f, Str path) {
+    if (str_begins(path, "?")) { // those that are alike
+        for (u32 i = 0; i < f->shelf.count; ++i) {
+            const ShelfEntry& e = f->shelf.items[i];
+            Scratch scratch;
+            if (!str_eq(push_strf(scratch.arena, "?%s/%s%s", e.group, e.key, e.folder ? "/" : ""), path)) continue;
+            many_turns(f, key_of_many(e));
+            break;
+        }
+        f->rows_old = true;
+        return;
+    }
     Folder* d = folder_at(f, path);
     if (d && d->open) d->open = false, ++f->turned;
     else if (Folder* opened = folder_open(f, path)) opened->old = true;
@@ -737,14 +908,16 @@ void folder_toggle(Files* f, Str path) {
 
 void folders_close(Files* f) {
     for (u32 i = 1; i < f->folder_count; ++i) f->folders[i]->open = false;
+    for (u64& one : f->many_open) one = 0;
     ++f->turned;
     f->rows_old = true;
 }
 
 Str files_folders(const Files* f, Arena* arena) {
-    usize room = 0, at = 0;
+    usize room = sizeof(k_shelf_open), at = 0;
     for (u32 i = 1; i < f->folder_count; ++i) room += f->folders[i]->open ? std::strlen(f->folders[i]->path) + 1 : 0;
     char* const out = static_cast<char*>(arena_push(arena, room + 1, 1));
+    if (f->shelf_open) at += format(out + at, room + 1 - at, "%s\n", k_shelf_open);
     for (u32 i = 1; i < f->folder_count; ++i)
         if (f->folders[i]->open) at += format(out + at, room + 1 - at, "%s\n", f->folders[i]->path);
     return Str(out, at);
@@ -752,7 +925,8 @@ Str files_folders(const Files* f, Arena* arena) {
 
 void files_folders_again(Files* f, Str folders) {
     for (Str line; next_line(&folders, &line);)
-        if (line.len) folder_open(f, line);
+        if (str_eq(line, k_shelf_open)) f->shelf_open = true;
+        else if (line.len) folder_open(f, line);
     f->rows_old = true;
 }
 
@@ -768,6 +942,7 @@ void files_reveal(Files* f, Str path) {
     if (f->words[0]) files_find(f, "");
     if ((f->day || files_day(f)) && !files_change(f, path)) files_show_day(f, 0); // the day has not touched it: all of them
     files_choose(f, path);
+    open_shelf_to(f, path);
     for (usize i = 0; i < path.len; ++i)
         if (path.ptr[i] == '/') folder_open(f, Str(path.ptr, i));
     f->reveal = f->rows_old = true;
@@ -795,6 +970,14 @@ void files_moved(Files* f, Str from, Str to) {
         format(path, sizeof(path), "%s%s", to, f->chosen + from.len);
         files_choose(f, path);
     }
+    ShelfChange moved{.act = ShelfAct::Moved};
+    format(moved.what, sizeof(moved.what), "%s", from);
+    format(moved.group, sizeof(moved.group), "%s", to);
+    const ShelfRules& rules = shelving_rules(f->shelving);
+    bool named = false;
+    for (u32 i = 0; i < rules.count; ++i) named = named || (!rules.rules[i].by_name && under(rules.rules[i].what));
+    for (u32 i = 0; i < rules.in_tree_count; ++i) named = named || under(rules.in_tree[i]);
+    if (named) shelving_change(f->shelving, moved);
     if (Folder* d = folder_at(f, path_folder(to))) d->old = true; // without waiting for Windows to say so
     f->names_old = f->git_old = f->rows_old = true;
 }
@@ -803,6 +986,7 @@ void files_ask_name(Files* f, Str folder, bool is_folder) {
     if (folder.len >= sizeof(f->asks_in)) return;
     files_find(f, "");
     files_show_day(f, 0);
+    open_shelf_to(f, folder);
     for (usize i = 0; i <= folder.len; ++i)
         if (i == folder.len || folder.ptr[i] == '/') {
             const Str part(folder.ptr, i);
@@ -829,27 +1013,34 @@ bool files_has(const Files* f, Str folder, Str name) {
 }
 
 Str files_after(const Files* f, Str path) {
+    const bool shelf = shelf_find(f->shelf, path) != nullptr;
+    const FileRow* const rows = shelf ? f->shelf_rows : f->rows;
+    const u32 count = shelf ? f->shelf_row_count : f->row_count;
     u32 at = 0;
-    while (at < f->row_count && !str_eq(f->rows[at].path, path)) ++at;
+    while (at < count && !str_eq(rows[at].path, path)) ++at;
     const auto stays = [&](u32 i) {
-        const FileRow& row = f->rows[i];
+        const FileRow& row = rows[i];
         return !row.title && !row.fresh && !(str_begins(row.path, path) && (row.path.len == path.len || row.path.ptr[path.len] == '/'));
     };
-    for (u32 i = at; i < f->row_count; ++i)
-        if (stays(i)) return f->rows[i].path;
-    for (u32 i = min_of(at, f->row_count); i-- > 0;)
-        if (stays(i)) return f->rows[i].path;
+    for (u32 i = at; i < count; ++i)
+        if (stays(i)) return rows[i].path;
+    for (u32 i = min_of(at, count); i-- > 0;)
+        if (stays(i)) return rows[i].path;
     return {};
 }
 
-bool files_take_reveal(Files* f, u32* row) {
+bool files_take_reveal(Files* f, u32* row, bool* on_shelf) {
     if (!f->reveal || f->rows_old) return false; // (the rows there are are not the ones it was asked for)
-    for (u32 i = 0; i < f->row_count; ++i)
-        if (str_eq(f->rows[i].path, f->chosen)) {
-            f->reveal = false;
-            *row = i;
-            return true;
-        }
+    for (const bool shelf : {false, true}) {
+        const FileRow* const rows = shelf ? f->shelf_rows : f->rows;
+        for (u32 i = 0; i < (shelf ? f->shelf_row_count : f->row_count); ++i)
+            if (str_eq(rows[i].path, f->chosen)) {
+                f->reveal = false;
+                *row = i;
+                *on_shelf = shelf;
+                return true;
+            }
+    }
     return false;
 }
 
@@ -871,9 +1062,10 @@ bool path_inside(Str repository, Str path, char* out, usize capacity) {
     return true;
 }
 
-void files_invent(Files* f, Str paths, Str open_folders, Str status, Str numstat, Str lit) {
+void files_invent(Files* f, Str paths, Str open_folders, Str status, Str numstat, Str lit, Str shelf) {
+    shelving_invent(f->shelving, shelf);
     f->invented = f->in_git = f->asked_once = true;
-    for (Str line; next_line(&open_folders, &line);) folder_open(f, line);
+    files_folders_again(f, open_folders);
     for (u32 i = 0; i < f->folder_count; ++i) {
         Folder& d = *f->folders[i];
         if (!d.arena.base) d.arena = arena_create(CELERE_MB(1));

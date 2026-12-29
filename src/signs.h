@@ -23,6 +23,7 @@ void line_counts(u32 added, u32 removed);     // "+12 -4", each in its color; no
 Str works_words(const Trials& trials);        // "Prove passate"; empty: it has tried nothing
 // The same, with its sign: how what it has done went, when it was tried last. `tells`: which command it was, to who stays on it.
 void works_sign(const Trials& trials, bool in_words = true, bool tells = false);
+constexpr ui::Icon k_shelf_icon = ui::Icon::Archive; // of the shelf, wherever it is
 void takes_veil(ui::Color color);             // over all of its parent: what is being dragged would go there
 bool clicked_twice(u64 id);                   // to be asked at each click on that widget: it is the second one in a moment
 void file_sign(Str name, bool faint = false); // what kind of file it is: two letters, or a small drawing

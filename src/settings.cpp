@@ -10,7 +10,7 @@
 namespace orbit {
 namespace {
 
-constexpr const char* k_names[] = {"Testo", "Aspetto", "Tasti", "Avvisi", "Aggiornamenti"};
+constexpr const char* k_names[] = {"Font", "Theme", "Shortcuts", "Notifications", "Updates"};
 static_assert(CELERE_ARRAY_COUNT(k_names) == static_cast<u32>(SettingsPage::Count));
 
 struct Settings {
@@ -31,7 +31,7 @@ void settings_ask(SettingsPage page, bool of_files) {
 
 bool settings_dialog(Model* m, const AtWork& at_work, f32 height) {
     if (g.opens) ui::open_dialog("settings");
-    if (!ui::begin_dialog("settings", "Impostazioni", {.width = 680, .can_leave = true})) {
+    if (!ui::begin_dialog("settings", "Settings", {.width = 680, .can_leave = true})) {
         g.opens = false;
         return false;
     }

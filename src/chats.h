@@ -76,6 +76,7 @@ struct Repo {
     Files* files = nullptr; // from the first time it is looked at
     Sheets* sheets = nullptr; // the notes and the files that are open, from the first time they are asked for
     bool beside = false;      // they are shown, beside the chats...
+    bool will_be_beside = false; // they were, and wait for the user (Model::held)
     f32 share = 0.5f;         // ...with this much of the room
     Str folders;              // open in the tree the last time: for when it is looked at, in the arena of what was kept
     u32 turned = 0;           // files_turned, as it was kept
@@ -98,6 +99,7 @@ struct Model {
     char saved_in[700] = "";     // the file the session is kept in; empty: nowhere
     char notes_in[700] = "";     // the folder of the notes; empty: nowhere
     char kept_in[700] = "";      // that of the session, with its slash: there are also closed/, the repositories that were taken away, and copies/
+    bool held = false;           // it has fallen twice in a row: no chat starts, and no file opens, before the user says so
     bool unread = false;         // the session of the last time could not be read, and what is here is of a copy...
     i32 copy_of = 0;             // ...of this day (20261227); 0: there was none
     f32 explorer = 258;          // logical pixels
@@ -140,6 +142,7 @@ void model_close(Model* m);                       // every program ends
 i32 repo_open(Model* m, Str folder);
 void repo_close(Model* m, u32 repo);
 bool chat_open(Model* m, u32 repo, bool claude);  // false: there is no room for another
+void model_go_on(Model* m);                       // what was held back comes as it was
 void chat_wake(Model* m, u32 repo, u32 place);    // starts one that is asleep or has ended, where it had come to
 inline const char* chat_folder(const Repo& repo, const Chat& chat) { return chat.folder[0] ? chat.folder : repo.folder; } // where its program is
 void chat_begin_again(Model* m, u32 repo, u32 place); // one that is lost: from nothing, in the same place and with the name it was given
@@ -149,7 +152,7 @@ bool chat_resume(Model* m, u32 repo, Str session, Str name, u32* its_repo, u32* 
 void chat_rename(Model* m, Chat* chat, Str name); // empty: as it calls itself
 void chats_swap(Model* m, Repo* r, u32 a, u32 b); // places
 void repo_move(Model* m, u32 from, u32 to);
-inline Str chat_name(const Chat& c) { return c.own[0] ? Str(c.own) : c.name[0] ? Str(c.name) : c.claude ? Str("Nuova chat") : c.running[0] ? Str(c.running) : Str("Terminale"); }
+inline Str chat_name(const Chat& c) { return c.own[0] ? Str(c.own) : c.name[0] ? Str(c.name) : c.claude ? Str("Nuova chat") : c.running[0] ? Str(c.running) : Str("Terminal"); }
 bool chat_runs(const Chat& chat, char* name, usize capacity); // a shell with a program in it, at this moment: closing it ends that
 bool chat_listens(const Chat& chat);     // Claude has started, and what is pasted is one text for it: before, every line would be an Enter
 bool chat_say(Chat* chat, Str words);   // written and sent, as the user would from its terminal. False: there is nobody to read it

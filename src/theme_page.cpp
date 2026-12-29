@@ -9,7 +9,7 @@
 namespace orbit {
 namespace {
 
-constexpr const char* k_part_names[] = {"Terminali e file", "Pannelli", "Barre", "Testo", "Testo accanto", "Ti aspetta"};
+constexpr const char* k_part_names[] = {"Terminal e file", "Pannelli", "Barre", "Testo", "Testo accanto", "Ti aspetta"};
 static_assert(CELERE_ARRAY_COUNT(k_part_names) == k_parts);
 
 struct State {

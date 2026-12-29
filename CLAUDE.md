@@ -106,12 +106,13 @@ $s = 0; [void](Add-Type -PassThru -Name Q -Namespace T -MemberDefinition '[DllIm
 - **Non ci si ferma a ogni pezzo:** verificato e mandato uno si passa al successivo. Ci si ferma per una scelta che è davvero sua.
 - **Risposte brevi, in italiano:** poche parole, una tabella, un disegno. Niente che chieda una legenda.
 - **Da non riproporre, già scartati:** la ricerca nei terminali, l'elenco delle azioni che scorre, i contatori di token,
-  una riga di stato sua dentro Claude, il branch su ogni chat, GitHub Actions; osservare che cosa una chat lascia sul PC («mi sembrano feature fragili»). Le altre scelte sono nel `PIANO.md`.
+  una riga di stato sua dentro Claude, il branch su ogni chat, GitHub Actions per le verifiche (lì si firmano solo le Release); osservare che cosa una chat lascia sul PC («mi sembrano feature fragili»);
+  la mappa del programma dentro Orbit (tavola 50), e ogni strumento che chieda un elenco scritto e tenuto a mano in ogni repository. Le altre scelte sono nel `PIANO.md`.
 - **Ciò che migliora l'editor si fa nel framework**, mai in una copia: lo prende anche Stilo. Anche una funzione su un testo o su un
   percorso c'è quasi sempre già: `str_…` e `path_…` in `core/text.h`.
 - **Le novità di aspetto si mostrano con poche figure ferme**, su forme già note, senza niente che chieda una
   legenda. La base sono le sei figure della tavola 32. Le tavole sono pagine in
-  `D:\Progetti\Github\Celere\design` (`proposte-NN.html`; la prossima è la 49), e non si registrano in git.
+  `D:\Progetti\Github\Celere\design` (`proposte-NN.html`; la prossima è la 51), e non si registrano in git.
 - **Mai avviare `claude` in una prova:** consuma. C'è `tests/fake-claude.ps1`, con una `CLAUDE_CONFIG_DIR` fatta apposta.
 - **Le chat aperte sono lavoro dell'utente.** `preview` chiude la finestra aperta prima, e con lei le chat che
   ci girano dentro: non si rilancia senza chiederlo («Per cominciare», sopra).
@@ -120,7 +121,7 @@ $s = 0; [void](Add-Type -PassThru -Name Q -Namespace T -MemberDefinition '[DllIm
   solo se lì c'era proprio quello di prima, e solo come testo. Un file del disco si apre nel browser solo dal suo menu.
 - **Dei file di Claude si legge solo ciò che serve:** `sessions/<processo>.json` e, delle chat aperte, l'ultimo turno
   della conversazione (che cosa è stato chiesto, che cosa ha detto o domandato, quali file). Delle altre conversazioni dello stesso repository
-  il nome e l'ultima richiesta, e solo quando l'utente apre «Riprendi una chat». Mentre è in vista ciò che c'è da committare, delle chat del repository
+  il nome e l'ultima richiesta, e solo quando l'utente apre «Resume chat». Mentre è in vista ciò che c'è da committare, delle chat del repository
   si legge la conversazione intera, ma solo i nomi dei file che hanno scritto (`wrote_line`). Niente ne esce né si salva. I file `.key` accanto e le
   credenziali non si aprono mai.
 - **Un file dell'utente non si copre mai senza che lo dica:** ciò che si salva da sé passa per `document_save(d, true)`, e ciò che non
@@ -129,7 +130,9 @@ $s = 0; [void](Add-Type -PassThru -Name Q -Namespace T -MemberDefinition '[DllIm
   già nell'indice resta com'era), o un gesto di `git_hands.cpp`. Un gesto nuovo passa di lì: guarda che il repository sia dove lo si è visto, e se non riesce
   rimette com'era. Mai `push --force`, `reset --hard`, `branch -D`, `checkout` sopra un file: niente che butti via ciò che non è altrove.
 - **Git si prova su un repository fatto apposta**, con una cartella per server (`tests/e2e.ps1 -Round git`): mai Push, Pull o Fetch su uno vero.
-- **I termini di git restano in inglese** (Commit, Push, Pull, Merge, Revert, Amend, Branch…); le frasi intorno in italiano. Parole sue: «"registra" è brutto».
+- **I nomi in inglese, le frasi in italiano** (scelta dell'utente, 29 dicembre). In inglese ciò che è il nome di una cosa tecnica: Commit, Push, Pull, Merge, Branch, History, Run,
+  Stop, Resume, Terminal, Scratchpad, Shelf, Settings, Font, Theme, Shortcuts, Notifications, Updates, «Tests passed». In italiano ciò che dice qualcosa: «ti aspetta», «Tutte le chat»,
+  «Niente da committare». Parole sue: «"registra" è brutto», «non mi piacciono le parole in italiano per termini tecnici».
 - **L'ambra vuol dire una cosa sola: ti aspetta** (qui vince sulla regola del framework, dove è "scelto" o "attivo"; restano il cursore e la
   tastiera). Una chat che lavora ha il colore del suo repository
   (`repo_color`), ciò che è nuovo il verde, ciò che è tolto il rosso: sono dati, non decorazione.
@@ -151,23 +154,25 @@ src/reading_page.*     come si vede, e il campo per risponderle
 src/home.*             tutte le chat in una lista, prima chi aspetta
 src/resume.*           le conversazioni vecchie di un repository, per riprenderne una
 src/settings.*         la finestra delle impostazioni, con le sue pagine
-src/lettering.*        la pagina «Testo»: carattere e grandezza nei terminali, e in file e appunti
+src/lettering.*        la pagina «Font»: carattere e grandezza nei terminali, e in file e Scratchpad
 src/commands.*         tutti i comandi, con il nome e i tasti: chi li mostra li legge da qui (`with_keys`), mai scritti a mano in un testo
-src/keys_page.*        la pagina «Tasti»; key_choices.* è la parte di solo testo: quali si possono dare, di chi sono, come si scrivono
-src/theme_page.*       la pagina «Aspetto»: i temi, e la finestrella in cui si clicca che cosa colorare
+src/keys_page.*        la pagina «Shortcuts»; key_choices.* è la parte di solo testo: quali si possono dare, di chi sono, come si scrivono
+src/theme_page.*       la pagina «Theme»: i temi, e la finestrella in cui si clicca che cosa colorare
 src/palettes.*         i temi già fatti e quello dell'utente: sei colori, da cui vengono tutti gli altri; che cosa si legge (si prova senza finestra)
 src/notices.*          che cosa vale la pena di dire a chi guarda altrove, e come: solo le regole (si prova senza finestra)
 src/notifying.*        gli avvisi che partono, in Orbit e di Windows, e dove porta un clic
-src/notices_page.*     la pagina «Avvisi», e il segno in alto mentre è acceso «Non disturbare»
-src/updating.*         una versione nuova: il pulsante in alto e la pagina «Aggiornamenti» (solo in una copia installata: la cerca, la scarica e la controlla il framework)
+src/notices_page.*     la pagina «Notifications», e il segno in alto mentre è acceso «Non disturbare»
+src/updating.*         una versione nuova: il pulsante in alto e la pagina «Updates» (solo in una copia installata: la cerca, la scarica e la controlla il framework)
 assets/                l'icona, e lo script che la disegna: lo stesso segno sta in testa alla finestra (orbit_sign, src/signs.cpp)
 src/paste.*            ciò che si incolla e non è testo: file, immagini
 src/files.*            i file di un repository: cartelle, git, ciò che si accende, la ricerca per nome
+src/shelf.*            lo Shelf: che cosa ci va da sé, che cosa ci ha messo o tolto l'utente, i gruppi; il suo file, letto e riscritto senza toccare il resto (solo testo)
+src/shelving.*         lo stesso, sul disco: `.orbit/shelf.json` se c'è (è quello di Orbit 1), se no tra i dati del programma
 src/tree_work.*        ciò che si chiede dall'albero: un file nuovo, un altro nome, il Cestino; le schede aperte lo seguono
 src/disk.*             lo stesso, sul disco: non copre mai niente (si prova senza finestra)
 src/inside.*           la ricerca dentro i file: git grep, e ciò che risponde (si prova senza finestra)
 src/found.*            ciò che ha trovato, nel pannello dell'explorer
-src/find.*             la ricerca nel file aperto e negli appunti
+src/find.*             la ricerca nel file aperto e nello Scratchpad
 src/git_start.*        git, avviato in una cartella
 src/git_news.*         ciò che dice git, letto (solo testo)
 src/days.*             che cosa è cambiato, giorno per giorno: la storia di git, letta (solo testo)
@@ -178,7 +183,7 @@ src/commit_page.*      come si vede, nel pannello a sinistra quando è su Git
 src/wrote.*            quale chat ha scritto un file per ultima, dall'inizio delle conversazioni; wrote_line.cpp è la parte di solo testo
 src/lines_in.h         le righe nuove di un file che cresce
 src/trial.*            quale comando è una prova, e com'è finita da ciò che ha scritto (solo testo): se non si capisce non lo dice, mai un verde falso
-src/beside.*           il pannello in mezzo: gli appunti e i file aperti; con Git la storia, o un file sopra di lei (`repo_history`, `repo_sheet` in chats.h)
+src/beside.*           il pannello in mezzo: lo Scratchpad e i file aperti; con Git la storia, o un file sopra di lei (`repo_history`, `repo_sheet` in chats.h)
 src/graph.*            la storia letta: linee, colori, branch uniti, dove va ogni riga e la mappa (solo testo e numeri)
 src/past.*             la stessa, chiesta a git per ogni repository: branch, commit, quante righe, le parole di uno
 src/past_page.*        la storia, in mezzo quando a sinistra c'è Git: la ricerca, il tasto destro su un commit
@@ -193,14 +198,14 @@ src/html_hands.h       lo script che indica un pezzo della pagina e corregge un 
 src/html_place.*       da un pezzo della pagina a dov'è scritto nel file, e che cosa cambiare lì (solo testo)
 src/site_address.*     un indirizzo di questo PC (localhost), che si apre accanto alle chat; gli altri vanno nel browser (solo testo)
 src/link_path.*        dove porta un collegamento scritto in un file (solo testo)
-src/notes.*            quale pezzo degli appunti va alla chat (solo testo)
+src/notes.*            quale pezzo dello Scratchpad va alla chat (solo testo)
 src/signs.*            i segni, uguali dappertutto: colori, targa, chi lavora, tipo di file
 src/arranging.*        il disegno nella barra delle chat, e la scelta di come stanno
 src/away.*             le chat in una finestra loro, intera o ridotta a una riga: quali sono sta nel modello (Away), qui ci sono le finestre
 src/layout.*           quante colonne di chat, quante in ognuna, e quale sta accanto a quale
 src/session.*          ciò che era aperto, come testo
 src/runs.*             i comandi di un repository: `.orbit/run.json`, letto e riscritto senza toccare il resto, e quelli che si trovano guardando i suoi file (si prova senza finestra)
-src/running.*          quelli avviati dal tasto play: chi gira, com'è finito, come si ferma
+src/running.*          quelli avviati da Run: chi gira, com'è finito, come si ferma
 src/run_page.*         il tasto in alto con la sua lista, ciò che scrivono sotto le chat, la finestra per configurarli
 src/scene.*            stati inventati, per le fotografie
 mappa/                 la mappa del lavoro: mappa.json dice le funzioni, il loro stato e i loro scatti; mappa.ps1 li scatta e controlla; pagina.html li mostra
@@ -208,7 +213,7 @@ tests/                 i test; e2e.ps1, il giro intero con il finto Claude (in d
 ```
 
 Ciò che era aperto sta in `%LOCALAPPDATA%\orbit2\session.txt`; lì accanto, in `closed` i repository tolti, com'erano, in `copies` una copia per
-giorno, in `notes` gli appunti e le bozze (`unsaved-…`) di ciò che non è ancora salvato. Una riga nuova di `session.txt` si aggiunge in `session.cpp` (chi non la conosce la salta),
+giorno, in `notes` gli Scratchpad e le bozze (`unsaved-…`) di ciò che non è ancora salvato, in `shelf` gli Shelf dei repository che non hanno un `.orbit/shelf.json`. Una riga nuova di `session.txt` si aggiunge in `session.cpp` (chi non la conosce la salta),
 e «front» resta scritta dopo tutti i repository: è da lì che si capisce se il file è intero.
 
 ## Una modifica è finita quando

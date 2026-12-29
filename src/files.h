@@ -6,12 +6,14 @@
 #include "celere/celere.h"
 #include "days.h"
 #include "git_start.h"
+#include "shelf.h"
 
 namespace orbit {
 
 constexpr u32 k_most_folders = 256; // open at the same time
 constexpr f64 k_lit = 2.5;          // seconds a file that has just been written stays lit
 
+enum class OnShelf : u8 { No, Group, Many, One }; // the title of a group; those that are alike, under one row; what was put there
 struct FileRow {
     Str name;
     Str path; // from the repository, with '/'
@@ -23,16 +25,34 @@ struct FileRow {
     bool changed_below = false; // of a folder: something in it is not as in the last commit
     Change change = Change::None;
     u32 added = 0, removed = 0;
+    // of the shelf
+    OnShelf shelf = OnShelf::No;
+    Str group; // the one it is in
+    Str in;    // where it is, beside its name
+    u32 many = 0;
 };
 
 struct Files; // of one repository
 
-Files* files_open(const char* repository);
+Files* files_open(const char* repository, const char* kept_in = ""); // `kept_in`: the folder of the program (shelving.h)
 void files_close(Files* f);
 void files_update(Files* f); // every frame, for the repository in view
 void files_leave(Files* f);  // no longer in view: nothing is watched, and all is looked at again when it is back
 
 u32 files_rows(const Files* f, const FileRow** rows); // the tree, or with a search what it has found
+
+// The shelf: what is not in the tree of all the files, but at its foot.
+struct ShelfSays {
+    u32 count = 0; // how many there are to be seen in it, one for all those that are alike
+    u32 changed = 0, added = 0, removed = 0; // of the files in it
+    bool open = false;
+};
+ShelfSays files_shelf(const Files* f);
+u32 files_shelf_rows(const Files* f, const FileRow** rows); // when it is open
+void files_shelf_opens(Files* f, bool open);
+void files_shelf_change(Files* f, const ShelfChange& change);
+const ShelfRules& files_shelf_rules(const Files* f);
+const ShelfEntry* files_shelved(const Files* f, Str path); // the one it is, or is in; null: it is in the tree
 const GitNews& files_news(const Files* f);
 bool files_in_git(const Files* f);
 u32 files_answered(const Files* f); // how many times git has: another number, and the news may be others
@@ -77,7 +97,7 @@ void files_ask_name(Files* f, Str folder, bool is_folder);
 void files_ask_none(Files* f);
 bool files_has(const Files* f, Str folder, Str name); // among what is known of a folder that is open
 Str files_after(const Files* f, Str path); // the row one is on when that one goes: the next, or the one before
-bool files_take_reveal(Files* f, u32* row); // it is among the rows now: bring that one into view. Once
+bool files_take_reveal(Files* f, u32* row, bool* on_shelf); // it is among the rows now: bring that one into view. Once
 void files_find(Files* f, Str words); // empty: the tree again
 bool files_has_twin(Files* f, Str name); // more than one file of the repository has that name: it does not say which. Known a moment after it is asked first
 
@@ -85,7 +105,7 @@ bool files_has_twin(Files* f, Str name); // more than one file of the repository
 bool path_inside(Str repository, Str path, char* out, usize capacity);
 
 // An invented state, for a picture and for the tests: folders are "name/", one line for each path; the texts of git.
-void files_invent(Files* f, Str paths, Str open_folders, Str status, Str numstat, Str lit);
+void files_invent(Files* f, Str paths, Str open_folders, Str status, Str numstat, Str lit, Str shelf = "");
 void files_invent_days(Files* f, Str log); // as k_history makes it
 void files_invent_commit(Files* f, Str hash, Str log); // and it is the one that is shown
 

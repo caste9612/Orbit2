@@ -53,7 +53,7 @@ constexpr f32 k_with_files = 860; // a window narrower than this shows only the 
 constexpr f32 k_well_wide = 460; // for a chat
 constexpr f32 k_least_beside = 320; // of the notes and of the chats: where there is no room for both, the notes are in front
 constexpr f32 k_least_files = 180;  // of the explorer: the first that gives way, or the chats would be the ones to go
-constexpr u32 k_none = ~0u, k_the_notes = k_none - 1; // in the place of a chat
+constexpr u32 k_none = ~0u, k_the_notes = k_none - 1, k_the_files = k_none - 2; // in the place of a chat
 
 struct State {
     Model model;
@@ -461,6 +461,7 @@ void turn_beside(Repo* r) {
         if (r->count) g.focus = r->chats[r->current];
     }
     r->beside = comes;
+    r->will_be_beside = false;
     g.model.changed = true;
     app::request_frame();
 }
@@ -561,10 +562,12 @@ void paste_in_notes(const Repo& r) {
 
 // A file of the tree, dragged on a chat or on the notes.
 void file_let_go() {
-    const Repo* r = current_repo();
+    Repo* r = current_repo();
     if (!r) return;
     char text[600];
-    if (g.onto == k_the_notes) {
+    if (g.onto == k_the_files) {
+        explorer_let_go(r);
+    } else if (g.onto == k_the_notes) {
         format(text, sizeof(text), "%s/%s", r->folder, g.file);
         const Str path = text;
         note_paths(r->folder, &path, 1, true);
@@ -596,7 +599,7 @@ void take_dropped(const Str* paths, u32 count) {
         }
         give_paths(slot, files, file_count);
     } else if (file_count) {
-        ui::toast("Un file si lascia su una chat, o sugli appunti");
+        ui::toast("Un file si lascia su una chat, o sullo Scratchpad");
     }
     for (u32 i = 0; i < count; ++i) {
         bool is_file = false;
@@ -651,7 +654,7 @@ void do_what_was_asked() {
         const bool shown = !g.model.all && of == g.model.current;
         for (u32 i = 0; i < r.count; ++i) {
             const Chat& chat = g.model.chats[r.chats[i]];
-            if (!chat.terminal && !chat.problem && (chat.away.is ? !chat.away.row : shown && (!r.one || i == r.current))) chat_wake(&g.model, of, i);
+            if (!g.model.held && !chat.terminal && !chat.problem && (chat.away.is ? !chat.away.row : shown && (!r.one || i == r.current))) chat_wake(&g.model, of, i);
         }
     }
 }
@@ -1307,7 +1310,7 @@ void chat_terminal(Repo* r, u32 place) {
     ui::begin(place_of_it, 0, "with_plate");
     const ui::TerminalSignal signal = ui::terminal("##terminal", chat.terminal, &chat.view, look);
     if (!chat.view.following && !chat.view.alternate) to_the_end(slot);
-    else if (chat.ended && plate_button("wake", ui::Icon::Refresh, chat.claude ? "Riprendi" : "Riapri", "Invio")) wake(slot);
+    else if (chat.ended && plate_button("wake", ui::Icon::Refresh, chat.claude ? "Resume" : "Riapri", "Invio")) wake(slot);
     if (again) wake(slot);
     ui::end();
     if (signal.focused) g.typing_in = slot;
@@ -1487,11 +1490,11 @@ void chat_tools(Repo* r, u32 place, f32 width) {
     const Chat& chat = g.model.chats[slot];
     if (chat.claude && chat.terminal && (chat.reads || width >= 300)) { // (in less, the name has more need of the room: it is in the menu)
         if (ui::icon_button(chat.reads ? ui::Icon::Terminal : ui::Icon::Eye, "reads")) turn_reading(r, place);
-        ui::tooltip(with_keys(chat.reads ? "Il terminale" : "Leggi la chat", k_reading));
+        ui::tooltip(with_keys(chat.reads ? "Il terminal" : "Leggi la chat", k_reading));
     }
     if (!chat.terminal) {
         if (ui::icon_button(ui::Icon::Refresh, "wake")) wake(slot);
-        ui::tooltip(chat.claude ? "Riprende la chat" : "Riapre il terminale");
+        ui::tooltip(chat.claude ? "Riprende la chat" : "Riapre il terminal");
     }
     if (width >= 360) {
         if (ui::icon_button(k_away.icon, "away")) go_away(slot);
@@ -1507,7 +1510,7 @@ void chat_tools(Repo* r, u32 place, f32 width) {
         ui::tooltip(r->one ? "Tutte affiancate (F11)" : "Solo questa (F11)");
     }
     if (ui::icon_button(ui::Icon::Close, "close")) close_chat(slot);
-    ui::tooltip(chat.claude ? "Chiude la chat" : "Chiude il terminale");
+    ui::tooltip(chat.claude ? "Chiude la chat" : "Chiude il terminal");
 }
 
 bool one_alone(const Repo& r) { return r.one || chats_in_view(g.model, r).count == 1; } // its name is in the bar, and not over it again
@@ -1578,7 +1581,20 @@ void chat_inside(Repo* r, u32 place, Room room, bool all_of_it) {
         ui::TextStyle words;
         words.color = t.text_muted;
         if (chat.lost) words.color = t.text, words.size = t.title_size;
-        ui::text(chat.problem ? chat.problem : "Riprende quando la guardi", words);
+        const bool held = g.model.held && !chat.problem;
+        ui::text(chat.problem ? chat.problem : held ? "Orbit \xC3\xA8 caduto due volte di fila: le chat aspettano te" : "Riprende quando la guardi", words);
+        if (held) {
+            ui::Style row;
+            row.dir = ui::Dir::Row;
+            row.gap = 8;
+            ui::begin(row, 0, "held");
+            if (ui::button(ui::Icon::Refresh, "Resume")) wake(slot);
+            if (ui::button("Tutte", ui::ButtonKind::Ghost)) {
+                model_go_on(&g.model);
+                g.focus = slot;
+            }
+            ui::end();
+        }
         if (chat.lost) {
             words.color = t.text_muted;
             words.size = 0;
@@ -1653,7 +1669,7 @@ void away_page(u32 repo, u32 place, f32 width, f32 height) {
     if (chat_question(chat).len || !chat_at_work(chat, false)) ui::spacer();
     if (chat.claude && chat.terminal) {
         if (ui::icon_button(chat.reads ? ui::Icon::Terminal : ui::Icon::Eye, "reads")) turn_reading(r, place);
-        ui::tooltip(with_keys(chat.reads ? "Il terminale" : "Leggi la chat", k_reading));
+        ui::tooltip(with_keys(chat.reads ? "Il terminal" : "Leggi la chat", k_reading));
     }
     if (icon_tick(ui::Icon::Pin, "above", chat.away.above)) {
         chat.away.above = !chat.away.above;
@@ -1960,7 +1976,7 @@ void questions() {
     switch (g.ask) {
     case State::Ask::CloseChat:
         if (!g.model.chats[g.ask_about].claude) {
-            format(title, sizeof(title), "Chiudere il terminale?");
+            format(title, sizeof(title), "Chiudere il terminal?");
             format(message, sizeof(message), "%s sta girando: si ferma.", g.running);
             d.message = message;
             d.yes = "Chiudi";
@@ -2068,6 +2084,7 @@ void init(void*) {
         paste_init(path);
         format(path, sizeof(path), "%s/orbit2/session.txt", os::user_data_dir(scratch.arena));
     }
+    g.model.held = app::falls_in_a_row() > 1; // something of what was open may be why
     model_init(&g.model, path[0] ? path : nullptr);
     updating_start(g.model.updates_itself);
     commands_choose(g.model.keys);
@@ -2147,7 +2164,9 @@ void frame(void*) {
             // As wide as it was made, where there is room for the others.
             const f32 most = room.width - 1 - k_least_beside * (repo_middle(*r) ? 2.0f : 1.0f);
             const f32 its = max_of(min_of(g.model.explorer, most), k_least_files);
+            explorer_moving(g.moves == State::Moves::File && g.far ? Str(g.file) : Str());
             explorer(&g.model, its);
+            if (explorer_takes()) g.onto = k_the_files;
             take_file(explorer_taken());
             if (const Drag* drag = border_line(border, true, its, 0); drag && drag->moved != 0) {
                 g.model.explorer = clamp(drag->before + drag->moved, k_least_files, 520.0f);
@@ -2172,7 +2191,7 @@ void frame(void*) {
             const bool for_them = g.for_notes.text[0] && !r->sheets->current && !r->git && str_eq(g.for_notes.folder, r->folder);
             r->sheets->insert = for_them ? Str(g.for_notes.text) : Str();
             r->sheets->insert_at_pointer = for_them && g.for_notes.at_pointer;
-            r->sheets->would_take = g.moves == State::Moves::File && g.far && beside_on_notes(*r);
+            r->sheets->would_take = g.moves == State::Moves::File && g.far && beside_on_notes(*r) && g.onto != k_the_files;
             if (r->sheets->would_take) g.onto = k_the_notes;
             g.beside = beside(&g.model, r, wide, to >= 0 ? chat_name(g.model.chats[r->chats[to]]) : Str(), g.model.editor, !with_files);
             g.for_notes.at_pointer = r->sheets->insert_at_pointer;

@@ -13,6 +13,9 @@ void explorer_search_ends(); // back to the files
 void explorer_take_keyboard();
 bool explorer_has_keyboard(); // in the last frame there was one
 Str explorer_taken(); // the file or the folder that has just been pressed, from the repository: it may be on its way somewhere. Once
+void explorer_moving(Str path);           // before explorer(): what is being dragged; empty, nothing
+bool explorer_takes();                    // after it: let go now it is for the shelf, or from there for the tree
+void explorer_let_go(Repo* r);            // it was
 void file_menu(Model* m, Repo* r, Str path); // of the file declared just before
 void folder_arrow(bool open);
 void being_written(); // the pen, and the word for it: at the end of the row of a file

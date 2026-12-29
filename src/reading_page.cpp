@@ -130,7 +130,7 @@ void words_menu(Str whole, Str copies, Str* note, const Str* picked = nullptr) {
     const Str said = picked && picked->len ? *picked : whole;
     if (picked && ui::menu_item(ui::Icon::Copy, "&Copia", ui::keys_text({Key::C, Mod_Ctrl}), {.enabled = picked->len != 0})) ui::clipboard_set(*picked);
     if (ui::menu_item(picked ? ui::Icon::None : ui::Icon::Copy, copies)) ui::clipboard_set(whole);
-    if (ui::menu_item(ui::Icon::Note, "Metti negli &appunti", {}, {.enabled = said.len < k_most_note})) *note = ui::frame_str(said);
+    if (ui::menu_item(ui::Icon::Note, "Metti nello Scratch&pad", {}, {.enabled = said.len < k_most_note})) *note = ui::frame_str(said);
     ui::end_menu();
 }
 
@@ -401,7 +401,7 @@ void field_row(Reading* r, const Chat& chat, Str question, f32 height, f32 side,
         if (ui::field_ended() == Key::Enter) ui::set_focus(field); // one goes on writing, also when there was nothing to send
         if (works && empty) { // in the place of the other: there is nothing to send, and the field is as wide as before
             if (ui::icon_button(ui::Icon::Stop, "stop")) out->stop = true;
-            ui::tooltip("Ferma (Esc)");
+            ui::tooltip("Stop (Esc)");
         } else {
             ui::begin_disabled(empty);
             if (ui::icon_button(ui::Icon::ArrowRight, "send")) out->send = true;

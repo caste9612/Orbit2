@@ -11,7 +11,7 @@ namespace orbit {
 namespace {
 
 constexpr f32 k_column = 86;
-constexpr const char* k_rows[] = {"Una chat ti aspetta", "Una chat ha finito", "Il play non \xC3\xA8 riuscito", "Push o Pull non riuscito", "C'\xC3\xA8 una versione nuova"};
+constexpr const char* k_rows[] = {"Una chat ti aspetta", "Una chat ha finito", "Un Run non \xC3\xA8 riuscito", "Push o Pull non riuscito", "C'\xC3\xA8 una versione nuova"};
 static_assert(CELERE_ARRAY_COUNT(k_rows) == k_notices);
 constexpr const char* k_columns[] = {"In Orbit", "Windows", "Suono"};
 

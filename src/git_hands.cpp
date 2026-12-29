@@ -114,7 +114,7 @@ void why(char (&out)[300]) {
     else if (str_has(said, "CONFLICT") || str_has(said, "after resolving the conflicts")) format(out, sizeof(out), "C'\xC3\xA8 un conflitto: \xC3\xA8 rimasto tutto com'era. Puoi chiedere il merge a una chat");
     else if (str_has(said, "would be overwritten")) format(out, sizeof(out), "Ci sono file modificati che andrebbero persi: prima fai Commit");
     else if (str_has(said, "not fully merged")) format(out, sizeof(out), "Ha commit che non sono in nessun altro branch: non l'ho eliminato");
-    else if (str_has(said, "could not read Username") || str_has(said, "Permission denied") || str_has(said, "Authentication failed")) format(out, sizeof(out), "Il server non ti riconosce: accedi una volta da un terminale con git push");
+    else if (str_has(said, "could not read Username") || str_has(said, "Permission denied") || str_has(said, "Authentication failed")) format(out, sizeof(out), "Il server non ti riconosce: accedi una volta da un terminal con git push");
     else if (str_has(said, "Could not resolve host") || str_has(said, "unable to access")) format(out, sizeof(out), "Il server non risponde");
     else {
         const Str line = commit_problem(said);

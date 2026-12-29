@@ -93,7 +93,7 @@ bool lettering_page(Lettering* terminals, Lettering* files, bool* of_files, bool
     which.h = ui::px(28);
     which.gap = 18;
     ui::begin(which, 0, "which");
-    const Str k_which[] = {"Terminali", "File e appunti"};
+    const Str k_which[] = {"Terminal", "File e Scratchpad"};
     for (u32 i = 0; i < 2; ++i)
         if (page_tab(k_which[i], *of_files == (i == 1), ui::theme().text_muted) && *of_files != (i == 1)) {
             *of_files = i == 1;

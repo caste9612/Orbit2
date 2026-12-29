@@ -334,7 +334,7 @@ void collect_repo(const Model& m, const Repo& repo, SavedRepo* out, Arena* arena
     to.below = repo.runs ? static_cast<u32>(repo.runs->share * 1000.0f) : repo.below;
     if (repo.sheets) {
         to.beside = static_cast<u32>(repo.share * 1000.0f);
-        to.beside_open = repo.beside;
+        to.beside_open = repo.beside || repo.will_be_beside; // (if it falls again before anybody has answered, all of it is still there)
         to.notes = sheet_place(*repo.sheets->items[0]);
         for (u32 i = 1; i < repo.sheets->count; ++i) {
             const Sheet& sheet = *repo.sheets->items[i];
@@ -475,7 +475,8 @@ i32 restore_repo(Model* m, Str folder, const SavedRepo& from) {
     }
     if (from.beside) {
         Sheets* sheets = repo_sheets(m, &repo);
-        repo.beside = from.beside_open;
+        repo.beside = from.beside_open && !m->held;
+        repo.will_be_beside = from.beside_open && m->held;
         repo.share = static_cast<f32>(from.beside) / 1000.0f;
         sheets_restore(sheets, from);
     }
@@ -632,7 +633,7 @@ void model_update(Model* m) {
             continue;
         }
         if (!repo.files) {
-            repo.files = files_open(repo.folder);
+            repo.files = files_open(repo.folder, m->kept_in);
             files_folders_again(repo.files, repo.folders);
             repo.turned = files_turned(repo.files);
         }
@@ -662,6 +663,15 @@ void model_update(Model* m) {
         }
     }
     save(m);
+}
+
+void model_go_on(Model* m) {
+    m->held = false;
+    for (u32 r = 0; r < m->count; ++r) {
+        m->repos[r].beside = m->repos[r].beside || m->repos[r].will_be_beside;
+        m->repos[r].will_be_beside = false;
+    }
+    app::request_frame();
 }
 
 void model_save_now(Model* m) {
@@ -784,7 +794,7 @@ void chat_wake(Model* m, u32 repo, u32 place) {
         desc.command = k_shells[i].line;
         if (os::command_found(k_shells[i].name)) chat.terminal = term::terminal_create(desc);
     }
-    chat.problem = chat.terminal ? nullptr : os::path_kind(chat_folder(r, chat)) != os::PathKind::Folder ? "La cartella non c'\xC3\xA8 pi\xC3\xB9" : chat.claude ? "Claude Code non si avvia" : "Il terminale non si avvia";
+    chat.problem = chat.terminal ? nullptr : os::path_kind(chat_folder(r, chat)) != os::PathKind::Folder ? "La cartella non c'\xC3\xA8 pi\xC3\xB9" : chat.claude ? "Claude Code non si avvia" : "Il terminal non si avvia";
     chat.started = time_now();
     if (!chat.terminal || !chat.claude) return;
     format(chat.file, sizeof(chat.file), "%s/sessions/%u.json", m->config, term::terminal_process_id(chat.terminal));

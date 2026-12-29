@@ -81,7 +81,7 @@ void arrange_button(Model* m, Repo* r, u32 count, const Arrangement& now) {
     const ui::Signal s = ui::interact(id);
     const ui::Focus f = ui::focusable(id);
     const bool open = ui::popup_is_open(list);
-    if (!open) ui::tooltip(with_keys("Disponi le chat", k_arrange));
+    if (!open) ui::tooltip(with_keys("Layout delle chat", k_arrange));
     ui::Style button;
     button.w = button.h = ui::px(28);
     button.main = button.cross = ui::Align::Center;
@@ -89,7 +89,7 @@ void arrange_button(Model* m, Repo* r, u32 count, const Arrangement& now) {
     button.bg = open ? t.control_active : gfx::fade(t.control_hover, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
     button.ring = f.visible ? ui::Ring::Inside : ui::Ring::None;
     ui::begin(button, id, "arrange");
-    ui::access_describe(AccessRole::Button, "Disponi le chat");
+    ui::access_describe(AccessRole::Button, "Layout delle chat");
     drawing(now, s.hovered || open ? t.text : t.text_muted, 16, 12);
     ui::end();
     if (s.clicked || (f.keys && ui::key_struck(Key::Enter))) open ? ui::close_popup() : ui::open_popup(list);

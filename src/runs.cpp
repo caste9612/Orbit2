@@ -30,21 +30,6 @@ bool read_entry(Str object, RunEntry* out, Arena* arena) {
     return true;
 }
 
-// The members of an object whose values are texts, one at each call: json_next is of arrays.
-bool next_text(Str* rest, Str* name, Str* value) {
-    const auto text = [&](Str* out) {
-        while (rest->len && rest->ptr[0] != '"' && rest->ptr[0] != '}') *rest = str_part(*rest, 1);
-        if (!rest->len || rest->ptr[0] != '"') return false;
-        usize end = 1;
-        while (end < rest->len && rest->ptr[end] != '"') end += rest->ptr[end] == '\\' ? 2 : 1;
-        if (end >= rest->len) return false;
-        *out = str_part(*rest, 1, end);
-        *rest = str_part(*rest, end + 1);
-        return true;
-    };
-    return text(name) && text(value);
-}
-
 // ---- what there is ----
 
 struct Finding {
@@ -95,7 +80,7 @@ void of_node(Finding* f, const os::DirList& list, Str whole, Str inside) {
     const char* const with = has(list, "pnpm-lock.yaml") ? "pnpm" : has(list, "yarn.lock") ? "yarn" : has(list, "bun.lock") || has(list, "bun.lockb") ? "bun" : "npm";
     Str scripts, name, value;
     if (!json_member(text_of(f, whole, "package.json"), "scripts", &scripts) || json_kind(scripts) != JsonKind::Object) return;
-    for (Str rest = scripts; next_text(&rest, &name, &value);) {
+    for (Str rest = scripts; json_next_member(&rest, &name, &value);) {
         // Those that others call by themselves, before and after.
         if (str_begins(name, "pre") || str_begins(name, "post") || str_eq(name, "ng") || str_eq(name, "install") || str_find(name, "\\") < name.len) continue;
         const Str command = push_strf(f->arena, "%s run %s", with, name);

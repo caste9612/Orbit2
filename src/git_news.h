@@ -20,10 +20,15 @@ struct FileChange {
     bool counted = false; // git counts the lines of what it follows; those of a new file are for who has the file
 };
 
+struct Ignored { // by git
+    Str path; // of a folder without its last '/'
+    bool folder = false;
+};
+
 struct GitNews {
     FileChange* files = nullptr; // in the order of their paths, after git_news_sort
     u32 count = 0, room = 0;
-    Str* ignored = nullptr; // files, and folders without their last '/'
+    Ignored* ignored = nullptr; // a folder that is, and not what is in it
     u32 ignored_count = 0, ignored_room = 0;
     char branch[128] = "";
     char last[44] = ""; // the commit one is at; "(initial)": there is none yet
@@ -61,6 +66,7 @@ bool file_diff_has_gone(const FileDiff& diff); // there are some, and they are a
 FileChange* git_find(const GitNews& news, Str path); // null: as in the last commit, or not known to git
 bool git_changed_below(const GitNews& news, Str folder); // some file in it, however deep
 bool git_ignores(const GitNews& news, Str path); // it, or a folder it is in
+const Ignored* git_ignored(const GitNews& news, Str path); // it is one of them, by itself
 
 // A path as git writes it: between quotation marks, as in C, when there is one in it, or a backslash, or a control character.
 Str git_plain_path(Str path, Arena* arena);

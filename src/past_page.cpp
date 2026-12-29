@@ -737,7 +737,7 @@ bool hand_button(const char* name, ui::Icon icon, u32 count, bool now, bool free
     s.font = ui::theme().font_medium;
     ui::text(ui::frame_str(words), s);
     ui::end();
-    if (now) ui::tooltip("Ferma");
+    if (now) ui::tooltip("Stop");
     ui::end_disabled();
     return clicked;
 }
@@ -763,7 +763,7 @@ void head(Model* m, Repo* r, const Graph& graph, f32 width) {
         const bool leave = ui::focus() == field && ui::key_struck(Key::Escape); // asked first: the field takes it for itself
         const bool back = ui::focus() == field && ui::key_pressed(Key::Enter, Mod_Shift);
         ui::text_field("##commit", g.words, sizeof(g.words), "Cerca un commit, un branch, un hash");
-        ui::access_describe(AccessRole::Edit, "Cerca nella storia", Str(g.words));
+        ui::access_describe(AccessRole::Edit, "Cerca nella History", Str(g.words));
         find_words(*r, graph);
         i32 step = back ? -1 : ui::field_ended() == Key::Enter ? 1 : 0;
         if (g.words[0] && g.found_count) {
@@ -814,7 +814,7 @@ void head(Model* m, Repo* r, const Graph& graph, f32 width) {
         words.color = g.map ? t.text : t.text_muted;
         ui::text(ui::frame_str(many), words);
         ui::end();
-        ui::tooltip(g.map ? "Torna alla storia" : "I branch, tutti insieme");
+        ui::tooltip(g.map ? "Torna alla History" : "I branch, tutti insieme");
         if (clicked) {
             g.map = !g.map;
             app::request_frame();
@@ -826,16 +826,16 @@ void head(Model* m, Repo* r, const Graph& graph, f32 width) {
             g.searching = g.opens = true;
             app::request_frame();
         }
-        ui::tooltip("Cerca nella storia");
+        ui::tooltip("Cerca nella History");
     }
     if (graph.server) {
         const Hand now = hand_now(*r);
         const bool free = hands_free();
         if (now == Hand::Fetch) {
-            const bool stops = plain("fetching", "Ferma il Fetch", {}, 6);
+            const bool stops = plain("fetching", "Stop Fetch", {}, 6);
             working_sign(color);
             ui::end();
-            ui::tooltip("Ferma");
+            ui::tooltip("Stop");
             if (stops) hand_stop(m);
         } else {
             if (ui::icon_button(ui::Icon::Refresh, "fetch", {.enabled = free})) hand_fetch(*r);

@@ -9,6 +9,8 @@
 #include "resume.h"
 #include "updating.h"
 
+#include <initializer_list>
+
 namespace orbit {
 namespace {
 
@@ -58,7 +60,7 @@ void add_runs(Model* m, bool none) {
     RunList* const found = push_new<RunList>(scratch.arena);
     if (!none) {
         list->there = true;
-        list->items[list->count++] = an_entry("Avvia", "./celere.ps1 preview");
+        list->items[list->count++] = an_entry("Run", "./celere.ps1 preview");
         list->items[list->count++] = an_entry("Prove", "./celere.ps1 build release -Test");
         list->items[list->count++] = an_entry("Sito", "npm run dev", "sito");
         found->items[found->count++] = an_entry("check", "./celere.ps1 check");
@@ -102,9 +104,9 @@ Chat& add_chat(Model* m, u32 repo, const char* name, Doing doing, bool unseen = 
 }
 
 constexpr const char* k_paths = "docs/\nsrc/\ntests/\n.gitignore\nicona.png\nopzioni.json\nverifica.ps1\ndocs/temi.md\ndocs/uso.md\nsrc/pannelli/\n"
-                                "src/barra.cpp\nsrc/impostazioni.cpp\nsrc/main.cpp\nsrc/tema.cpp\nsrc/tema_chiaro.cpp\nsrc/tema_chiaro.h\nbuild/\n";
+                                "src/barra.cpp\nsrc/impostazioni.cpp\nsrc/main.cpp\nsrc/tema.cpp\nsrc/tema_chiaro.cpp\nsrc/tema_chiaro.h\nbuild/\n.claude/\n.orbit/\n.vs/\ndist/\nnode_modules/\n.claude/skills/\n.claude/settings.json\n.orbit/run.json\n";
 constexpr const char* k_status = "# branch.oid 1fa88d866c12f79e37b70a5e9f90aef0fc69046e\n# branch.head main\n# branch.ab +2 -0\n? docs/temi.md\n1 .M N 1 1 1 a b opzioni.json\n1 .M N 1 1 1 a b src/barra.cpp\n1 .M N 1 1 1 a b src/impostazioni.cpp\n"
-                                 "1 .M N 1 1 1 a b src/tema.cpp\n1 A. N 1 1 1 a b src/tema_chiaro.cpp\n1 A. N 1 1 1 a b src/tema_chiaro.h\n1 .D N 1 1 1 a b src/tema_vecchio.cpp\n! build/\n";
+                                 "1 .M N 1 1 1 a b src/tema.cpp\n1 A. N 1 1 1 a b src/tema_chiaro.cpp\n1 A. N 1 1 1 a b src/tema_chiaro.h\n1 .D N 1 1 1 a b src/tema_vecchio.cpp\n! build/\n! .vs/\n! dist/\n! node_modules/\n";
 constexpr const char* k_lines = "38\t0\tdocs/temi.md\n3\t1\topzioni.json\n12\t4\tsrc/barra.cpp\n31\t2\tsrc/impostazioni.cpp\n9\t9\tsrc/tema.cpp\n64\t0\tsrc/tema_chiaro.cpp\n"
                                 "24\t0\tsrc/tema_chiaro.h\n0\t40\tsrc/tema_vecchio.cpp\n";
 constexpr const char* k_talk_theme = R"({"type":"user","timestamp":"2026-12-27T11:51:00.000Z","message":{"content":"Aggiungi un tema chiaro alla barra."}}
@@ -392,11 +394,11 @@ void scene_make(Model* m, Str name) {
     m->current = 1;
     if (str_eq(name, "vuoto")) {
         m->repos[1].files = files_open(m->repos[1].folder);
-        files_invent(m->repos[1].files, k_paths, "", "# branch.head main\n! build/\n", "", "");
+        files_invent(m->repos[1].files, k_paths, "", "# branch.head main\n! build/\n! .vs/\n! dist/\n! node_modules/\n", "", "");
         add_runs(m, true);
         return;
     }
-    add_chat(m, 0, "Terminale", Doing::Working);
+    add_chat(m, 0, "Terminal", Doing::Working);
     add_chat(m, 2, "Ricerca nei file", Doing::Resting);
     const bool all = str_eq(name, "tutte"), days = str_eq(name, "git") || str_eq(name, "commit"), notes = str_eq(name, "appunti"), picture = str_eq(name, "immagine"),
                page = str_eq(name, "pagina"), razor = str_eq(name, "razor"), drawing = str_eq(name, "disegno"), html = str_eq(name, "html") || str_eq(name, "indica") || str_eq(name, "ritocca") || str_eq(name, "sito"),
@@ -423,7 +425,7 @@ void scene_make(Model* m, Str name) {
     } else if (many) {
         add_chat(m, 1, "Tema chiaro", Doing::Resting);
         add_chat(m, 1, "Orologio con i secondi", Doing::Working);
-    } else if (str_eq(name, "lavora") || str_eq(name, "avviato") || str_eq(name, "fallito") || str_ends(name, "scarica") || str_begins(name, "nuova") || str_eq(name, "avviso") || notes || file || days) {
+    } else if (str_eq(name, "lavora") || str_eq(name, "avviato") || str_eq(name, "fallito") || str_ends(name, "scarica") || str_begins(name, "nuova") || str_eq(name, "avviso") || notes || file || days || str_eq(name, "shelf")) {
         add_chat(m, 1, "Tema chiaro", Doing::Working);
         add_chat(m, 1, "Orologio con i secondi", Doing::Resting);
         if (str_eq(name, "avviso")) {
@@ -450,6 +452,13 @@ void scene_make(Model* m, Str name) {
         lost.terminal = nullptr;
         lost.talked = lost.lost = true;
         lost.problem = "La conversazione non c'\xC3\xA8 pi\xC3\xB9";
+    } else if (str_eq(name, "caduto")) {
+        m->held = true;
+        for (const char* const its : {"Tema chiaro", "Orologio con i secondi"}) {
+            Chat& chat = add_chat(m, 1, its, Doing::Unknown);
+            term::terminal_destroy(chat.terminal);
+            chat.terminal = nullptr;
+        }
     } else if (str_eq(name, "aspetta") || str_eq(name, "copia") || str_begins(name, "fuori") || all) {
         add_chat(m, 1, "Tema chiaro", Doing::Working);
         add_chat(m, 1, "Orologio con i secondi", Doing::Resting, true);
@@ -481,9 +490,12 @@ void scene_make(Model* m, Str name) {
         m->repos[1].one = str_eq(name, "una");
     }
     m->repos[1].files = files_open(m->repos[1].folder);
-    char paths[1024];
-    format(paths, sizeof(paths), "%s%s", k_paths, many ? "src/pannelli/barra.cpp\n" : html ? "docs/temi.html\n" : ""); // two with the same name
-    files_invent(m->repos[1].files, paths, "docs\nsrc\n", k_status, k_lines, many ? "" : "src/tema_chiaro.cpp\n");
+    const bool shelf = str_eq(name, "shelf"); // several projects, each with what it builds; something put there by hand, and something changed in it
+    char paths[2048], status[2048], lines[1024];
+    format(status, sizeof(status), "%s%s", k_status, shelf ? "! src/barra/bin/\n! src/barra/obj/\n! src/tema/bin/\n! src/tema/obj/\n! tests/bin/\n! tests/obj/\n! avvio.log\n! src/barra/barra.log\n1 .M N 1 1 1 a b .claude/settings.json\n" : "");
+    format(lines, sizeof(lines), "%s%s", k_lines, shelf ? "4\t1\t.claude/settings.json\n" : "");
+    format(paths, sizeof(paths), "%s%s", k_paths, shelf ? "esempi/\nesempi/primo.cpp\n" : many ? "src/pannelli/barra.cpp\n" : html ? "docs/temi.html\n" : ""); // two with the same name
+    files_invent(m->repos[1].files, paths, shelf ? "docs\n" : "docs\nsrc\n", status, lines, many ? "" : "src/tema_chiaro.cpp\n", shelf ? "{ \"shelved\": { \"esempi\": [\"Other\"] } }" : "");
     files_invent_days(m->repos[1].files, k_history_lines);
     m->repos[1].past = past_open(m->repos[1].folder);
     past_invent(m->repos[1].past, k_past_log, k_past_sizes, k_past_branches, "GitHub", k_past_words);

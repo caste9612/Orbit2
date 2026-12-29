@@ -195,7 +195,7 @@ bool resume_dialog(const Model& m, f32 height, PastChat* out) {
         else g.ready = g.ready || done;
     }
     if (g.opens) ui::open_dialog("resume");
-    if (!ui::begin_dialog("resume", "Riprendi una chat", {.width = 620, .can_leave = true})) {
+    if (!ui::begin_dialog("resume", "Resume chat", {.width = 620, .can_leave = true})) {
         g.opens = false;
         return false;
     }

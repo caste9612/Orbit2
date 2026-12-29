@@ -31,6 +31,9 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | Dove stanno i comandi (tavola 47, 28 dicembre) | «I controlli delle chat dovrebbero stare nella stessa barra delle chat», come nel primo Orbit: **una barra delle chat** sopra di loro, e in cima alla finestra solo i repository. «La pagina git messa in quel modo non ne capisco il senso, come fosse un file»: **Git accanto ai File**, a sinistra, e non più una scheda tra gli appunti. **Via «Appunti e file»** («mi pare apra solo appunti»): la colonna si apre da sé con un file, e per gli appunti resta una matita |
 | Sei cose dell'Orbit di oggi, rifatte (tavola 48, 28 dicembre) | «Studia com'era fatto e cerchiamo di capire se possiamo farlo meglio». **Il tasto play in alto nella finestra**, come nelle grandi IDE; **una chat fuori dalla finestra, intera o ridotta a una riga**; gli aggiornamenti da GitHub, e per questo **il repository diventa pubblico**; poi gli avvisi, i tasti, il tema. Il resto («un piano con tutto, e lo fai tutto in autonomia») è al passo 8 |
 | Resta nell'Orbit di oggi | Le soluzioni .NET |
+| Lo scaffale (tavola 49, 29 dicembre) | «Studia anche la funzione dello shelf di Orbit 1 per capire come implementarla e farla anche meglio». **Lo riempie Orbit, da solo**, con le cartelle che cominciano con un punto e con ciò che git ignora; **gruppi già fatti, che si possono rinominare e a cui se ne possono aggiungere**; se dentro cambia qualcosa **lo dice la riga**, che resta chiusa. Si chiama **Shelf**, e i gruppi **Config** e **Generated** |
+| I nomi (29 dicembre) | «Non mi piacciono le parole in italiano per termini tecnici e specifici». **I nomi in inglese, le frasi in italiano**; gli appunti sono lo **Scratchpad** |
+| La mappa del programma dentro Orbit (tavola 50, 29 dicembre) | **No**: «non mi convince questo strumento di osservabilità». Chiederebbe un elenco delle funzioni scritto e tenuto a mano in ogni repository |
 
 ## I passi
 
@@ -49,11 +52,12 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | 7 | Git: le modifiche con la spunta e il commit, nell'explorer (tavola 40, 0.18.0); la storia, la mappa dei branch, Push e Pull, tornare indietro (tavole 45 e 46, 0.24.0); accanto ai File (tavola 47, 0.26.0) | ◐ fatto, da provare con l'utente |
 | 8 | **Le sei cose della tavola 48**, una versione ciascuna, in quest'ordine: | ◐ |
 | 8a | Il tasto play (0.28.0): qui sotto | ◐ fatto, da provare con l'utente |
-| 8b | Gli aggiornamenti (0.31.0): il programma di installazione, e Orbit che vede una versione nuova su GitHub, la scarica, ne controlla la firma e la installa **quando nessuna chat lavora**, o alla chiusura | ◐ provato con versioni finte; la firma la fa GitHub, con l'approvazione dell'utente. Mancano la chiave (la crea lui, con un comando) e la prima Release |
+| 8b | Gli aggiornamenti (0.31.0): il programma di installazione, e Orbit che vede una versione nuova su GitHub, la scarica, ne controlla la firma e la installa **quando nessuna chat lavora**, o alla chiusura | ◐ la prima Release è pubblica dal 29 dicembre (0.33.1): la firma GitHub, con l'approvazione dell'utente. Da provare l'aggiornamento vero, con la prossima |
 | 8c | Gli avvisi (0.32.0): in Orbit, o di Windows quando Orbit non è davanti; un clic porta alla chat; si spengono per un'ora, o finché non lo si toglie | ◐ fatto, da provare con l'utente |
 | 8d | I tasti (0.29.0): una pagina delle impostazioni con tutti i comandi; si cerca per nome o premendo i tasti, si preme quelli nuovi, e se sono di un altro i due si scambiano | ◐ fatto, da provare con l'utente |
 | 8e | Il tema (0.30.0): cinque già fatti, e uno proprio cambiando i colori in una finestrella che si clicca | ◐ fatto, da provare con l'utente |
 | 8f | Una chat fuori dalla finestra: intera, o una riga di 330×58 che dice che cosa fa e se ti aspetta; un clic la riapre, chiuderla la rimette al suo posto e non la ferma mai (0.33.0) | ◐ fatto, da provare con l'utente |
+| 9 | Lo **Shelf**, e i nomi in inglese (0.34.0): qui sotto, in «Explorer e file» | ◐ fatto, da provare con l'utente |
 
 ## L'osservabilità: a che punto è
 
@@ -67,8 +71,8 @@ La bozza è approvata («Va bene così», 27 dicembre): poi l'utente ha voluto p
 | Che cosa è cambiato, giorno per giorno | ☑ nella storia di git, e l'albero mostra i file di quel giorno o di quel commit |
 | Che cosa sta facendo, e da quanto | ☑ (0.10.0) accanto al nome, al posto di «lavora», quando dura più di quattro secondi: «Tutte le verifiche · 3 min». Anche ciò che va avanti da sé dopo il turno (un comando in sottofondo, un agente mandato a lavorare); «+1» se ce n'è un altro. Viene dalla conversazione (vedi sotto), non dai processi: sotto un `claude` vero restano programmi suoi che non sono comandi dell'agente |
 | Che cosa ha fatto in un turno, da leggere e non da scorrere | ☑ (0.19.0) «Le tappe»: la sezione qui sotto |
-| Se ciò che ha fatto funziona (prove, compilazione) | ☑ (0.25.0) in fondo alla chat e in «Tutte le chat»: «Prove passate», «Da riprovare», «Prove rosse». La sezione qui sotto |
-| Quale parte del programma sta cambiando, e non solo quali file | ☐ un'idea: la mappa dentro Orbit |
+| Se ciò che ha fatto funziona (prove, compilazione) | ☑ (0.25.0) in fondo alla chat e in «Tutte le chat»: «Tests passed», «Da riprovare», «Tests failed». La sezione qui sotto |
+| Quale parte del programma sta cambiando, e non solo quali file | ✗ scartata (29 dicembre): la mappa dentro Orbit |
 | A che cosa sta lavorando nell'insieme: lo scopo, i passi, che cosa resta | ☐ un'idea, il «foglio dell'agente»: lo scriverebbe lui, e costa token a ogni richiesta |
 | Che cosa ha lasciato sul PC: programmi accesi, installazioni, avvio di Windows | ✗ messa da parte (28 dicembre): «mi sembrano feature fragili». Windows non dice quale chat ha fatto che cosa, e darebbe la colpa a quella sbagliata |
 
@@ -79,7 +83,7 @@ In fondo a ogni chat, a destra, com'è finita l'ultima prova (tavola 43, la prim
 | Che cosa | Come |
 |---|---|
 | Che cos'è una prova | Un comando che si chiama test, check, verify, lint, golden… o un programma che non fa altro (pytest, ctest), da solo o dato a chi lo lancia (npm, dotnet, cargo, `celere.ps1`), anche in fondo a una riga con altri comandi. Non ciò che ne parla soltanto: `git commit -m "check"`, `cat test.py`, `npm install jest` |
-| Una compilazione | Vale finché nella chat non c'è una prova, e allora dice «Compila»: compilare non vuol dire che le prove passano. Se non riesce, «Non compila» viene prima di tutto |
+| Una compilazione | Vale finché nella chat non c'è una prova, e allora dice «Build OK»: compilare non vuol dire che le prove passano. Se non riesce, «Build failed» viene prima di tutto |
 | Com'è finita | Da ciò che ha scritto in fondo, e solo dopo dal codice d'uscita: su 4324 prove vere di questo PC otto su dieci passano per un `|`, e il codice è quello di `tail`. Si conoscono le parole degli strumenti di ogni giorno, in inglese e in italiano |
 | Se non si capisce | Resta com'era: mai un verde che non è vero |
 | Da riprovare | La chat, o un agente mandato da lei, ha scritto un file dopo che la prova era cominciata. Non contano i `.md`, le cartelle temporanee e quelle di Claude |
@@ -98,9 +102,7 @@ l'utente.** Su ogni funzione può dire "va bene", "da cambiare" o "prima questa"
 Non si dimentica niente perché lo script si ferma se un comando, una schermata approvata, una prova o un file dei sorgenti non sta
 in nessuna funzione, e se la mappa nomina ciò che non c'è più.
 
-**L'idea: la mappa dentro Orbit**, per ogni repository. Le parti e le funzioni in un file del repository, i file dei sorgenti
-sotto ciascuna: quando una chat tocca un file si accende la funzione a cui appartiene, e si vede che cosa sta cambiando del
-programma e non solo quali file. Prima si prova questa pagina; poi si disegna su una tavola.
+Resta uno strumento per seguire questo lavoro: metterla dentro Orbit, per ogni repository, è stata scartata (tavola 50).
 
 ## Come fa a sapere che cosa fa una chat
 
@@ -164,11 +166,11 @@ programma nel terminale è lo stesso e va avanti. Si ricorda, chat per chat.
 job, `src/reading_page.*` la disegna. Provata su una conversazione vera di 388 MB.
 
 - **Il campo in cui si risponde** cresce con il testo, fino a dieci righe (0.21.0): Invio manda, Maiusc+Invio va a capo. Vi si incolla o vi si
-  lascia una schermata o un file: ne resta il percorso, come nel terminale. «Manda alla chat» degli appunti mette lì il testo, senza lasciare la lettura.
+  lascia una schermata o un file: ne resta il percorso, come nel terminale. «Manda alla chat» dello Scratchpad mette lì il testo, senza lasciare la lettura.
   Si comincia a scrivere da dove si è, anche dopo un clic su una domanda o sulla risposta. Pagina su e giù fanno scorrere la conversazione.
   Ciò che non è ancora mandato resta anche chiudendo Orbit (0.22.0): è in `session.txt`, chat per chat.
 - **Si ferma Claude da lì** (0.23.0): mentre lavora, il quadratino accanto al campo o Esc, che arriva al terminale. Ciò che si stava scrivendo resta.
-- **Il tasto destro** su una domanda, una frase o la risposta: copiarla, o metterla negli appunti (di una risposta anche solo la parte scelta).
+- **Il tasto destro** su una domanda, una frase o la risposta: copiarla, o metterla nello Scratchpad (di una risposta anche solo la parte scelta).
 
 Che cosa non fa: niente immagini nei messaggi; le righe che un comando ha cambiato ci sono solo se Claude Code le dice.
 
@@ -184,7 +186,7 @@ sul messaggio.
 | Il messaggio | Il nome della chat di cui sono i file spuntati, già scelto tutto: si scrive sopra, o si preme Invio |
 | Che cosa entra | Solo ciò che ha la spunta (`git commit --only`, i nomi in un file: nessun limite, nessun carattere speciale). Ciò che era già nell'indice resta com'era. Un file aperto e non salvato si salva prima |
 | Se non riesce | Si legge perché, con le parole di git o della prova del repository che lo ha fermato, sopra il messaggio; spunte e messaggio restano |
-| Che cosa è cambiato | Un clic su un file: sta in mezzo, sopra la storia, sulla prima modifica; «Storia», o Ctrl+W, riporta a quella. Tra le sue righe ci sono anche quelle tolte, in rosso e senza numero (0.20.0), finché si è in Git; la tastiera le salta. Di un file con più di 20 000 righe tolte resta solo il segno sul bordo. In un Markdown aperto come pagina non si vedono: «Scrivi» mostra il testo. Una riga di cui è cambiato solo l'a capo non è cambiata, qui e nell'explorer (0.23.0) |
+| Che cosa è cambiato | Un clic su un file: sta in mezzo, sopra la storia, sulla prima modifica; «History», o Ctrl+W, riporta a quella. Tra le sue righe ci sono anche quelle tolte, in rosso e senza numero (0.20.0), finché si è in Git; la tastiera le salta. Di un file con più di 20 000 righe tolte resta solo il segno sul bordo. In un Markdown aperto come pagina non si vedono: «Scrivi» mostra il testo. Una riga di cui è cambiato solo l'a capo non è cambiata, qui e nell'explorer (0.23.0) |
 | Rimettere un pezzo com'era (0.24.0) | «Revert», sulle righe cambiate dove è il puntatore o il cursore, o dal tasto destro: tornano quelle dell'ultimo commit. È un passo di Ctrl+Z, si salva subito, e l'avviso ha «Annulla» |
 | Che cosa non fa | Scegliere solo alcune righe di un file. Un file in conflitto non si spunta |
 
@@ -222,20 +224,20 @@ Si leggono gli ultimi 4000 commit e fino a quattordici branch oltre a quello su 
 | Rinominare | Due clic sul nome, nella barra o sulla chat; F2 dalla chat, o tasto destro. Il nome dell'utente vince su quello che la chat si dà; cancellandolo torna quello |
 | Un tasto che non può fare niente | Dice perché, in un angolo: «Qui ci sono già sei chat», «Nessuna chat ti aspetta», «Solo in un repository git» |
 | Riprendere una conversazione vecchia | Ctrl+Maiusc+R: quelle di questo repository, dall'ultima, con una ricerca nel nome e nell'ultima richiesta. Quelle già aperte qui non ci sono; quelle aperte in un altro programma lo dicono. Compaiono man mano che si leggono, le ultime per prime: la prima volta dopo l'accensione l'antivirus guarda ogni file, e con centinaia di chat servono secondi |
-| Quando il suo programma finisce | Lo dice, e il cursore sparisce: Invio, o «Riprendi» in basso, e la conversazione va avanti; un terminale si riapre |
-| Dall'una all'altra | Alt e una freccia: quella che sta da quella parte. Dalla prima a sinistra, gli appunti; e da lì i file. Chi apre la ricerca e la chiude con Esc torna dov'era |
+| Quando il suo programma finisce | Lo dice, e il cursore sparisce: Invio, o «Resume» in basso, e la conversazione va avanti; un terminale si riapre |
+| Dall'una all'altra | Alt e una freccia: quella che sta da quella parte. Dalla prima a sinistra, lo Scratchpad; e da lì i file. Chi apre la ricerca e la chiude con Esc torna dov'era |
 | Da un repository all'altro | Ctrl+1…9, Ctrl+Tab |
 | A chi ti aspetta | Ctrl+Maiusc+J, ovunque sia; di nuovo, la prossima |
 
 F2 in un terminale che non è di Claude resta a PowerShell, che lo usa.
 
-## Il tasto play
+## Run
 
 Nell'Orbit di oggi è un menu: ogni avvio apre una scheda nuova, non si sa come è finito e non c'è un tasto per fermarlo. Qui:
 
 | Che cosa | Come |
 |---|---|
-| Dove | In alto nella finestra, accanto ad «Altro»: ▶ con il nome del comando, e una freccia con gli altri. Ctrl+F5 lo avvia o lo ferma. In una finestra stretta resta il segno |
+| Dove | In alto nella finestra, accanto ad «Altro»: ▶ Run, o il nome del comando, e una freccia con gli altri. Ctrl+F5 lo avvia o lo ferma. In una finestra stretta resta il segno |
 | Quando gira | ■ lo ferma, e accanto c'è da quanto gira; un clic sul nome mostra o nasconde ciò che scrive |
 | Ciò che scrive | **Sotto le chat**, in un terminale vero, alto quanto si vuole: una linguetta per comando, e riavviandolo resta la stessa. Fino a quattro insieme |
 | Com'è finito | Un segno verde, o rosso con il codice; se non è riuscito ciò che ha scritto si apre da sé, e in fondo c'è **«Passa a «nome della chat»»**: le ultime righe vanno nella chat, l'Invio lo dà l'utente |
@@ -250,7 +252,7 @@ Nell'Orbit di oggi è un menu: ogni avvio apre una scheda nuova, non si sa come 
 
 | | |
 |---|---|
-| Dove | «Impostazioni…», pagina «Tasti»: tutti i comandi, a gruppi (0.29.0) |
+| Dove | «Settings…», pagina «Shortcuts»: tutti i comandi, a gruppi (0.29.0) |
 | Trovarne uno | Il suo nome, o i suoi tasti: premuti nel campo, si vede di chi sono |
 | Cambiarli | Un clic sulla riga, o Invio, e si premono quelli nuovi; Esc lascia com'era. Se sono di un altro comando i due si scambiano, e lo dice |
 | Quali no | Copia, incolla e annulla; ciò che muove nel testo; Ctrl con un numero; quelli di Windows; Ctrl con Alt, che sulla tastiera italiana scrive € e @. Ogni volta dice perché |
@@ -261,7 +263,7 @@ Nell'Orbit di oggi è un menu: ogni avvio apre una scheda nuova, non si sa come 
 
 | | |
 |---|---|
-| Già fatti (0.30.0) | Celere, Visual Studio, Notte, Bosco, Chiaro: «Impostazioni…», pagina «Aspetto». Codice, terminali e segni seguono: su un fondo chiaro hanno colori più scuri |
+| Già fatti (0.30.0) | Celere, Visual Studio, Notte, Bosco, Chiaro: «Settings…», pagina «Theme». Codice, terminali e segni seguono: su un fondo chiaro hanno colori più scuri |
 | Un tema proprio | Sei colori, cioè ciò che si vede: terminali e file, pannelli, barre, testo, testo accanto, «ti aspetta». Tutti gli altri (bordi, pulsanti, menu) vengono da questi, alla stessa distanza che hanno nel tema di Celere |
 | I colori proposti | 13 tinte per 5 toni, tutti adatti a ciò che si sta colorando: un fondo resta un fondo. Le tinte di una riga sono chiare uguali all'occhio (OKLCH). Si può scrivere anche un codice esadecimale |
 | Se non si legge | Lo dice, e dice quale testo; non lo impedisce |
@@ -287,7 +289,7 @@ Nell'Orbit di oggi è un menu: ogni avvio apre una scheda nuova, non si sa come 
 | | |
 |---|---|
 | Che cosa | Una chat ti aspetta, una ha finito, il play non è riuscito, Push o Pull non riuscito, una versione nuova |
-| Dove | In Orbit se è davanti, di Windows se no; il suono a parte. Si sceglie per ognuno, in «Impostazioni…», pagina «Avvisi» |
+| Dove | In Orbit se è davanti, di Windows se no; il suono a parte. Si sceglie per ognuno, in «Settings…», pagina «Notifications» |
 | Quando no | Se la chat è sotto gli occhi; se aspettava già all'apertura; se riprende da sé entro un secondo e mezzo |
 | Un clic | Porta alla chat. Quando rispondi, o la guardi, l'avviso di Windows se ne va da solo |
 | Con Orbit ridotto a icona | Funzionano lo stesso |
@@ -321,7 +323,8 @@ e le loro chat; dalla 0.27.0 tutto ciò che segue.
 | **Un `claude` avviato a mano in un terminale** | Finché gira è una chat come le altre: nome, domanda, file, «ti aspetta». La volta dopo riprende, nella cartella in cui era. Quando finisce, torna il terminale |
 | **Una conversazione che non c'è più** | La chat lo dice e tiene nome e posto: «Ricomincia» ne apre una nuova lì, «Riprova» guarda ancora. Prima se ne apriva una vuota senza dirlo. Claude Code cancella da sé quelle più vecchie di 30 giorni (`cleanupPeriodDays`) |
 | **Se ciò che era aperto non si legge** | Torna la copia dell'ultimo giorno buono, e un avviso lo dice. Le copie sono quelle degli ultimi 14 giorni in cui si è usato Orbit; il file che non si legge resta accanto (`session-unread.txt`) |
-| **Ciò che si sta scrivendo in un file** (0.27.1) | Se Orbit cade, o viene chiuso a forza, alla riapertura c'è: una bozza accanto agli appunti, un secondo dopo l'ultima lettera. Il file dell'utente non si tocca, e la bozza sparisce quando è salvato |
+| Se cade due volte di fila (0.34.0) | Qualcosa di ciò che era aperto può esserne il motivo: nessuna chat parte e nessun file si apre da sé. In ogni chat «Resume», o «Tutte» per riavere tutto com'era. Dopo un minuto che è aperto il conto ricomincia |
+| **Ciò che si sta scrivendo in un file** (0.27.1) | Se Orbit cade, o viene chiuso a forza, alla riapertura c'è: una bozza accanto allo Scratchpad, un secondo dopo l'ultima lettera. Il file dell'utente non si tocca, e la bozza sparisce quando è salvato |
 | Quando si scrive | A ogni cambiamento, in un passo solo: il file è quello di prima o quello nuovo, mai mezzo. Il punto nei file si scrive con il cambiamento successivo e quando si chiude, non a ogni giro di rotella |
 
 ## Il terminale
@@ -329,11 +332,11 @@ e le loro chat; dalla 0.27.0 tutto ciò che segue.
 | Che cosa | Come |
 |---|---|
 | Ingrandire | Ctrl e la rotella, Ctrl+Più, Ctrl+Meno, Ctrl+0; da 9 a 32, uguale per tutti i terminali |
-| Il carattere | «Impostazioni…» nel menu, o Ctrl+virgola: quelli a larghezza fissa che ci sono su questo PC, ognuno scritto com'è; si vede subito anche nei terminali dietro |
+| Il carattere | «Settings…» nel menu, o Ctrl+virgola: quelli a larghezza fissa che ci sono su questo PC, ognuno scritto com'è; si vede subito anche nei terminali dietro |
 | Tornare in fondo | «In fondo», quando si è saliti a leggere; o Ctrl+Maiusc+Fine (Ctrl+Maiusc+Home: la prima riga) |
 | Che cosa ci gira | Il terminale prende il nome del programma («ninja»), dopo mezzo secondo che c'è, e lo lascia quando finisce; il nome dato dall'utente vince. Chiuderlo, o chiudere Orbit, lo fermerebbe: lo chiede e lo dice |
-| Incollare un'immagine | Va in un file (`%LOCALAPPDATA%\orbit2\pictures`, dopo un mese si cancella) e alla chat, o agli appunti, arriva dov'è: l'Invio lo dà l'utente |
-| Incollare o trascinare file | Alla chat arrivano i percorsi, tra virgolette se serve. Un file trascinato, da Windows o dall'albero, va alla chat o agli appunti su cui cade; una cartella di Windows si apre come repository. Un file del repository ha il nome che vuole Claude Code: `@src/tema.cpp` |
+| Incollare un'immagine | Va in un file (`%LOCALAPPDATA%\orbit2\pictures`, dopo un mese si cancella) e alla chat, o allo Scratchpad, arriva dov'è: l'Invio lo dà l'utente |
+| Incollare o trascinare file | Alla chat arrivano i percorsi, tra virgolette se serve. Un file trascinato, da Windows o dall'albero, va alla chat o allo Scratchpad su cui cade; una cartella di Windows si apre come repository. Un file del repository ha il nome che vuole Claude Code: `@src/tema.cpp` |
 
 **Niente ricerca nei terminali**, scelta dell'utente (27 dicembre): «Ctrl+F cerca solo nei file, nelle chat non serve la ricerca». C'era
 nella 0.6.0, mai arrivata a lui; dalla 0.122.0 non la fa più neanche il framework.
@@ -347,7 +350,7 @@ nella 0.6.0, mai arrivata a lui; dalla 0.122.0 non la fa più neanche il framewo
 | Cercare dentro i file | Ctrl+Maiusc+F, o la lente e «Testo»: lo fa `git grep`, che lascia fuori ciò che dice `.gitignore`. Ciò che è selezionato nel file è già la parola da cercare |
 | Scorrere ciò che si è trovato | Le frecce: il file accanto si apre su ogni punto. Invio ci va a scrivere; un clic sul nome di un file ne chiude le righe |
 | Se intanto una chat scrive | Si cerca di nuovo, al più ogni due secondi; l'elenco cambia quando la risposta è intera |
-| Cercare nel file aperto, o negli appunti | Ctrl+F, o la lente in fondo; «Aa» distingue le maiuscole. Un Markdown letto come pagina resta una pagina. In un terminale quel tasto resta del programma |
+| Cercare nel file aperto, o nello Scratchpad | Ctrl+F, o la lente in fondo; «Aa» distingue le maiuscole. Un Markdown letto come pagina resta una pagina. In un terminale quel tasto resta del programma |
 | Sostituire | Ctrl+H: una seconda riga sotto la ricerca, e Tab va dall'una all'altra. Invio cambia quello scelto e va al prossimo; «Tutti» in un solo passo di Ctrl+Z |
 | Andare a una riga | Ctrl+G: il testo è già lì mentre si scrive il numero; Esc torna dov'era |
 | Le righe intere | Ctrl+/ commenta, Ctrl+D duplica, Ctrl+Maiusc+Su e Giù spostano, Ctrl+C senza selezione prende la riga. Anche dal tasto destro sul testo |
@@ -357,23 +360,35 @@ nella 0.6.0, mai arrivata a lui; dalla 0.122.0 non la fa più neanche il framewo
 | Molti file aperti | Fino a quindici: quello davanti ha il nome intero, quelli senza posto sono in un menu, sotto il loro numero. Tasto destro su una scheda: chiudi, chiudi gli altri, mostra nell'albero. Ctrl+W chiude quello davanti; in un terminale quel tasto resta del programma |
 | Le schede aperte su ciò che si sposta | Si salvano prima, e seguono il file. Se una ha modifiche che non si possono salvare (l'ha scritta anche un altro), non si sposta niente |
 
-## Appunti e file
+Lo **Shelf** (0.34.0), in fondo ai File: ciò a cui non si lavora.
 
 | Che cosa | Come |
 |---|---|
-| Aprire la colonna | Un file aperto la apre da sé; gli appunti, la matita nella barra delle chat o Ctrl+Maiusc+E. La × la chiude, e ciò che c'era si ritrova |
+| Che cosa ci va da sé | Le cartelle che cominciano con un punto, in **Config**; ciò che git ignora, in **Generated**. Nell'albero resta ciò a cui si lavora |
+| Chiuso | Una riga: quante cose. Se dentro cambia qualcosa lo dice lì, «+4 −1», o «scrive» mentre una chat ci scrive |
+| Le cartelle con lo stesso nome | Una riga sola, `bin 3`; aprendola si vede dove stanno. Lo stesso per i file con la stessa estensione, `*.log` |
+| Metterci qualcosa, o toglierlo | Tasto destro, «Metti nello Shelf» o «Togli dallo Shelf»; o trascinandolo |
+| I gruppi | Tasto destro sul titolo e si rinomina; «Nuovo gruppo…» è nel menu di una riga. Da un gruppo all'altro si trascina |
+| Dove si scrive | In `.orbit/shelf.json` se il repository lo ha già: è lo stesso di Orbit 1, e ciò che c'è dentro e qui non si conosce resta com'era. Se no tra i dati del programma, e il repository non ne sa niente |
+| Cercando per nome | Si trova anche ciò che è in Config, e aprendolo lo Shelf si apre su quella riga; ciò che git ignora no, come prima |
+
+## Scratchpad e file
+
+| Che cosa | Come |
+|---|---|
+| Aprire la colonna | Un file aperto la apre da sé; lo Scratchpad, la matita nella barra delle chat o Ctrl+Maiusc+E. La × la chiude, e ciò che c'era si ritrova |
 | Che cosa si manda | Ciò che è selezionato; se no il pezzo in cui è il cursore, che si vede dal fondo colorato. Una riga vuota divide un pezzo dall'altro; sotto un titolo con `#` resta tutto insieme, e il titolo non parte |
 | A chi | Alla chat di Claude in cui si era, o alla prima che c'è. Se la chat ha una domanda aperta non si scrive: Orbit lo dice |
 | Quando si salva un file | Con Ctrl+S; andando a un'altra scheda, a una chat, a un altro programma, o chiudendo; dopo 15 secondi senza scrivere |
-| Quando si salvano gli appunti | Un secondo e mezzo dopo l'ultima lettera |
+| Quando si salva lo Scratchpad | Un secondo e mezzo dopo l'ultima lettera |
 | Se intanto l'ha scritto una chat | Salvando da sé non si copre mai: si chiede «Tieni il mio» o «Prendi quello». Finché non si sceglie, il testo resta da parte, anche chiudendo Orbit |
 | Righe cambiate | `git diff -U0`, dall'ultimo commit o, se nell'albero è scelto un giorno, da prima di quel giorno: verdi quelle nuove o cambiate, un segno rosso dove ne sono state tolte |
 | Guardare un'immagine, o un disegno SVG | Si apre com'è, con le sue misure in fondo; la rotella la ingrandisce. Di un SVG «Scrivi», o Ctrl+Maiusc+V, porta al testo, e «Guarda» riporta al disegno |
-| Le righe lunghe del codice | Alt+Z, o il tasto destro: vanno a capo nella colonna, e di nuovo no; vale per tutti i file, e resta. Markdown, testi e appunti vanno a capo sempre |
+| Le righe lunghe del codice | Alt+Z, o il tasto destro: vanno a capo nella colonna, e di nuovo no; vale per tutti i file, e resta. Markdown, testi e Scratchpad vanno a capo sempre |
 | Leggere un Markdown | Si apre come una pagina: titoli, tabelle, immagini, codice a colori, una barra verde accanto a ciò che è cambiato. «Scrivi» in fondo, o Ctrl+Maiusc+V, porta al testo nello stesso punto, e di nuovo alla pagina; l'ultima scelta vale per i prossimi, e resta |
 | I collegamenti di una pagina | Un file del repository si apre accanto, al titolo o alla riga che il collegamento dice; una cartella si vede nell'albero; un indirizzo va al browser |
 | Vedere un HTML | Si apre come nel browser, con stile, immagini e script; una pagina più larga della colonna si rimpicciolisce. Si aggiorna quando cambia, lei o ciò di cui è fatta (fogli di stile, immagini, script), e resta dove si era. I collegamenti come in un Markdown; Ctrl+F cerca nella pagina; col destro anche «Apri nel browser». «Scrivi», o Ctrl+Maiusc+V, porta al codice. Un pezzo di pagina (un componente Angular, un modello) e il guscio vuoto di un sito restano codice |
-| Lavorare su un HTML | Il mirino in fondo alla pagina (o il tasto destro), un clic su un pezzo, e negli appunti c'è `docs/temi.html:34 «12:00»`: resta da dire che cosa. Due clic su una frase e la si corregge lì: Invio la scrive nel file, Esc la lascia com'era, Ctrl+Z la riprende |
+| Lavorare su un HTML | Il mirino in fondo alla pagina (o il tasto destro), un clic su un pezzo, e nello Scratchpad c'è `docs/temi.html:34 «12:00»`: resta da dire che cosa. Due clic su una frase e la si corregge lì: Invio la scrive nel file, Esc la lascia com'era, Ctrl+Z la riprende |
 | Un sito in sviluppo | Un clic su `http://localhost:4200` in un terminale (o in una pagina) lo apre nella colonna: una scheda per server, che resta aperta anche la volta dopo. Vi si naviga; in fondo c'è dove si è, con indietro, ricarica (F5) e il mirino, che negli appunti scrive indirizzo, parole e pezzo. Se il server non risponde lo dice, e la pagina arriva da sola quando parte. Fuori da questo PC si va nel browser |
 | Aprire un file | Un clic per guardarlo (il prossimo prende il suo posto), due per tenerlo, Invio dalla tastiera; anche da un nome nel terminale, alla sua riga |
 
@@ -427,6 +442,7 @@ nella 0.6.0, mai arrivata a lui; dalla 0.122.0 non la fa più neanche il framewo
 | Aggiornarsi da sé dalle Release di GitHub, con una firma | 0.128.0: `app/updates.h`; `updates_by_itself` dalla 0.129.0 |
 | Un avviso di Windows con i suoi pulsanti, e un suono breve | 0.129.0: `app/notices.h` |
 | Una chat in una finestra sua: con la sua barra, sopra le altre, al posto dell'ultima volta | 0.130.0: `own_title_bar`, `on_top`, `placement`, `closed` in `app::WindowDesc` |
+| Quante volte di fila non è arrivato alla fine; i membri di un oggetto JSON uno alla volta (due copie, qui); un'icona per lo Shelf | 0.132.0: `app::falls_in_a_row`, `json_next_member`, `ui::Icon::Archive` |
 | Le mani a caso anche nelle altre finestre | 0.130.0: la riga `window N` nel file di `--hands` |
 
 ## Limiti di oggi
@@ -439,7 +455,7 @@ nella 0.6.0, mai arrivata a lui; dalla 0.122.0 non la fa più neanche il framewo
 - Chiudendo Orbit le chat si fermano; riaprendolo riprendono la conversazione, quando il loro repository è davanti. Un terminale si riapre vuoto.
 - Un comando fermato a forza (dopo tre secondi che non sente Ctrl+C) si rilegge senza colori. Chiudendo Orbit i comandi si fermano, e lo chiede prima.
 - Se Orbit cade, il punto in cui si era in un file è quello dell'ultimo cambiamento salvato.
-- Quindici file aperti per repository, oltre agli appunti; il prossimo prende il posto di quello aperto da più tempo.
+- Quindici file aperti per repository, oltre allo Scratchpad; il prossimo prende il posto di quello aperto da più tempo.
 - Nella pagina di un Markdown le immagini prese da un indirizzo non si vedono: c'è la loro didascalia, e un clic le apre.
 - Una pagina HTML alla volta, quella davanti: passando a un'altra si ricarica, e torna dov'era. Pesa circa 170 MB e sei processi del
   browser; trenta secondi dopo l'ultima non c'è più niente.

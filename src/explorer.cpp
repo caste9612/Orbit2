@@ -21,8 +21,13 @@ char g_words[128] = "";
 bool g_searching = false, g_search_opens = false;
 u64 g_commits_of = 0;             // the repository whose files to commit were there at the last frame
 u64 g_search_from = 0;           // who had the keyboard before the search: it goes back there
-constexpr const char* k_tree = "File##tree";
-ui::ListState g_rows;
+struct RowsShown {
+    const char* id;
+    bool on_shelf;
+    ui::ListState list;
+};
+constexpr const char *k_tree = "File##tree", *k_shelf = "Shelf##shelf_rows";
+RowsShown g_tree{k_tree, false, {}}, g_shelf{k_shelf, true, {}};
 bool g_takes = false, g_has = false; // the keyboard is to come to the rows; it is in here
 int g_where = 0; // 0: among the names; 1: inside the files
 
@@ -45,6 +50,22 @@ struct Throwing { // the question before a file goes to the bin
 };
 Throwing g_throwing;
 char g_taken[520] = "";
+
+// What is being dragged, and where it would go if it were let go now.
+struct Moving {
+    char path[520] = "";
+    enum class To : u8 { Nowhere, Shelf, Group, Tree } to = To::Nowhere;
+    char group[64] = "";
+    u64 shown = 0; // the group that is lit
+};
+Moving g_moving;
+bool is_moving() { return g_moving.path[0] != 0; }
+
+struct GroupNaming { // the name of a group of the shelf, written over its title
+    bool on = false, opens = false, seen = false;
+    char repository[600] = "", was[64] = "", text[64] = "";
+};
+GroupNaming g_group;
 
 void stop_naming(Model* m) {
     for (u32 i = 0; i < m->count; ++i)
@@ -143,6 +164,86 @@ void menu_new(Model* m, Repo* r, Str in) {
     if (ui::menu_item(ui::Icon::Folder, "Nuova carte&lla")) start_naming(m, r, {}, in, true);
 }
 
+// ---- the shelf, in the menus ---------------------------------------------------------------------------------
+
+void name_group(const Repo& r, Str name) {
+    g_group = {.on = true, .opens = true};
+    format(g_group.repository, sizeof(g_group.repository), "%s", r.folder);
+    format(g_group.was, sizeof(g_group.was), "%s", name);
+    format(g_group.text, sizeof(g_group.text), "%s", name);
+    app::request_frame();
+}
+
+void to_shelf(const Repo& r, ShelfAct act, Str what, Str group, bool folder) {
+    ShelfChange c{.act = act, .folder = folder, .ignored = act == ShelfAct::PutAll || act == ShelfAct::BackAll ? true : git_ignores(files_news(r.files), what)};
+    if (what.len >= sizeof(c.what) || group.len >= sizeof(c.group)) return;
+    format(c.what, sizeof(c.what), "%s", what);
+    format(c.group, sizeof(c.group), "%s", group);
+    files_shelf_change(r.files, c);
+}
+
+constexpr u32 k_most_groups = 12;
+u32 groups_of(const Repo& r, Str* out) {
+    const ShelfRules& rules = files_shelf_rules(r.files);
+    u32 count = 0;
+    const auto add = [&](Str name) {
+        for (u32 i = 0; i < count; ++i)
+            if (str_eq(out[i], name)) return;
+        if (count < k_most_groups) out[count++] = name;
+    };
+    add(rules.dots);
+    add(rules.ignored);
+    for (u32 i = 0; i < rules.count; ++i) add(rules.rules[i].group);
+    return count;
+}
+
+// In which group; `now`: the one it is in.
+void menu_groups(const Repo& r, Str what, bool all, bool folder, Str now) {
+    Str names[k_most_groups];
+    const u32 count = groups_of(r, names);
+    const ShelfAct act = all ? ShelfAct::PutAll : ShelfAct::Put;
+    for (u32 i = 0; i < count; ++i) {
+        char label[140];
+        usize len = 0;
+        for (usize c = 0; c < names[i].len && len + 2 < sizeof(label); ++c) { // an "&" in it is an "&"
+            if (names[i].ptr[c] == '&') label[len++] = '&';
+            label[len++] = names[i].ptr[c];
+        }
+        if (ui::menu_item(ui::frame_str(Str(label, len)), {}, {.checked = str_eq(names[i], now)})) to_shelf(r, act, what, names[i], folder);
+    }
+    ui::menu_separator();
+    if (ui::menu_item("&Nuovo gruppo\xE2\x80\xA6")) {
+        char name[32] = "New group";
+        const auto is_there = [&] {
+            for (u32 i = 0; i < count; ++i)
+                if (str_same(names[i], name)) return true;
+            return false;
+        };
+        for (u32 n = 2; is_there(); ++n) format(name, sizeof(name), "New group %u", n);
+        to_shelf(r, act, what, name, folder);
+        files_shelf_opens(r.files, true);
+        name_group(r, name);
+    }
+}
+
+void menu_shelf(const Repo& r, Str path, bool folder) {
+    const ShelfEntry* const e = files_shelved(r.files, path);
+    if (e && !str_eq(e->path, path)) return; // it is there with the folder it is in
+    ui::menu_separator();
+    if (!e) {
+        if (ui::begin_submenu(k_shelf_icon, "Metti nello &Shelf")) {
+            menu_groups(r, path, false, folder, {});
+            ui::end_submenu();
+        }
+        return;
+    }
+    if (ui::menu_item(k_shelf_icon, "Togli dallo &Shelf")) to_shelf(r, ShelfAct::Back, path, {}, folder);
+    if (ui::begin_submenu("Cambia &gruppo")) {
+        menu_groups(r, path, false, folder, e->group);
+        ui::end_submenu();
+    }
+}
+
 void menu_of(Model* m, Repo* repo, Str path, bool folder, bool gone = false) {
     const Repo& r = *repo;
     if (!ui::begin_context_menu("menu")) return;
@@ -156,6 +257,7 @@ void menu_of(Model* m, Repo* repo, Str path, bool folder, bool gone = false) {
     ui::menu_separator();
     if (ui::menu_item(ui::Icon::Copy, "&Copia il percorso")) copy_path(r, path, true);
     if (ui::menu_item("Copia il percorso nel &repository")) copy_path(r, path, false);
+    if (!gone) menu_shelf(r, path, folder);
     ui::menu_separator();
     if (ui::menu_item(ui::Icon::Folder, folder ? "Mostra la car&tella in Windows" : "Mostra in Win&dows")) show_outside(r, path);
     ui::end_menu();
@@ -346,8 +448,20 @@ void folder_title(u32 at, const FileRow& f) {
     ui::text(f.name, name);
 }
 
+// Of those on the shelf that are alike, all together.
+void menu_of_alike(const Repo& r, const FileRow& f) {
+    if (!ui::begin_context_menu("menu")) return;
+    const bool folders = str_ends(f.path, "/");
+    if (ui::menu_item(k_shelf_icon, "Togli dallo &Shelf")) to_shelf(r, ShelfAct::BackAll, f.name, {}, folders);
+    if (ui::begin_submenu("Cambia &gruppo")) {
+        menu_groups(r, f.name, true, folders, f.group);
+        ui::end_submenu();
+    }
+    ui::end_menu();
+}
+
 // The field in the row. True when the writing has ended by a key: the keyboard goes back to the tree.
-bool name_field(Model* m, Repo* r, bool is_new) {
+bool name_field(Repo* r, bool is_new) {
     g_naming.seen = true;
     const u64 id = ui::make_id("##name");
     if (g_naming.opens) { // the part before the extension is what one changes
@@ -386,24 +500,42 @@ bool name_field(Model* m, Repo* r, bool is_new) {
         format(path, sizeof(path), "%s%s%s", g_naming.in, g_naming.in[0] ? "/" : "", name);
         disk_ask(*r, !is_new ? DiskWork::Rename : g_naming.folder ? DiskWork::NewFolder : DiskWork::NewFile, g_naming.path, path);
     }
-    stop_naming(m);
+    files_ask_none(r->files);
+    g_naming.on = false;
+    app::request_frame();
     return ended != Key::Unknown;
 }
 
-void file_row(Model* m, Repo* r, u32 at, const FileRow& f, bool found) {
+// Dragged over this one it goes in its group: one of the shelf.
+void row_takes(const Repo& r, const FileRow& f, Str group) {
+    if (!is_moving()) return; // (what is under this box does not see the pointer)
+    const u64 place = ui::make_id("place");
+    if (gfx::rect_contains(ui::last_rect(place), ui::input().mouse_x, ui::input().mouse_y)) {
+        g_moving.to = Moving::To::Group;
+        format(g_moving.group, sizeof(g_moving.group), "%s", group);
+    }
+    ui::Style whole;
+    whole.floating = true;
+    whole.w = whole.h = ui::pct(100);
+    ui::box(whole, place, "place");
+    if (f.shelf == OnShelf::Group && g_moving.shown == hash_str(group)) takes_veil(repo_color(r.color));
+}
+
+void file_row(Model* m, Repo* r, u32 at, const FileRow& f, bool found, const RowsShown& of) {
     const ui::Theme& t = ui::theme();
-    const bool named = is_named(*r, f), chosen = static_cast<i32>(at) == g_rows.selected, lit = !f.folder && file_lit(r->files, f.path);
+    const bool named = is_named(*r, f), chosen = static_cast<i32>(at) == of.list.selected, alike = f.shelf == OnShelf::Many, lit = !f.folder && file_lit(r->files, f.path);
     const bool writes = lit && is_written(*m, *r, f.path);
     const u64 id = f.fresh ? 0 : hash_str(f.path);
     const ui::ListRow s = ui::list_row(at, {.id = id, .pad = {found ? 14.0f : 11.0f + static_cast<f32>(f.depth) * k_step, 0, 12, 0}, .gap = 7, .cross = ui::Align::Baseline, .cut = false,
                                             .bg = lit ? gfx::fade(added_color(), chosen ? 0.22f : 0.13f) : ui::Color{}, .name = f.name, .value = writes ? "scrive" : change_name(f.change),
                                             .access = static_cast<u16>(f.folder ? f.open ? Access_Expanded : Access_Collapsed : 0), .kind = "file_row"});
     if (s.toggled) folder_toggle(r->files, f.path);
-    if (s.pressed && f.change != Change::Deleted) format(g_taken, sizeof(g_taken), "%s", f.path);
+    if (s.pressed && !alike && f.change != Change::Deleted) format(g_taken, sizeof(g_taken), "%s", f.path);
     ui::push_id(id + 1);
     if (!named) {
-        if (found) ui::tooltip(f.path);
-        menu_of(m, r, f.path, f.folder, f.change == Change::Deleted);
+        if (found || f.in.len) ui::tooltip(f.path);
+        if (alike) menu_of_alike(*r, f);
+        else menu_of(m, r, f.path, f.folder, f.change == Change::Deleted);
     }
     if (f.depth && !found) {
         u32* depth = static_cast<u32*>(ui::frame_alloc(sizeof(u32), alignof(u32)));
@@ -420,14 +552,17 @@ void file_row(Model* m, Repo* r, u32 at, const FileRow& f, bool found) {
         if (f.folder) folder_arrow(f.open);
         else ui::box(none);
     }
-    if (f.folder) ui::icon(f.open ? ui::Icon::FolderOpen : ui::Icon::Folder, gfx::fade(t.text_muted, f.ignored ? 0.5f : 1.0f));
+    if (alike && !str_ends(f.path, "/")) file_sign(f.name, f.ignored);
+    else if (f.folder) ui::icon(f.open ? ui::Icon::FolderOpen : ui::Icon::Folder, gfx::fade(t.text_muted, f.ignored ? 0.5f : 1.0f));
     else file_sign(named ? Str(g_naming.text) : f.name, f.ignored);
     if (named) {
-        const bool back = name_field(m, r, f.fresh);
+        const bool back = name_field(r, f.fresh);
         ui::pop_id();
-        if (back) ui::set_focus(ui::make_id(k_tree));
+        if (back) ui::set_focus(ui::make_id(of.id));
         return;
     }
+    if (of.on_shelf)
+        if (const ShelfEntry* const e = alike ? nullptr : files_shelved(r->files, f.path); e || alike) row_takes(*r, f, alike ? f.group : e->group);
     ui::pop_id();
     ui::TextStyle name;
     name.ellipsis = true;
@@ -438,6 +573,8 @@ void file_row(Model* m, Repo* r, u32 at, const FileRow& f, bool found) {
     }
     ui::text(f.name, name);
     if (found && f.path.len > f.name.len) small_text(ui::frame_str(Str(f.path.ptr, f.path.len - f.name.len - 1)));
+    else if (f.in.len) small_text(f.in);
+    if (alike) ui::textf(ui::status_style(), "%u", f.many);
     ui::spacer();
     if (writes) being_written();
     else if (f.folder && f.changed_below && !f.open) ui::status_dot(ui::TagKind::Ok);
@@ -462,32 +599,39 @@ void open_to_write(Model* m, Repo* r, Str path) {
 }
 
 // The keys that are of the tree, besides those of every list. Left, where there is nothing to close, goes to the folder this one is in.
-void keys(Model* m, Repo* r, const FileRow* rows) {
-    const u32 at = static_cast<u32>(g_rows.selected);
+void keys(Model* m, Repo* r, const FileRow* rows, ui::ListState* list) {
+    const u32 at = static_cast<u32>(list->selected);
     const FileRow& f = rows[at];
-    const bool there = f.change != Change::Deleted;
+    const bool there = f.change != Change::Deleted && f.shelf != OnShelf::Many;
     if (there && ui::key_struck(Key::F2)) start_naming(m, r, f.path, path_folder(f.path), f.folder);
     else if (there && ui::key_struck(Key::Delete)) throw_away(*r, f.path, f.folder);
     else if (f.folder && ui::key_struck(f.open ? Key::Left : Key::Right)) folder_toggle(r->files, f.path);
     else if (ui::key_pressed(Key::Left))
         for (u32 i = at; i; --i)
-            if (rows[i - 1].depth < f.depth) {
-                g_rows.selected = static_cast<i32>(i - 1);
+            if (rows[i - 1].depth < f.depth && !rows[i - 1].title) {
+                list->selected = static_cast<i32>(i - 1);
                 break;
             }
 }
 
 // What an Enter or a click opens: once, to have a look; twice, or with Enter, it stays.
-void opens(Model* m, Repo* r, const FileRow& f, bool found) {
+void opens(Model* m, Repo* r, const FileRow& f, bool found, const ui::ListState& list) {
     if (f.folder) {
         folder_toggle(r->files, f.path);
     } else if (f.change == Change::Deleted) {
-    } else if (g_rows.entered >= 0) {
+    } else if (list.entered >= 0) {
         open_to_write(m, r, f.path);
     } else {
-        repo_show_file(m, r, f.path, -1, g_rows.clicked_twice);
-        if (found && g_rows.clicked_twice) files_reveal(r->files, f.path);
+        repo_show_file(m, r, f.path, -1, list.clicked_twice);
+        if (found && list.clicked_twice) files_reveal(r->files, f.path);
     }
+}
+
+bool no_file(const void* all, u32 i) { return static_cast<const FileRow*>(all)[i].title || static_cast<const FileRow*>(all)[i].fresh; }
+void choose(ui::ListState* list, const FileRow* rows, u32 count, Str path) {
+    list->selected = -1;
+    for (u32 i = 0; i < count && list->selected < 0; ++i)
+        if (!no_file(rows, i) && str_eq(rows[i].path, path)) list->selected = static_cast<i32>(i);
 }
 
 void tree(Model* m, Repo* r, bool enter, bool down) { // `enter`, `down`: struck in the field of the search
@@ -508,27 +652,24 @@ void tree(Model* m, Repo* r, bool enter, bool down) { // `enter`, `down`: struck
     }
     g_takes = false;
     u32 wanted = 0;
-    if (files_take_reveal(r->files, &wanted)) ui::scroll_to(k_tree, static_cast<f64>(wanted) * k_row - 60, static_cast<f64>(wanted + 1) * k_row + 60);
+    bool on_shelf = false;
+    if (files_take_reveal(r->files, &wanted, &on_shelf)) ui::scroll_to(on_shelf ? k_shelf : k_tree, static_cast<f64>(wanted) * k_row - 60, static_cast<f64>(wanted + 1) * k_row + 60);
     if (g_naming.on && g_naming.opens)
         for (u32 i = 0; i < count; ++i)
             if (is_named(*r, rows[i])) ui::scroll_to(k_tree, static_cast<f64>(i) * k_row, static_cast<f64>(i + 1) * k_row);
-    g_naming.seen = false;
-    g_rows.selected = -1;
-    for (u32 i = 0; i < count && g_rows.selected < 0; ++i)
-        if (!rows[i].title && !rows[i].fresh && str_eq(rows[i].path, files_chosen(r->files))) g_rows.selected = static_cast<i32>(i);
-    const i32 at = g_rows.selected;
-    const auto no_file = [](const void* all, u32 i) { return static_cast<const FileRow*>(all)[i].title || static_cast<const FileRow*>(all)[i].fresh; };
+    ui::ListState& list = g_tree.list;
+    choose(&list, rows, count, files_chosen(r->files));
+    const i32 at = list.selected;
     ui::Style box;
     box.w = box.h = ui::grow();
     ui::begin(box, 0, "tree");
-    ui::begin_list(k_tree, count, k_row, &g_rows, box, {.skips = no_file, .rows = rows, .hover = ui::theme().control});
-    if (g_rows.keys && g_rows.selected >= 0) keys(m, r, rows);
-    for (u32 i = g_rows.first; i < g_rows.last; ++i) {
+    ui::begin_list(k_tree, count, k_row, &list, box, {.skips = no_file, .rows = rows, .hover = ui::theme().control});
+    if (list.keys && list.selected >= 0) keys(m, r, rows, &list);
+    for (u32 i = list.first; i < list.last; ++i) {
         if (rows[i].title) folder_title(i, rows[i]);
-        else file_row(m, r, i, rows[i], found);
+        else file_row(m, r, i, rows[i], found, g_tree);
     }
     ui::list_under();
-    if (g_naming.on && !g_naming.opens && !g_naming.seen) stop_naming(m); // it has gone out of view, or is not there any more
     if (!count && !files_reading(r->files)) {
         ui::Style none;
         none.h = ui::px(k_row);
@@ -553,9 +694,147 @@ void tree(Model* m, Repo* r, bool enter, bool down) { // `enter`, `down`: struck
         }
     }
     ui::end_list();
+    // From the shelf it is taken back in here.
+    if (is_moving() && !found && gfx::rect_contains(ui::last_rect(id), ui::input().mouse_x, ui::input().mouse_y))
+        if (const ShelfEntry* const e = files_shelved(r->files, g_moving.path); e && str_eq(e->path, g_moving.path)) {
+            g_moving.to = Moving::To::Tree;
+            takes_veil(repo_color(r->color));
+        }
     ui::end();
-    if (g_rows.selected != at && g_rows.selected >= 0) files_choose(r->files, rows[g_rows.selected].path);
-    if (const i32 on = g_rows.entered >= 0 ? g_rows.entered : g_rows.clicked; on >= 0) opens(m, r, rows[on], found);
+    if (list.selected != at && list.selected >= 0) files_choose(r->files, rows[list.selected].path);
+    if (const i32 on = list.entered >= 0 ? list.entered : list.clicked; on >= 0) opens(m, r, rows[on], found, list);
+}
+
+// ---- the shelf -------------------------------------------------------------------------------------------------
+
+// Some chat is writing in it, now.
+bool shelf_written(const Model& m, const Repo& r) {
+    for (u32 i = 0; i < r.count; ++i) {
+        const Chat& chat = m.chats[r.chats[i]];
+        const Talk* talk = chat_talk(chat);
+        char inside[520];
+        for (u32 f = 0; talk && f < talk->count; ++f)
+            if (path_inside(r.folder, talk->files[f].path, inside, sizeof(inside)) && chat_writes(r, chat, *talk, f, inside) && files_shelved(r.files, inside)) return true;
+    }
+    return false;
+}
+
+void group_row(Repo* r, u32 at, const FileRow& f) {
+    const bool named = g_group.on && str_eq(g_group.repository, r->folder) && str_eq(g_group.was, f.group);
+    ui::push_id(hash_str(f.group));
+    ui::list_row(at, {.pad = {14, 0, 12, 0}, .gap = 7, .cross = ui::Align::Center, .kind = "shelf_group"});
+    if (named) {
+        g_group.seen = true;
+        const u64 field = ui::make_id("##group");
+        if (g_group.opens) ui::field_focus(field, 0, static_cast<u32>(std::strlen(g_group.text)));
+        ui::text_field("##group", g_group.text, sizeof(g_group.text), "Nome del gruppo");
+        const Key ended = ui::field_ended();
+        const bool left = !g_group.opens && ui::focus() != field;
+        g_group.opens = false;
+        if (ended != Key::Unknown || left) {
+            if (ended != Key::Escape) to_shelf(*r, ShelfAct::Rename, g_group.was, str_trim(g_group.text), false);
+            g_group.on = false;
+            if (ended != Key::Unknown) ui::set_focus(ui::make_id(k_shelf));
+            app::request_frame();
+        }
+    } else {
+        const u64 title = ui::make_id("title"); // (the row of a title does not see the pointer)
+        ui::interact(title);
+        ui::Style all;
+        all.dir = ui::Dir::Row;
+        all.w = all.h = ui::grow();
+        all.cross = ui::Align::Center;
+        ui::begin(all, title, "title");
+        ui::caption(f.name);
+        ui::end();
+        if (ui::begin_context_menu("menu")) {
+            if (ui::menu_item(ui::Icon::Edit, "Ri&nomina il gruppo")) name_group(*r, f.group);
+            ui::end_menu();
+        }
+        row_takes(*r, f, f.group);
+    }
+    ui::pop_id();
+}
+
+void shelf_rows(Model* m, Repo* r, f32 most) {
+    const FileRow* rows = nullptr;
+    const u32 count = files_shelf_rows(r->files, &rows);
+    if (!count) return;
+    if (g_naming.on && g_naming.opens)
+        for (u32 i = 0; i < count; ++i)
+            if (is_named(*r, rows[i])) ui::scroll_to(k_shelf, static_cast<f64>(i) * k_row, static_cast<f64>(i + 1) * k_row);
+    if (g_group.on && g_group.opens)
+        for (u32 i = 0; i < count; ++i)
+            if (rows[i].shelf == OnShelf::Group && str_eq(rows[i].group, g_group.was)) ui::scroll_to(k_shelf, static_cast<f64>(i) * k_row, static_cast<f64>(i + 2) * k_row); // with what is in it
+    ui::ListState& list = g_shelf.list;
+    choose(&list, rows, count, files_chosen(r->files));
+    const i32 at = list.selected;
+    ui::Style box;
+    box.w = ui::grow();
+    box.h = ui::px(min_of(static_cast<f32>(count) * k_row, most));
+    ui::begin_list(k_shelf, count, k_row, &list, box, {.skips = no_file, .rows = rows, .hover = ui::theme().control});
+    if (list.keys && list.selected >= 0) keys(m, r, rows, &list);
+    for (u32 i = list.first; i < list.last; ++i) {
+        if (rows[i].shelf == OnShelf::Group) group_row(r, i, rows[i]);
+        else file_row(m, r, i, rows[i], false, g_shelf);
+    }
+    ui::end_list();
+    if (list.selected != at && list.selected >= 0) files_choose(r->files, rows[list.selected].path);
+    if (const i32 on = list.entered >= 0 ? list.entered : list.clicked; on >= 0) opens(m, r, rows[on], false, list);
+}
+
+// At the foot of the tree: one row, and what is in it when it is open. With nothing in it, only while there is something to put there.
+void shelf(Model* m, Repo* r) {
+    const ShelfSays says = files_shelf(r->files);
+    if (!says.count && !is_moving()) return;
+    // Of the room that the two have together the tree keeps some, however much there is in here.
+    const f32 k = ui::scale(), together = (gfx::rect_h(ui::last_rect(ui::make_id(k_tree))) + (says.open ? gfx::rect_h(ui::last_rect(ui::make_id(k_shelf))) : 0)) / k;
+    const ui::Theme& t = ui::theme();
+    ui::separator();
+    const u64 id = ui::make_id("shelf");
+    const ui::Signal s = ui::interact(id);
+    const ui::Focus f = ui::focusable(id);
+    ui::Style row;
+    row.dir = ui::Dir::Row;
+    row.w = ui::grow();
+    row.h = ui::px(30);
+    row.gap = 7;
+    row.pad = ui::Edges{11, 0, 12, 0};
+    row.cross = ui::Align::Baseline;
+    row.bg = gfx::fade(t.control, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
+    row.ring = f.visible ? ui::Ring::Inside : ui::Ring::None;
+    ui::begin(row, id, "shelf");
+    const bool written = !says.open && shelf_written(*m, *r);
+    char how[64];
+    if (written) format(how, sizeof(how), "Shelf, %u, scrive", says.count);
+    else if (says.changed && !says.open) format(how, sizeof(how), "Shelf, %u, +%u \xE2\x88\x92%u", says.count, says.added, says.removed);
+    else format(how, sizeof(how), "Shelf, %u", says.count);
+    ui::access_describe(AccessRole::Button, ui::frame_str(how), {}, says.open ? Access_Expanded : Access_Collapsed);
+    folder_arrow(says.open);
+    ui::icon(k_shelf_icon, t.text_muted);
+    ui::text("Shelf");
+    if (says.count) ui::textf(ui::status_style(), "%u", says.count);
+    ui::spacer();
+    if (!says.open) { // open, each says it of itself
+        if (written) being_written();
+        else if (says.added || says.removed) line_counts(says.added, says.removed);
+        else if (says.changed) ui::status_dot(ui::TagKind::Ok);
+    }
+    const ShelfEntry* const from = is_moving() ? files_shelved(r->files, g_moving.path) : nullptr;
+    if (is_moving() && !from && gfx::rect_contains(ui::last_rect(id), ui::input().mouse_x, ui::input().mouse_y)) {
+        g_moving.to = Moving::To::Shelf;
+        takes_veil(repo_color(r->color));
+    }
+    ui::end();
+    if (s.clicked || (f.keys && (ui::key_struck(Key::Enter) || ui::key_struck(says.open ? Key::Left : Key::Right)))) files_shelf_opens(r->files, !says.open);
+    g_group.seen = false;
+    if (says.open) shelf_rows(m, r, max_of(together * 0.6f, 3 * k_row));
+    if (g_group.on && !g_group.opens && !g_group.seen) g_group.on = false; // it is out of view
+    if (from && !str_eq(from->path, g_moving.path)) g_moving.to = Moving::To::Nowhere; // it is there with the folder it is in
+    if (from && g_moving.to == Moving::To::Group && str_eq(from->group, g_moving.group)) g_moving.to = Moving::To::Nowhere;
+    const u64 lit = g_moving.to == Moving::To::Group ? hash_str(g_moving.group) : 0;
+    if (lit != g_moving.shown) app::request_frame();
+    g_moving.shown = lit;
 }
 
 // At the end of the foot: a word, since a tick by itself would say that all is well.
@@ -683,7 +962,7 @@ void side_tabs(Model* m, Repo* r, ui::Color color) {
     ui::tooltip("I file del repository");
     ui::divider();
     if (side_tab("Git", ui::Icon::Branch, files_news(r->files).count, r->git, color)) repo_git(m, r, true);
-    ui::tooltip(with_keys("Commit, storia e branch", k_git));
+    ui::tooltip(with_keys("Commit, History e branch", k_git));
     ui::end();
     ui::separator();
 }
@@ -797,6 +1076,20 @@ Str explorer_taken() {
     const Str path = ui::frame_str(g_taken);
     g_taken[0] = 0;
     return path;
+}
+
+void explorer_moving(Str path) { format(g_moving.path, sizeof(g_moving.path), "%s", path); }
+bool explorer_takes() { return is_moving() && g_moving.to != Moving::To::Nowhere; }
+void explorer_let_go(Repo* r) {
+    if (!explorer_takes() || !r->files) return;
+    const ShelfEntry* const from = files_shelved(r->files, g_moving.path);
+    bool folder = from && from->folder;
+    const FileRow* rows = nullptr;
+    const u32 count = files_rows(r->files, &rows);
+    for (u32 i = 0; i < count && !from; ++i)
+        if (str_eq(rows[i].path, g_moving.path)) folder = rows[i].folder;
+    to_shelf(*r, g_moving.to == Moving::To::Tree ? ShelfAct::Back : ShelfAct::Put, g_moving.path, g_moving.to == Moving::To::Group ? Str(g_moving.group) : Str(), folder);
+    g_moving.path[0] = 0;
 }
 
 void explorer_questions(Model* m) {
@@ -991,9 +1284,13 @@ void explorer(Model* m, f32 width) {
         ui::caption("File");
         ui::end();
     }
+    g_naming.seen = false;
+    g_moving.to = Moving::To::Nowhere;
     if (inside) found_list(m, r, g_words, enter, down);
     else tree(m, r, enter, down);
-    g_has = ui::focus() && (ui::focus() == ui::make_id(k_tree) || ui::focus() == found_id() || ui::focus() == ui::make_id("##find"));
+    if (!g_searching && !day && !of_commit) shelf(m, r);
+    if (g_naming.on && !g_naming.opens && !g_naming.seen) stop_naming(m); // it has gone out of view, or is not there any more
+    g_has = ui::focus() && (ui::focus() == ui::make_id(k_tree) || ui::focus() == ui::make_id(k_shelf) || ui::focus() == ui::make_id("shelf") || ui::focus() == found_id() || ui::focus() == ui::make_id("##find"));
 
     const GitNews& news = files_news(r->files);
     if (files_in_git(r->files)) {

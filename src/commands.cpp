@@ -3,13 +3,13 @@
 namespace orbit {
 
 ui::Command k_new_chat = {"Nuova &chat", ui::Icon::Add, {Key::N, Mod_Ctrl | Mod_Shift}};
-ui::Command k_new_shell = {.label = "Nuovo &terminale", .icon = ui::Icon::Terminal, .keys = {Key::T, Mod_Ctrl | Mod_Shift}};
+ui::Command k_new_shell = {.label = "Nuovo &terminal", .icon = ui::Icon::Terminal, .keys = {Key::T, Mod_Ctrl | Mod_Shift}};
 ui::Command k_open = {"&Apri una cartella\xE2\x80\xA6", ui::Icon::Folder, {Key::O, Mod_Ctrl | Mod_Shift}};
 ui::Command k_one = {.label = "&Una chat alla volta", .icon = ui::Icon::Fit, .keys = {Key::F11}};
-ui::Command k_arrange = {.label = "&Disponi le chat", .icon = ui::Icon::Grid, .keys = {Key::L, Mod_Ctrl | Mod_Shift}};
+ui::Command k_arrange = {.label = "&Layout delle chat", .icon = ui::Icon::Grid, .keys = {Key::L, Mod_Ctrl | Mod_Shift}};
 ui::Command k_next = {.label = "Repository &successivo", .icon = ui::Icon::ArrowRight, .keys = {Key::Tab, Mod_Ctrl}};
 ui::Command k_previous = {.label = "Repository &precedente", .icon = ui::Icon::ArrowLeft, .keys = {Key::Tab, Mod_Ctrl | Mod_Shift}};
-ui::Command k_resume = {"&Riprendi una chat\xE2\x80\xA6", ui::Icon::Refresh, {Key::R, Mod_Ctrl | Mod_Shift}};
+ui::Command k_resume = {"&Resume chat\xE2\x80\xA6", ui::Icon::Refresh, {Key::R, Mod_Ctrl | Mod_Shift}};
 ui::Command k_rename = {"R&inomina", ui::Icon::Edit, {Key::F2, 0}};
 ui::Command k_waiting = {"&Vai a chi ti aspetta", ui::Icon::Bell, {Key::J, Mod_Ctrl | Mod_Shift}};
 ui::Command k_to_left = {.label = "Alla chat di sinistra", .keys = {Key::Left, Mod_Alt}};
@@ -21,8 +21,8 @@ ui::Command k_reading = {"Leggi la c&hat", ui::Icon::Eye, {Key::D, Mod_Ctrl | Mo
 ui::Command k_away = {"In una &finestra sua", ui::Icon::Detach, {Key::W, Mod_Ctrl | Mod_Shift}}; // the chat in front; from there, back in its place
 ui::Command k_git = {"&Git", ui::Icon::Branch, {Key::G, Mod_Ctrl | Mod_Shift}};
 ui::Command k_commit = {"Co&mmit", ui::Icon::Check, {Key::K, Mod_Ctrl | Mod_Shift}};
-ui::Command k_beside = {"A&ppunti", ui::Icon::Edit, {Key::E, Mod_Ctrl | Mod_Shift}};
-ui::Command k_run = {"A&vvia o ferma", ui::Icon::Play, {Key::F5, Mod_Ctrl}}; // what the play button says
+ui::Command k_beside = {"Scratch&pad", ui::Icon::Edit, {Key::E, Mod_Ctrl | Mod_Shift}};
+ui::Command k_run = {"Run / Stop", ui::Icon::Play, {Key::F5, Mod_Ctrl}}; // what the play button says
 ui::Command k_find = {"&Cerca nel file", ui::Icon::Search, {Key::F, Mod_Ctrl}}; // or in the notes: whichever is in front
 ui::Command k_replace = {"S&ostituisci nel file", ui::Icon::Edit, {Key::H, Mod_Ctrl}};
 ui::Command k_line = {.label = "Vai alla ri&ga", .keys = {Key::G, Mod_Ctrl}};
@@ -34,7 +34,7 @@ ui::Command k_change_before = {.label = "Alle righe cambiate p&rima", .icon = ui
 ui::Command k_close = {"Chiudi il fi&le", ui::Icon::Close, {Key::W, Mod_Ctrl}};
 ui::Command k_search = {"Cerca nei &file", ui::Icon::Search, {Key::F, Mod_Ctrl | Mod_Shift}};
 ui::Command k_search_name = {"Cerca un file per n&ome", ui::Icon::File, {Key::P, Mod_Ctrl | Mod_Shift}};
-ui::Command k_settings = {"I&mpostazioni\xE2\x80\xA6", ui::Icon::Adjust, {Key::Comma, Mod_Ctrl}};
+ui::Command k_settings = {"S&ettings\xE2\x80\xA6", ui::Icon::Adjust, {Key::Comma, Mod_Ctrl}};
 ui::Command k_quiet = {.label = "Non dist&urbare", .icon = ui::Icon::BellOff}; // no notice of anything, until it is taken away
 ui::Command k_send = {"&Manda alla chat", ui::Icon::ArrowRight, {Key::Enter, Mod_Ctrl}}; // while one is in the notes
 ui::Command k_save = {"&Salva", ui::Icon::Save, {Key::S, Mod_Ctrl}};                       // in a file, or in the notes

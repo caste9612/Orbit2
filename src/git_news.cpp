@@ -88,8 +88,9 @@ void git_status_line(GitNews* news, Arena* arena, Str line, Str below) {
         Str path = git_plain_path(str_part(line, 2), arena);
         if (!str_begins(path, below)) break;
         path = str_part(path, below.len);
-        if (path.len && path.ptr[path.len - 1] == '/') --path.len;
-        if (path.len) push_grow(arena, &news->ignored, &news->ignored_count, &news->ignored_room, path);
+        const bool folder = path.len && path.ptr[path.len - 1] == '/';
+        path.len -= folder ? 1 : 0;
+        if (path.len) push_grow(arena, &news->ignored, &news->ignored_count, &news->ignored_room, Ignored{path, folder});
         break;
     }
     default: break;
@@ -98,7 +99,7 @@ void git_status_line(GitNews* news, Arena* arena, Str line, Str below) {
 
 void git_news_sort(GitNews* news) {
     std::sort(news->files, news->files + news->count, [](const FileChange& a, const FileChange& b) { return path_order(a.path, b.path) < 0; });
-    std::sort(news->ignored, news->ignored + news->ignored_count, [](Str a, Str b) { return path_order(a, b) < 0; });
+    std::sort(news->ignored, news->ignored + news->ignored_count, [](const Ignored& a, const Ignored& b) { return path_order(a.path, b.path) < 0; });
     // Taken out of the index and still on the disk, a file is said twice: once as gone and once as new. It is as it was changed.
     u32 kept = 0;
     for (u32 i = 0; i < news->count; ++i) {
@@ -198,10 +199,17 @@ bool git_changed_below(const GitNews& news, Str folder) {
     return low < news.count && news.files[low].path.len > folder.len && str_begins(news.files[low].path, folder) && news.files[low].path.ptr[folder.len] == '/';
 }
 
+const Ignored* git_ignored(const GitNews& news, Str path) {
+    const Ignored* const first = news.ignored;
+    const Ignored* const end = first + news.ignored_count;
+    const Ignored* const at = std::lower_bound(first, end, path, [](const Ignored& one, Str p) { return path_order(one.path, p) < 0; });
+    return at < end && str_eq(at->path, path) ? at : nullptr;
+}
+
 bool git_ignores(const GitNews& news, Str path) {
     for (usize length = 1; length <= path.len; ++length) {
         if (length < path.len && path.ptr[length] != '/') continue;
-        if (std::binary_search(news.ignored, news.ignored + news.ignored_count, Str(path.ptr, length), [](Str a, Str b) { return path_order(a, b) < 0; })) return true;
+        if (git_ignored(news, Str(path.ptr, length))) return true;
     }
     return false;
 }
