@@ -1,6 +1,6 @@
 {
   "nome": "Orbit 2",
-  "adesso": "I colori si scelgono: \u00abImpostazioni\u2026\u00bb, pagina \u00abAspetto\u00bb. Da provare: un clic su Notte o su Chiaro, poi un clic sulle barre nella finestrella e uno su un colore. E la pagina \u00abTasti\u00bb, e il tasto play in alto accanto ad Altro.",
+  "adesso": "Gli aggiornamenti sono pronti, e provati con versioni finte. Per la prima Release serve la tua chiave. Intanto si possono provare i temi, i tasti e il tasto play.",
   "versioni": [
     { "numero": "0.1.0", "commit": "9be0712", "cosa": "Repository e chat affiancate", "stato": "approvata" },
     { "numero": "0.2.0", "commit": "ccd473c", "cosa": "L'explorer a colori, il terminale \u00aba filo\u00bb", "stato": "approvata" },
@@ -52,7 +52,8 @@
     { "numero": "0.27.1", "commit": "fd200ad", "cosa": "Se Orbit cade mentre scrivi in un file, riaprendolo ci\u00f2 che scrivevi c'\u00e8", "stato": "da-provare", "schermata": "copia" },
     { "numero": "0.28.0", "commit": "603acd6", "cosa": "Il tasto play: i comandi del repository, che cosa scrivono, com'\u00e8 finita", "stato": "da-provare", "schermata": "avviato" },
     { "numero": "0.29.0", "commit": "aa59b8f", "cosa": "I tasti dei comandi si cambiano; le impostazioni sono a pagine", "stato": "da-provare", "schermata": "tasti" },
-    { "numero": "0.30.0", "commit": "5b9bee1", "cosa": "Cinque temi, uno chiaro, e uno tuo", "stato": "da-provare", "schermata": "tema-chiaro" }
+    { "numero": "0.30.0", "commit": "5b9bee1", "cosa": "Cinque temi, uno chiaro, e uno tuo", "stato": "da-provare", "schermata": "tema-chiaro" },
+    { "numero": "0.31.0", "commit": "1e0a13b", "cosa": "Una versione nuova si trova, si scarica e si installa da s\u00e9", "stato": "da-provare", "schermata": "nuova" }
   ],
   "parti": [
     {
