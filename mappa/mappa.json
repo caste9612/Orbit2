@@ -1,6 +1,6 @@
 {
   "nome": "Orbit 2",
-  "adesso": "Gli aggiornamenti sono pronti, e provati con versioni finte. Per la prima Release serve la tua chiave. Intanto si possono provare i temi, i tasti e il tasto play.",
+  "adesso": "Gli avvisi ci sono: in Orbit, e di Windows quando Orbit \u00e8 installato. Per la prima Release serve la tua chiave. Ora arrivano le chat fuori dalla finestra.",
   "versioni": [
     { "numero": "0.1.0", "commit": "9be0712", "cosa": "Repository e chat affiancate", "stato": "approvata" },
     { "numero": "0.2.0", "commit": "ccd473c", "cosa": "L'explorer a colori, il terminale \u00aba filo\u00bb", "stato": "approvata" },
@@ -53,7 +53,8 @@
     { "numero": "0.28.0", "commit": "603acd6", "cosa": "Il tasto play: i comandi del repository, che cosa scrivono, com'\u00e8 finita", "stato": "da-provare", "schermata": "avviato" },
     { "numero": "0.29.0", "commit": "aa59b8f", "cosa": "I tasti dei comandi si cambiano; le impostazioni sono a pagine", "stato": "da-provare", "schermata": "tasti" },
     { "numero": "0.30.0", "commit": "5b9bee1", "cosa": "Cinque temi, uno chiaro, e uno tuo", "stato": "da-provare", "schermata": "tema-chiaro" },
-    { "numero": "0.31.0", "commit": "1e0a13b", "cosa": "Una versione nuova si trova, si scarica e si installa da s\u00e9", "stato": "da-provare", "schermata": "nuova" }
+    { "numero": "0.31.0", "commit": "1e0a13b", "cosa": "Una versione nuova si trova, si scarica e si installa da s\u00e9", "stato": "da-provare", "schermata": "nuova" },
+    { "numero": "0.32.0", "commit": "1c67d29", "cosa": "Una chat che ti aspetta te lo dice, anche se sei altrove", "stato": "da-provare", "schermata": "avviso" }
   ],
   "parti": [
     {
@@ -507,12 +508,16 @@
           "cosa": "Una chat che ti aspetta, una che ha finito, un play o un Push non riuscito: se guardi altrove lo dice, in basso a destra o con un avviso di Windows, e \u00abVai\u00bb ci porta. Se la stai guardando non dice niente. In una pagina scegli che cosa e dove.",
           "schermate": ["avviso", "avvisi"], "prove": ["e2e notices", "test_notices", "test_session"], "codice": ["src/notifying.*", "src/notices.*", "src/notices_page.*"],
           "filo": [
-            { "scena": "avviso", "azioni": "--wait 1700", "ritaglio": ["toast"], "gesto": "Una chat di un altro repository" },
+            { "scena": "avviso", "azioni": "--wait 1700 --frames 3", "ritaglio": ["toast"], "margine": 14, "gesto": "Una chat di un altro repository" },
             { "scena": "lavora", "azioni": "--key Ctrl+Comma --key Ctrl+Tab --key Ctrl+Tab --key Ctrl+Tab", "ritaglio": ["dialog"], "gesto": "Che cosa dire, e dove" }
           ] },
         { "id": "asp-quiete", "nome": "Non disturbare", "da": "0.32.0", "stato": "da-provare",
           "cosa": "Per un'ora, o finch\u00e9 non lo togli: nessun avviso e nessun suono, restano i segni sulle chat. Mentre \u00e8 acceso si vede in alto, e un clic lo toglie. \u00c8 anche in \u00abAltro\u00bb.",
-          "comandi": ["k_quiet"], "schermate": ["avvisi-spenti"], "prove": ["e2e notices", "test_notices"], "codice": ["src/notices_page.*"] },
+          "comandi": ["k_quiet"], "schermate": ["avvisi-spenti"], "prove": ["e2e notices", "test_notices"], "codice": ["src/notices_page.*"],
+          "filo": [
+            { "scena": "lavora", "azioni": "--key Ctrl+Comma --key Ctrl+Tab --key Ctrl+Tab --key Ctrl+Tab --click 853,549", "ritaglio": ["quiet"], "margine": 10, "gesto": "\u00abFinch\u00e9 non lo tolgo\u00bb" },
+            { "scena": "lavora", "azioni": "--key Ctrl+Comma --key Ctrl+Tab --key Ctrl+Tab --key Ctrl+Tab --click 853,549 --key Escape", "ritaglio": ["top_bar"], "taglio": [0.62, 0, 1, 1], "gesto": "Si vede in alto; un clic lo toglie" }
+          ] },
         { "id": "asp-caratteri", "nome": "Il testo di file e appunti", "da": "0.8.0", "stato": "da-provare",
           "cosa": "Carattere e dimensione, separati da quelli dei terminali. Restano anche la volta dopo.",
           "decisione": "\u00abTesto di file e appunti\u00bb",
