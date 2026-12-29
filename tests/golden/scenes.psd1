@@ -95,14 +95,24 @@
     @{ Name = 'prove-quando'; Args = @('--scene', 'prove', '--size', '1500x620', '--mouse', '1454,334', '--frames', '60') } # which command it was, and when
     @{ Name = 'esegue-tutte'; Args = @('--scene', 'esegue', '--size', '1200x560', '--key', 'Ctrl+Shift+A') }
     @{ Name = 'tutte'; Args = @('--scene', 'tutte', '--size', '1500x860') }           # every chat of every repository, who waits first
-    @{ Name = 'tasti'; Args = @('--scene', 'lavora', '--size', '1200x700', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab') } # every command with its keys
-    @{ Name = 'tasti-nuovi'; Args = @('--scene', 'lavora', '--size', '1200x700', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab', '--key', 'Down', '--key', 'Enter', '--key', 'Ctrl+C') } # the new ones are waited for; these cannot be
-    @{ Name = 'tasti-scambio'; Args = @('--scene', 'lavora', '--size', '1200x700', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab', '--key', 'Enter', '--key', 'Ctrl+Shift+G', '--key', 'Enter') } # they were of another: swapped. And asked again: the way back
-    @{ Name = 'tasti-cerca'; Args = @('--scene', 'lavora', '--size', '700x420', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Shift+G') } # found by its keys
+    @{ Name = 'aspetto'; Args = @('--scene', 'lavora', '--size', '1200x700', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab') } # the sets that are ready, and the small window in which one clicks what to colour
+    @{ Name = 'aspetto-mio'; Args = @('--scene', 'lavora', '--size', '1200x700', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab', '--click', '300,305', '--click', '836,372') } # the bars of another colour: there is one of one's own, and the whole window has it
+    @{ Name = 'aspetto-illeggibile'; Args = @('--scene', 'lavora', '--size', '900x420', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab', '--click', '725,228', '--key', 'Ctrl+A', '--type', 'dcdce0') } # a ground as light as the words: it is said
+    @{ Name = 'tema-visual-studio'; Args = @('--scene', 'file', '--size', '1200x700', '--theme', 'visual-studio') }
+    @{ Name = 'tema-notte'; Args = @('--scene', 'file', '--size', '1200x700', '--theme', 'night') }
+    @{ Name = 'tema-bosco'; Args = @('--scene', 'file', '--size', '1200x700', '--theme', 'wood') }
+    @{ Name = 'tema-chiaro'; Args = @('--scene', 'file', '--size', '1200x700', '--theme', 'light') }
+    @{ Name = 'tema-chiaro-git'; Args = @('--scene', 'git', '--size', '1500x860', '--theme', 'light') }
+    @{ Name = 'tema-chiaro-tutte'; Args = @('--scene', 'tutte', '--size', '1200x700', '--theme', 'light') }
+    @{ Name = 'tema-chiaro-leggi'; Args = @('--scene', 'leggi', '--size', '1500x900', '--theme', 'light') }
+    @{ Name = 'tasti'; Args = @('--scene', 'lavora', '--size', '1200x700', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab') } # every command with its keys
+    @{ Name = 'tasti-nuovi'; Args = @('--scene', 'lavora', '--size', '1200x700', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--key', 'Down', '--key', 'Enter', '--key', 'Ctrl+C') } # the new ones are waited for; these cannot be
+    @{ Name = 'tasti-scambio'; Args = @('--scene', 'lavora', '--size', '1200x700', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--key', 'Enter', '--key', 'Ctrl+Shift+G', '--key', 'Enter') } # they were of another: swapped. And asked again: the way back
+    @{ Name = 'tasti-cerca'; Args = @('--scene', 'lavora', '--size', '700x420', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Shift+G') } # found by its keys
     @{ Name = 'nuova'; Args = @('--scene', 'nuova', '--size', '1200x700', '--click', '868,19') } # a new version, while somebody works
-    @{ Name = 'nuova-dopo'; Args = @('--scene', 'nuova-dopo', '--size', '1200x700', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab') } # put off until they have finished
-    @{ Name = 'scarica'; Args = @('--scene', 'scarica', '--size', '1200x700', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab') }
-    @{ Name = 'non-scarica'; Args = @('--scene', 'non-scarica', '--size', '1200x700', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab') }
+    @{ Name = 'nuova-dopo'; Args = @('--scene', 'nuova-dopo', '--size', '1200x700', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab') } # put off until they have finished
+    @{ Name = 'scarica'; Args = @('--scene', 'scarica', '--size', '1200x700', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab') }
+    @{ Name = 'non-scarica'; Args = @('--scene', 'non-scarica', '--size', '1200x700', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab') }
     @{ Name = 'tutte-2x'; Args = @('--scene', 'tutte', '--size', '2400x1400', '--scale', '2') }
     @{ Name = 'tutte-strette'; Args = @('--scene', 'tutte', '--size', '700x500') }
     @{ Name = 'tutte-frecce'; Args = @('--scene', 'tutte', '--size', '1200x700', '--key', 'Down', '--key', 'Down') } # from one to the next with the arrows

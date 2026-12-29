@@ -4,7 +4,7 @@
 
 set(APP_NAME    "orbit2")       # name of the .exe and of the build target: lower case, no spaces
 set(APP_TITLE   "Orbit 2")    # window title and product name
-set(APP_VERSION "0.29.0")     # major.minor.patch
+set(APP_VERSION "0.30.0")     # major.minor.patch
 set(APP_COMPANY "")
 set(APP_ICON    "${CMAKE_CURRENT_LIST_DIR}/assets/orbit2.ico")
 # The name the taskbar knows the application by, "Company.Product", never shown: its windows and its
@@ -25,6 +25,8 @@ set(APP_SOURCES
     src/commands.cpp
     src/key_choices.cpp
     src/keys_page.cpp
+    src/palettes.cpp
+    src/theme_page.cpp
     src/notices.cpp
     src/updating.cpp
     src/map_page.cpp

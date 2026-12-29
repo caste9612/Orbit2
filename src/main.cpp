@@ -25,6 +25,7 @@
 #include "reading_page.h"
 #include "resume.h"
 #include "run_page.h"
+#include "theme_page.h"
 #include "settings.h"
 #include "scene.h"
 #include "signs.h"
@@ -1863,6 +1864,8 @@ void init(void*) {
     if (const char* scene = app::option("--scene")) {
         g.model.starts_programs = false;
         scene_make(&g.model, scene);
+        Scratch scratch;
+        if (const char* theme = app::option("--theme")) g.model.look_is_new = look_read(push_strf(scratch.arena, "theme %s", theme), &g.model.look);
         return;
     }
     const char* program = app::option("--claude");
@@ -1886,6 +1889,7 @@ void init(void*) {
     }
     model_init(&g.model, path[0] ? path : nullptr);
     commands_choose(g.model.keys);
+    g.model.look_is_new = g.model.look.mine || g.model.look.ready;
     if (Repo* r = current_repo()) g.focus = r->count ? r->chats[r->current] : k_none;
 }
 
@@ -1902,6 +1906,10 @@ void tell_unread() {
 }
 
 void frame(void*) {
+    if (g.model.look_is_new) {
+        g.model.look_is_new = false;
+        theme_use(g.model.look);
+    }
     move_on();
     do_what_was_asked();
     disk_update(&g.model);

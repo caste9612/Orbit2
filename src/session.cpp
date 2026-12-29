@@ -142,6 +142,7 @@ Str session_write(const SavedSession& s, Arena* arena) {
     if (!s.updates_itself) at += format(out + at, room - at, "updates asked\n");
     at += notices_write(s.notices, out + at, room - at);
     at += keys_write(s.keys, out + at, room - at);
+    at += look_write(s.look, out + at, room - at);
     return Str(out, at);
 }
 
@@ -174,7 +175,7 @@ void session_read(Str text, SavedSession* out, Arena* arena) {
             out->wrap = str_eq(line, "wrapped");
         } else if (take_word(&line, "updates")) {
             out->updates_itself = !str_eq(line, "asked");
-        } else if (notices_read(line, &out->notices) || keys_read(line, &out->keys)) {
+        } else if (notices_read(line, &out->notices) || keys_read(line, &out->keys) || look_read(line, &out->look)) {
             continue;
         } else if (!repo) {
             continue;

@@ -6,11 +6,11 @@
 # In debug, where the assertions are: a text given a number it does not use shows only there.
 #
 #     ./tests/e2e.ps1 [-Config release] [-Round again|arranges|commits|files|git|helpers|html|indents|names|pictures|reads|remembers|returns|runs|shells|sites|terminal|touches|tries|waits|writes]
-param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'commits', 'files', 'git', 'helpers', 'html', 'indents', 'keys', 'names', 'pages', 'pictures', 'reads', 'remembers', 'returns', 'runs', 'shells', 'sites', 'terminal', 'touches', 'tries', 'waits', 'writes')][string]$Round = '')
+param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'colours', 'commits', 'files', 'git', 'helpers', 'html', 'indents', 'keys', 'names', 'pages', 'pictures', 'reads', 'remembers', 'returns', 'runs', 'shells', 'sites', 'terminal', 'touches', 'tries', 'waits', 'writes')][string]$Round = '')
 $ErrorActionPreference = 'Stop'
 if (-not $Round) {
     $me = $PSCommandPath
-    $rounds = 'again', 'arranges', 'commits', 'files', 'git', 'helpers', 'html', 'indents', 'keys', 'names', 'pages', 'pictures', 'reads', 'remembers', 'returns', 'runs', 'shells', 'sites', 'terminal', 'touches', 'tries', 'waits', 'writes'
+    $rounds = 'again', 'arranges', 'colours', 'commits', 'files', 'git', 'helpers', 'html', 'indents', 'keys', 'names', 'pages', 'pictures', 'reads', 'remembers', 'returns', 'runs', 'shells', 'sites', 'terminal', 'touches', 'tries', 'waits', 'writes'
     $results = $rounds | ForEach-Object -ThrottleLimit 10 -Parallel {
         $said = & (Get-Process -Id $PID).Path -NoProfile -File $using:me -Config $using:Config -Round $_ 2>&1 | Out-String
         [pscustomobject]@{ Round = $_; Said = $said; Code = $LASTEXITCODE }
@@ -926,13 +926,27 @@ if ($Round -eq 'again') {
     "repo $work\Misure`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
     Run @('--wait', '600', '--key', 'Ctrl+Shift+T', '--wait', '5000', '--click', $close, '--wait', '900') 'one that runs nothing closes'
     Check 'and at its prompt it closes at once' ([IO.File]::ReadAllText("$work\data\session.txt") -notmatch '(?m)^shell')
+} elseif ($Round -eq 'colours') {
+    # The colours: a set that is ready, then one colour of the user's own; both are there the next time.
+    "repo $work\Misure`nchat $([guid]::NewGuid()) Prova del titolo`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
+    function Session { [IO.File]::ReadAllText("$work\data\session.txt") }
+    $page = @('--wait', '2500', '--key', 'Ctrl+Comma', '--wait', '200', '--key', 'Ctrl+Tab', '--wait', '200')
+    Run ($page + @('--click', '600,222', '--wait', '1500', '--key', 'Escape', '--wait', '300')) 'a set that is ready' 3.6 -lookFor '"Notte" \[[^\]]*selected'
+    Check 'it is the one chosen' ($tree -match '"Notte" \[[^\]]*selected')
+    Check 'and it is written' ((Session) -match '(?m)^theme night$' -and (Session) -notmatch '(?m)^colors ')
+    Run ($page + @('--click', '300,305', '--wait', '100', '--click', '836,372', '--wait', '1500', '--key', 'Escape', '--wait', '300')) 'a colour of their own' 3.8 -lookFor '"Il mio" \[[^\]]*selected'
+    Check 'there is one of their own' ($tree -match '"Il mio" \[[^\]]*selected')
+    Check 'with one colour that is not of the other' ((Session) -match '(?m)^theme mine$' -and (Session) -match '(?m)^colors 0e1320 131929 (?!1a2135)[0-9a-f]{6} d5dceb 8a97b2 f0b45a$')
+    # Back to the one it comes with: their own stays, for another time. And what is not a colour does nothing.
+    Run ($page + @('--click', '320,222', '--wait', '300', '--key', 'Escape', '--wait', '300')) 'back to the first'
+    Check 'the first again, and their own is kept' ((Session) -notmatch '(?m)^theme ' -and (Session) -match '(?m)^colors 0e1320 ')
 } elseif ($Round -eq 'keys') {
     # The keys of the commands: others are given in the settings, they work from inside a chat, and they are there the next time.
     "repo $work\Misure`nchat $([guid]::NewGuid()) Prova del titolo`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
     function Typed { if (Test-Path "$work\config\typed.txt") { [IO.File]::ReadAllText("$work\config\typed.txt") } else { '' } }
     function Session { [IO.File]::ReadAllText("$work\data\session.txt") }
     $chat = '700,400'
-    $page = @('--wait', '3000', '--click', $chat, '--wait', '200', '--key', 'Ctrl+Comma', '--wait', '200', '--key', 'Ctrl+Tab', '--wait', '200')
+    $page = @('--wait', '3000', '--click', $chat, '--wait', '200', '--key', 'Ctrl+Comma', '--wait', '200', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--wait', '200')
     # Found by its keys; those of another command: the two are swapped. Then Escape leaves the next one as it is, and the dialog open.
     Run ($page + @('--key', 'Ctrl+Shift+A', '--wait', '100', '--key', 'Enter', '--wait', '100', '--key', 'Ctrl+Shift+G', '--wait', '1500', '--key', 'Enter', '--wait', '100', '--key', 'Escape', '--wait', '100', '--key', 'Escape', '--wait', '300')) 'two are swapped' 4.6 -lookFor 'era di'
     Check 'it says whose they were' ($tree -match 'Ctrl Maiusc G era di .Git., che ora ha Ctrl Maiusc A')

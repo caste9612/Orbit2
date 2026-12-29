@@ -107,6 +107,8 @@ struct Model {
     bool updates_itself = true;  // a new version is looked for, and taken
     NoticeChoices notices;
     KeyChoices keys; // of the commands: those that are not as they come
+    LookChoice look;               // the colours...
+    bool look_is_new = false; // ...that are not in use yet: from the next frame
     bool starts_programs = true; // false: nobody is at the window, and no program is started for nobody
     bool changed = false;        // the session is not as it was written last
 };

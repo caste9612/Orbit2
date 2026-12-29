@@ -2,13 +2,14 @@
 
 #include "keys_page.h"
 #include "signs.h"
+#include "theme_page.h"
 
 #include <cmath>
 
 namespace orbit {
 namespace {
 
-constexpr const char* k_names[] = {"Testo", "Tasti", "Aggiornamenti"};
+constexpr const char* k_names[] = {"Testo", "Aspetto", "Tasti", "Aggiornamenti"};
 static_assert(CELERE_ARRAY_COUNT(k_names) == static_cast<u32>(SettingsPage::Count));
 
 struct Settings {
@@ -62,6 +63,10 @@ bool settings_dialog(Model* m, const AtWork& at_work, f32 height) {
     ui::push_id(g.page + 1);
     switch (static_cast<SettingsPage>(g.page)) {
     case SettingsPage::Text: changed = lettering_page(&m->lettering, &m->editor, &g.of_files, turned); break;
+    case SettingsPage::Look:
+        changed = theme_page(&m->look, turned);
+        m->look_is_new = m->look_is_new || changed;
+        break;
     case SettingsPage::Keys: changed = keys_page(&m->keys, turned); break;
     default: changed = updating_page(at_work, &m->updates_itself); break;
     }

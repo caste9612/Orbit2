@@ -371,6 +371,7 @@ void collect(const Model& m, SavedSession* s, Arena* arena) {
     s->updates_itself = m.updates_itself;
     s->notices = m.notices;
     s->keys = m.keys;
+    s->look = m.look;
 }
 
 void save(Model* m) {
@@ -550,6 +551,7 @@ void model_init(Model* m, const char* saved_in) {
     m->updates_itself = s->updates_itself;
     m->notices = s->notices;
     m->keys = s->keys;
+    m->look = s->look;
     for (u32 r = 0; r < s->count; ++r) restore_repo(m, s->repos[r].folder, s->repos[r]);
     m->current = m->count ? min_of(s->current, m->count - 1) : 0;
     if (s->explorer) m->explorer = static_cast<f32>(s->explorer);

@@ -52,7 +52,7 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | 8b | Gli aggiornamenti: il repository è pubblico (29 dicembre) e ciò che si vede è pronto; mancano il programma di installazione, la prima Release e il collegamento: Orbit vede che c'è una versione nuova, la scarica, ne controlla la firma e la installa **quando nessuna chat lavora**, o alla chiusura | ☐ aspetta il framework |
 | 8c | Gli avvisi: di Windows, solo quando Orbit non è davanti; un clic porta alla chat; si spengono per repository, o per un'ora | ☐ aspetta il framework |
 | 8d | I tasti (0.29.0): una pagina delle impostazioni con tutti i comandi; si cerca per nome o premendo i tasti, si preme quelli nuovi, e se sono di un altro i due si scambiano | ◐ fatto, da provare con l'utente |
-| 8e | Il tema: pochi già fatti, e i colori da cambiare guardando la finestra | ☐ il prossimo: non chiede niente al framework |
+| 8e | Il tema (0.30.0): cinque già fatti, e uno proprio cambiando i colori in una finestrella che si clicca | ◐ fatto, da provare con l'utente |
 | 8f | Una chat fuori dalla finestra: intera, o una riga di 330×58 che dice che cosa fa e se ti aspetta; un clic la riapre, chiuderla la rimette al suo posto e non la ferma mai | ☐ aspetta il framework |
 
 ## L'osservabilità: a che punto è
@@ -256,6 +256,18 @@ Nell'Orbit di oggi è un menu: ogni avvio apre una scheda nuova, non si sa come 
 | Quali no | Copia, incolla e annulla; ciò che muove nel testo; Ctrl con un numero; quelli di Windows; Ctrl con Alt, che sulla tastiera italiana scrive € e @. Ogni volta dice perché |
 | In un terminale | I tasti dei comandi che valgono dappertutto sono di Orbit anche lì; quelli di un file (Ctrl+F, Ctrl+S…) restano del programma. Dalla 0.29.0 anche la ricerca e le impostazioni si aprono da dentro una chat |
 | Un comando nuovo, in una versione futura | Se nasce con tasti già dati a un altro, restano di quello |
+
+## I temi
+
+| | |
+|---|---|
+| Già fatti (0.30.0) | Celere, Visual Studio, Notte, Bosco, Chiaro: «Impostazioni…», pagina «Aspetto». Codice, terminali e segni seguono: su un fondo chiaro hanno colori più scuri |
+| Un tema proprio | Sei colori, cioè ciò che si vede: terminali e file, pannelli, barre, testo, testo accanto, «ti aspetta». Tutti gli altri (bordi, pulsanti, menu) vengono da questi, alla stessa distanza che hanno nel tema di Celere |
+| I colori proposti | 13 tinte per 5 toni, tutti adatti a ciò che si sta colorando: un fondo resta un fondo. Le tinte di una riga sono chiare uguali all'occhio (OKLCH). Si può scrivere anche un codice esadecimale |
+| Se non si legge | Lo dice, e dice quale testo; non lo impedisce |
+| Quelli già fatti | Non si toccano: il primo colore cambiato fa nascere «Il mio», che resta anche tornando a un altro |
+| Nel tema chiaro | Claude ha colori suoi: nelle chat si scrive `/theme` e si sceglie quello chiaro. La pagina lo ricorda |
+| Con un tema a contrasto di Windows | Valgono i suoi colori, come sempre |
 
 ## Che cosa si ricorda
 
