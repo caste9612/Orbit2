@@ -10,7 +10,7 @@ here = os.path.dirname(os.path.abspath(__file__)).replace('\\', '/')
 root = here[:here.rindex('/tests/')]
 ask = argparse.ArgumentParser(); ask.add_argument('--config', default='asan'); ask.add_argument('--seconds', type=float, default=100); ask.add_argument('--hands', type=int, default=6)
 ask.add_argument('--seed', type=int, default=int(time.time()) % 100000); ask.add_argument('--files', type=int, default=40); ask.add_argument('--one', action='store_true')
-ask.add_argument('--page', default='') # a key that opens a page, as Ctrl+Shift+G, and a box that is in it, as past_view: they go back there every time they leave it
+ask.add_argument('--page', default='') # a key that opens a page, as Ctrl+Shift+G, and a box that is in it, as past_view: they go back there every time they leave it. (The windows of the chats: Ctrl+Shift+W, whose)
 ask.add_argument('--box', default='')
 ask = ask.parse_args(); seed, seconds = ask.seed, ask.seconds
 exe, tools = f'{root}/build/{ask.config}/orbit2.exe', f'{root}/build/random/tools'
@@ -54,14 +54,14 @@ env = dict(os.environ, CLAUDE_CONFIG_DIR=f'{base}/config'.replace('/', '\\'), CL
 env['PATH'] = tools.replace('/', '\\') + ';' + asan + ';' + env['PATH']
 env['GIT_CEILING_DIRECTORIES'] = base # the third is in no repository, and must not find this one
 orders = ''
-W, H = R.choice([(1500, 900), (1500, 900), (1100, 700), (860, 560)])
+size = W, H = R.choice([(1500, 900), (1500, 900), (1100, 700), (860, 560)]) # W and H: of the window they are in
 err = open(f'{base}/run/err.txt', 'w')
 mine = f'{base}/run/orbit2.exe'; shutil.copy(f'{tools}/orbit2-{ask.config}.exe', mine)
 p = None; lives = 0
 def begin():
     global p, orders, lines, lives
     lives += 1; lines = 0; orders = f'{base}/run/do{lives}.txt'; open(orders, 'w').close()
-    p = subprocess.Popen([mine, '--background', '--scale', '1', '--hands', orders, '--size', f'{W}x{H}', '--claude', f'python.exe {here}/claude.py'.replace('/', '\\'),
+    p = subprocess.Popen([mine, '--background', '--scale', '1', '--hands', orders, '--size', f'{size[0]}x{size[1]}', '--claude', f'python.exe {here}/claude.py'.replace('/', '\\'),
                           '--data', f'{base}/data'.replace('/', '\\')], env=env, stdout=err, stderr=err, cwd=base)
 lines = 0
 def do(gestures, patience=12):
@@ -127,7 +127,7 @@ def one(nodes):
     return 'drop ' + R.choice(repos + [f'{repos[0]}\\nuovo.txt'])
 begin()
 do(['wait 800'] + [f'drop {r}' for r in repos] + ['wait 1500'])
-start = time.time(); why = ''; gestures = 0; slow = []
+start = time.time(); why = ''; gestures = inside = 0; slow = []
 while time.time() - start < seconds and not why:
     if time.time() - start > seconds * lives / 4: # it is closed and opened again
         for r in range(R.randrange(4)): # some are left with a question
@@ -139,8 +139,12 @@ while time.time() - start < seconds and not why:
         except subprocess.TimeoutExpired: why = 'does not end'; break
         if p.returncode: why = 'fell while ending'; break
         begin(); do(['wait 900'])
-    why, nodes = look()
+    other = R.randrange(1, 5) if R.random() < (.6 if ask.box == 'whose' else .2) else 0 # one of the windows the chats have gone to, if there is that one
+    why, nodes = do([f'window {other}']) if other else '', []
+    if not why: why, nodes = look()
     if why: break
+    W, H = (nodes[0]['w'], nodes[0]['h']) if nodes else (W, H)
+    inside += 1 if any(n['kind'] in ('whose', 'away_row') for n in nodes) else 0
     if confirming(nodes): lot = ['key Escape'] # nothing is done on it
     else:
         lot = []
@@ -148,6 +152,7 @@ while time.time() - start < seconds and not why:
         for _ in range(R.choice([1, 1, 2, 3])): # few, and it looks again: a menu that opened is seen before the next click
             g = one(nodes); lot.append(g)
             if g.startswith(('right-click', 'key', 'click')): break
+    if other: lot = lot[:1] + ['window 0'] # it may go with that: what comes next would be of the first
     t = time.time(); why = do(lot); gestures += len(lot)
     if time.time() - t > 2: slow.append((round(time.time() - t, 1), lot))
 last = open(orders, encoding='utf-8').read().split('\n')[-14:]
@@ -161,6 +166,6 @@ if p.poll() is None:
         time.sleep(1.5); print('probe', probe, lines, open(orders + '.done').read())
     p.kill()
 err.close(); said = open(f'{base}/run/err.txt', encoding='utf-8', errors='replace').read()
-print(f'seed {seed} {W}x{H}: {gestures} gestures, {why or "fine"}, code {p.returncode}, {len(slow)} slow {slow[:3]}, {base}')
+print(f'seed {seed} {size[0]}x{size[1]}: {gestures} gestures, {inside} in the window of a chat, {why or "fine"}, code {p.returncode}, {len(slow)} slow {slow[:3]}, {base}')
 if why or p.returncode or 'ERROR' in said or 'ASSERT' in said.upper(): print('  last:', last); print('  ' + said[-1800:].replace('\n', '\n  '))
 sys.exit(1 if why or p.returncode or 'ERROR' in said else 0)

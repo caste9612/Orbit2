@@ -38,6 +38,7 @@
 // "heard" is of the chat before it: the question it ended with, which the user has said needs no answer (a number made from its text);
 // "asks", the one that is waiting for an answer; "named", the name the user has given it; "reads": it is shown to be read, and not as a terminal; "writes",
 // what was being written to it there, its lines and its backslashes with one before. "one": the chats of that repository are seen one at a time.
+// "away": it is in a window of its own, at that place and that large; "row": reduced to one; "under": the other windows can cover it.
 // "talked": there is a conversation to go back to; "in", the folder it is of, where it is not the repository (one begun by hand in a terminal).
 // "beside" is the share of the room that notes and files have, in thousandths, and whether they are there; "file" one that is
 // open, "sheet" which is in front (0: the notes); "at", and "notes" for those, the first line that was in view and the one of the caret. "folder" is
@@ -65,6 +66,13 @@ constexpr u32 k_most_files = 15; // open beside the chats: with the notes, k_mos
 struct LinePlace { // in a text: the first line in view, and that of the caret. From 0
     u32 top = 0, caret = 0;
 };
+// A chat in a window of its own (away.h). Its place is in pixels of the screens, frame included; no width: it was never opened.
+struct Away {
+    bool is = false;
+    bool row = false;   // reduced to one row...
+    bool above = true;  // ...and over the other windows, also of other programs
+    i32 x = 0, y = 0, width = 0, height = 0;
+};
 struct SavedChat {
     bool claude = true;
     bool talked = false;   // something was said in it: its conversation is on the disk, or was
@@ -75,6 +83,7 @@ struct SavedChat {
     u32 heard = 0;
     char asks[400] = "";
     bool reads = false; // it is shown to be read, and not as a terminal
+    Away away;
     Str writes;         // what the user was writing to it there: of who gives it, or in the arena of session_read
 };
 struct SavedRepo {

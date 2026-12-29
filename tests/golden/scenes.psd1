@@ -140,4 +140,10 @@
     @{ Name = 'git-cerca'; Args = @('--scene', 'git', '--size', '1500x860', '--click', '730,63', '--type', 'barra') }
     @{ Name = 'git-mappa'; Args = @('--scene', 'git', '--size', '1500x860', '--click', '390,63') }
     @{ Name = 'git-stretta'; Args = @('--scene', 'git', '--size', '1080x760') } # narrow: the numbers go before the words
+    @{ Name = 'fuori'; Args = @('--scene', 'fuori', '--size', '1200x700') } # two chats in windows of their own: their names stay in the bar
+    @{ Name = 'fuori-tutte'; Args = @('--scene', 'fuori-tutte', '--size', '1200x700') }
+    @{ Name = 'fuori-finestra'; Args = @('--scene', 'fuori', '--size', '1200x700', '--window', '2') } # one of those windows
+    @{ Name = 'fuori-riga'; Args = @('--scene', 'fuori', '--size', '1200x700', '--window', '1') } # one reduced to a row
+    @{ Name = 'fuori-riga-vicino'; Args = @('--scene', 'fuori', '--size', '1200x700', '--window', '1', '--mouse', '100,30') } # under the pointer: the way back
+    @{ Name = 'fuori-menu'; Args = @('--scene', 'fuori', '--size', '1200x700', '--right-click', '530,56') }
 ) }

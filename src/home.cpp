@@ -187,6 +187,14 @@ void one_chat(const Repo& r, const Chat& chat, Group group, f32 width, bool* go)
 
 } // namespace
 
+Str chat_line(const Repo& r, const Chat& chat) {
+    const Talk* const talk = chat_talk(chat);
+    const Group group = group_of(chat);
+    if (!talk) return chat_question(chat);
+    const Str line = come_to(r, chat, *talk, group);
+    return line.len ? line : group == Group::Works ? Str("Lavora") : Str(talk->asked);
+}
+
 HomeSignal home(Model* m, f32 width) {
     HomeSignal out;
     const ui::Theme& t = ui::theme();

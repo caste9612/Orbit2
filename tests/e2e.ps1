@@ -5,12 +5,12 @@
 #
 # In debug, where the assertions are: a text given a number it does not use shows only there.
 #
-#     ./tests/e2e.ps1 [-Config release] [-Round again|arranges|commits|files|git|helpers|html|indents|names|notices|pictures|reads|remembers|returns|runs|shells|sites|terminal|touches|tries|waits|writes]
-param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'colours', 'commits', 'files', 'git', 'helpers', 'html', 'indents', 'keys', 'names', 'notices', 'pages', 'pictures', 'reads', 'remembers', 'returns', 'runs', 'shells', 'sites', 'terminal', 'touches', 'tries', 'waits', 'writes')][string]$Round = '')
+#     ./tests/e2e.ps1 [-Config release] [-Round again|arranges|commits|files|git|helpers|html|indents|leaves|names|notices|pictures|reads|remembers|returns|runs|shells|sites|terminal|touches|tries|waits|writes]
+param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'colours', 'commits', 'files', 'git', 'helpers', 'html', 'indents', 'keys', 'leaves', 'names', 'notices', 'pages', 'pictures', 'reads', 'remembers', 'returns', 'runs', 'shells', 'sites', 'terminal', 'touches', 'tries', 'waits', 'writes')][string]$Round = '')
 $ErrorActionPreference = 'Stop'
 if (-not $Round) {
     $me = $PSCommandPath
-    $rounds = 'again', 'arranges', 'colours', 'commits', 'files', 'git', 'helpers', 'html', 'indents', 'keys', 'names', 'notices', 'pages', 'pictures', 'reads', 'remembers', 'returns', 'runs', 'shells', 'sites', 'terminal', 'touches', 'tries', 'waits', 'writes'
+    $rounds = 'again', 'arranges', 'colours', 'commits', 'files', 'git', 'helpers', 'html', 'indents', 'keys', 'leaves', 'names', 'notices', 'pages', 'pictures', 'reads', 'remembers', 'returns', 'runs', 'shells', 'sites', 'terminal', 'touches', 'tries', 'waits', 'writes'
     $results = $rounds | ForEach-Object -ThrottleLimit 10 -Parallel {
         $said = & (Get-Process -Id $PID).Path -NoProfile -File $using:me -Config $using:Config -Round $_ 2>&1 | Out-String
         [pscustomobject]@{ Round = $_; Said = $said; Code = $LASTEXITCODE }
@@ -962,6 +962,31 @@ if ($Round -eq 'again') {
     Check 'and nothing has changed' ((Session) -match '(?m)^keys git Ctrl\+Shift\+A$')
     Run ($page + @('--click', '875,563', '--wait', '300', '--key', 'Escape', '--wait', '300')) 'as they come'
     Check 'all of them as they come' ((Session) -notmatch '(?m)^keys ')
+} elseif ($Round -eq 'leaves') {
+    # A chat goes to a window of its own, becomes a row, and comes back: its program is the same all along. The next time it is where it was.
+    function Session { [IO.File]::ReadAllText("$work\data\session.txt") }
+    $id = [guid]::NewGuid()
+    "repo $work\Misure`nchat $id Prova del titolo`nshell`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
+    Run @('--wait', '3000', '--key', 'Ctrl+Shift+W', '--wait', '1800') 'it leaves' 4.2 -lookFor 'in una finestra sua'
+    Check 'a chat goes to a window of its own, and its name stays' ($tree -match 'tab "Prova del titolo[^"]*, in una finestra sua"' -and $tree -match 'tab "[^"]*" \[ selected')
+    Check 'with the program it had' (@(Notes).Count -eq 1 -and $code -eq 0)
+    $id = if ((Session) -match '(?m)^chat (\S{36})') { $Matches[1] } # it had no conversation yet: it began one
+    Check 'and it is kept there' ((Session) -match "(?m)^away -?\d+ -?\d+ \d+ \d+`$")
+    # It is there again, and awake without anybody going to its repository; reduced to a row, and closed from there.
+    (Session) -replace 'front 0', 'front 1' -replace '^repo', "repo $work\Altro`nrepo" | Set-Content -NoNewline "$work\data\session.txt"
+    Run @('--wait', '3500', '--window', '1', '--click', '573,19', '--wait', '1200') 'a row' 3.2 -lookFor 'Misure'
+    Check 'the next time it is there by itself, and goes on' (@(Notes).Count -eq 2)
+    Check 'it is reduced to a row' ((Session) -match "(?m)^away -?\d+ -?\d+ \d+ \d+ row`$")
+    $rested = @(Notes).Count
+    Run @('--wait', '2000') 'a row that rests'
+    Check 'a row starts nothing by itself' (@(Notes).Count -eq $rested)
+    Run @('--wait', '1500', '--window', '1', '--click', '100,30', '--wait', '3000') 'opened again'
+    Check 'a click opens it, and it goes on' ((Session) -match "(?m)^away -?\d+ -?\d+ \d+ \d+`$" -and @(Notes).Count -eq $rested + 1)
+    Run @('--wait', '2500', '--window', '1', '--click', '606,19', '--wait', '1200') 'it comes back'
+    Check 'closed, it is back in its place, and goes on' ((Session) -match '(?m)^was-away ' -and (Session) -match "chat $id" -and (Session) -notmatch '(?m)^away ')
+    # Taken by its head and let go out of the window.
+    Run @('--wait', '2500', '--drag', '420,92,700,-80', '--wait', '1500') 'it is dragged out' 3.2 -lookFor 'in una finestra sua'
+    Check 'dragged out of the window, it has one of its own' ($tree -match 'tab "Prova del titolo[^"]*, in una finestra sua"' -and (Session) -match '(?m)^away ')
 } elseif ($Round -eq 'notices') {
     # A chat ends its turn, with a question, while the user is in another repository: it is told, and the notice goes there. Not if they want to be left in peace.
     function Session { [IO.File]::ReadAllText("$work\data\session.txt") }

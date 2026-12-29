@@ -1,5 +1,6 @@
 #include "notifying.h"
 
+#include "away.h"
 #include "clock.h"
 #include "running.h"
 #include "updating.h"
@@ -38,11 +39,13 @@ struct Words {
     Str title, text;
     const char* go; // the button
 };
-// Where it goes; true: Windows has it.
-bool deliver(const Model& m, Notice what, u32 number, const Words& words, u64* toast) {
+bool user_here() { return ui::window_active() || away_has_keyboard(); } // in a window of Orbit
+
+// Where it goes; true: Windows has it. (In front is the first window, that shows it: for who is in one of the others it is a notice of Windows.)
+bool deliver(const Model& m, Notice what, u32 number, const Words& words, u64* toast, app::WindowId leads_to = {}) {
     const NoticeWays ways = notice_ways(m.notices, what, ui::window_active(), time_now());
     if (ways.here && toast) *toast = ui::toast_button(words.title, "Vai", what == Notice::Waits ? ui::TagKind::Warn : what == Notice::Done ? ui::TagKind::Ok : ui::TagKind::Error, 8);
-    if (ways.windows) app::notice_show({.number = number, .title = words.title, .text = words.text, .first = words.go, .second = "Pi\xC3\xB9 tardi"});
+    if (ways.windows) app::notice_show({.number = number, .title = words.title, .text = words.text, .first = words.go, .second = "Pi\xC3\xB9 tardi", .window = leads_to});
     if (ways.sound) app::notice_sound();
     return ways.windows;
 }
@@ -60,8 +63,9 @@ void deliver_other(const Model& m, Notice what, NoticeTo::What to, const char* f
 
 // The one at the window has it before their eyes.
 bool in_sight(const Model& m, u32 repo, u32 place) {
-    if (!ui::window_active()) return false;
     const Repo& r = m.repos[repo];
+    if (m.chats[r.chats[place]].away.is) return user_here(); // over everything: it is in view as long as the user is in Orbit
+    if (!ui::window_active()) return false;
     return m.all || (repo == m.current && (!r.one || r.current == place));
 }
 
@@ -96,7 +100,7 @@ void tell_of_chat(Model* m, u32 repo, u32 place) {
     words.title = push_strf(scratch.arena, "%s%s %s", where, name, news == Notice::Waits ? "ti aspetta" : "ha finito");
     words.text = news == Notice::Waits ? chat_question(chat) : talk ? Str(talk->asked) : Str();
     words.go = "Vai alla chat";
-    if (deliver(*m, news, slot + 1, words, &t.toast)) t.out = true;
+    if (deliver(*m, news, slot + 1, words, &t.toast, away_window(slot))) t.out = true;
 }
 
 void tell_of_runs(const Model& m, u32 repo) {

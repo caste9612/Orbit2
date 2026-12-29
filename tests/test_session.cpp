@@ -36,6 +36,8 @@ TEST(session_comes_back_as_it_was) {
     s->repos[1].chats[1].claude = false;
     s->repos[1].chats[2].heard = 0x0F20ABCD;
     s->repos[1].chats[2].reads = true;
+    s->repos[1].chats[2].away = {true, true, false, -1900, 40, 620, 560};
+    s->repos[1].chats[1].away = {false, false, true, 10, 20, 700, 500}; // it was, and it is back
     s->repos[1].chats[2].writes = "S\xC3\xAC, in C:\\nuova\\:\n\n  le prove\\n";
     format(s->repos[1].chats[2].asks, sizeof(SavedChat::asks), "Lo aggiungo anche alle prove?");
     format(s->repos[1].chats[1].own, sizeof(s->repos[1].chats[1].own), "I turni");
@@ -71,6 +73,9 @@ TEST(session_comes_back_as_it_was) {
     CHECK(str_eq(back->repos[1].chats[2].session, k_id) && !back->repos[1].chats[2].name[0]);
     CHECK(str_eq(back->repos[1].chats[1].own, "I turni") && !back->repos[1].chats[0].own[0] && back->repos[1].one && !back->repos[0].one);
     CHECK(back->repos[1].chats[2].heard == 0x0F20ABCD && !back->repos[1].chats[0].heard && back->repos[1].chats[2].reads && !back->repos[1].chats[0].reads);
+    const Away &out = back->repos[1].chats[2].away, &was = back->repos[1].chats[1].away;
+    CHECK(out.is && out.row && !out.above && out.x == -1900 && out.y == 40 && out.width == 620 && out.height == 560);
+    CHECK(!was.is && !was.row && was.above && was.x == 10 && was.width == 700 && !back->repos[1].chats[0].away.width);
     CHECK(str_eq(back->repos[1].chats[2].writes, s->repos[1].chats[2].writes) && !back->repos[1].chats[0].writes.len);
     CHECK(str_eq(back->repos[1].chats[2].asks, "Lo aggiungo anche alle prove?") && !back->repos[1].chats[0].asks[0]);
     CHECK(back->repos[1].beside == 420 && back->repos[1].beside_open && back->repos[1].file_count == 2 && back->repos[1].sheet == 2 && !back->repos[0].beside);
@@ -126,6 +131,7 @@ TEST(session_full_has_room) {
             chat.heard = 0xFFFFFFFF;
             chat.talked = true;
             std::memset(chat.folder, 'd', sizeof(chat.folder) - 1);
+            chat.away = {true, true, false, -99999, -99999, 99999, 99999};
         }
     }
     session_read(session_write(*s, scratch.arena), back, scratch.arena);

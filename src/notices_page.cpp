@@ -101,7 +101,7 @@ bool notices_page(NoticeChoices* c) {
     foot.gap = 8;
     ui::begin(foot, 0, "quiet");
     const bool quiet = notices_quiet(*c, time_now());
-    ui::icon(ui::Icon::VolumeOff, quiet ? t.text : t.text_muted, 16);
+    ui::icon(ui::Icon::BellOff, quiet ? t.text : t.text_muted, 16);
     ui::Style words;
     words.pad = ui::Edges{4, 0, 0, 0};
     words.gap = 2;
@@ -126,7 +126,7 @@ f32 quiet_sign_width(const NoticeChoices& c) { return notices_quiet(c, time_now(
 bool quiet_sign(NoticeChoices* c) {
     if (!notices_quiet(*c, time_now())) return false;
     if (c->quiet_until > 0) ui::request_frame_in(static_cast<f32>(c->quiet_until - time_now()) + 0.5f);
-    const bool taken = ui::icon_button(ui::Icon::VolumeOff, "quiet");
+    const bool taken = ui::icon_button(ui::Icon::BellOff, "quiet");
     Scratch scratch;
     ui::tooltip(push_strf(scratch.arena, "Non disturbare. %s: un clic lo toglie", quiet_until_words(*c)));
     if (taken) c->quiet_until = 0;

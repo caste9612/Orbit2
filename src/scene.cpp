@@ -450,7 +450,7 @@ void scene_make(Model* m, Str name) {
         lost.terminal = nullptr;
         lost.talked = lost.lost = true;
         lost.problem = "La conversazione non c'\xC3\xA8 pi\xC3\xB9";
-    } else if (str_eq(name, "aspetta") || str_eq(name, "copia") || all) {
+    } else if (str_eq(name, "aspetta") || str_eq(name, "copia") || str_begins(name, "fuori") || all) {
         add_chat(m, 1, "Tema chiaro", Doing::Working);
         add_chat(m, 1, "Orologio con i secondi", Doing::Resting, true);
         Chat& shell = add_chat(m, 1, "", Doing::Unknown);
@@ -572,6 +572,10 @@ void scene_make(Model* m, Str name) {
             continue;
         }
         chat_talk_invent(&chat, many ? i ? k_talk_goes_on : k_talk_many : chat.unseen ? i ? k_talk_clock_asks : k_talk_asks : i ? k_talk_clock : k_talk_theme);
+    }
+    if (str_begins(name, "fuori")) { // one that works in a row, one that waits whole; and with "fuori-tutte" the last one too
+        chat_at(m, 1, 0).away.row = true;
+        for (u32 i = 0; i < (str_eq(name, "fuori-tutte") ? 3u : 2u); ++i) chat_go_away(m, 1, i);
     }
 }
 

@@ -281,6 +281,26 @@ bool tick(Str label, bool* value, bool words) {
     return turned;
 }
 
+bool icon_tick(ui::Icon icon, Str name, bool on) {
+    const ui::Theme& t = ui::theme();
+    const u64 id = ui::make_id(name);
+    const ui::Signal s = ui::interact(id);
+    const ui::Focus f = ui::focusable(id);
+    const f32 hot = ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f);
+    ui::Style place;
+    place.w = ui::px(t.control_height + 2);
+    place.h = ui::px(t.control_height);
+    place.main = place.cross = ui::Align::Center;
+    place.radius = t.radius;
+    place.bg = gfx::fade(on && !s.hovered ? t.control : t.control_hover, on ? 1.0f : hot);
+    place.ring = f.visible ? ui::Ring::Outside : ui::Ring::None;
+    ui::begin(place, id, "icon_tick");
+    ui::access_describe(AccessRole::Button, name, {}, on ? Access_Checked : 0);
+    ui::icon(icon, on ? t.text : gfx::mix(t.text_muted, t.text, hot));
+    ui::end();
+    if (s.hovered) ui::set_cursor(Cursor::Hand);
+    return s.clicked || (f.keys && (ui::key_struck(Key::Enter) || ui::key_struck(Key::Space)));
+}
 bool page_tab(Str label, bool chosen, ui::Color color) {
     const ui::Theme& t = ui::theme();
     const u64 id = ui::make_id(label);

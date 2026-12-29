@@ -356,6 +356,7 @@ void collect_repo(const Model& m, const Repo& repo, SavedRepo* out, Arena* arena
         kept.heard = chat.heard;
         format(kept.asks, sizeof(kept.asks), "%s", chat.asks);
         kept.reads = chat.reads;
+        kept.away = chat.away;
         if (chat.page) kept.writes = Str(chat.page->draft);
     }
 }
@@ -418,6 +419,17 @@ i32 repo_add(Model* m, Str folder) {
     return static_cast<i32>(m->count++);
 }
 
+// What is in front is one that is in view, if there is one.
+void front_in_view(const Model& m, Repo* r) {
+    if (!r->count || !m.chats[r->chats[r->current]].away.is) return;
+    const InView v = chats_in_view(m, *r);
+    for (u32 i = v.count; i-- > 0;)
+        if (v.place[i] < r->current || i == 0) {
+            r->current = v.place[i];
+            return;
+        }
+}
+
 // As it was when it was left; -1: there is no room.
 i32 restore_repo(Model* m, Str folder, const SavedRepo& from) {
     const i32 at = repo_add(m, folder);
@@ -438,6 +450,7 @@ i32 restore_repo(Model* m, Str folder, const SavedRepo& from) {
         chat.heard = kept.heard;
         format(chat.asks, sizeof(chat.asks), "%s", kept.asks);
         chat.reads = kept.reads;
+        chat.away = kept.away;
         if (const Str writes = kept.writes; writes.len && writes.len < sizeof(Reading::draft)) {
             chat.page = reading_make();
             std::memcpy(chat.page->draft, writes.ptr, writes.len);
@@ -446,13 +459,14 @@ i32 restore_repo(Model* m, Str folder, const SavedRepo& from) {
     }
     Repo& repo = m->repos[at];
     repo.color = from.color;
-    repo.one = from.one && repo.count > 1;
     repo.columns = from.columns;
     for (u32 i = 0; i < k_most_in_repo && from.wide[0] && from.tall[0]; ++i) {
         repo.wide[i] = static_cast<f32>(from.wide[i]) / 1000.0f;
         repo.tall[i] = static_cast<f32>(from.tall[i]) / 1000.0f;
     }
     repo.current = min_of(from.current, max_of(repo.count, 1u) - 1);
+    front_in_view(*m, &repo);
+    repo.one = from.one && chats_in_view(*m, repo).count > 1;
     repo.run = from.run;
     repo.below = from.below;
     if (from.folders.len) {
@@ -792,9 +806,44 @@ void chat_close(Model* m, u32 repo, u32 place) {
     for (u32 i = place; i + 1 < r.count; ++i) r.chats[i] = r.chats[i + 1];
     --r.count;
     if (r.current > place || r.current >= r.count) r.current = r.current ? r.current - 1 : 0;
-    if (r.count < 2) r.one = false;
+    front_in_view(*m, &r);
+    if (chats_in_view(*m, r).count < 2) r.one = false;
     repo_sizes_forget(&r);
     m->changed = true;
+}
+
+InView chats_in_view(const Model& m, const Repo& r) {
+    InView v;
+    for (u32 i = 0; i < r.count; ++i) {
+        if (m.chats[r.chats[i]].away.is) continue;
+        if (i == r.current) v.current = v.count;
+        v.place[v.count++] = i;
+    }
+    return v;
+}
+
+bool chat_go_away(Model* m, u32 repo, u32 place) {
+    u32 there = 0;
+    for (const Chat& c : m->chats) there += c.used && c.away.is ? 1 : 0;
+    if (there >= k_most_away) return false;
+    Repo& r = m->repos[repo];
+    chat_at(m, repo, place).away.is = true;
+    front_in_view(*m, &r);
+    if (chats_in_view(*m, r).count < 2) r.one = false;
+    repo_sizes_forget(&r);
+    m->changed = true;
+    app::request_frame();
+    return true;
+}
+
+void chat_come_back(Model* m, u32 repo, u32 place) {
+    Repo& r = m->repos[repo];
+    Away& away = chat_at(m, repo, place).away;
+    away.is = away.row = false;
+    r.current = place;
+    repo_sizes_forget(&r);
+    m->changed = true;
+    app::request_frame();
 }
 
 bool chat_runs(const Chat& chat, char* name, usize capacity) {

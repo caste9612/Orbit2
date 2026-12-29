@@ -56,6 +56,7 @@ struct Chat {
     ClaudeNote read;
     Conversation* conversation = nullptr;
     bool reads = false; // it is shown as it is read
+    Away away;
     Reading* page = nullptr; // from the first time it is
     f64 enter_at = 0;   // what chat_say has written needs an Enter, then; 0: nothing does
 };
@@ -112,6 +113,16 @@ struct Model {
     bool starts_programs = true; // false: nobody is at the window, and no program is started for nobody
     bool changed = false;        // the session is not as it was written last
 };
+
+// Those of a repository that are in the window, in their order: not the ones that are in one of their own. `current`: which of these is in front.
+struct InView {
+    u32 place[k_most_in_repo] = {};
+    u32 count = 0, current = 0;
+};
+InView chats_in_view(const Model& m, const Repo& r);
+bool chat_go_away(Model* m, u32 repo, u32 place); // false: there are as many windows as there can be
+void chat_come_back(Model* m, u32 repo, u32 place);
+constexpr u32 k_most_away = 10;
 
 // Between the panel on the left and the chats: the history, or notes and files, or nothing.
 inline bool repo_history(const Repo& r) { return r.git && !r.git_file; }

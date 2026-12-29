@@ -53,7 +53,7 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | 8c | Gli avvisi (0.32.0): in Orbit, o di Windows quando Orbit non è davanti; un clic porta alla chat; si spengono per un'ora, o finché non lo si toglie | ◐ fatto, da provare con l'utente |
 | 8d | I tasti (0.29.0): una pagina delle impostazioni con tutti i comandi; si cerca per nome o premendo i tasti, si preme quelli nuovi, e se sono di un altro i due si scambiano | ◐ fatto, da provare con l'utente |
 | 8e | Il tema (0.30.0): cinque già fatti, e uno proprio cambiando i colori in una finestrella che si clicca | ◐ fatto, da provare con l'utente |
-| 8f | Una chat fuori dalla finestra: intera, o una riga di 330×58 che dice che cosa fa e se ti aspetta; un clic la riapre, chiuderla la rimette al suo posto e non la ferma mai | ☐ aspetta il framework |
+| 8f | Una chat fuori dalla finestra: intera, o una riga di 330×58 che dice che cosa fa e se ti aspetta; un clic la riapre, chiuderla la rimette al suo posto e non la ferma mai (0.33.0) | ◐ fatto, da provare con l'utente |
 
 ## L'osservabilità: a che punto è
 
@@ -294,6 +294,20 @@ Nell'Orbit di oggi è un menu: ogni avvio apre una scheda nuova, non si sa come 
 | Da provare | Un avviso di Windows vero: nelle prove, senza nessuno alla finestra, non esce dal programma |
 | Non disturbare | Per un'ora o finché non lo togli; si vede in alto, e un clic lo toglie |
 
+## Una chat fuori dalla finestra
+
+| | |
+|---|---|
+| Come esce | Dal segno sulla chat, dal suo menu, con Ctrl+Maiusc+W, o trascinandola fuori dalla finestra |
+| Dove resta | Nei nomi in alto, con il segno: un clic porta davanti la sua finestra. Nella griglia le altre si prendono il posto |
+| Che cosa si vede | Il repository con il suo colore, il nome, lo stato, e la chat com'è dentro: terminale o da leggere |
+| Davanti alle altre finestre | Sì, anche a quelle degli altri programmi; un clic lo toglie |
+| A una riga | Nome, che cosa fa, «ti aspetta». Si trascina dove si vuole; un clic la riapre |
+| Come torna | La x, o gli stessi tasti: torna al suo posto e non si ferma |
+| Un file, un sito o una nota presi da lì | Si aprono nella finestra di Orbit, che viene davanti |
+| Alla riapertura | È dov'era, grande com'era, intera o a riga. Una riga non fa partire Claude finché non la si apre |
+| Quante | Dieci al massimo |
+
 ## Che cosa si ricorda
 
 «Una funzione indispensabile, e magari ora possiamo anche farla meglio di prima e più robusta» (28 dicembre). Dalla 0.1.0 tornano i repository
@@ -411,6 +425,8 @@ nella 0.6.0, mai arrivata a lui; dalla 0.122.0 non la fa più neanche il framewo
 | Le virgolette dentro un argomento (`\"`) non erano lette | corretto nella 0.127.0 |
 | Aggiornarsi da sé dalle Release di GitHub, con una firma | 0.128.0: `app/updates.h`; `updates_by_itself` dalla 0.129.0 |
 | Un avviso di Windows con i suoi pulsanti, e un suono breve | 0.129.0: `app/notices.h` |
+| Una chat in una finestra sua: con la sua barra, sopra le altre, al posto dell'ultima volta | 0.130.0: `own_title_bar`, `on_top`, `placement`, `closed` in `app::WindowDesc` |
+| Le mani a caso anche nelle altre finestre | 0.130.0: la riga `window N` nel file di `--hands` |
 
 ## Limiti di oggi
 

@@ -18,6 +18,7 @@ ui::Command k_to_above = {.label = "Alla chat di sopra", .keys = {Key::Up, Mod_A
 ui::Command k_to_below = {.label = "Alla chat di sotto", .keys = {Key::Down, Mod_Alt}};
 ui::Command k_all = {"&Tutte le chat", ui::Icon::List, {Key::A, Mod_Ctrl | Mod_Shift}};
 ui::Command k_reading = {"Leggi la c&hat", ui::Icon::Eye, {Key::D, Mod_Ctrl | Mod_Shift}}; // and back to its terminal
+ui::Command k_away = {"In una &finestra sua", ui::Icon::Detach, {Key::W, Mod_Ctrl | Mod_Shift}}; // the chat in front; from there, back in its place
 ui::Command k_git = {"&Git", ui::Icon::Branch, {Key::G, Mod_Ctrl | Mod_Shift}};
 ui::Command k_commit = {"Co&mmit", ui::Icon::Check, {Key::K, Mod_Ctrl | Mod_Shift}};
 ui::Command k_beside = {"A&ppunti", ui::Icon::Edit, {Key::E, Mod_Ctrl | Mod_Shift}};
@@ -34,7 +35,7 @@ ui::Command k_close = {"Chiudi il fi&le", ui::Icon::Close, {Key::W, Mod_Ctrl}};
 ui::Command k_search = {"Cerca nei &file", ui::Icon::Search, {Key::F, Mod_Ctrl | Mod_Shift}};
 ui::Command k_search_name = {"Cerca un file per n&ome", ui::Icon::File, {Key::P, Mod_Ctrl | Mod_Shift}};
 ui::Command k_settings = {"I&mpostazioni\xE2\x80\xA6", ui::Icon::Adjust, {Key::Comma, Mod_Ctrl}};
-ui::Command k_quiet = {.label = "Non dist&urbare", .icon = ui::Icon::VolumeOff}; // no notice of anything, until it is taken away
+ui::Command k_quiet = {.label = "Non dist&urbare", .icon = ui::Icon::BellOff}; // no notice of anything, until it is taken away
 ui::Command k_send = {"&Manda alla chat", ui::Icon::ArrowRight, {Key::Enter, Mod_Ctrl}}; // while one is in the notes
 ui::Command k_save = {"&Salva", ui::Icon::Save, {Key::S, Mod_Ctrl}};                       // in a file, or in the notes
 
@@ -42,7 +43,7 @@ namespace {
 
 using In = CommandEntry::Terminal;
 constexpr const char* k_words[k_commands] = { // in the session: they never change
-    "new-chat", "new-terminal", "resume", "waiting", "all", "read-chat", "rename", "one", "arrange", "left", "right", "above", "below", "open", "next", "previous", "run", "git", "commit", "search-name", "search", "notes", "send", "save", "close-file", "find", "replace", "line", "change-next", "change-before", "page", "reload", "wrap", "settings", "quiet"};
+    "new-chat", "new-terminal", "resume", "waiting", "all", "read-chat", "rename", "one", "arrange", "left", "right", "above", "below", "window", "open", "next", "previous", "run", "git", "commit", "search-name", "search", "notes", "send", "save", "close-file", "find", "replace", "line", "change-next", "change-before", "page", "reload", "wrap", "settings", "quiet"};
 
 } // namespace
 
@@ -60,6 +61,7 @@ const CommandEntry k_entries[k_commands] = {
     {&k_to_right, CommandGroup::Chats, In::Leaves},
     {&k_to_above, CommandGroup::Chats, In::Leaves},
     {&k_to_below, CommandGroup::Chats, In::Leaves},
+    {&k_away, CommandGroup::Chats, In::Leaves},
     {&k_open, CommandGroup::Repository, In::Leaves},
     {&k_next, CommandGroup::Repository, In::Leaves},
     {&k_previous, CommandGroup::Repository, In::Leaves},

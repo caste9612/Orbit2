@@ -27,6 +27,7 @@ void takes_veil(ui::Color color);             // over all of its parent: what is
 bool clicked_twice(u64 id);                   // to be asked at each click on that widget: it is the second one in a moment
 void file_sign(Str name, bool faint = false); // what kind of file it is: two letters, or a small drawing
 bool tick(Str label, bool* value, bool words = true); // yes or no, with its words, or with those of its row and column; changed. (Not in amber: nobody waits)
+bool icon_tick(ui::Icon icon, Str id, bool on); // as ui::icon_button, lit while it is on: in white, and not in the amber of who waits; pressed
 bool page_tab(Str label, bool chosen, ui::Color color); // one of two or three pages of the same thing, as tall as its row; clicked
 
 } // namespace orbit

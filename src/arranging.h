@@ -7,8 +7,9 @@
 
 namespace orbit {
 
-void arrange_as(Model* m, Repo* r, u32 columns); // layout.h; 0: as it comes
-void arrange_next(Model* m, Repo* r);            // the one after this in the list
-void arrange_button(Model* m, Repo* r, const Arrangement& now);
+// `count`: how many there are in the window.
+void arrange_as(Model* m, Repo* r, u32 count, u32 columns); // layout.h; 0: as it comes
+void arrange_next(Model* m, Repo* r, u32 count);            // the one after this in the list
+void arrange_button(Model* m, Repo* r, u32 count, const Arrangement& now);
 
 } // namespace orbit

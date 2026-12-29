@@ -57,25 +57,25 @@ bool row(const Arrangement& a, Str name, bool chosen) {
     return s.clicked || item.chosen;
 }
 
-u32 wanted_now(const Repo& r) { return r.columns ? min_of(r.columns, r.count) : 0; }
+u32 wanted_now(const Repo& r, u32 count) { return r.columns ? min_of(r.columns, count) : 0; }
 
 } // namespace
 
-void arrange_as(Model* m, Repo* r, u32 columns) {
+void arrange_as(Model* m, Repo* r, u32 count, u32 columns) {
     r->one = false;
-    r->columns = columns && columns >= r->count ? k_beside_all : columns; // and those that will be opened too
+    r->columns = columns && columns >= count ? k_beside_all : columns; // and those that will be opened too
     r->arranged = true;
     repo_sizes_forget(r);
     m->changed = true;
     app::request_frame();
 }
 
-void arrange_next(Model* m, Repo* r) { // as it comes, all beside, fewer columns, one above the other
-    const u32 now = wanted_now(*r);
-    arrange_as(m, r, now == 0 ? r->count : now - 1);
+void arrange_next(Model* m, Repo* r, u32 count) { // as it comes, all beside, fewer columns, one above the other
+    const u32 now = wanted_now(*r, count);
+    arrange_as(m, r, count, now == 0 ? count : now - 1);
 }
 
-void arrange_button(Model* m, Repo* r, const Arrangement& now) {
+void arrange_button(Model* m, Repo* r, u32 count, const Arrangement& now) {
     const ui::Theme& t = ui::theme();
     const u64 id = ui::make_id("arrange"), list = ui::make_id("arrange_list");
     const ui::Signal s = ui::interact(id);
@@ -94,20 +94,20 @@ void arrange_button(Model* m, Repo* r, const Arrangement& now) {
     ui::end();
     if (s.clicked || (f.keys && ui::key_struck(Key::Enter))) open ? ui::close_popup() : ui::open_popup(list);
     if (!ui::begin_popup(list, ui::last_rect(id), 220)) return;
-    const u32 is = wanted_now(*r);
+    const u32 is = wanted_now(*r, count);
     u32 to = is;
-    if (row(arrange(r->count, 1200, 800, r->count), "Affiancate", is == r->count)) to = r->count;
-    for (u32 c = r->count - 1; c > 1; --c) {
+    if (row(arrange(count, 1200, 800, count), "Affiancate", is == count)) to = count;
+    for (u32 c = count - 1; c > 1; --c) {
         const char* const names[] = {"Su due colonne", "Su tre colonne", "Su quattro colonne", "Su cinque colonne"};
-        if (row(arrange(r->count, 1200, 800, c), names[c - 2], is == c)) to = c;
+        if (row(arrange(count, 1200, 800, c), names[c - 2], is == c)) to = c;
     }
-    if (row(arrange(r->count, 1200, 800, 1), "Una sopra l'altra", is == 1)) to = 1;
+    if (row(arrange(count, 1200, 800, 1), "Una sopra l'altra", is == 1)) to = 1;
     ui::separator();
-    if (row(arrange(r->count, 1200, 800), "Secondo lo spazio", is == 0)) to = 0;
+    if (row(arrange(count, 1200, 800), "Secondo lo spazio", is == 0)) to = 0;
     ui::end_popup();
     if (to == is) return;
     ui::close_popup();
-    arrange_as(m, r, to);
+    arrange_as(m, r, count, to);
 }
 
 } // namespace orbit

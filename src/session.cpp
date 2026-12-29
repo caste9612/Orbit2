@@ -109,6 +109,7 @@ Str session_write(const SavedSession& s, Arena* arena) {
             if (chat.asks[0]) at += format(out + at, room - at, "asks %s\n", chat.asks);
             if (chat.talked) at += format(out + at, room - at, "talked\n");
             if (chat.folder[0]) at += format(out + at, room - at, "in %s\n", chat.folder);
+            if (const Away& w = chat.away; w.width > 0) at += format(out + at, room - at, "%s %d %d %d %d%s%s\n", w.is ? "away" : "was-away", w.x, w.y, w.width, w.height, w.row ? " row" : "", w.above ? "" : " under");
         }
         if (repo.current) at += format(out + at, room - at, "current %u\n", repo.current);
         if (repo.one) at += format(out + at, room - at, "one\n");
@@ -144,6 +145,23 @@ Str session_write(const SavedSession& s, Arena* arena) {
     at += keys_write(s.keys, out + at, room - at);
     at += look_write(s.look, out + at, room - at);
     return Str(out, at);
+}
+
+static Away away_of(Str line, bool is) {
+    Away w;
+    i32* const numbers[] = {&w.x, &w.y, &w.width, &w.height};
+    for (i32* n : numbers) {
+        i64 value = 0;
+        const usize length = parse_i64(line, &value);
+        if (!length || value < -100000 || value > 100000) return {}; // of no window
+        *n = static_cast<i32>(value);
+        line = str_trim(str_part(line, length));
+    }
+    if (w.width < 100 || w.height < 100) return {};
+    w.is = is;
+    w.row = str_begins(line, "row");
+    w.above = !str_ends(line, "under");
+    return w;
 }
 
 void session_read(Str text, SavedSession* out, Arena* arena) {
@@ -191,6 +209,8 @@ void session_read(Str text, SavedSession* out, Arena* arena) {
             if (repo->count) repo->chats[repo->count - 1].talked = true;
         } else if (take_word(&line, "in")) {
             if (repo->count && line.len < sizeof(SavedChat::folder)) name_into(line, repo->chats[repo->count - 1].folder);
+        } else if (const bool away = take_word(&line, "away"); away || take_word(&line, "was-away")) {
+            if (repo->count) repo->chats[repo->count - 1].away = away_of(line, away);
         } else if (take_word(&line, "asks")) {
             if (repo->count) name_into(line, repo->chats[repo->count - 1].asks);
         } else if (take_word(&line, "reads")) {

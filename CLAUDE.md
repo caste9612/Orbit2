@@ -196,6 +196,7 @@ src/link_path.*        dove porta un collegamento scritto in un file (solo testo
 src/notes.*            quale pezzo degli appunti va alla chat (solo testo)
 src/signs.*            i segni, uguali dappertutto: colori, targa, chi lavora, tipo di file
 src/arranging.*        il disegno nella barra delle chat, e la scelta di come stanno
+src/away.*             le chat in una finestra loro, intera o ridotta a una riga: quali sono sta nel modello (Away), qui ci sono le finestre
 src/layout.*           quante colonne di chat, quante in ognuna, e quale sta accanto a quale
 src/session.*          ciò che era aperto, come testo
 src/runs.*             i comandi di un repository: `.orbit/run.json`, letto e riscritto senza toccare il resto, e quelli che si trovano guardando i suoi file (si prova senza finestra)
