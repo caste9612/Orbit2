@@ -34,6 +34,7 @@ ui::Command k_close = {"Chiudi il fi&le", ui::Icon::Close, {Key::W, Mod_Ctrl}};
 ui::Command k_search = {"Cerca nei &file", ui::Icon::Search, {Key::F, Mod_Ctrl | Mod_Shift}};
 ui::Command k_search_name = {"Cerca un file per n&ome", ui::Icon::File, {Key::P, Mod_Ctrl | Mod_Shift}};
 ui::Command k_settings = {"I&mpostazioni\xE2\x80\xA6", ui::Icon::Adjust, {Key::Comma, Mod_Ctrl}};
+ui::Command k_quiet = {.label = "Non dist&urbare", .icon = ui::Icon::VolumeOff}; // no notice of anything, until it is taken away
 ui::Command k_send = {"&Manda alla chat", ui::Icon::ArrowRight, {Key::Enter, Mod_Ctrl}}; // while one is in the notes
 ui::Command k_save = {"&Salva", ui::Icon::Save, {Key::S, Mod_Ctrl}};                       // in a file, or in the notes
 
@@ -41,7 +42,7 @@ namespace {
 
 using In = CommandEntry::Terminal;
 constexpr const char* k_words[k_commands] = { // in the session: they never change
-    "new-chat", "new-terminal", "resume", "waiting", "all", "read-chat", "rename", "one", "arrange", "left", "right", "above", "below", "open", "next", "previous", "run", "git", "commit", "search-name", "search", "notes", "send", "save", "close-file", "find", "replace", "line", "change-next", "change-before", "page", "reload", "wrap", "settings"};
+    "new-chat", "new-terminal", "resume", "waiting", "all", "read-chat", "rename", "one", "arrange", "left", "right", "above", "below", "open", "next", "previous", "run", "git", "commit", "search-name", "search", "notes", "send", "save", "close-file", "find", "replace", "line", "change-next", "change-before", "page", "reload", "wrap", "settings", "quiet"};
 
 } // namespace
 
@@ -80,6 +81,7 @@ const CommandEntry k_entries[k_commands] = {
     {&k_again, CommandGroup::Files, In::Has},
     {&k_wrap, CommandGroup::Files, In::Has},
     {&k_settings, CommandGroup::Window, In::Leaves},
+    {&k_quiet, CommandGroup::Window, In::Leaves},
 };
 
 const KeyOwner* command_owners() {

@@ -5,12 +5,12 @@
 #
 # In debug, where the assertions are: a text given a number it does not use shows only there.
 #
-#     ./tests/e2e.ps1 [-Config release] [-Round again|arranges|commits|files|git|helpers|html|indents|names|pictures|reads|remembers|returns|runs|shells|sites|terminal|touches|tries|waits|writes]
-param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'colours', 'commits', 'files', 'git', 'helpers', 'html', 'indents', 'keys', 'names', 'pages', 'pictures', 'reads', 'remembers', 'returns', 'runs', 'shells', 'sites', 'terminal', 'touches', 'tries', 'waits', 'writes')][string]$Round = '')
+#     ./tests/e2e.ps1 [-Config release] [-Round again|arranges|commits|files|git|helpers|html|indents|names|notices|pictures|reads|remembers|returns|runs|shells|sites|terminal|touches|tries|waits|writes]
+param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'colours', 'commits', 'files', 'git', 'helpers', 'html', 'indents', 'keys', 'names', 'notices', 'pages', 'pictures', 'reads', 'remembers', 'returns', 'runs', 'shells', 'sites', 'terminal', 'touches', 'tries', 'waits', 'writes')][string]$Round = '')
 $ErrorActionPreference = 'Stop'
 if (-not $Round) {
     $me = $PSCommandPath
-    $rounds = 'again', 'arranges', 'colours', 'commits', 'files', 'git', 'helpers', 'html', 'indents', 'keys', 'names', 'pages', 'pictures', 'reads', 'remembers', 'returns', 'runs', 'shells', 'sites', 'terminal', 'touches', 'tries', 'waits', 'writes'
+    $rounds = 'again', 'arranges', 'colours', 'commits', 'files', 'git', 'helpers', 'html', 'indents', 'keys', 'names', 'notices', 'pages', 'pictures', 'reads', 'remembers', 'returns', 'runs', 'shells', 'sites', 'terminal', 'touches', 'tries', 'waits', 'writes'
     $results = $rounds | ForEach-Object -ThrottleLimit 10 -Parallel {
         $said = & (Get-Process -Id $PID).Path -NoProfile -File $using:me -Config $using:Config -Round $_ 2>&1 | Out-String
         [pscustomobject]@{ Round = $_; Said = $said; Code = $LASTEXITCODE }
@@ -962,6 +962,24 @@ if ($Round -eq 'again') {
     Check 'and nothing has changed' ((Session) -match '(?m)^keys git Ctrl\+Shift\+A$')
     Run ($page + @('--click', '875,563', '--wait', '300', '--key', 'Escape', '--wait', '300')) 'as they come'
     Check 'all of them as they come' ((Session) -notmatch '(?m)^keys ')
+} elseif ($Round -eq 'notices') {
+    # A chat ends its turn, with a question, while the user is in another repository: it is told, and the notice goes there. Not if they want to be left in peace.
+    function Session { [IO.File]::ReadAllText("$work\data\session.txt") }
+    $was = "repo $work\Misure`nchat $([guid]::NewGuid()) Prova del titolo`nrepo $work\Altro`nfront 0`n"
+    $was | Set-Content -NoNewline "$work\data\session.txt"
+    Run @('--wait', '300', '--key', 'Ctrl+Tab', '--wait', '6500', '--click', '1160,648', '--wait', '1200') 'it is told' 3 -lookFor 'group "Misure . Prova del titolo ti aspetta"'
+    Check 'a chat elsewhere waits, and it is told' ($tree -match 'group "Misure . Prova del titolo ti aspetta"' -and $tree -match 'tab "Altro" \[ selected')
+    Check 'the notice goes there' ((Session) -match '(?m)^front 0$')
+    # It asked already when Orbit was opened: that is no news.
+    Run @('--wait', '100', '--key', 'Ctrl+Tab', '--wait', '3000') 'the next time' 2.6
+    "quiet -1`n$was" | Set-Content -NoNewline "$work\data\session.txt"
+    Run @('--wait', '300', '--key', 'Ctrl+Tab', '--wait', '5500') 'in peace' 5
+    Check 'in peace nothing is told' ($tree -notmatch 'group "Misure . Prova' -and $tree -match 'button "Non disturbare')
+    Check 'and the title still says it' ($titles[-1] -match 'ti aspetta')
+    # The page: a click takes one away, and it stays so.
+    Run @('--wait', '900', '--key', 'Ctrl+Comma', '--wait', '200', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--wait', '1500', '--click', '711,240', '--click', '883,277', '--click', '895,549', '--wait', '600') 'the page' 2 -lookFor 'Una chat ti aspetta: In Orbit'
+    Check 'the page has them all' ($tree -match 'checkbox "Una chat ti aspetta: In Orbit"' -and $tree -match 'checkbox "Il play non . riuscito: Suono"')
+    Check 'what is chosen is kept' ((Session) -match '(?m)^notice waits -ws$' -and (Session) -match '(?m)^notice done hws$' -and (Session) -notmatch '(?m)^quiet ')
 } elseif ($Round -eq 'terminal') {
     "repo $work\Misure`nchat $([guid]::NewGuid()) Prova del titolo`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
     function Typed { if (Test-Path "$work\config\typed.txt") { [IO.File]::ReadAllText("$work\config\typed.txt") } else { '' } }

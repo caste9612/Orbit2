@@ -251,7 +251,7 @@ void working_sign(ui::Color lit) { // four times a second, and not at every fram
     ui::request_frame_in(0.25f);
 }
 
-bool tick(Str label, bool* value) {
+bool tick(Str label, bool* value, bool words) {
     const ui::Theme& t = ui::theme();
     const u64 id = ui::make_id(label);
     const ui::Signal s = ui::interact(id);
@@ -274,7 +274,7 @@ bool tick(Str label, bool* value) {
     ui::begin(square, 0, "square");
     if (*value) ui::icon(ui::Icon::Check, t.text, 12);
     ui::end();
-    ui::text(label);
+    if (words) ui::text(label);
     ui::end();
     const bool turned = s.clicked || (f.keys && (ui::key_struck(Key::Space) || ui::key_struck(Key::Enter)));
     if (turned) *value = !*value;

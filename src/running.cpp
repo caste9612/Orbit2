@@ -300,7 +300,7 @@ Run* run_invent(Runs* r, const RunEntry& e, Str screen, i64 since, i32 code) {
     term::terminal_feed(run->terminal, screen);
     run->started = time_now() - since;
     run->lasted = since;
-    run->ended = code >= 0;
+    run->ended = run->told = code >= 0;
     run->code = max_of(code, 0);
     return run;
 }

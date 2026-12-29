@@ -5,6 +5,7 @@
 
 #include "clock.h"
 #include "reading.h"
+#include "notifying.h"
 #include "resume.h"
 #include "updating.h"
 
@@ -422,9 +423,14 @@ void scene_make(Model* m, Str name) {
     } else if (many) {
         add_chat(m, 1, "Tema chiaro", Doing::Resting);
         add_chat(m, 1, "Orologio con i secondi", Doing::Working);
-    } else if (str_eq(name, "lavora") || str_eq(name, "avviato") || str_eq(name, "fallito") || str_ends(name, "scarica") || str_begins(name, "nuova") || notes || file || days) {
+    } else if (str_eq(name, "lavora") || str_eq(name, "avviato") || str_eq(name, "fallito") || str_ends(name, "scarica") || str_begins(name, "nuova") || str_eq(name, "avviso") || notes || file || days) {
         add_chat(m, 1, "Tema chiaro", Doing::Working);
         add_chat(m, 1, "Orologio con i secondi", Doing::Resting);
+        if (str_eq(name, "avviso")) {
+            Chat& asks = add_chat(m, 2, "Icona", Doing::Asking);
+            chat_talk_invent(&asks, k_talk_choice);
+            notifying_invent(static_cast<u32>(&asks - m->chats));
+        }
     } else if (tried) {
         constexpr const char* k_names[] = {"Tema chiaro", "Orologio con i secondi", "Due monitor"};
         for (u32 i = 0; i < 3; ++i) {

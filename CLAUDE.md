@@ -156,8 +156,10 @@ src/commands.*         tutti i comandi, con il nome e i tasti: chi li mostra li 
 src/keys_page.*        la pagina «Tasti»; key_choices.* è la parte di solo testo: quali si possono dare, di chi sono, come si scrivono
 src/theme_page.*       la pagina «Aspetto»: i temi, e la finestrella in cui si clicca che cosa colorare
 src/palettes.*         i temi già fatti e quello dell'utente: sei colori, da cui vengono tutti gli altri; che cosa si legge (si prova senza finestra)
-src/updating.*         una versione nuova: il pulsante in alto e la pagina «Aggiornamenti» (nascosti finché il framework non la sa cercare)
-src/notices.*          che cosa dire a chi guarda altrove, e quando (solo regole; ancora non collegato)
+src/notices.*          che cosa vale la pena di dire a chi guarda altrove, e come: solo le regole (si prova senza finestra)
+src/notifying.*        gli avvisi che partono, in Orbit e di Windows, e dove porta un clic
+src/notices_page.*     la pagina «Avvisi», e il segno in alto mentre è acceso «Non disturbare»
+src/updating.*         una versione nuova: il pulsante in alto e la pagina «Aggiornamenti» (solo in una copia installata: la cerca, la scarica e la controlla il framework)
 assets/                l'icona, e lo script che la disegna: lo stesso segno sta in testa alla finestra (orbit_sign, src/signs.cpp)
 src/paste.*            ciò che si incolla e non è testo: file, immagini
 src/files.*            i file di un repository: cartelle, git, ciò che si accende, la ricerca per nome

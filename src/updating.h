@@ -16,13 +16,13 @@ struct AtWork {
     u32 chats = 0, programs = 0;
     const char* program = ""; // the name of the last
 };
-void updating_start();                   // in init
+void updating_start(bool by_itself);     // in init. Otherwise it looks only when it is told to
 void updating_frame(const AtWork& now);  // every frame, after the rest: it is here that Orbit closes to come back new
 bool updating_known(); // this copy is an installed one: there can be news of it
 bool updating_ready(); // there is one to install: only then it matters who is at work
 f32 updating_button_width();  // 0: there is nothing to say
 void updating_button(const AtWork& now);
-void updating_page(const AtWork& now); // in the settings
+bool updating_page(const AtWork& now, bool* by_itself); // in the settings. True: another choice
 void updating_invent(const app::Updates& now, const char* mine, UpdateWhen when = UpdateWhen::Unsaid); // for the pictures; the texts are not copied
 
 } // namespace orbit

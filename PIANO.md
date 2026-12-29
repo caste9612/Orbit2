@@ -50,7 +50,7 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | 8 | **Le sei cose della tavola 48**, una versione ciascuna, in quest'ordine: | ◐ |
 | 8a | Il tasto play (0.28.0): qui sotto | ◐ fatto, da provare con l'utente |
 | 8b | Gli aggiornamenti (0.31.0): il programma di installazione, e Orbit che vede una versione nuova su GitHub, la scarica, ne controlla la firma e la installa **quando nessuna chat lavora**, o alla chiusura | ◐ provato con versioni finte; mancano la chiave (la fa l'utente) e la prima Release |
-| 8c | Gli avvisi: di Windows, solo quando Orbit non è davanti; un clic porta alla chat; si spengono per repository, o per un'ora | ☐ aspetta il framework |
+| 8c | Gli avvisi (0.32.0): in Orbit, o di Windows quando Orbit non è davanti; un clic porta alla chat; si spengono per un'ora, o finché non lo si toglie | ◐ fatto, da provare con l'utente |
 | 8d | I tasti (0.29.0): una pagina delle impostazioni con tutti i comandi; si cerca per nome o premendo i tasti, si preme quelli nuovi, e se sono di un altro i due si scambiano | ◐ fatto, da provare con l'utente |
 | 8e | Il tema (0.30.0): cinque già fatti, e uno proprio cambiando i colori in una finestrella che si clicca | ◐ fatto, da provare con l'utente |
 | 8f | Una chat fuori dalla finestra: intera, o una riga di 330×58 che dice che cosa fa e se ti aspetta; un clic la riapre, chiuderla la rimette al suo posto e non la ferma mai | ☐ aspetta il framework |
@@ -274,12 +274,25 @@ Nell'Orbit di oggi è un menu: ogni avvio apre una scheda nuova, non si sa come 
 | | |
 |---|---|
 | Si installa | Un file solo, 2,7 MB, senza diritti di amministratore: `./celere.ps1 installer` lo fa e lo prova |
-| Quando guarda | Un minuto dopo l'avvio, poi una volta al giorno. Scarica in silenzio; il numero della versione nuova compare in alto solo quando è pronta |
+| Quando guarda | Un minuto dopo l'avvio, poi una volta al giorno. Scarica in silenzio; il numero della versione nuova compare in alto solo quando è pronta. Oppure solo quando glielo chiedi: è una casella nella pagina |
 | Quando si installa | «Quando hanno finito» (le chat che lavorano e i programmi che girano; con chi scrive aspetta 30 secondi di quiete, e avvisa 15 secondi prima), «Aggiorna e riapri», «Alla chiusura» |
 | Dopo | Orbit si riapre da sé con gli stessi repository e le stesse chat, e dice a che versione è |
 | Se non riesce | Resta la versione di prima, intera, e dice perché |
 | Di chi si fida | Solo della firma: un file cambiato su GitHub non si installa |
 | Una copia fatta con la build | Non si aggiorna: la pagina non c'è |
+
+## Gli avvisi
+
+| | |
+|---|---|
+| Che cosa | Una chat ti aspetta, una ha finito, il play non è riuscito, Push o Pull non riuscito, una versione nuova |
+| Dove | In Orbit se è davanti, di Windows se no; il suono a parte. Si sceglie per ognuno, in «Impostazioni…», pagina «Avvisi» |
+| Quando no | Se la chat è sotto gli occhi; se aspettava già all'apertura; se riprende da sé entro un secondo e mezzo |
+| Un clic | Porta alla chat. Quando rispondi, o la guardi, l'avviso di Windows se ne va da solo |
+| Con Orbit ridotto a icona | Funzionano lo stesso |
+| Una copia non installata | Windows non mostra i suoi: la pagina lo dice. Lo dice anche se li hai spenti in Windows, e apre le sue impostazioni |
+| Da provare | Un avviso di Windows vero: nelle prove, senza nessuno alla finestra, non esce dal programma |
+| Non disturbare | Per un'ora o finché non lo togli; si vede in alto, e un clic lo toglie |
 
 ## Che cosa si ricorda
 
@@ -396,8 +409,8 @@ nella 0.6.0, mai arrivata a lui; dalla 0.122.0 non la fa più neanche il framewo
 | Una bozza di ciò che si scrive, mentre lo si scrive | 0.126.0: `edit::document_keep_draft`; prima c'era solo per ciò che non si era potuto salvare |
 | Fermare il programma di un terminale tenendo ciò che ha scritto | 0.127.0: `term::terminal_stop` |
 | Le virgolette dentro un argomento (`\"`) non erano lette | corretto nella 0.127.0 |
-| Aggiornarsi da sé dalle Release di GitHub, con una firma | chiesto: la 0.128.0 |
-| Un avviso di Windows con i suoi pulsanti, e un suono breve | chiesto: dopo gli aggiornamenti |
+| Aggiornarsi da sé dalle Release di GitHub, con una firma | 0.128.0: `app/updates.h`; `updates_by_itself` dalla 0.129.0 |
+| Un avviso di Windows con i suoi pulsanti, e un suono breve | 0.129.0: `app/notices.h` |
 
 ## Limiti di oggi
 

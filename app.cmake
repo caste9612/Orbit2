@@ -4,7 +4,7 @@
 
 set(APP_NAME    "orbit2")       # name of the .exe and of the build target: lower case, no spaces
 set(APP_TITLE   "Orbit 2")    # window title and product name
-set(APP_VERSION "0.31.0")     # major.minor.patch
+set(APP_VERSION "0.32.0")     # major.minor.patch
 set(APP_COMPANY "")
 set(APP_ICON    "${CMAKE_CURRENT_LIST_DIR}/assets/orbit2.ico")
 # The name the taskbar knows the application by, "Company.Product", never shown: its windows and its
@@ -28,6 +28,8 @@ set(APP_SOURCES
     src/palettes.cpp
     src/theme_page.cpp
     src/notices.cpp
+    src/notices_page.cpp
+    src/notifying.cpp
     src/updating.cpp
     src/map_page.cpp
     src/page.cpp
@@ -107,6 +109,8 @@ set(APP_OPEN_WITH OFF)
 # Files of its own that go next to the program, in the package and in the installer: names of
 # files the application's build puts next to the executable (a library, say). Usually none.
 set(APP_FILES)
+# The notices of Windows (celere/app/notices.h), for who is in another program: Windows takes them only from a copy that is installed.
+set(APP_NOTICES ON)
 # An installed copy brings itself up to date from here (docs/applicazione.md of the framework): the files of the latest release, signed with
 # this key, whose private part is with who publishes them. Without a key nothing is looked for.
 set(APP_UPDATE_KEY "")

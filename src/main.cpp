@@ -19,6 +19,8 @@
 #include "inside.h"
 #include "layout.h"
 #include "link_path.h"
+#include "notices_page.h"
+#include "notifying.h"
 #include "page.h"
 #include "past_page.h"
 #include "paste.h"
@@ -718,6 +720,10 @@ void commands() {
     }
     const bool in_text = g.beside.in_notes || g.beside.in_file;
     if (ui::command(k_settings)) settings_ask(SettingsPage::Text, in_text);
+    if (const bool quiet = notices_quiet(g.model.notices, time_now()); ui::command(k_quiet, {.checked = quiet})) {
+        g.model.notices.quiet_until = quiet ? 0 : k_quiet_always;
+        g.model.changed = true;
+    }
     if (in_text || (r && r->count)) {
         if (ui::shortcut(Key::Plus, Mod_Ctrl)) text_larger(1, in_text);
         if (ui::shortcut(Key::Minus, Mod_Ctrl)) text_larger(-1, in_text);
@@ -861,7 +867,7 @@ void top_bar() {
     f32 wants[k_most_repos] = {}, names = 0;
     const f32 width = window_room().width;
     Repo* const front_repo = g.model.all ? nullptr : current_repo();
-    f32 room = width - 320 - updating_button_width() - (front_repo ? run_button_width(*front_repo, false) : 0), wanted = 0; // all the rest of the bar, at its shortest
+    f32 room = width - 320 - quiet_sign_width(g.model.notices) - updating_button_width() - (front_repo ? run_button_width(*front_repo, false) : 0), wanted = 0; // all the rest of the bar, at its shortest
     for (u32 i = 0; i < g.model.count; ++i) {
         const Repo& r = g.model.repos[i];
         bool news = false;
@@ -890,6 +896,7 @@ void top_bar() {
     ui::box(gap);
     if (g.model.count) ui::icon_button(ui::Icon::Add, k_open);
     ui::spacer();
+    if (quiet_sign(&g.model.notices)) g.model.changed = true;
     updating_button(at_work());
     if (front_repo) run_button(&g.model, front_repo, run_named);
     if (g.model.count) {
@@ -907,6 +914,7 @@ void top_bar() {
             ui::menu_item(k_arrange);
             ui::menu_item(k_one);
             ui::menu_item(k_settings);
+            ui::menu_item(k_quiet);
             ui::menu_separator();
             ui::menu_item(k_all);
             ui::menu_item(k_waiting);
@@ -1888,7 +1896,7 @@ void init(void*) {
         format(path, sizeof(path), "%s/orbit2/session.txt", os::user_data_dir(scratch.arena));
     }
     model_init(&g.model, path[0] ? path : nullptr);
-    updating_start();
+    updating_start(g.model.updates_itself);
     commands_choose(g.model.keys);
     g.model.look_is_new = g.model.look.mine || g.model.look.ready;
     if (Repo* r = current_repo()) g.focus = r->count ? r->chats[r->current] : k_none;
@@ -1904,6 +1912,23 @@ void tell_unread() {
     if (named) day[0] |= 0x20;
     format(words, sizeof(words), "Che cosa era aperto non si legge pi\xC3\xB9: torna la copia %s %s", named ? "di" : "del", day);
     ui::toast(words, ui::TagKind::Warn);
+}
+
+void go_where_told(const NoticeTo& to) {
+    u32 repo = 0, place = 0;
+    if (to.what == NoticeTo::Nothing) return;
+    if (to.what == NoticeTo::Version) return settings_ask(SettingsPage::Updates);
+    if (to.what == NoticeTo::Chat) {
+        if (find_place(to.chat, &repo, &place)) go_to(repo, place);
+        return;
+    }
+    for (u32 i = 0; i < g.model.count; ++i) {
+        Repo& r = g.model.repos[i];
+        if (!path_same(r.folder, to.folder)) continue;
+        go_to_repo(i);
+        if (to.what == NoticeTo::Git) r.git = true;
+        else if (r.runs) r.runs->shown = true;
+    }
 }
 
 void frame(void*) {
@@ -2029,6 +2054,7 @@ void frame(void*) {
     const AtWork working = at_work();
     if (settings_dialog(&g.model, working, window_room().height)) g.model.changed = true;
     updating_frame(working);
+    if (const char* const scene = app::option("--scene"); !scene || str_eq(scene, "avviso")) go_where_told(notifying_update(&g.model));
     say_title();
 }
 
@@ -2069,6 +2095,7 @@ int main() {
     desc.min_height = 400;
     desc.own_title_bar = true;
     desc.accept_files = true;
+    desc.frame_when_minimized = true; // a chat may come to wait then too, and it is to be told
     desc.init = init;
     desc.frame = frame;
     desc.can_close = can_close;

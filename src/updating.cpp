@@ -181,8 +181,9 @@ void tell_how_it_went() {
 
 } // namespace
 
-void updating_start() {
+void updating_start(bool by_itself) {
     app::updates_enable({.address = CELERE_APP_UPDATES, .key = CELERE_APP_UPDATE_KEY, .version = CELERE_APP_VERSION});
+    app::updates_by_itself(by_itself);
 }
 
 void updating_frame(const AtWork& w) {
@@ -261,7 +262,7 @@ void updating_button(const AtWork& w) {
     if (done) ui::close_popup();
 }
 
-void updating_page(const AtWork& w) {
+bool updating_page(const AtWork& w, bool* by_itself) {
     const ui::Theme& t = ui::theme();
     const app::Updates& n = app::updates();
     ui::Style page;
@@ -313,7 +314,7 @@ void updating_page(const AtWork& w) {
             ui::icon(ui::Icon::Check, added_color(), 14);
             small("\xC3\x88 l'ultima");
             break;
-        default: small("Guarda da s\xC3\xA9, una volta al giorno"); break;
+        default: small(*by_itself ? "Guarda da s\xC3\xA9, una volta al giorno" : "Guarda quando glielo chiedi"); break;
         }
         ui::end();
         ui::end();
@@ -334,7 +335,11 @@ void updating_page(const AtWork& w) {
             ui::end();
         }
     }
+    ui::spacer();
+    const bool changed = n.state != app::UpdateState::Off && tick("Cerca e scarica da s\xC3\xA9", by_itself);
+    if (changed) app::updates_by_itself(*by_itself);
     ui::end();
+    return changed;
 }
 
 void updating_invent(const app::Updates& now, const char* mine, UpdateWhen when) {

@@ -22,6 +22,7 @@ struct Run {
     f64 end_at = 0;                // it was asked to stop, and if it has not by then it is ended
     f64 looked_at = 0;
     f64 interrupted_at = -100; // Ctrl+C was typed in it: if it ends now, that is why
+    bool told = false;             // that it went badly, to who was elsewhere (notifying.h)
 };
 inline bool run_goes(const Run& r) { return r.terminal && !r.ended; }
 inline bool run_failed(const Run& r) { return r.problem || (r.ended && !r.stopped && r.code != 0); }

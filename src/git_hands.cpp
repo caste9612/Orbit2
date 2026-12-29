@@ -2,6 +2,7 @@
 
 #include "commit.h"
 #include "git_start.h"
+#include "notifying.h"
 #include "talk_line.h"
 
 namespace orbit {
@@ -125,6 +126,7 @@ void fails(Model* m) {
     g.back.count = 0;
     ends(m);
     tell(g.problem, false, false);
+    notifying_git(g.way.repository, g.problem);
 }
 
 void step_ended(Model* m, i32 code) {
