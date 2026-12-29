@@ -24,7 +24,12 @@ function Check([string]$what, [bool]$ok) { if ($ok) { "ok      $what" } else { "
 function Get-Ours { @(Get-Process -Name 'orbit2*' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($sandbox, [StringComparison]::OrdinalIgnoreCase) }) }
 function Remove-Trial {
     Get-Ours | ForEach-Object { $_.Kill(); $_.WaitForExit(5000) | Out-Null }
-    foreach ($place in $sandbox, $site) { if (Test-Path $place) { Remove-Item $place -Recurse -Force } }
+    foreach ($place in $sandbox, $site) {
+        # What ran in the chats goes a moment after the Orbit that was killed, and until then its folder is in use.
+        for ($until = [DateTime]::Now.AddSeconds(15); Test-Path $place) {
+            try { Remove-Item $place -Recurse -Force -ErrorAction Stop } catch { if ([DateTime]::Now -gt $until) { throw }; Start-Sleep -Milliseconds 200 }
+        }
+    }
     $user.DeleteSubKeyTree('Software\Celere\Sandbox\user', $false)
     foreach ($parent in 'Software\Celere\Sandbox', 'Software\Celere') {
         $k = $user.OpenSubKey($parent)
