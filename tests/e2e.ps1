@@ -889,6 +889,11 @@ if ($Round -eq 'again') {
         $false
     }
     function Pings { @(Get-CimInstance Win32_Process -Filter "Name='PING.EXE'" | Where-Object { $_.CommandLine -match '-n 60 127' -and (Under $_.ParentProcessId) }) }
+    function Gone([int[]]$ids) { # those very ones: a program left behind has nobody over it any more, and is not found among ours
+        $until = [DateTime]::Now.AddSeconds(4)
+        while (Get-Process -Id $ids -ErrorAction SilentlyContinue) { if ([DateTime]::Now -gt $until) { return $false }; Start-Sleep -Milliseconds 100 }
+        $true
+    }
     function Under([int]$id) { # one of ours, and not of another round
         for ($i = 0; $i -lt 6 -and $id; ++$i) { if ($id -eq $p.Id) { return $true }; $id = (Get-CimInstance Win32_Process -Filter "ProcessId=$id" -ErrorAction SilentlyContinue).ParentProcessId }
         $false
@@ -910,19 +915,24 @@ if ($Round -eq 'again') {
         Press 'Che cosa lanciare'
         Press 'Lungo'
         Step 'one that goes on starts in its folder' (Wrote 'in src' 20)
-        Step 'it goes' ((Reads 'button "Stop"') -and (Pings).Count -eq 1)
+        [void](Reads 'button "Stop"')
+        $pings = @((Pings).ProcessId)
+        Step 'it goes' ($last -match 'button "Stop"' -and $pings.Count -eq 1)
         [void]$p.CloseMainWindow()
         Step 'closing the window asks first' (Reads 'Lungo sta girando' 5)
         Press 'Annulla'
         Press 'Stop'
         Step 'it stops, and what it wrote can still be read' ((Reads 'text "fermato"' 8) -and (Wrote '127\.0\.0\.1[\s\S]*Control-C' 1))
-        Step 'with all that it had started' (-not (Pings))
+        Step 'with all that it had started' (Gone $pings)
         Press 'Che cosa lanciare'
         Press 'Sordo'
         Step 'one that does not listen starts' (Wrote 'non sente' 20)
+        $until = [DateTime]::Now.AddSeconds(5)
+        do { $pings = @((Pings).ProcessId) } while (-not $pings.Count -and [DateTime]::Now -lt $until)
         Press 'Stop'
         [void](Reads 'text "si ferma"' 2)
         Step 'it is ended all the same, and what it wrote can still be read' ((Reads 'text "fermato"' 8) -and (Wrote 'non sente' 1))
+        Step 'and what it had started with it' ($pings.Count -eq 1 -and (Gone $pings))
         Press 'Che cosa lanciare'
         Press 'Configura'
         [void](Reads 'button "dev"' 8)
