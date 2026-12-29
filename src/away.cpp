@@ -72,7 +72,8 @@ os::Screen screen_at(i32 x, i32 y) {
 // It is where the window was, by its corner on the right: the two are one thing, that is reduced and opened again.
 void row_place(Window* w, const Away& away) {
     const os::Screen s = screen_at(away.x + away.width - 1, away.y);
-    const i32 width = static_cast<i32>(k_away_row_width * s.scale), height = static_cast<i32>(k_away_row_height * s.scale);
+    const f32 k = app::capturing() ? ui::scale() : s.scale; // (a picture has its own, whatever screens there are)
+    const i32 width = static_cast<i32>(k_away_row_width * k), height = static_cast<i32>(k_away_row_height * k);
     w->x = clamp(away.x + away.width - width, s.work_x, max_of(s.work_x, s.work_x + s.work_width - width));
     w->y = clamp(away.y, s.work_y, max_of(s.work_y, s.work_y + s.work_height - height));
     app::window_place(w->id, w->x, w->y, width, height);
