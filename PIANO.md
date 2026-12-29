@@ -49,7 +49,7 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | 7 | Git: le modifiche con la spunta e il commit, nell'explorer (tavola 40, 0.18.0); la storia, la mappa dei branch, Push e Pull, tornare indietro (tavole 45 e 46, 0.24.0); accanto ai File (tavola 47, 0.26.0) | ◐ fatto, da provare con l'utente |
 | 8 | **Le sei cose della tavola 48**, una versione ciascuna, in quest'ordine: | ◐ |
 | 8a | Il tasto play (0.28.0): qui sotto | ◐ fatto, da provare con l'utente |
-| 8b | Gli aggiornamenti (0.31.0): il programma di installazione, e Orbit che vede una versione nuova su GitHub, la scarica, ne controlla la firma e la installa **quando nessuna chat lavora**, o alla chiusura | ◐ provato con versioni finte; mancano la chiave (la fa l'utente) e la prima Release |
+| 8b | Gli aggiornamenti (0.31.0): il programma di installazione, e Orbit che vede una versione nuova su GitHub, la scarica, ne controlla la firma e la installa **quando nessuna chat lavora**, o alla chiusura | ◐ provato con versioni finte; la firma la fa GitHub, con l'approvazione dell'utente. Mancano la chiave (la crea lui, con un comando) e la prima Release |
 | 8c | Gli avvisi (0.32.0): in Orbit, o di Windows quando Orbit non è davanti; un clic porta alla chat; si spengono per un'ora, o finché non lo si toglie | ◐ fatto, da provare con l'utente |
 | 8d | I tasti (0.29.0): una pagina delle impostazioni con tutti i comandi; si cerca per nome o premendo i tasti, si preme quelli nuovi, e se sono di un altro i due si scambiano | ◐ fatto, da provare con l'utente |
 | 8e | Il tema (0.30.0): cinque già fatti, e uno proprio cambiando i colori in una finestrella che si clicca | ◐ fatto, da provare con l'utente |
@@ -279,6 +279,7 @@ Nell'Orbit di oggi è un menu: ogni avvio apre una scheda nuova, non si sa come 
 | Dopo | Orbit si riapre da sé con gli stessi repository e le stesse chat, e dice a che versione è |
 | Se non riesce | Resta la versione di prima, intera, e dice perché |
 | Di chi si fida | Solo della firma: un file cambiato su GitHub non si installa |
+| Dov'è la chiave | Un segreto dell'ambiente `release` di questo repository, come in Orbit 1 (scelta dell'utente, 29/12): firma GitHub, dopo la sua approvazione. Si compila sul PC, perché Celere è privato |
 | Una copia fatta con la build | Non si aggiorna: la pagina non c'è |
 
 ## Gli avvisi

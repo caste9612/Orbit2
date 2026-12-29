@@ -204,7 +204,7 @@ src/running.*          quelli avviati dal tasto play: chi gira, com'è finito, c
 src/run_page.*         il tasto in alto con la sua lista, ciò che scrivono sotto le chat, la finestra per configurarli
 src/scene.*            stati inventati, per le fotografie
 mappa/                 la mappa del lavoro: mappa.json dice le funzioni, il loro stato e i loro scatti; mappa.ps1 li scatta e controlla; pagina.html li mostra
-tests/                 i test; e2e.ps1, il giro intero con il finto Claude (in debug, dove sono le asserzioni); hands-on-window.ps1, le mani in una pagina HTML senza toccare quelle dell'utente; golden, le schermate approvate; update.ps1, Orbit che si aggiorna da sé dall'inizio alla fine: si lancia prima di una Release
+tests/                 i test; e2e.ps1, il giro intero con il finto Claude (in debug, dove sono le asserzioni); sign.ps1, la firma di una Release con una chiave finta; hands-on-window.ps1, le mani in una pagina HTML senza toccare quelle dell'utente; golden, le schermate approvate; update.ps1, Orbit che si aggiorna da sé dall'inizio alla fine: si lancia prima di una Release
 ```
 
 Ciò che era aperto sta in `%LOCALAPPDATA%\orbit2\session.txt`; lì accanto, in `closed` i repository tolti, com'erano, in `copies` una copia per
@@ -225,7 +225,16 @@ e «front» resta scritta dopo tutti i repository: è da lì che si capisce se i
 
 1. `./tests/update.ps1` passa, oltre alle verifiche di sempre.
 2. Le novità, in italiano e per chi la usa, in un file di Markdown: un elenco, una riga per cosa. Sono ciò che si legge premendo la versione nuova in alto.
-3. **La chiave è dell'utente**: sta nell'archivio di Windows del suo PC, e a ogni firma Windows gli chiede conferma. `./celere.ps1 publish -Notes <file>` fa
-   l'installer, firma e stampa il comando di `gh` che pubblica: lo lancia lui, o si lancia con il suo sì.
+3. **Si compila qui e si firma su GitHub** (`.github/workflows/release.yml`), con la chiave che è un segreto dell'ambiente `release` di questo repository: non sta su
+   nessun PC, e nessuno la può rileggere. GitHub non compila, perché Celere è privato. Con il lavoro già su `main` e le verifiche passate:
+
+   ```powershell
+   ./celere.ps1 publish -Notes build\novita.md -Unsigned              # l'installer, provato, e il testo da firmare
+   git tag v0.34.0; git push origin v0.34.0
+   gh release create v0.34.0 --draft --verify-tag --title "Orbit 2 0.34.0" --notes-file build\novita.md build\package\orbit2-0.34.0-setup.exe build\package\orbit2.update.unsigned
+   gh workflow run release.yml -f version=0.34.0
+   ```
+
+   Il primo passo controlla i file e scrive che cosa ha visto; poi **si ferma finché l'utente non approva**, su GitHub: solo allora firma e pubblica. Approva solo lui.
 4. La chiave pubblica è in `app.cmake` (`APP_UPDATE_KEY`). Finché è vuota nessuna copia si aggiorna da sé. **Non si cambia mai:** le copie già installate non
    crederebbero più a nessuno.

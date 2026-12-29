@@ -1,0 +1,105 @@
+# A version of Orbit is signed and published. It is built and tried on the machine of who makes it, not here: the framework it is built with
+# is a private repository, and this one is not. From there come a tag, and a release that nobody sees yet (a draft) with two files, the
+# installer and orbit2.update.unsigned. CLAUDE.md, "Una Release", has the commands.
+#
+#   look      the tag is on main, its files are what they say: written where it is read before approving
+#   publish   waits for the owner to approve (the environment "release", for main only), signs with the key that is a secret of that environment,
+#             and publishes. The installed copies believe that key only (APP_UPDATE_KEY).
+#
+# It starts by hand only, never from a pull request.
+name: Release
+run-name: Release ${{ inputs.version }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "The version, as 0.34.0: its tag and its draft are there already"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: pwsh
+
+env:
+  VERSION: ${{ inputs.version }} # to the scripts as a variable, never pasted in them
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # a draft is not shown to who can only read
+    outputs:
+      sum: ${{ steps.look.outputs.sum }}
+      public: ${{ steps.look.outputs.public }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the tag, and whether it is on main
+          persist-credentials: false
+      - name: Look at what is to be published
+        id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ($env:VERSION -notmatch '^\d+\.\d+\.\d+$') { throw 'that is not a version' }
+          $tag = "v$env:VERSION"
+          git merge-base --is-ancestor "refs/tags/$tag" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw "there is no tag $tag on main" }
+          $commit = git rev-parse "refs/tags/$tag^{commit}"
+          $app = (git show "${commit}:app.cmake") -join "`n"
+          if ($app -notmatch "(?m)^set\(APP_VERSION `"$([regex]::Escape($env:VERSION))`"\)") { throw "app.cmake of $tag is of another version" }
+          $public = [regex]::Match($app, '(?m)^set\(APP_UPDATE_KEY "([0-9a-f]*)"\)').Groups[1].Value
+          $release = gh release view $tag --repo $env:GITHUB_REPOSITORY --json isDraft | ConvertFrom-Json
+          if (-not $release.isDraft) { throw "$tag is not a draft waiting to be published" }
+          gh release download $tag --repo $env:GITHUB_REPOSITORY --dir files
+          if ($LASTEXITCODE -ne 0) { throw 'the files of the release did not arrive' }
+          $seen = ./.github/sign.ps1 -Folder files -Version $env:VERSION -Public $public
+          "sum=$($seen.Sum)" >> $env:GITHUB_OUTPUT
+          "public=$public" >> $env:GITHUB_OUTPUT
+          @("## Orbit 2 $env:VERSION", '', "Commit ``$($commit.Substring(0, 7))``, installer $([math]::Round($seen.Size / 1KB)) KB, SHA-256 ``$($seen.Sha256)``", '', $seen.Notes) >> $env:GITHUB_STEP_SUMMARY
+
+  publish:
+    needs: look
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The files, again
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "v$env:VERSION" --repo $env:GITHUB_REPOSITORY --dir files
+          if ($LASTEXITCODE -ne 0) { throw 'the files of the release did not arrive' }
+      - name: Sign
+        env:
+          SIGNING_KEY: ${{ secrets.CELERE_SIGNING_KEY }}
+          PUBLIC: ${{ needs.look.outputs.public }}
+          SUM: ${{ needs.look.outputs.sum }}
+        run: ./.github/sign.ps1 -Folder files -Version $env:VERSION -Public $env:PUBLIC -Sum $env:SUM -Sign
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "v$env:VERSION"
+          gh release upload $tag files/orbit2.update --repo $env:GITHUB_REPOSITORY --clobber
+          if ($LASTEXITCODE -ne 0) { throw 'the signed file was not sent' }
+          gh release delete-asset $tag orbit2.update.unsigned --repo $env:GITHUB_REPOSITORY --yes
+          gh release edit $tag --repo $env:GITHUB_REPOSITORY --draft=false --latest
+          if ($LASTEXITCODE -ne 0) { throw 'the release was not published' }
