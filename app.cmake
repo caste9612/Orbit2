@@ -4,7 +4,7 @@
 
 set(APP_NAME    "orbit2")       # name of the .exe and of the build target: lower case, no spaces
 set(APP_TITLE   "Orbit 2")    # window title and product name
-set(APP_VERSION "0.33.0")     # major.minor.patch
+set(APP_VERSION "0.33.1")     # major.minor.patch
 set(APP_COMPANY "")
 set(APP_ICON    "${CMAKE_CURRENT_LIST_DIR}/assets/orbit2.ico")
 # The name the taskbar knows the application by, "Company.Product", never shown: its windows and its
@@ -114,7 +114,7 @@ set(APP_FILES)
 set(APP_NOTICES ON)
 # An installed copy brings itself up to date from here (docs/applicazione.md of the framework): the files of the latest release, signed with
 # this key, whose private part is with who publishes them. Without a key nothing is looked for.
-set(APP_UPDATE_KEY "")
+set(APP_UPDATE_KEY "cbed710dde9c223af09afc518ccaef2d3864e9cb0170b5e5181f4b8b9598de728556051773aa424d444f7c947ed3397174d1aab9b93973d36ec506eab85462b9")
 if(APP_UPDATE_KEY)
     set(APP_UPDATES "https://github.com/caste9612/Orbit2/releases/latest/download")
 endif()
