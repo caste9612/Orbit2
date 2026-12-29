@@ -2,8 +2,6 @@
 
 #include "signs.h"
 
-#include <cmath>
-
 namespace orbit {
 namespace {
 
@@ -16,8 +14,7 @@ struct Fonts {
     Str* names = nullptr; // the job's until it is done
     u32 count = 0;
     JobHandle reading;
-    bool going = false, ready = false, opens = false;
-    bool of_files = false; // the page in front
+    bool going = false, ready = false;
     ui::ListState rows;
 };
 Fonts g;
@@ -81,45 +78,29 @@ bool lettering_zoom(Lettering* l, i32 by) {
     return true;
 }
 
-void settings_ask(bool of_files) {
-    g.opens = true;
-    g.of_files = of_files;
-    app::request_frame();
-    if (g.going || g.ready) return;
-    g.going = true;
-    g.reading = job_start(read_fonts, nullptr);
-}
-
-bool settings_dialog(Lettering* terminals, Lettering* files, f32 height) {
-    const bool arrive = g.going && job_done(g.reading);
-    if (arrive) {
+bool lettering_page(Lettering* terminals, Lettering* files, bool* of_files, bool turned) {
+    if (!g.going && !g.ready) {
+        g.going = true;
+        g.reading = job_start(read_fonts, nullptr);
+    }
+    if (g.going && job_done(g.reading)) {
         g.going = false;
         g.ready = true;
+        turned = true; // the one in use is to be in view
     }
-    if (g.opens) ui::open_dialog("settings");
-    if (!ui::begin_dialog("settings", "Impostazioni", {.width = 620, .can_leave = true})) {
-        g.opens = false;
-        return false;
-    }
-    ui::Style pages;
-    pages.dir = ui::Dir::Row;
-    pages.w = ui::grow();
-    pages.h = ui::px(28);
-    pages.gap = 18;
-    ui::begin(pages, 0, "pages");
-    bool turned = g.opens || arrive; // the one in use is to be in view
-    const Str k_pages[] = {"Terminali", "File e appunti"};
+    ui::Style which;
+    which.dir = ui::Dir::Row;
+    which.h = ui::px(28);
+    which.gap = 18;
+    ui::begin(which, 0, "which");
+    const Str k_which[] = {"Terminali", "File e appunti"};
     for (u32 i = 0; i < 2; ++i)
-        if (page_tab(k_pages[i], g.of_files == (i == 1), ui::theme().text) && g.of_files != (i == 1)) {
-            g.of_files = i == 1;
+        if (page_tab(k_which[i], *of_files == (i == 1), ui::theme().text_muted) && *of_files != (i == 1)) {
+            *of_files = i == 1;
             turned = true;
         }
-    if (ui::key_struck(Key::Tab, Mod_Ctrl) || ui::key_struck(Key::Tab, Mod_Ctrl | Mod_Shift)) {
-        g.of_files = !g.of_files;
-        turned = true;
-    }
     ui::end();
-    Lettering* l = g.of_files ? files : terminals;
+    Lettering* l = *of_files ? files : terminals;
     const Lettering before = *l;
     if (ui::key_pressed(Key::Plus, Mod_Ctrl)) lettering_zoom(l, 1); // (the shortcuts of the window are silent behind a dialog)
     if (ui::key_pressed(Key::Minus, Mod_Ctrl)) lettering_zoom(l, -1);
@@ -132,7 +113,7 @@ bool settings_dialog(Lettering* terminals, Lettering* files, f32 height) {
     ui::Style both;
     both.dir = ui::Dir::Row;
     both.w = ui::grow();
-    both.h = ui::px(k_row * clamp(std::floor((height - 230) / k_row), 3.0f, 9.0f));
+    both.h = ui::grow();
     both.gap = 12;
     ui::begin(both, 0, "both");
     ui::Style list;
@@ -147,7 +128,7 @@ bool settings_dialog(Lettering* terminals, Lettering* files, f32 height) {
     for (u32 i = g.rows.first; i < g.rows.last; ++i) one_font(i); // (a font is opened when it is seen)
     ui::end_list();
     const i32 to = g.rows.selected;
-    sample(*l, g.of_files);
+    sample(*l, *of_files);
     ui::end();
     if (to >= 0 && to != at) format(l->family, sizeof(l->family), "%s", str_eq(g.names[to], k_of_the_theme) ? Str() : g.names[to]);
 
@@ -166,10 +147,8 @@ bool settings_dialog(Lettering* terminals, Lettering* files, f32 height) {
     ui::tooltip("Pi\xC3\xB9 grande (Ctrl +)");
     ui::spacer();
     if (ui::button("Come all'inizio", ui::ButtonKind::Ghost, l->family[0] || l->size != k_text_size)) *l = Lettering{};
-    if (ui::dialog_key(Key::Enter) || g.rows.entered >= 0) ui::close_dialog(); // as good a way as Esc: what has been chosen is already so
+    if (g.rows.entered >= 0) ui::close_dialog();
     ui::end();
-    ui::end_dialog();
-    g.opens = false;
     return l->size != before.size || !str_eq(l->family, before.family);
 }
 

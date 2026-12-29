@@ -468,12 +468,26 @@
           "schermate": [], "prove": ["e2e waits", "e2e names"],
           "filo": [ { "scena": "tutte", "misura": "1500x860", "ritaglio": ["chat_row#0"], "gesto": "\u00abOrologio con i secondi, Ledge: Li faccio lampeggiare\u2026\u00bb" } ] },
         { "id": "asp-impostazioni", "nome": "Le impostazioni", "da": "0.8.0", "stato": "da-provare",
-          "cosa": "Un posto solo: il testo dei terminali, e quello di file e appunti. Si apre sulla pagina di dove sei; vale subito, e si lascia con Esc, con la croce o con un clic fuori.",
-          "comandi": ["k_settings"], "schermate": ["impostazioni-file", "impostazioni-basse", "impostazioni-frecce"], "prove": ["test_session"], "codice": ["src/lettering.*"],
+          "cosa": "Un posto solo, a pagine: il testo e i tasti. Ctrl+Tab passa dall'una all'altra; vale subito, e si lascia con Esc, con la croce o con un clic fuori.",
+          "comandi": ["k_settings"], "schermate": ["impostazioni-file", "impostazioni-basse", "impostazioni-frecce"], "prove": ["test_session"], "codice": ["src/settings.*", "src/lettering.*"],
           "filo": [
             { "scena": "file", "azioni": "--click 1031,18", "ritaglio": ["popup"], "gesto": "\u00abAltro\u00bb" },
             { "scena": "file", "azioni": "--click 500,300 --key Ctrl+Comma", "ritaglio": ["dialog"], "gesto": "\u00abImpostazioni\u2026\u00bb, o Ctrl+," }
           ] },
+        { "id": "asp-tasti", "nome": "I tasti", "da": "0.29.0", "stato": "da-provare",
+          "cosa": "Ogni comando con i suoi. Li cerchi per nome, o premendoli; un clic sulla riga e premi quelli nuovi. Se sono di un altro comando i due si scambiano, e lo dice; se non si possono usare dice perch\u00e9.",
+          "schermate": ["tasti", "tasti-nuovi", "tasti-scambio", "tasti-cerca"], "prove": ["e2e keys", "test_key_choices", "test_session"], "codice": ["src/keys_page.*", "src/key_choices.*", "src/commands.*"],
+          "filo": [
+            { "scena": "lavora", "azioni": "--key Ctrl+Comma --key Ctrl+Tab", "ritaglio": ["dialog"], "gesto": "\u00abTasti\u00bb" },
+            { "scena": "lavora", "azioni": "--key Ctrl+Comma --key Ctrl+Tab --key Enter", "ritaglio": ["popup"], "gesto": "Un clic sulla riga" },
+            { "scena": "lavora", "azioni": "--key Ctrl+Comma --key Ctrl+Tab --key Enter --key Ctrl+Shift+G", "ritaglio": ["dialog"], "gesto": "Erano di Git: si scambiano" }
+          ] },
+        { "id": "asp-aggiornamenti", "nome": "Una versione nuova", "stato": "in-corso",
+          "cosa": "Si scarica da s\u00e9 e si offre in alto: subito, quando le chat hanno finito, o alla chiusura. Ci\u00f2 che si vede \u00e8 pronto; manca il collegamento con le Release.",
+          "schermate": ["nuova", "nuova-dopo", "scarica", "non-scarica"], "codice": ["src/updating.*"] },
+        { "id": "asp-avvisi", "nome": "Gli avvisi", "stato": "in-corso",
+          "cosa": "Che cosa dire a chi guarda altrove, e quando: le regole ci sono; manca l'avviso di Windows.",
+          "prove": ["test_notices"], "codice": ["src/notices.*"] },
         { "id": "asp-caratteri", "nome": "Il testo di file e appunti", "da": "0.8.0", "stato": "da-provare",
           "cosa": "Carattere e dimensione, separati da quelli dei terminali. Restano anche la volta dopo.",
           "decisione": "\u00abTesto di file e appunti\u00bb",

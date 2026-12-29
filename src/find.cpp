@@ -1,5 +1,6 @@
 #include "find.h"
 
+#include "commands.h"
 #include "html.h"
 
 namespace orbit {
@@ -337,7 +338,7 @@ bool find_strip(const Searched& in, f32 width, bool* closed) {
             g.to_with = g.replacing;
             app::request_frame();
         }
-        ui::tooltip("Sostituisci (Ctrl H)");
+        ui::tooltip(with_keys("Sostituisci", k_replace));
     }
     *closed = ui::icon_button(ui::Icon::Close, "close") || ended == Key::Escape || done == Key::Escape;
     ui::end();

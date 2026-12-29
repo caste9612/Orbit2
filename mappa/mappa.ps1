@@ -20,7 +20,7 @@ function Compare-Names([string]$what, [string[]]$there, [string[]]$told) {
     foreach ($n in $told | Where-Object { $_ -and $_ -notin $there } | Select-Object -Unique) { $wrong.Add("$what '$n' is on the map, and is not there") }
 }
 $source = Get-ChildItem "$root/src" -Filter *.cpp | ForEach-Object { Get-Content $_ -Raw }
-Compare-Names 'command' @([regex]::Matches("$source", 'constexpr ui::Command (k_\w+)') | ForEach-Object { $_.Groups[1].Value }) @($functions | ForEach-Object { $_.comandi })
+Compare-Names 'command' @([regex]::Matches("$source", '(?m)^ui::Command (k_\w+) = ') | ForEach-Object { $_.Groups[1].Value }) @($functions | ForEach-Object { $_.comandi })
 Compare-Names 'scene' @((Import-PowerShellDataFile "$root/tests/golden/scenes.psd1").Scenes.Name) @($functions | ForEach-Object { $_.schermate })
 $rounds = [regex]::Match((Get-Content "$root/tests/e2e.ps1" -Raw), "ValidateSet\(([^)]*)\)").Groups[1].Value -split ',' | ForEach-Object { $_.Trim(" '") } | Where-Object { $_ } | ForEach-Object { "e2e $_" }
 Compare-Names 'test' (@($rounds) + @(Get-ChildItem "$root/tests" -Filter test_*.cpp | ForEach-Object BaseName)) @($functions | ForEach-Object { $_.prove })
@@ -148,7 +148,7 @@ if ($wrong.Count) { foreach ($o in $opened.Values) { $o.Image.Dispose() }; $wron
 # The keys of the commands, as they are written on a keyboard here.
 $said = @{ Mod_Ctrl = 'Ctrl'; Mod_Shift = 'Maiusc'; Mod_Alt = 'Alt'; Enter = 'Invio'; Left = [string][char]0x2190; Up = [string][char]0x2191; Right = [string][char]0x2192; Down = [string][char]0x2193 }
 $keys = @{}
-foreach ($m in [regex]::Matches("$source", 'constexpr ui::Command (k_\w+) = \{.*?\{Key::(\w+)(?:, ([^}]*))?\}\}')) {
+foreach ($m in [regex]::Matches("$source", '(?m)^ui::Command (k_\w+) = \{.*?\{Key::(\w+)(?:, ([^}]*))?\}\}')) {
     $all = @('Mod_Ctrl', 'Mod_Shift', 'Mod_Alt' | Where-Object { $m.Groups[3].Value -match $_ }) + $m.Groups[2].Value
     $keys[$m.Groups[1].Value] = ($all | ForEach-Object { if ($said[$_]) { $said[$_] } else { $_ } }) -join '+'
 }

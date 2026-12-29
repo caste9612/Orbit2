@@ -1,5 +1,6 @@
 #include "arranging.h"
 
+#include "commands.h"
 #include "signs.h"
 
 namespace orbit {
@@ -80,7 +81,7 @@ void arrange_button(Model* m, Repo* r, const Arrangement& now) {
     const ui::Signal s = ui::interact(id);
     const ui::Focus f = ui::focusable(id);
     const bool open = ui::popup_is_open(list);
-    if (!open) ui::tooltip("Disponi le chat (Ctrl Maiusc L)");
+    if (!open) ui::tooltip(with_keys("Disponi le chat", k_arrange));
     ui::Style button;
     button.w = button.h = ui::px(28);
     button.main = button.cross = ui::Align::Center;

@@ -75,24 +75,6 @@ void run_free(Run* run) {
     *run = Run{};
 }
 
-// What it has written stays to be read, though its program is gone.
-void end_now(Run* run) {
-    Scratch scratch;
-    const Str text = run_last_lines(*run, 2000, CELERE_MB(1), scratch.arena);
-    term::Terminal* const still = term::terminal_create();
-    term::terminal_feed(still, "\x1b[?25l");
-    for (Str rest = text, line; rest.len;) {
-        str_cut(rest, '\n', &line, &rest);
-        term::terminal_feed(still, line);
-        if (rest.len) term::terminal_feed(still, "\r\n");
-    }
-    term::terminal_destroy(run->terminal);
-    run->terminal = still;
-    run->view = ui::TerminalState{};
-    run->ended = true;
-    run->end_at = 0;
-}
-
 } // namespace
 
 Runs* runs_open(const char* repository) {
@@ -163,10 +145,8 @@ void runs_update(Runs* r, const FilesTold* told) {
             if (const f64 left = run.end_at - ui::now(); left > 0) {
                 ui::request_frame_in(static_cast<f32>(left) + 0.01f);
             } else {
-                run.lasted = max_of<i64>(time_now() - run.started, 0);
-                end_now(&run);
-                app::request_frame();
-                continue;
+                run.end_at = 0; // in a moment it has ended, and what it wrote stays
+                term::terminal_stop(run.terminal);
             }
         }
         if (told && r->shown && r->current == i) continue; // it is drawn
@@ -245,6 +225,10 @@ bool run_start(Runs* r, const RunEntry& asked) {
 
     Scratch scratch;
     const Str folder = e.folder[0] ? push_strf(scratch.arena, "%s/%s", r->folder, e.folder) : Str(r->folder);
+    if (r->work->invented) { // in a picture nothing is started
+        run.problem = "Non si avvia";
+        return true;
+    }
     if (!run_folder_inside(e.folder) || os::path_kind(folder.ptr) != os::PathKind::Folder) {
         run.problem = "La cartella non c'\xC3\xA8";
         return true;

@@ -1,6 +1,7 @@
 #include "explorer.h"
 
 #include "clock.h"
+#include "commands.h"
 #include "commit_page.h"
 #include "find.h"
 #include "found.h"
@@ -682,7 +683,7 @@ void side_tabs(Model* m, Repo* r, ui::Color color) {
     ui::tooltip("I file del repository");
     ui::divider();
     if (side_tab("Git", ui::Icon::Branch, files_news(r->files).count, r->git, color)) repo_git(m, r, true);
-    ui::tooltip("Commit, storia e branch (Ctrl Maiusc G)");
+    ui::tooltip(with_keys("Commit, storia e branch", k_git));
     ui::end();
     ui::separator();
 }
@@ -701,7 +702,7 @@ bool to_commit() {
     word.color = t.text;
     ui::text("Commit", word);
     ui::end();
-    ui::tooltip("Che cosa va nel commit (Ctrl Maiusc K)");
+    ui::tooltip(with_keys("Che cosa va nel commit", k_commit));
     if (s.hovered) ui::set_cursor(ui::Cursor::Hand);
     return s.clicked;
 }
@@ -896,7 +897,7 @@ void explorer(Model* m, f32 width) {
         g_search_opens = g_searching;
         app::request_frame();
     }
-    ui::tooltip(g_searching ? "Torna ai file" : "Cerca (Ctrl Maiusc P)");
+    ui::tooltip(g_searching ? Str("Torna ai file") : with_keys("Cerca", k_search_name));
     if (!g_searching && !r->git) {
         if (ui::icon_button(ui::Icon::Collapse, "close_all")) folders_close(r->files);
         ui::tooltip("Chiude tutte le cartelle");
@@ -918,7 +919,7 @@ void explorer(Model* m, f32 width) {
                 g_where = i;
                 g_search_opens = true; // one goes on writing
             }
-            ui::tooltip(i ? "Ctrl Maiusc F" : "Ctrl Maiusc P");
+            ui::tooltip(ui::keys_text(i ? k_search.keys : k_search_name.keys));
         }
         ui::spacer();
         if (g_where) ui::text(found_count(), ui::status_style());

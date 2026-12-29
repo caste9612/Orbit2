@@ -1,5 +1,6 @@
 #include "beside.h"
 
+#include "commands.h"
 #include "explorer.h"
 #include "find.h"
 #include "html.h"
@@ -40,7 +41,7 @@ void sheet_tab(Repo* r, u32 which, f32 room, bool in_words) {
     if (!notes) ui::tooltip(sheet->path);
     else if (!in_words) ui::tooltip(name);
     if (!notes && ui::begin_context_menu("menu")) {
-        if (ui::menu_item(ui::Icon::Close, "&Chiudi", ui::keys_text(k_close_file))) repo_close_sheet(r, which);
+        if (ui::menu_item(ui::Icon::Close, "&Chiudi", ui::keys_text(k_close.keys))) repo_close_sheet(r, which);
         if (ui::menu_item("Chiudi gli &altri", {}, {.enabled = s->count > 2})) {
             sheet_show(s, which);
             for (u32 i = 1; i < s->count; ++i)
@@ -114,7 +115,7 @@ bool back_to_history() {
     words.color = gfx::mix(t.text_muted, t.text, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
     ui::text("Storia", words);
     ui::end();
-    ui::tooltip("Torna alla storia (Ctrl W)");
+    ui::tooltip(with_keys("Torna alla storia", k_close));
     ui::divider();
     return s.clicked || (f.keys && ui::key_struck(Key::Enter));
 }
@@ -250,7 +251,7 @@ void text_menu(Sheets* s, Sheet* of, BesideSignal* out) {
     if (!notes) out->line = ui::menu_item(ui::Icon::None, "Vai alla &riga", ui::keys_text({Key::G, Mod_Ctrl}));
     if (!notes && !for_people(sheet)) {
         ui::menu_separator();
-        out->wrap = ui::menu_item(ui::Icon::None, "Righe lunghe a ca&po", ui::keys_text(k_wrap_lines), {.checked = s->wrap});
+        out->wrap = ui::menu_item(ui::Icon::None, "Righe lunghe a ca&po", ui::keys_text(k_wrap.keys), {.checked = s->wrap});
     }
     ui::end_menu();
 }
@@ -267,7 +268,7 @@ void page_menu(Sheets* s, const Sheet& sheet, BesideSignal* out) {
     row(ui::Icon::Copy, "&Copia", {Key::C, Mod_Ctrl}, ui::EditorCommand::Copy, ui::reader_selected(sheet.page).len != 0);
     row(ui::Icon::None, "Seleziona &tutto", {Key::A, Mod_Ctrl}, ui::EditorCommand::SelectAll);
     ui::menu_separator();
-    if (ui::menu_item(ui::Icon::Edit, "&Scrivi", ui::keys_text(k_turn_page))) out->turn = -1;
+    if (ui::menu_item(ui::Icon::Edit, "&Scrivi", ui::keys_text(k_read.keys))) out->turn = -1;
     ui::end_menu();
 }
 
@@ -281,8 +282,8 @@ void html_menu(BesideSignal* out, bool site) {
     if (at.link.len && ui::menu_item(ui::Icon::None, "Copia il &collegamento")) ui::clipboard_set(at.link);
     if (ui::menu_item(ui::Icon::None, "Seleziona &tutto", ui::keys_text({Key::A, Mod_Ctrl}))) html_select_all();
     ui::menu_separator();
-    if (ui::menu_item(ui::Icon::Refresh, "Rica&rica", ui::keys_text(k_read_again))) html_again();
-    if (!site && ui::menu_item(ui::Icon::Edit, "&Scrivi", ui::keys_text(k_turn_page))) out->turn = -1;
+    if (ui::menu_item(ui::Icon::Refresh, "Rica&rica", ui::keys_text(k_again.keys))) html_again();
+    if (!site && ui::menu_item(ui::Icon::Edit, "&Scrivi", ui::keys_text(k_read.keys))) out->turn = -1;
     out->outside = ui::menu_item(ui::Icon::None, "Apri nel &browser");
     ui::end_menu();
 }
@@ -411,7 +412,7 @@ BesideSignal beside(Model* m, Repo* r, f32 width, Str to, const Lettering& text,
         ui::spacer();
         if (history || !r->git) {
             if (ui::icon_button(ui::Icon::Close, "close")) out.close = true;
-            ui::tooltip(history ? "Chiude Git (Ctrl Maiusc G)" : "Chiude (Ctrl Maiusc E)");
+            ui::tooltip(history ? with_keys("Chiude Git", k_git) : with_keys("Chiude", k_beside));
         }
         ui::end();
     }
@@ -532,7 +533,7 @@ BesideSignal beside(Model* m, Repo* r, f32 width, Str to, const Lettering& text,
     if (notes) {
         out.send = send_button(*r, *sheet, to, something);
         ui::spacer();
-        if (here && something && to.len && width > 380) ui::text("Ctrl Invio", ui::status_style());
+        if (here && something && to.len && width > 380) ui::text(ui::keys_text(k_send.keys), ui::status_style());
     } else {
         ui::TextStyle where = ui::status_style();
         where.ellipsis = true;
@@ -556,9 +557,9 @@ BesideSignal beside(Model* m, Repo* r, f32 width, Str to, const Lettering& text,
         }
         if (sheet->lines.count && sheet->there && d->state == edit::DocState::Ready && !d->loading) { // from one to the other
             if (ui::icon_button(ui::Icon::ArrowUp, "change_before")) out.change = -1;
-            ui::tooltip("Le righe cambiate prima (Maiusc F7)");
+            ui::tooltip(with_keys("Le righe cambiate prima", k_change_before));
             if (ui::icon_button(ui::Icon::ArrowDown, "change_after")) out.change = 1;
-            ui::tooltip("Le righe cambiate dopo (F7)");
+            ui::tooltip(with_keys("Le righe cambiate dopo", k_change_next));
         }
         ui::spacer();
         if (sheet_unsaved(*sheet)) ui::text("da salvare", ui::status_style());
@@ -567,7 +568,7 @@ BesideSignal beside(Model* m, Repo* r, f32 width, Str to, const Lettering& text,
             if (ui::icon_button(ui::Icon::ArrowLeft, "back")) html_back();
             ui::tooltip("Alla pagina di prima");
             if (ui::icon_button(ui::Icon::Refresh, "again")) html_again();
-            ui::tooltip("Ricarica (F5)");
+            ui::tooltip(with_keys("Ricarica", k_again));
         }
         if (html_shown(*sheet)) {
             if (ui::icon_button(ui::Icon::Aim, "point", {.active = html_pointing()})) html_point(!html_pointing());
@@ -576,7 +577,7 @@ BesideSignal beside(Model* m, Repo* r, f32 width, Str to, const Lettering& text,
         if (page_can(*sheet) && !site) {
             const bool drawn = gfx::image_is_drawing(sheet->path) || html_is(sheet->path);
             if (ui::button(page ? ui::Icon::Edit : ui::Icon::Eye, page ? "Scrivi" : drawn ? "Guarda" : "Leggi", ui::ButtonKind::Ghost)) out.turn = page ? -1 : 1;
-            ui::tooltip(page ? "Il testo com'\xC3\xA8 scritto (Ctrl Maiusc V)" : html_is(sheet->path) ? "La pagina, come in un browser (Ctrl Maiusc V)" : drawn ? "Il disegno (Ctrl Maiusc V)" : "Come una pagina (Ctrl Maiusc V)");
+            ui::tooltip(with_keys(page ? "Il testo com'\xC3\xA8 scritto" : html_is(sheet->path) ? "La pagina, come in un browser" : drawn ? "Il disegno" : "Come una pagina", k_read));
         } else if (!site && sheet->there && d->state == edit::DocState::Ready && !d->loading) {
             u32 line = 0, column = 0;
             ui::editor_position(*d, &line, &column);
@@ -589,7 +590,7 @@ BesideSignal beside(Model* m, Repo* r, f32 width, Str to, const Lettering& text,
     }
     if (sheet->there && d->state == edit::DocState::Ready) {
         out.find = ui::icon_button(ui::Icon::Search, "find_in_it") || out.find;
-        ui::tooltip(notes ? "Cerca negli appunti (Ctrl F)" : "Cerca nel file (Ctrl F)");
+        ui::tooltip(with_keys(notes ? "Cerca negli appunti" : "Cerca nel file", k_find));
     }
     ui::end();
     if (s->would_take) takes_veil(repo_color(r->color));

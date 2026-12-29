@@ -9,6 +9,7 @@
 #include "beside.h"
 #include "chats.h"
 #include "clock.h"
+#include "commands.h"
 #include "commit_page.h"
 #include "explorer.h"
 #include "find.h"
@@ -24,6 +25,7 @@
 #include "reading_page.h"
 #include "resume.h"
 #include "run_page.h"
+#include "settings.h"
 #include "scene.h"
 #include "signs.h"
 #include "site_address.h"
@@ -66,6 +68,9 @@ struct State {
     bool ask_opens = false;
     u32 ask_about = k_none;
     char running[64] = ""; // the program the question is about
+    AtWork at_work;        // what an update would stop...
+    f64 at_work_at = 0;    // ...asked then
+    char at_work_name[64] = "";
     bool choose_folder = false;
     bool pwsh = false; // the shell is PowerShell
     // What is being taken somewhere else with the mouse: a chat onto another, the tab of a repository along the bar.
@@ -86,47 +91,6 @@ struct State {
     char title[256] = "";
 };
 State g;
-
-constexpr ui::Command k_new_chat = {"Nuova &chat", ui::Icon::Add, {Key::N, Mod_Ctrl | Mod_Shift}};
-constexpr ui::Command k_new_shell = {.label = "Nuovo &terminale", .icon = ui::Icon::Terminal, .keys = {Key::T, Mod_Ctrl | Mod_Shift}};
-constexpr ui::Command k_open = {"&Apri una cartella\xE2\x80\xA6", ui::Icon::Folder, {Key::O, Mod_Ctrl | Mod_Shift}};
-constexpr ui::Command k_one = {.label = "&Una chat alla volta", .icon = ui::Icon::Fit, .keys = {Key::F11}};
-constexpr ui::Command k_arrange = {.label = "&Disponi le chat", .icon = ui::Icon::Grid, .keys = {Key::L, Mod_Ctrl | Mod_Shift}};
-constexpr ui::Command k_next = {.label = "Repository &successivo", .icon = ui::Icon::ArrowRight, .keys = {Key::Tab, Mod_Ctrl}};
-constexpr ui::Command k_previous = {.label = "Repository &precedente", .icon = ui::Icon::ArrowLeft, .keys = {Key::Tab, Mod_Ctrl | Mod_Shift}};
-constexpr ui::Command k_resume = {"&Riprendi una chat\xE2\x80\xA6", ui::Icon::Refresh, {Key::R, Mod_Ctrl | Mod_Shift}};
-constexpr ui::Command k_rename = {"R&inomina", ui::Icon::Edit, {Key::F2, 0}};
-constexpr ui::Command k_waiting = {"&Vai a chi ti aspetta", ui::Icon::Bell, {Key::J, Mod_Ctrl | Mod_Shift}};
-constexpr ui::Command k_to_left = {.label = "Alla chat di sinistra", .keys = {Key::Left, Mod_Alt}};
-constexpr ui::Command k_to_right = {.label = "Alla chat di destra", .keys = {Key::Right, Mod_Alt}};
-constexpr ui::Command k_to_above = {.label = "Alla chat di sopra", .keys = {Key::Up, Mod_Alt}};
-constexpr ui::Command k_to_below = {.label = "Alla chat di sotto", .keys = {Key::Down, Mod_Alt}};
-constexpr ui::Command k_all = {"&Tutte le chat", ui::Icon::List, {Key::A, Mod_Ctrl | Mod_Shift}};
-constexpr ui::Command k_reading = {"Leggi la c&hat", ui::Icon::Eye, {Key::D, Mod_Ctrl | Mod_Shift}}; // and back to its terminal
-constexpr ui::Command k_git = {"&Git", ui::Icon::Branch, {Key::G, Mod_Ctrl | Mod_Shift}};
-constexpr ui::Command k_commit = {"Co&mmit", ui::Icon::Check, {Key::K, Mod_Ctrl | Mod_Shift}};
-constexpr ui::Command k_beside = {"A&ppunti", ui::Icon::Edit, {Key::E, Mod_Ctrl | Mod_Shift}};
-constexpr ui::Command k_run = {"A&vvia o ferma", ui::Icon::Play, {Key::F5, Mod_Ctrl}}; // what the play button says
-constexpr ui::Command k_find = {"&Cerca nel file", ui::Icon::Search, {Key::F, Mod_Ctrl}}; // or in the notes: whichever is in front
-constexpr ui::Command k_replace = {"S&ostituisci nel file", ui::Icon::Edit, {Key::H, Mod_Ctrl}};
-constexpr ui::Command k_line = {.label = "Vai alla ri&ga", .keys = {Key::G, Mod_Ctrl}};
-constexpr ui::Command k_read = {.label = "Leggi come &pagina", .icon = ui::Icon::Eye, .keys = k_turn_page}; // a Markdown; and back to its text
-constexpr ui::Command k_again = {.label = "Ricarica la pagina", .icon = ui::Icon::Refresh, .keys = k_read_again}; // an HTML, or a site
-constexpr ui::Command k_wrap = {.label = "Righe lunghe a ca&po", .keys = k_wrap_lines};
-constexpr ui::Command k_change_next = {.label = "Alle righe cambiate &dopo", .icon = ui::Icon::ArrowDown, .keys = {Key::F7}, .repeats = true}; // in a file
-constexpr ui::Command k_change_before = {.label = "Alle righe cambiate p&rima", .icon = ui::Icon::ArrowUp, .keys = {Key::F7, Mod_Shift}, .repeats = true};
-constexpr ui::Command k_close = {"Chiudi il fi&le", ui::Icon::Close, k_close_file};
-constexpr ui::Command k_search = {"Cerca nei &file", ui::Icon::Search, {Key::F, Mod_Ctrl | Mod_Shift}};
-constexpr ui::Command k_search_name = {"Cerca un file per n&ome", ui::Icon::File, {Key::P, Mod_Ctrl | Mod_Shift}};
-constexpr ui::Command k_settings = {"I&mpostazioni\xE2\x80\xA6", ui::Icon::Adjust, {Key::Comma, Mod_Ctrl}};
-constexpr ui::Command k_send = {"&Manda alla chat", ui::Icon::ArrowRight, {Key::Enter, Mod_Ctrl}}; // while one is in the notes
-constexpr ui::Command k_save = {"&Salva", ui::Icon::Save, {Key::S, Mod_Ctrl}};                       // in a file, or in the notes
-// What the terminals leave to the application.
-constexpr ui::Keys k_kept[] = {k_all.keys, k_reading.keys, k_git.keys, k_commit.keys, k_beside.keys, k_run.keys, k_new_chat.keys, k_new_shell.keys, k_open.keys, k_one.keys, k_arrange.keys, k_next.keys, k_previous.keys, {Key::F12, 0}, {Key::F12, Mod_Ctrl},
-                              k_resume.keys, k_waiting.keys, k_to_left.keys, k_to_right.keys, k_to_above.keys, k_to_below.keys,
-                              {Key::Num1, Mod_Ctrl}, {Key::Num2, Mod_Ctrl}, {Key::Num3, Mod_Ctrl}, {Key::Num4, Mod_Ctrl}, {Key::Num5, Mod_Ctrl}, {Key::Num6, Mod_Ctrl}, {Key::Num7, Mod_Ctrl}, {Key::Num8, Mod_Ctrl}, {Key::Num9, Mod_Ctrl},
-                              {Key::Plus, Mod_Ctrl}, {Key::Minus, Mod_Ctrl}, {Key::Num0, Mod_Ctrl},
-                              k_rename.keys}; // the last: a shell has its own use for it
 
 Repo* current_repo() { return g.model.count ? &g.model.repos[g.model.current] : nullptr; }
 
@@ -752,7 +716,7 @@ void commands() {
         if (!writing && ui::command(k_to_below)) go_beside(r, 0, 1);
     }
     const bool in_text = g.beside.in_notes || g.beside.in_file;
-    if (ui::command(k_settings)) settings_ask(in_text);
+    if (ui::command(k_settings)) settings_ask(SettingsPage::Text, in_text);
     if (in_text || (r && r->count)) {
         if (ui::shortcut(Key::Plus, Mod_Ctrl)) text_larger(1, in_text);
         if (ui::shortcut(Key::Minus, Mod_Ctrl)) text_larger(-1, in_text);
@@ -853,7 +817,7 @@ void all_tab(bool in_words) {
     const u64 id = ui::make_id("all_tab");
     const ui::Signal s = ui::interact(id);
     const ui::Focus f = ui::focusable(id);
-    if (!in_words) ui::tooltip("Tutte le chat (Ctrl Maiusc A)");
+    if (!in_words) ui::tooltip(with_keys("Tutte le chat", k_all));
     ui::Style tab;
     tab.dir = ui::Dir::Row;
     tab.h = ui::grow();
@@ -872,6 +836,8 @@ void all_tab(bool in_words) {
     ui::divider();
     if (s.clicked || (f.keys && ui::key_struck(Key::Enter))) turn_all();
 }
+
+AtWork at_work();
 
 void top_bar() {
     const ui::Theme& t = ui::theme();
@@ -894,7 +860,7 @@ void top_bar() {
     f32 wants[k_most_repos] = {}, names = 0;
     const f32 width = window_room().width;
     Repo* const front_repo = g.model.all ? nullptr : current_repo();
-    f32 room = width - 320 - (front_repo ? run_button_width(*front_repo, false) : 0), wanted = 0; // all the rest of the bar, at its shortest
+    f32 room = width - 320 - updating_button_width() - (front_repo ? run_button_width(*front_repo, false) : 0), wanted = 0; // all the rest of the bar, at its shortest
     for (u32 i = 0; i < g.model.count; ++i) {
         const Repo& r = g.model.repos[i];
         bool news = false;
@@ -923,6 +889,7 @@ void top_bar() {
     ui::box(gap);
     if (g.model.count) ui::icon_button(ui::Icon::Add, k_open);
     ui::spacer();
+    updating_button(at_work());
     if (front_repo) run_button(&g.model, front_repo, run_named);
     if (g.model.count) {
         if (ui::begin_menu("A&ltro")) {
@@ -1229,8 +1196,7 @@ ui::TerminalDesc terminal_look(Repo* r) {
     look.cursor = term::CursorShape::Bar;
     look.copy_on_select = true; // and the right button pastes
     look.pastes_other = true;
-    look.kept = k_kept;
-    look.kept_count = CELERE_ARRAY_COUNT(k_kept);
+    look.kept = commands_kept(true, &look.kept_count);
     look.user = r;
     look.is_file = [](void* user, Str word) {
         char path[1400];
@@ -1243,7 +1209,7 @@ void chat_terminal(Repo* r, u32 place) {
     const u32 slot = r->chats[place];
     Chat& chat = g.model.chats[slot];
     ui::TerminalDesc look = terminal_look(r);
-    look.kept_count -= chat.claude ? 0 : 1;
+    if (!chat.claude) look.kept = commands_kept(false, &look.kept_count);
     look.name = ui::frame_str(chat_name(chat));
     if (!chat.claude) {
         look.ask_before_lines = true;
@@ -1449,7 +1415,7 @@ void chat_tools(Repo* r, u32 place, f32 width) {
     const Chat& chat = g.model.chats[slot];
     if (chat.claude && chat.terminal && (chat.reads || width >= 300)) { // (in less, the name has more need of the room: it is in the menu)
         if (ui::icon_button(chat.reads ? ui::Icon::Terminal : ui::Icon::Eye, "reads")) turn_reading(r, place);
-        ui::tooltip(chat.reads ? "Il terminale (Ctrl Maiusc D)" : "Leggi la chat (Ctrl Maiusc D)");
+        ui::tooltip(with_keys(chat.reads ? "Il terminale" : "Leggi la chat", k_reading));
     }
     if (!chat.terminal) {
         if (ui::icon_button(ui::Icon::Refresh, "wake")) wake(slot);
@@ -1790,6 +1756,20 @@ u32 how_many_run() { // the programs in the shells, and the commands; `g.running
     return running;
 }
 
+AtWork at_work() {
+    // Which programs run is asked of the system, and that takes its time: only when there is something to install, and not every frame.
+    if (!updating_ready()) return {};
+    AtWork& now = g.at_work;
+    now.chats = how_many_work();
+    if (!g.at_work_at || ui::now() >= g.at_work_at + 1) {
+        now.programs = how_many_run();
+        format(g.at_work_name, sizeof(g.at_work_name), "%s", g.running);
+        g.at_work_at = ui::now();
+    }
+    now.program = g.at_work_name;
+    return now;
+}
+
 void questions() {
     if (g.ask == State::Ask::None) return;
     ui::ConfirmDesc d;
@@ -1905,6 +1885,7 @@ void init(void*) {
         format(path, sizeof(path), "%s/orbit2/session.txt", os::user_data_dir(scratch.arena));
     }
     model_init(&g.model, path[0] ? path : nullptr);
+    commands_choose(g.model.keys);
     if (Repo* r = current_repo()) g.focus = r->count ? r->chats[r->current] : k_none;
 }
 
@@ -2036,7 +2017,9 @@ void frame(void*) {
     explorer_questions(&g.model);
     if (PastChat past; resume_dialog(g.model, window_room().height, &past)) resume(past);
     run_dialog(current_repo(), window_room().height);
-    if (settings_dialog(&g.model.lettering, &g.model.editor, window_room().height)) g.model.changed = true;
+    const AtWork working = at_work();
+    if (settings_dialog(&g.model, working, window_room().height)) g.model.changed = true;
+    updating_frame(working);
     say_title();
 }
 

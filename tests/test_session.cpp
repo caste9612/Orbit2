@@ -21,6 +21,9 @@ TEST(session_comes_back_as_it_was) {
     s->lettering.size = 17;
     s->editor.size = 11;
     s->as_text = s->wrap = true;
+    s->updates_itself = false;
+    s->notices.of[0].sound = false;
+    CHECK(keys_read("keys git Ctrl+Shift+B", &s->keys));
     format(s->editor.family, sizeof(s->editor.family), "Consolas");
     format(s->lettering.family, sizeof(s->lettering.family), "JetBrains Mono");
     s->repos[1].color = 5;
@@ -55,7 +58,9 @@ TEST(session_comes_back_as_it_was) {
     session_read(session_write(*s, scratch.arena), back, scratch.arena);
     CHECK(back->count == 2 && back->current == 1 && back->explorer == 300);
     CHECK(back->lettering.size == 17 && str_eq(back->lettering.family, "JetBrains Mono"));
-    CHECK(back->as_text && back->wrap);
+    CHECK(back->as_text && back->wrap && !back->updates_itself);
+    CHECK(back->keys.count == 1 && str_eq(back->keys.of[0].word, "git") && back->keys.of[0].keys.key == Key::B);
+    CHECK(back->notices.of[0].here && !back->notices.of[0].sound && back->notices.of[1].windows);
     CHECK(back->editor.size == 11 && str_eq(back->editor.family, "Consolas"));
     CHECK(back->repos[1].columns == 6 && back->repos[0].columns == 0);
     CHECK(back->repos[1].color == 5 && back->repos[1].wide[5] == 1005 && back->repos[1].tall[0] == 900 && back->repos[0].wide[0] == 0 && back->repos[0].color == 0);

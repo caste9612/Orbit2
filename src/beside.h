@@ -6,11 +6,6 @@
 
 namespace orbit {
 
-constexpr ui::Keys k_turn_page = {Key::V, Mod_Ctrl | Mod_Shift}; // of a Markdown: the page, or its text
-constexpr ui::Keys k_read_again = {Key::F5}; // an HTML, or a site
-constexpr ui::Keys k_wrap_lines = {Key::Z, Mod_Alt}; // of a text for a machine: those of one for people always go on in the row below
-constexpr ui::Keys k_close_file = {Key::W, Mod_Ctrl}; // the one in front; in a terminal it is of the program
-
 struct BesideSignal {
     bool send = false;  // what is chosen in the notes goes to the chat: beside_take
     bool close = false; // the panel

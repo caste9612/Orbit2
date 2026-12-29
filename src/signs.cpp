@@ -251,6 +251,36 @@ void working_sign(ui::Color lit) { // four times a second, and not at every fram
     ui::request_frame_in(0.25f);
 }
 
+bool tick(Str label, bool* value) {
+    const ui::Theme& t = ui::theme();
+    const u64 id = ui::make_id(label);
+    const ui::Signal s = ui::interact(id);
+    const ui::Focus f = ui::focusable(id);
+    ui::Style row;
+    row.dir = ui::Dir::Row;
+    row.h = ui::px(24);
+    row.gap = 9;
+    row.cross = ui::Align::Center;
+    ui::begin(row, id, "tick");
+    ui::access_describe(AccessRole::CheckBox, label, {}, static_cast<u16>(*value ? Access_Checked : 0));
+    ui::Style square;
+    square.w = square.h = ui::px(16);
+    square.main = square.cross = ui::Align::Center;
+    square.radius = t.radius;
+    square.bg = s.hovered ? t.control_hover : t.control;
+    square.border = 1;
+    square.border_color = gfx::mix(t.border, t.text_muted, s.hovered || *value ? 1.0f : 0.4f);
+    square.ring = f.visible ? ui::Ring::Outside : ui::Ring::None;
+    ui::begin(square, 0, "square");
+    if (*value) ui::icon(ui::Icon::Check, t.text, 12);
+    ui::end();
+    ui::text(label);
+    ui::end();
+    const bool turned = s.clicked || (f.keys && (ui::key_struck(Key::Space) || ui::key_struck(Key::Enter)));
+    if (turned) *value = !*value;
+    return turned;
+}
+
 bool page_tab(Str label, bool chosen, ui::Color color) {
     const ui::Theme& t = ui::theme();
     const u64 id = ui::make_id(label);

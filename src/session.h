@@ -45,7 +45,9 @@
 // starts: its name, its folder and its command. "text" and "font" are of all the terminals, "editor" and "editor-font" of files and notes,
 // where they are not as they come. "markdown text": those files are opened as they are written, and not as pages.
 
+#include "key_choices.h"
 #include "lettering.h"
+#include "notices.h"
 #include "runs.h"
 
 namespace celere {
@@ -101,6 +103,9 @@ struct SavedSession {
     Lettering lettering, editor;
     bool as_text = false;
     bool wrap = false;
+    bool updates_itself = true;
+    NoticeChoices notices;
+    KeyChoices keys;
 };
 Str session_write(const SavedSession& s, Arena* arena);
 void session_read(Str text, SavedSession* out, Arena* arena); // lines it does not understand are left out

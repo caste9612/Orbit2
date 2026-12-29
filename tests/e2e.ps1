@@ -6,11 +6,11 @@
 # In debug, where the assertions are: a text given a number it does not use shows only there.
 #
 #     ./tests/e2e.ps1 [-Config release] [-Round again|arranges|commits|files|git|helpers|html|indents|names|pictures|reads|remembers|returns|runs|shells|sites|terminal|touches|tries|waits|writes]
-param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'commits', 'files', 'git', 'helpers', 'html', 'indents', 'names', 'pages', 'pictures', 'reads', 'remembers', 'returns', 'runs', 'shells', 'sites', 'terminal', 'touches', 'tries', 'waits', 'writes')][string]$Round = '')
+param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'commits', 'files', 'git', 'helpers', 'html', 'indents', 'keys', 'names', 'pages', 'pictures', 'reads', 'remembers', 'returns', 'runs', 'shells', 'sites', 'terminal', 'touches', 'tries', 'waits', 'writes')][string]$Round = '')
 $ErrorActionPreference = 'Stop'
 if (-not $Round) {
     $me = $PSCommandPath
-    $rounds = 'again', 'arranges', 'commits', 'files', 'git', 'helpers', 'html', 'indents', 'names', 'pages', 'pictures', 'reads', 'remembers', 'returns', 'runs', 'shells', 'sites', 'terminal', 'touches', 'tries', 'waits', 'writes'
+    $rounds = 'again', 'arranges', 'commits', 'files', 'git', 'helpers', 'html', 'indents', 'keys', 'names', 'pages', 'pictures', 'reads', 'remembers', 'returns', 'runs', 'shells', 'sites', 'terminal', 'touches', 'tries', 'waits', 'writes'
     $results = $rounds | ForEach-Object -ThrottleLimit 10 -Parallel {
         $said = & (Get-Process -Id $PID).Path -NoProfile -File $using:me -Config $using:Config -Round $_ 2>&1 | Out-String
         [pscustomobject]@{ Round = $_; Said = $said; Code = $LASTEXITCODE }
@@ -926,6 +926,28 @@ if ($Round -eq 'again') {
     "repo $work\Misure`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
     Run @('--wait', '600', '--key', 'Ctrl+Shift+T', '--wait', '5000', '--click', $close, '--wait', '900') 'one that runs nothing closes'
     Check 'and at its prompt it closes at once' ([IO.File]::ReadAllText("$work\data\session.txt") -notmatch '(?m)^shell')
+} elseif ($Round -eq 'keys') {
+    # The keys of the commands: others are given in the settings, they work from inside a chat, and they are there the next time.
+    "repo $work\Misure`nchat $([guid]::NewGuid()) Prova del titolo`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
+    function Typed { if (Test-Path "$work\config\typed.txt") { [IO.File]::ReadAllText("$work\config\typed.txt") } else { '' } }
+    function Session { [IO.File]::ReadAllText("$work\data\session.txt") }
+    $chat = '700,400'
+    $page = @('--wait', '3000', '--click', $chat, '--wait', '200', '--key', 'Ctrl+Comma', '--wait', '200', '--key', 'Ctrl+Tab', '--wait', '200')
+    # Found by its keys; those of another command: the two are swapped. Then Escape leaves the next one as it is, and the dialog open.
+    Run ($page + @('--key', 'Ctrl+Shift+A', '--wait', '100', '--key', 'Enter', '--wait', '100', '--key', 'Ctrl+Shift+G', '--wait', '1500', '--key', 'Enter', '--wait', '100', '--key', 'Escape', '--wait', '100', '--key', 'Escape', '--wait', '300')) 'two are swapped' 4.6 -lookFor 'era di'
+    Check 'it says whose they were' ($tree -match 'Ctrl Maiusc G era di .Git., che ora ha Ctrl Maiusc A')
+    Check 'both are written in the session' ((Session) -match '(?m)^keys all Ctrl\+Shift\+G$' -and (Session) -match '(?m)^keys git Ctrl\+Shift\+A$')
+    Check 'the program of the chat has heard nothing' ((Typed) -eq '')
+    # The next time, from inside the chat.
+    Run @('--wait', '3000', '--click', $chat, '--wait', '200', '--key', 'Ctrl+Shift+G', '--wait', '1500') 'they work' 4 -lookFor 'Ti aspettano'
+    Check 'the new keys ask for it, the next time' ($tree -match 'Ti aspettano')
+    Check 'and the program of the chat still hears nothing' ((Typed) -eq '')
+    # None at all: what was pressed is of the program again. And what cannot be is said, and changes nothing.
+    Run ($page + @('--type', 'gita', '--key', 'Backspace', '--key', 'Enter', '--wait', '100', '--key', 'Ctrl+C', '--wait', '1500', '--key', 'Escape', '--key', 'Escape', '--wait', '300')) 'one that cannot be' 4.4 -lookFor 'restano di chi scrive'
+    Check 'keys that are of who writes are refused, with the reason' ($tree -match 'restano di chi scrive')
+    Check 'and nothing has changed' ((Session) -match '(?m)^keys git Ctrl\+Shift\+A$')
+    Run ($page + @('--click', '875,563', '--wait', '300', '--key', 'Escape', '--wait', '300')) 'as they come'
+    Check 'all of them as they come' ((Session) -notmatch '(?m)^keys ')
 } elseif ($Round -eq 'terminal') {
     "repo $work\Misure`nchat $([guid]::NewGuid()) Prova del titolo`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
     function Typed { if (Test-Path "$work\config\typed.txt") { [IO.File]::ReadAllText("$work\config\typed.txt") } else { '' } }

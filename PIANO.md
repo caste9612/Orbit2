@@ -49,10 +49,10 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | 7 | Git: le modifiche con la spunta e il commit, nell'explorer (tavola 40, 0.18.0); la storia, la mappa dei branch, Push e Pull, tornare indietro (tavole 45 e 46, 0.24.0); accanto ai File (tavola 47, 0.26.0) | ◐ fatto, da provare con l'utente |
 | 8 | **Le sei cose della tavola 48**, una versione ciascuna, in quest'ordine: | ◐ |
 | 8a | Il tasto play (0.28.0): qui sotto | ◐ fatto, da provare con l'utente |
-| 8b | Gli aggiornamenti: il programma di installazione, il repository pubblico, la prima Release; Orbit vede che c'è una versione nuova, la scarica, ne controlla la firma e la installa **quando nessuna chat lavora**, o alla chiusura | ☐ aspetta il framework |
+| 8b | Gli aggiornamenti: il repository è pubblico (29 dicembre) e ciò che si vede è pronto; mancano il programma di installazione, la prima Release e il collegamento: Orbit vede che c'è una versione nuova, la scarica, ne controlla la firma e la installa **quando nessuna chat lavora**, o alla chiusura | ☐ aspetta il framework |
 | 8c | Gli avvisi: di Windows, solo quando Orbit non è davanti; un clic porta alla chat; si spengono per repository, o per un'ora | ☐ aspetta il framework |
-| 8d | I tasti: un elenco con ciò che fa ognuno, si preme quello nuovo, e se è già di un altro lo dice | ☐ aspetta il framework |
-| 8e | Il tema: pochi già fatti, e i colori da cambiare guardando la finestra | ☐ aspetta il framework |
+| 8d | I tasti (0.29.0): una pagina delle impostazioni con tutti i comandi; si cerca per nome o premendo i tasti, si preme quelli nuovi, e se sono di un altro i due si scambiano | ◐ fatto, da provare con l'utente |
+| 8e | Il tema: pochi già fatti, e i colori da cambiare guardando la finestra | ☐ il prossimo: non chiede niente al framework |
 | 8f | Una chat fuori dalla finestra: intera, o una riga di 330×58 che dice che cosa fa e se ti aspetta; un clic la riapre, chiuderla la rimette al suo posto e non la ferma mai | ☐ aspetta il framework |
 
 ## L'osservabilità: a che punto è
@@ -246,6 +246,17 @@ Nell'Orbit di oggi è un menu: ogni avvio apre una scheda nuova, non si sa come 
 | Con che cosa | PowerShell dell'utente, con il suo profilo: ciò che va in un terminale va anche qui. La cartella deve stare nel repository |
 | Che cosa si ricorda | L'ultimo avviato, e quanto è alto il riquadro. Ciò che girava non riparte da solo |
 
+## I tasti
+
+| | |
+|---|---|
+| Dove | «Impostazioni…», pagina «Tasti»: tutti i comandi, a gruppi (0.29.0) |
+| Trovarne uno | Il suo nome, o i suoi tasti: premuti nel campo, si vede di chi sono |
+| Cambiarli | Un clic sulla riga, o Invio, e si premono quelli nuovi; Esc lascia com'era. Se sono di un altro comando i due si scambiano, e lo dice |
+| Quali no | Copia, incolla e annulla; ciò che muove nel testo; Ctrl con un numero; quelli di Windows; Ctrl con Alt, che sulla tastiera italiana scrive € e @. Ogni volta dice perché |
+| In un terminale | I tasti dei comandi che valgono dappertutto sono di Orbit anche lì; quelli di un file (Ctrl+F, Ctrl+S…) restano del programma. Dalla 0.29.0 anche la ricerca e le impostazioni si aprono da dentro una chat |
+| Un comando nuovo, in una versione futura | Se nasce con tasti già dati a un altro, restano di quello |
+
 ## Che cosa si ricorda
 
 «Una funzione indispensabile, e magari ora possiamo anche farla meglio di prima e più robusta» (28 dicembre). Dalla 0.1.0 tornano i repository
@@ -359,8 +370,10 @@ nella 0.6.0, mai arrivata a lui; dalla 0.122.0 non la fa più neanche il framewo
 | Una fotografia chiesta male apriva una finestra vera | corretto nella 0.106.0 |
 | Il numero del programma che gira in un terminale, per riconoscere un `claude` avviato a mano | 0.125.0: l'ultimo argomento di `term::terminal_running` |
 | Una bozza di ciò che si scrive, mentre lo si scrive | 0.126.0: `edit::document_keep_draft`; prima c'era solo per ciò che non si era potuto salvare |
-| Fermare il programma di un terminale tenendo ciò che ha scritto | chiesto; intanto `end_now` in `running.cpp` lo ricopia, senza i colori |
-| Le virgolette dentro un argomento (`\"`) non sono lette | lasciato così: cambierebbe le applicazioni già installate |
+| Fermare il programma di un terminale tenendo ciò che ha scritto | 0.127.0: `term::terminal_stop` |
+| Le virgolette dentro un argomento (`\"`) non erano lette | corretto nella 0.127.0 |
+| Aggiornarsi da sé dalle Release di GitHub, con una firma | chiesto: la 0.128.0 |
+| Un avviso di Windows con i suoi pulsanti, e un suono breve | chiesto: dopo gli aggiornamenti |
 
 ## Limiti di oggi
 

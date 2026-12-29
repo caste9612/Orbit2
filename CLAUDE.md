@@ -150,7 +150,12 @@ src/reading.*          la chat da leggere al posto del suo terminale: chi la seg
 src/reading_page.*     come si vede, e il campo per risponderle
 src/home.*             tutte le chat in una lista, prima chi aspetta
 src/resume.*           le conversazioni vecchie di un repository, per riprenderne una
-src/lettering.*        le impostazioni: carattere e grandezza del testo dei terminali, e di file e appunti
+src/settings.*         la finestra delle impostazioni, con le sue pagine
+src/lettering.*        la pagina «Testo»: carattere e grandezza nei terminali, e in file e appunti
+src/commands.*         tutti i comandi, con il nome e i tasti: chi li mostra li legge da qui (`with_keys`), mai scritti a mano in un testo
+src/keys_page.*        la pagina «Tasti»; key_choices.* è la parte di solo testo: quali si possono dare, di chi sono, come si scrivono
+src/updating.*         una versione nuova: il pulsante in alto e la pagina «Aggiornamenti» (nascosti finché il framework non la sa cercare)
+src/notices.*          che cosa dire a chi guarda altrove, e quando (solo regole; ancora non collegato)
 assets/                l'icona, e lo script che la disegna: lo stesso segno sta in testa alla finestra (orbit_sign, src/signs.cpp)
 src/paste.*            ciò che si incolla e non è testo: file, immagini
 src/files.*            i file di un repository: cartelle, git, ciò che si accende, la ricerca per nome

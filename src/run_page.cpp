@@ -1,6 +1,7 @@
 #include "run_page.h"
 
 #include "clock.h"
+#include "commands.h"
 #include "signs.h"
 
 #include <cmath>
@@ -305,7 +306,7 @@ void run_button(Model* m, Repo* r, bool named) {
         const Part stop = begin_part("stop", "Ferma", 7);
         ui::icon(ui::Icon::Stop, removed_color(), 14);
         ui::end();
-        ui::tooltip(run->end_at > 0 ? Str("Si sta fermando: ancora, e finisce subito") : Str("Ferma (Ctrl F5)"));
+        ui::tooltip(run->end_at > 0 ? Str("Si sta fermando: ancora, e finisce subito") : with_keys("Ferma", k_run));
         if (stop.pressed) run_stop(&runs, static_cast<u32>(place));
         if (named) {
             const bool there = runs.shown && runs.current == static_cast<u32>(place);
@@ -332,7 +333,7 @@ void run_button(Model* m, Repo* r, bool named) {
             if (run) state_sign(*run, repo_color(r->color));
         }
         ui::end();
-        if (e) ui::tooltip(words("%s (Ctrl F5)", e->command));
+        if (e) ui::tooltip(with_keys(e->command, k_run));
         if (play.pressed && e) start(r, *e);
         opens = play.pressed && !e;
     }

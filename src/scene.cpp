@@ -6,6 +6,7 @@
 #include "clock.h"
 #include "reading.h"
 #include "resume.h"
+#include "updating.h"
 
 namespace orbit {
 namespace {
@@ -421,7 +422,7 @@ void scene_make(Model* m, Str name) {
     } else if (many) {
         add_chat(m, 1, "Tema chiaro", Doing::Resting);
         add_chat(m, 1, "Orologio con i secondi", Doing::Working);
-    } else if (str_eq(name, "lavora") || str_eq(name, "avviato") || str_eq(name, "fallito") || notes || file || days) {
+    } else if (str_eq(name, "lavora") || str_eq(name, "avviato") || str_eq(name, "fallito") || str_ends(name, "scarica") || str_begins(name, "nuova") || notes || file || days) {
         add_chat(m, 1, "Tema chiaro", Doing::Working);
         add_chat(m, 1, "Orologio con i secondi", Doing::Resting);
     } else if (tried) {
@@ -496,6 +497,20 @@ void scene_make(Model* m, Str name) {
     constexpr const char* k_fonts[] = {"Cascadia Code", "Cascadia Mono", "Consolas", "Courier New", "Lucida Console"}; // of every Windows 11
     lettering_invent(k_fonts, CELERE_ARRAY_COUNT(k_fonts));
     add_runs(m, false);
+    {
+        Scratch at;
+        UpdateNow* const now = push_new<UpdateNow>(at.arena);
+        const bool downloads = str_eq(name, "scarica"), fails = str_eq(name, "non-scarica"), later = str_eq(name, "nuova-dopo");
+        now->state = str_eq(name, "nuova") || later ? UpdateState::Ready : downloads ? UpdateState::Downloading : fails ? UpdateState::Failed : UpdateState::Nothing;
+        format(now->mine, sizeof(now->mine), "1.4.0");
+        format(now->version, sizeof(now->version), "1.5.0");
+        format(now->notes, sizeof(now->notes), "%s", "- Le chat in una finestra loro\n- Il tasto **play**, con i comandi trovati nel repository\n- Windows avvisa quando una chat ti aspetta\n");
+        format(now->why, sizeof(now->why), "%s", "GitHub non risponde");
+        now->got = 1310000;
+        now->all = 2420000;
+        now->looked = time_now() - 720;
+        updating_invent(*now, later ? UpdateWhen::Resting : UpdateWhen::Unsaid);
+    }
     if (Runs* const its = m->repos[1].runs; str_eq(name, "avviato")) {
         run_invent(its, an_entry("Prove", "./celere.ps1 build release -Test"), k_tests_pass, 21, 0);
         run_invent(its, an_entry("Sito", "npm run dev", "sito"), k_site_goes, 1920, -1);

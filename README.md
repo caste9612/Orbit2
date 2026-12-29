@@ -5,7 +5,7 @@ chiede, quali file sta toccando. In mezzo, gli appunti per preparare i prompt, c
 file da guardare o correggere. È
 un'applicazione nativa per Windows 11, scritta in C++.
 
-**Si installerà** dalle [Release](https://github.com/caste9612/Orbit2/releases), dalla 0.29 in poi: un file solo, per l'utente che lo
+**Si installerà** dalle [Release](https://github.com/caste9612/Orbit2/releases) appena ci sarà la prima: un file solo, per l'utente che lo
 avvia, senza diritti di amministratore. Serve [Claude Code](https://claude.com/claude-code) già installato.
 
 ![La finestra di Orbit 2](tests/golden/aspetta.png)
