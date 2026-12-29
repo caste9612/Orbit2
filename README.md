@@ -3,11 +3,20 @@
 I repository a cui si lavora e, in ognuno, le chat di Claude Code affiancate: chi lavora, chi ti aspetta e che cosa
 chiede, quali file sta toccando. In mezzo, gli appunti per preparare i prompt, che cosa è cambiato giorno per giorno e i
 file da guardare o correggere. È
-un'applicazione per Windows costruita su Celere, che questo repository tiene dentro di sé nella
-cartella `celere` (un sottomodulo git, fermo su una versione precisa).
+un'applicazione nativa per Windows 11, scritta in C++.
+
+**Si installerà** dalle [Release](https://github.com/caste9612/Orbit2/releases), dalla 0.29 in poi: un file solo, per l'utente che lo
+avvia, senza diritti di amministratore. Serve [Claude Code](https://claude.com/claude-code) già installato.
+
+![La finestra di Orbit 2](tests/golden/aspetta.png)
+
+## Compilarla
+
+È costruita su Celere, un framework che sta nella cartella `celere` (un sottomodulo git, fermo su una versione precisa).
+**Celere è in un repository privato: da fuori il codice di Orbit 2 si legge, ma non si compila.** Per chi vi ha accesso:
 
 ```powershell
-git clone --recurse-submodules <indirizzo di questo repository>   # con il framework
+git clone --recurse-submodules https://github.com/caste9612/Orbit2.git   # con il framework
 ./celere.ps1 preview                                              # la compila e la mostra (chiude quella mostrata prima, e le sue chat)
 ./celere.ps1 check                                                # tutte le verifiche
 ./mappa/mappa.ps1 -Show                                           # tutte le funzioni, con i loro scatti e il loro stato
@@ -33,7 +42,7 @@ Ciò che manca al framework si aggiunge nel framework, nella copia di lavoro del
 Intanto l'applicazione si costruisce da quella copia, senza aspettare che il lavoro sia in un commit:
 
 ```powershell
-./celere.ps1 live D:\Progetti\Github\Celere  # da qui in poi ogni comando usa quella copia, e lo dice
+./celere.ps1 live <cartella di Celere>  # da qui in poi ogni comando usa quella copia, e lo dice
 ./celere.ps1 live off                 # a lavoro finito là (commit e push): di nuovo il framework registrato
 ./celere.ps1 update <commit>          # ...che diventa quel commit
 ```
