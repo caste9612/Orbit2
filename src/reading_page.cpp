@@ -278,7 +278,6 @@ bool closed_row(const TurnRow& turn, f32 side) {
 
 // As it was written, line by line. Of several empty lines one is left; `capacity` cuts it, not inside a letter.
 void as_written(Str text, char* out, usize capacity) {
-    const auto inside = [](char c) { return (static_cast<u8>(c) & 0xC0) == 0x80; }; // a letter of more than one byte
     usize length = 0;
     u32 breaks = 0;
     text = str_trim(text);
@@ -288,8 +287,8 @@ void as_written(Str text, char* out, usize capacity) {
         breaks = c == '\n' ? breaks + 1 : 0;
         if (breaks > 2) continue;
         if (length + 5 > capacity) { // (three for the sign that it goes on, and the end)
-            if (inside(c))
-                while (length && inside(out[--length])) {} // and the first of its bytes
+            if (utf8_inside(c))
+                while (length && utf8_inside(out[--length])) {} // and the first of its bytes
             std::memcpy(out + length, "\xE2\x80\xA6", 3);
             length += 3;
             break;

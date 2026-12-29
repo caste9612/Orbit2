@@ -28,6 +28,7 @@ struct RunList {
     bool broken = false; // it is not JSON: what there was before stays
 };
 inline bool run_same(const RunEntry& a, const RunEntry& b) { return str_eq(a.command, b.command) && str_eq(a.folder, b.folder); }
+Str run_name_of(Str command); // of one that nobody has given a name: what it does, as much of it as there is room for
 bool run_folder_inside(Str folder); // it does not go out of the repository: the file may have come with the work of somebody else
 
 void runs_read(Str text, RunList* out);

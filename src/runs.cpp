@@ -185,6 +185,11 @@ void look_in(Finding* f, Str repository, Str inside) {
 
 } // namespace
 
+Str run_name_of(Str command) {
+    const Str text = str_trim(command);
+    return str_trim(str_first(str_part(text, 0, str_find(text, "\n")), 40));
+}
+
 bool run_folder_inside(Str folder) {
     if (str_find(folder, ":") < folder.len || str_begins(folder, "/") || str_begins(folder, "\\")) return false;
     for (Str rest = folder, part; rest.len;) {

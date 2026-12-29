@@ -228,16 +228,6 @@ bool tab(const Run& run, u32 at, bool chosen, ui::Color color) {
     return s.pressed || s.clicked || (f.keys && ui::key_struck(Key::Enter));
 }
 
-// Whoever has not said what it is called has said what it does.
-void name_from_command(RunEntry* e) {
-    if (str_trim(e->name).len) return;
-    Str line = str_trim(e->command);
-    line = Str(line.ptr, min_of(str_find(line, "\n"), min_of<usize>(line.len, 40)));
-    while (line.len && (static_cast<u8>(line.ptr[line.len - 1]) & 0xC0) == 0x80) --line.len; // not half of a letter
-    if (line.len && static_cast<u8>(line.ptr[line.len - 1]) >= 0xC0) --line.len;
-    format(e->name, sizeof(e->name), "%s", line);
-}
-
 void add_entry(const RunEntry& e) {
     if (g.list.count == k_most_entries) return;
     g.list.items[g.list.count++] = e;
@@ -252,7 +242,7 @@ bool save(Repo* r) {
         if (!str_trim(e.command).len) continue;
         for (char& c : e.folder)
             if (c == '\\') c = '/';
-        name_from_command(&e);
+        if (!str_trim(e.name).len) format(e.name, sizeof(e.name), "%s", run_name_of(e.command)); // whoever has not said what it is called has said what it does
         if (!run_folder_inside(e.folder)) {
             format(g.wrong, sizeof(g.wrong), "%s: la cartella deve stare nel repository", e.name);
             return false;

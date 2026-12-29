@@ -84,7 +84,7 @@
     @{ Name = 'rientro-elenco'; Args = @('--scene', 'appunti', '--size', '1200x700', '--click', '600,477', '--key', 'End', '--key', 'Enter', '--type', 'una voce molto lunga, che va a capo e resta sotto il suo testo invece di tornare al margine', '--key', 'Enter', '--type', 'figlia', '--key', 'Tab', '--key', 'Enter', '--type', 'altra figlia') } # a list goes on, and its rows hang under their text
     @{ Name = 'file-modifiche'; Args = @('--scene', 'file', '--size', '1200x700', '--click', '700,158', '--key', 'F7', '--key', 'F7') } # from one change to the next
     @{ Name = 'razor'; Args = @('--scene', 'razor', '--size', '1500x860') }          # two languages in one file
-    @{ Name = 'pagina'; Args = @('--scene', 'pagina', '--size', '1500x860', '--frames', '6') }        # a Markdown, to be read: what has changed has a bar beside it
+    @{ Name = 'pagina'; Args = @('--scene', 'pagina', '--size', '1500x860') }        # a Markdown, to be read: what has changed has a bar beside it
     @{ Name = 'pagina-cerca'; Args = @('--scene', 'pagina', '--size', '1200x700', '--click', '700,300', '--key', 'Ctrl+F', '--type', 'volume', '--key', 'Enter') } # searched as it is read
     @{ Name = 'pagina-testo'; Args = @('--scene', 'pagina', '--size', '1200x700', '--click', '700,300', '--key', 'Ctrl+Shift+V') } # and written in
     @{ Name = 'pagina-menu'; Args = @('--scene', 'pagina', '--size', '870x560', '--right-click', '500,150') } # with little room

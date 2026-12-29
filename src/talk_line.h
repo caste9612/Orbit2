@@ -2,6 +2,7 @@
 // What talk.cpp and story.cpp do to a line of a conversation, and to the words in it.
 
 #include "celere/core/text.h"
+#include "celere/core/utf8.h"
 
 #include <cstring>
 
@@ -53,7 +54,7 @@ inline void one_line(Str text, char* out, usize capacity, bool plain = false) {
             leads_to = 0;
             continue;
         }
-        const usize wide = c < 0x80 ? 1 : c < 0xE0 ? 2 : c < 0xF0 ? 3 : 4;
+        const usize wide = utf8_bytes(text.ptr[i]);
         if (length + wide + (space ? 1 : 0) >= capacity || i + wide > text.len) break;
         if (space) out[length++] = ' ';
         space = false;

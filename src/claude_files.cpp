@@ -2,6 +2,7 @@
 
 #include "celere/core/arena.h"
 #include "celere/core/json.h"
+#include "celere/core/utf8.h"
 
 namespace orbit {
 namespace {
@@ -94,7 +95,7 @@ Str title_name(Str title) {
     while (at < title.len && title.ptr[at] == ' ') ++at;
     if (at < title.len && (static_cast<u8>(title.ptr[at]) == 0xE2 || static_cast<u8>(title.ptr[at]) == 0xC2)) { // U+2000 to U+2FFF, and the dot in the middle
         usize next = at + 1;
-        while (next < title.len && (static_cast<u8>(title.ptr[next]) & 0xC0) == 0x80) ++next;
+        while (next < title.len && utf8_inside(title.ptr[next])) ++next;
         if (next < title.len && title.ptr[next] == ' ') at = next;
     }
     while (at < title.len && title.ptr[at] == ' ') ++at;

@@ -2,6 +2,7 @@
 
 #include "celere/core/arena.h"
 #include "celere/core/text.h"
+#include "celere/core/utf8.h"
 
 namespace orbit {
 
@@ -127,14 +128,6 @@ u32 entity(Str s, u32 at, u32* character) {
     return 0;
 }
 
-u32 utf8(u32 c, char* out) {
-    if (c < 0x80) return out[0] = static_cast<char>(c), 1;
-    const u32 n = c < 0x800 ? 2 : c < 0x10000 ? 3 : 4;
-    for (u32 i = n - 1; i; --i, c >>= 6) out[i] = static_cast<char>(0x80 | (c & 0x3F));
-    out[0] = static_cast<char>((n == 2 ? 0xC0 : n == 3 ? 0xE0 : 0xF0) | c);
-    return n;
-}
-
 // A text as the page has it, and for each of its bytes where in the source it is from.
 struct Read {
     char* text = nullptr;
@@ -149,7 +142,7 @@ Read read(Str s, u32 at, u32 end, Arena* arena) {
         char bytes[4] = {s.ptr[at]};
         u32 n = 1, step = 1, c = 0;
         if (s.ptr[at] == '\r' && at + 1 < end && s.ptr[at + 1] == '\n') n = 0;
-        else if (s.ptr[at] == '&' && (step = entity(s, at, &c)) != 0) n = utf8(c, bytes);
+        else if (s.ptr[at] == '&' && (step = entity(s, at, &c)) != 0) n = utf8_put(c, bytes);
         step = max_of(step, 1u);
         for (u32 i = 0; i < n; ++i) {
             r.text[r.len] = bytes[i];
@@ -258,12 +251,11 @@ bool html_change(Str source, const HtmlPlace& place, u32 nth, Str was, Str now, 
             if (blank || nth--) continue;
             if (!str_eq(Str(r.text, r.len), was)) return false;
             // Only what is different: the rest stays as it was written, with its "&egrave;".
-            const auto inner = [](char c) { return (static_cast<u8>(c) & 0xC0) == 0x80; };
             usize head = 0, tail = 0;
             while (head < was.len && head < now.len && was.ptr[head] == now.ptr[head]) ++head;
-            while (head && ((head < was.len && inner(was.ptr[head])) || (head < now.len && inner(now.ptr[head])))) --head;
+            while (head && ((head < was.len && utf8_inside(was.ptr[head])) || (head < now.len && utf8_inside(now.ptr[head])))) --head;
             while (tail < was.len - head && tail < now.len - head && was.ptr[was.len - 1 - tail] == now.ptr[now.len - 1 - tail]) ++tail;
-            while (tail && inner(was.ptr[was.len - tail])) --tail;
+            while (tail && utf8_inside(was.ptr[was.len - tail])) --tail;
             out->from = r.from[head];
             out->to = r.from[was.len - tail];
             char* with = push_array<char>(arena, (now.len - head - tail) * 5 + 1);

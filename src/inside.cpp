@@ -1,6 +1,7 @@
 #include "inside.h"
 
 #include "celere/core/parse.h"
+#include "celere/core/utf8.h"
 #include "git_start.h"
 
 namespace orbit {
@@ -24,8 +25,6 @@ struct Inside {
     char lines[2000] = "";
 };
 Inside g;
-
-bool first_of(char c) { return (static_cast<u8>(c) & 0xC0) != 0x80; } // a byte a letter begins with
 
 u32 number(Str s) {
     u32 n = 0;
@@ -105,12 +104,12 @@ bool found_take(Found* f, Str line) {
     while (from < hit && (text.ptr[from] == ' ' || text.ptr[from] == '\t')) ++from;
     if (hit - from > 60) { // far on the right: from a little before it
         from = hit - 24;
-        while (from < hit && !first_of(text.ptr[from])) ++from;
+        while (from < hit && utf8_inside(text.ptr[from])) ++from;
     }
     usize to = text.len;
     if (to - from > k_longest) {
         to = from + k_longest;
-        while (to > hit && !first_of(text.ptr[to])) --to;
+        while (to > hit && utf8_inside(text.ptr[to])) --to;
     }
     while (to > from && (text.ptr[to - 1] == '\r' || text.ptr[to - 1] == ' ' || text.ptr[to - 1] == '\t')) --to;
     FoundLine* found = push_grow(&f->arena, &f->lines, &f->line_count, &f->line_room);

@@ -51,6 +51,13 @@ TEST(runs_writes_only_what_has_changed) {
     CHECK(!again->broken && !again->count);
 }
 
+TEST(runs_are_called_as_what_they_do) {
+    CHECK(str_eq(run_name_of("  npm run dev \r\nnpm test"), "npm run dev"));
+    CHECK(str_eq(run_name_of("avvia pi\xC3\xB9"), "avvia pi\xC3\xB9")); // whole: its last letter is of two bytes
+    CHECK(str_eq(run_name_of("123456789 123456789 123456789 123456789\xC3\xB9 oltre"), "123456789 123456789 123456789 123456789")); // and never half of one
+    CHECK(run_name_of("").len == 0);
+}
+
 TEST(runs_stay_inside) {
     CHECK(run_folder_inside("") && run_folder_inside("web/src") && run_folder_inside("a..b"));
     CHECK(!run_folder_inside("..") && !run_folder_inside("web/../..") && !run_folder_inside("C:/x") && !run_folder_inside("/x"));

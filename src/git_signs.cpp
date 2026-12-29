@@ -1,5 +1,7 @@
 #include "git_signs.h"
 
+#include "celere/core/utf8.h"
+
 #include <cmath>
 
 namespace orbit {
@@ -18,7 +20,7 @@ bool light() {
 
 void copy_letter(Str word, char* out, usize room, usize* n) { // its first one, whatever its alphabet
     usize size = 1;
-    while (size < word.len && (static_cast<u8>(word.ptr[size]) & 0xC0) == 0x80) ++size;
+    while (size < word.len && utf8_inside(word.ptr[size])) ++size;
     if (*n + size >= room) return;
     for (usize i = 0; i < size; ++i) out[(*n)++] = size == 1 && word.ptr[0] >= 'a' && word.ptr[0] <= 'z' ? static_cast<char>(word.ptr[0] - 32) : word.ptr[i];
     out[*n] = 0;
