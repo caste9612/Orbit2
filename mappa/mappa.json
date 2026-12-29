@@ -499,9 +499,9 @@
             { "scena": "lavora", "azioni": "--key Ctrl+Comma --key Ctrl+Tab --key Ctrl+Tab --key Enter", "ritaglio": ["popup"], "gesto": "Un clic sulla riga" },
             { "scena": "lavora", "azioni": "--key Ctrl+Comma --key Ctrl+Tab --key Ctrl+Tab --key Enter --key Ctrl+Shift+G", "ritaglio": ["dialog"], "gesto": "Erano di Git: si scambiano" }
           ] },
-        { "id": "asp-aggiornamenti", "nome": "Una versione nuova", "stato": "in-corso",
-          "cosa": "Si scarica da s\u00e9 e si offre in alto: subito, quando le chat hanno finito, o alla chiusura. Ci\u00f2 che si vede \u00e8 pronto; manca il collegamento con le Release.",
-          "schermate": ["nuova", "nuova-dopo", "scarica", "non-scarica"], "codice": ["src/updating.*"] },
+        { "id": "asp-aggiornamenti", "nome": "Una versione nuova", "da": "0.31.0", "stato": "in-corso",
+          "cosa": "Orbit la trova da s\u00e9 su GitHub, la scarica, controlla la firma e la offre in alto: subito, quando le chat hanno finito, o alla chiusura. Si riapre con le stesse chat. Provato per intero con una versione finta; per usarla manca la prima Release, firmata con la tua chiave.",
+          "schermate": ["nuova", "nuova-dopo", "scarica", "non-scarica"], "prove": ["update"], "codice": ["src/updating.*"] },
         { "id": "asp-avvisi", "nome": "Gli avvisi", "stato": "in-corso",
           "cosa": "Che cosa dire a chi guarda altrove, e quando: le regole ci sono; manca l'avviso di Windows.",
           "prove": ["test_notices"], "codice": ["src/notices.*"] },

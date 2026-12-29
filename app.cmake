@@ -4,7 +4,7 @@
 
 set(APP_NAME    "orbit2")       # name of the .exe and of the build target: lower case, no spaces
 set(APP_TITLE   "Orbit 2")    # window title and product name
-set(APP_VERSION "0.30.0")     # major.minor.patch
+set(APP_VERSION "0.31.0")     # major.minor.patch
 set(APP_COMPANY "")
 set(APP_ICON    "${CMAKE_CURRENT_LIST_DIR}/assets/orbit2.ico")
 # The name the taskbar knows the application by, "Company.Product", never shown: its windows and its
@@ -100,12 +100,18 @@ set(APP_CUDA_SOURCES)
 #   APP_FILE_TYPES   the kinds of file the program opens, to be offered for in "Open with": .txt .md
 #   APP_OPEN_WITH    ON for a program that opens any file: "Apri con <title>" on every file
 # (A program that is given a file finds it in app::arguments.)
-set(APP_SETUP OFF)
-set(APP_DESCRIPTION "")
+set(APP_SETUP ON)
+set(APP_DESCRIPTION "i repository e le chat di Claude Code, affiancate")
 set(APP_FILE_TYPES)
 set(APP_OPEN_WITH OFF)
 # Files of its own that go next to the program, in the package and in the installer: names of
 # files the application's build puts next to the executable (a library, say). Usually none.
 set(APP_FILES)
+# An installed copy brings itself up to date from here (docs/applicazione.md of the framework): the files of the latest release, signed with
+# this key, whose private part is with who publishes them. Without a key nothing is looked for.
+set(APP_UPDATE_KEY "")
+if(APP_UPDATE_KEY)
+    set(APP_UPDATES "https://github.com/caste9612/Orbit2/releases/latest/download")
+endif()
 # The web panel, an experiment (docs/web.md): ON for an application with a web page in its window.
 set(APP_WEB ON)

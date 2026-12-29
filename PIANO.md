@@ -49,7 +49,7 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | 7 | Git: le modifiche con la spunta e il commit, nell'explorer (tavola 40, 0.18.0); la storia, la mappa dei branch, Push e Pull, tornare indietro (tavole 45 e 46, 0.24.0); accanto ai File (tavola 47, 0.26.0) | ◐ fatto, da provare con l'utente |
 | 8 | **Le sei cose della tavola 48**, una versione ciascuna, in quest'ordine: | ◐ |
 | 8a | Il tasto play (0.28.0): qui sotto | ◐ fatto, da provare con l'utente |
-| 8b | Gli aggiornamenti: il repository è pubblico (29 dicembre) e ciò che si vede è pronto; mancano il programma di installazione, la prima Release e il collegamento: Orbit vede che c'è una versione nuova, la scarica, ne controlla la firma e la installa **quando nessuna chat lavora**, o alla chiusura | ☐ aspetta il framework |
+| 8b | Gli aggiornamenti (0.31.0): il programma di installazione, e Orbit che vede una versione nuova su GitHub, la scarica, ne controlla la firma e la installa **quando nessuna chat lavora**, o alla chiusura | ◐ provato con versioni finte; mancano la chiave (la fa l'utente) e la prima Release |
 | 8c | Gli avvisi: di Windows, solo quando Orbit non è davanti; un clic porta alla chat; si spengono per repository, o per un'ora | ☐ aspetta il framework |
 | 8d | I tasti (0.29.0): una pagina delle impostazioni con tutti i comandi; si cerca per nome o premendo i tasti, si preme quelli nuovi, e se sono di un altro i due si scambiano | ◐ fatto, da provare con l'utente |
 | 8e | Il tema (0.30.0): cinque già fatti, e uno proprio cambiando i colori in una finestrella che si clicca | ◐ fatto, da provare con l'utente |
@@ -268,6 +268,18 @@ Nell'Orbit di oggi è un menu: ogni avvio apre una scheda nuova, non si sa come 
 | Quelli già fatti | Non si toccano: il primo colore cambiato fa nascere «Il mio», che resta anche tornando a un altro |
 | Nel tema chiaro | Claude ha colori suoi: nelle chat si scrive `/theme` e si sceglie quello chiaro. La pagina lo ricorda |
 | Con un tema a contrasto di Windows | Valgono i suoi colori, come sempre |
+
+## Gli aggiornamenti
+
+| | |
+|---|---|
+| Si installa | Un file solo, 2,7 MB, senza diritti di amministratore: `./celere.ps1 installer` lo fa e lo prova |
+| Quando guarda | Un minuto dopo l'avvio, poi una volta al giorno. Scarica in silenzio; il numero della versione nuova compare in alto solo quando è pronta |
+| Quando si installa | «Quando hanno finito» (le chat che lavorano e i programmi che girano; con chi scrive aspetta 30 secondi di quiete, e avvisa 15 secondi prima), «Aggiorna e riapri», «Alla chiusura» |
+| Dopo | Orbit si riapre da sé con gli stessi repository e le stesse chat, e dice a che versione è |
+| Se non riesce | Resta la versione di prima, intera, e dice perché |
+| Di chi si fida | Solo della firma: un file cambiato su GitHub non si installa |
+| Una copia fatta con la build | Non si aggiorna: la pagina non c'è |
 
 ## Che cosa si ricorda
 

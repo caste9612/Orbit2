@@ -23,7 +23,7 @@ $source = Get-ChildItem "$root/src" -Filter *.cpp | ForEach-Object { Get-Content
 Compare-Names 'command' @([regex]::Matches("$source", '(?m)^ui::Command (k_\w+) = ') | ForEach-Object { $_.Groups[1].Value }) @($functions | ForEach-Object { $_.comandi })
 Compare-Names 'scene' @((Import-PowerShellDataFile "$root/tests/golden/scenes.psd1").Scenes.Name) @($functions | ForEach-Object { $_.schermate })
 $rounds = [regex]::Match((Get-Content "$root/tests/e2e.ps1" -Raw), "ValidateSet\(([^)]*)\)").Groups[1].Value -split ',' | ForEach-Object { $_.Trim(" '") } | Where-Object { $_ } | ForEach-Object { "e2e $_" }
-Compare-Names 'test' (@($rounds) + @(Get-ChildItem "$root/tests" -Filter test_*.cpp | ForEach-Object BaseName)) @($functions | ForEach-Object { $_.prove })
+Compare-Names 'test' (@($rounds) + @('update') + @(Get-ChildItem "$root/tests" -Filter test_*.cpp | ForEach-Object BaseName)) @($functions | ForEach-Object { $_.prove })
 $patterns = @($functions | ForEach-Object { $_.codice } | Where-Object { $_ })
 foreach ($f in Get-ChildItem "$root/src" -Filter *.cpp | Where-Object Name -ne 'scene.cpp') {
     if (-not ($patterns | Where-Object { "src/$($f.Name)" -like $_ })) { $wrong.Add("source 'src/$($f.Name)' belongs to no function of the map") }

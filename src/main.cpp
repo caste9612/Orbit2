@@ -1888,6 +1888,7 @@ void init(void*) {
         format(path, sizeof(path), "%s/orbit2/session.txt", os::user_data_dir(scratch.arena));
     }
     model_init(&g.model, path[0] ? path : nullptr);
+    updating_start();
     commands_choose(g.model.keys);
     g.model.look_is_new = g.model.look.mine || g.model.look.ready;
     if (Repo* r = current_repo()) g.focus = r->count ? r->chats[r->current] : k_none;

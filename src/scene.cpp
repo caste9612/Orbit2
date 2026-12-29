@@ -498,18 +498,15 @@ void scene_make(Model* m, Str name) {
     lettering_invent(k_fonts, CELERE_ARRAY_COUNT(k_fonts));
     add_runs(m, false);
     {
-        Scratch at;
-        UpdateNow* const now = push_new<UpdateNow>(at.arena);
+        app::Updates now;
         const bool downloads = str_eq(name, "scarica"), fails = str_eq(name, "non-scarica"), later = str_eq(name, "nuova-dopo");
-        now->state = str_eq(name, "nuova") || later ? UpdateState::Ready : downloads ? UpdateState::Downloading : fails ? UpdateState::Failed : UpdateState::Nothing;
-        format(now->mine, sizeof(now->mine), "1.4.0");
-        format(now->version, sizeof(now->version), "1.5.0");
-        format(now->notes, sizeof(now->notes), "%s", "- Le chat in una finestra loro\n- Il tasto **play**, con i comandi trovati nel repository\n- Windows avvisa quando una chat ti aspetta\n");
-        format(now->why, sizeof(now->why), "%s", "GitHub non risponde");
-        now->got = 1310000;
-        now->all = 2420000;
-        now->looked = time_now() - 720;
-        updating_invent(*now, later ? UpdateWhen::Resting : UpdateWhen::Unsaid);
+        now.state = str_eq(name, "nuova") || later ? app::UpdateState::Ready : downloads ? app::UpdateState::Downloading : fails ? app::UpdateState::Failed : app::UpdateState::Latest;
+        now.why = fails ? app::UpdateFailure::Away : app::UpdateFailure::None;
+        now.version = "1.5.0";
+        now.notes = "- Le chat in una finestra loro\n- Il tasto **play**, con i comandi trovati nel repository\n- Windows avvisa quando una chat ti aspetta\n";
+        now.done = 1310000;
+        now.size = 2420000;
+        updating_invent(now, "1.4.0", later ? UpdateWhen::Resting : UpdateWhen::Unsaid);
     }
     if (Runs* const its = m->repos[1].runs; str_eq(name, "avviato")) {
         run_invent(its, an_entry("Prove", "./celere.ps1 build release -Test"), k_tests_pass, 21, 0);

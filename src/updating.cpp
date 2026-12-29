@@ -1,6 +1,5 @@
 #include "updating.h"
 
-#include "clock.h"
 #include "signs.h"
 
 #include "celere/core/text.h"
@@ -16,9 +15,11 @@ constexpr f32 k_notice = 15; // seconds to say no
 constexpr u32 k_most_lines = 6;
 
 struct Updating {
-    UpdateNow now;
+    const char* mine = CELERE_APP_VERSION;
     UpdateWhen when = UpdateWhen::Unsaid;
-    bool invented = false;
+    bool started = false; // what the last start has to say, is said
+    bool tried = false;   // to install it: if that fails, it is to be said wherever the user is
+    u64 brought = 0;      // the notice that it is a new one
     f64 touched_at = 0; // the last key, or press
     u64 notice = 0;     // it is about to go away...
     f64 goes_at = 0;    // ...then
@@ -37,12 +38,28 @@ Str waits_for(const AtWork& w) {
     return ui::frame_str(push_strf(scratch.arena, "%u programmi girano", w.programs));
 }
 
-void install() {}
 void say_when(UpdateWhen when) {
     g.when = when;
+    app::updates_install_at_close(when != UpdateWhen::Unsaid); // (who closes Orbit while the chats are at work has stopped them already)
     app::request_frame();
 }
-void look_again() {}
+
+void install() { // Orbit is closed as when the user closes it: what is open is written then
+    g.tried = true;
+    if (!app::updates_install_now()) say_when(UpdateWhen::Unsaid);
+}
+
+const char* why_not(app::UpdateFailure why) {
+    switch (why) {
+    case app::UpdateFailure::Away: return "GitHub non risponde";
+    case app::UpdateFailure::Refused: return "Su GitHub non ci sono i file della versione";
+    case app::UpdateFailure::Untrusted: return "I file su GitHub non hanno la firma di Orbit: non si installano";
+    case app::UpdateFailure::Disk: return "Sul disco non si riesce a scrivere";
+    case app::UpdateFailure::Blocked: return "Windows non ha fatto partire l'installazione";
+    case app::UpdateFailure::InUse: return "Un file di Orbit era in uso da un altro programma";
+    default: return "L'installazione non \xC3\xA8 riuscita";
+    }
+}
 
 // What the new version brings: the first lines of the list in its notes, each on one row.
 void brings(Str notes) {
@@ -138,20 +155,41 @@ void names() {
     title.font = ui::theme().font_medium;
     title.size = 16;
     Scratch scratch;
-    ui::text(push_strf(scratch.arena, "Orbit %s", g.now.version), title);
-    small(ui::frame_str(push_strf(scratch.arena, "hai la %s", g.now.mine)));
+    ui::text(push_strf(scratch.arena, "Orbit %s", app::updates().version), title);
+    small(ui::frame_str(push_strf(scratch.arena, "hai la %s", g.mine)));
     ui::spacer();
     if (ui::icon_button(ui::Icon::Globe, "news")) app::open_outside(k_releases);
     ui::tooltip("Le novit\xC3\xA0, su GitHub");
     ui::end();
 }
 
+// At the first frame, how the one before this start did; and after that, one that could not begin.
+void tell_how_it_went() {
+    const app::Updates& u = app::updates();
+    if (ui::toast_pressed(g.brought)) app::open_outside(k_releases);
+    if (!g.started && u.before.len) {
+        Scratch scratch;
+        g.brought = ui::toast_button(push_strf(scratch.arena, "Orbit \xC3\xA8 alla %s", g.mine), "Le novit\xC3\xA0", ui::TagKind::Ok, 10);
+    }
+    if (u.state == app::UpdateState::Failed && (g.tried || !g.started)) {
+        Scratch scratch;
+        ui::toast(push_strf(scratch.arena, "Orbit non si \xC3\xA8 aggiornato. %s", why_not(u.why)), ui::TagKind::Warn);
+        g.tried = false;
+    }
+    g.started = true;
+}
+
 } // namespace
 
+void updating_start() {
+    app::updates_enable({.address = CELERE_APP_UPDATES, .key = CELERE_APP_UPDATE_KEY, .version = CELERE_APP_VERSION});
+}
+
 void updating_frame(const AtWork& w) {
+    tell_how_it_went();
     const ui::Input& in = ui::input();
     if (in.key_count || in.char_count || in.pressed[0] || in.pressed[1] || in.pressed[2]) g.touched_at = ui::now();
-    const bool could = g.now.state == UpdateState::Ready && g.when == UpdateWhen::Resting && rests(w);
+    const bool could = updating_ready() && g.when == UpdateWhen::Resting && rests(w);
     if (!could) {
         if (g.goes_at > 0) ui::toast_close(g.notice);
         g.goes_at = 0;
@@ -179,13 +217,14 @@ void updating_frame(const AtWork& w) {
     ui::request_frame_in(k_notice + 0.01f);
 }
 
-bool updating_known() { return g.now.state != UpdateState::Off; }
-bool updating_ready() { return g.now.state == UpdateState::Ready; }
+bool updating_known() { return app::updates().state != app::UpdateState::Off; }
+bool updating_ready() { return app::updates().state == app::UpdateState::Ready; }
 
-f32 updating_button_width() { return g.now.state == UpdateState::Ready ? std::ceil(ui::measure_text(g.now.version).width / ui::scale()) + 46 : 0; }
+f32 updating_button_width() { return updating_ready() ? std::ceil(ui::measure_text(app::updates().version).width / ui::scale()) + 46 : 0; }
 
 void updating_button(const AtWork& w) {
-    if (g.now.state != UpdateState::Ready) return;
+    if (!updating_ready()) return;
+    const app::Updates& u = app::updates();
     const ui::Theme& t = ui::theme();
     const u64 id = ui::make_id("update"), card = ui::make_id("update_card");
     const ui::Signal s = ui::interact(id);
@@ -202,9 +241,9 @@ void updating_button(const AtWork& w) {
     button.bg = open ? t.control_active : gfx::mix(t.control, t.control_hover, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
     button.ring = f.visible ? ui::Ring::Inside : ui::Ring::None;
     ui::begin(button, id, "update");
-    ui::access_describe(AccessRole::Button, "Versione nuova", g.now.version);
+    ui::access_describe(AccessRole::Button, "Versione nuova", u.version);
     ui::icon(g.when == UpdateWhen::Unsaid ? ui::Icon::Import : ui::Icon::Clock, t.text, 14);
-    ui::text(g.now.version);
+    ui::text(u.version);
     ui::end();
     if (s.clicked || (f.keys && ui::key_struck(Key::Enter))) open ? ui::close_popup() : ui::open_popup(card);
     if (!ui::begin_popup(card, ui::last_rect(id), 460)) return;
@@ -214,7 +253,7 @@ void updating_button(const AtWork& w) {
     inside.gap = 14;
     ui::begin(inside, 0, "update_card");
     names();
-    brings(g.now.notes);
+    brings(u.notes);
     ui::separator();
     const bool done = choices(w);
     ui::end();
@@ -222,15 +261,15 @@ void updating_button(const AtWork& w) {
     if (done) ui::close_popup();
 }
 
-bool updating_page(const AtWork& w, bool* by_itself) {
+void updating_page(const AtWork& w) {
     const ui::Theme& t = ui::theme();
-    const UpdateNow& n = g.now;
+    const app::Updates& n = app::updates();
     ui::Style page;
     page.w = page.h = ui::grow();
     page.gap = 16;
     ui::begin(page, 0, "updating");
     Scratch scratch;
-    if (n.state == UpdateState::Ready) {
+    if (n.state == app::UpdateState::Ready) {
         names();
         brings(n.notes);
         choices(w);
@@ -250,39 +289,38 @@ bool updating_page(const AtWork& w, bool* by_itself) {
         ui::TextStyle title;
         title.font = t.font_medium;
         title.size = 16;
-        ui::text(push_strf(scratch.arena, "Orbit %s", n.mine), title);
+        ui::text(push_strf(scratch.arena, "Orbit %s", g.mine), title);
         ui::Style said;
         said.dir = ui::Dir::Row;
         said.gap = 7;
         said.cross = ui::Align::Center;
         ui::begin(said, 0, "said");
-        char ago[40];
-        time_ago(n.looked, ago);
         switch (n.state) {
-        case UpdateState::Off: small("Non \xC3\xA8 installato: questa copia si aggiorna da chi la compila"); break;
-        case UpdateState::Looking:
+        case app::UpdateState::Off: small("Non \xC3\xA8 installato: questa copia si aggiorna da chi la compila"); break;
+        case app::UpdateState::Looking:
             working_sign(t.text);
             small("Cerco una versione nuova");
             break;
-        case UpdateState::Downloading:
+        case app::UpdateState::Downloading:
             working_sign(t.text);
-            small(ui::frame_str(push_strf(scratch.arena, "Scarico la %s: %s di %s MB", n.version, ui::number(static_cast<f64>(n.got) / 1e6, 1), ui::number(static_cast<f64>(n.all) / 1e6, 1))));
+            small(ui::frame_str(push_strf(scratch.arena, "Scarico la %s: %s di %s MB", n.version, ui::number(static_cast<f64>(n.done) / 1e6, 1), ui::number(static_cast<f64>(n.size) / 1e6, 1))));
             break;
-        case UpdateState::Failed:
+        case app::UpdateState::Failed:
             ui::icon(ui::Icon::Error, removed_color(), 14);
-            small(ui::frame_str(n.why));
+            small(why_not(n.why));
             break;
-        default:
+        case app::UpdateState::Latest:
             ui::icon(ui::Icon::Check, added_color(), 14);
-            small(ago[0] ? ui::frame_str(push_strf(scratch.arena, "\xC3\x88 l'ultima \xC2\xB7 %s", ago)) : Str("\xC3\x88 l'ultima"));
+            small("\xC3\x88 l'ultima");
             break;
+        default: small("Guarda da s\xC3\xA9, una volta al giorno"); break;
         }
         ui::end();
         ui::end();
-        if (n.state == UpdateState::Failed && ui::button("Prova di nuovo")) look_again();
-        if (n.state == UpdateState::Nothing && ui::button("Cerca adesso")) look_again();
+        if (n.state == app::UpdateState::Failed && ui::button("Prova di nuovo")) app::updates_look();
+        if ((n.state == app::UpdateState::Latest || n.state == app::UpdateState::Idle) && ui::button("Cerca adesso")) app::updates_look();
         ui::end();
-        if (n.state == UpdateState::Downloading) {
+        if (n.state == app::UpdateState::Downloading) {
             ui::Style rail;
             rail.w = ui::grow();
             rail.h = ui::px(3);
@@ -290,23 +328,20 @@ bool updating_page(const AtWork& w, bool* by_itself) {
             ui::begin(rail, 0, "how_far");
             ui::Style done;
             done.h = ui::grow();
-            done.w = ui::pct(n.all ? 100.0f * static_cast<f32>(static_cast<f64>(n.got) / static_cast<f64>(n.all)) : 0);
+            done.w = ui::pct(n.size ? 100.0f * static_cast<f32>(static_cast<f64>(n.done) / static_cast<f64>(n.size)) : 0);
             done.bg = t.text_muted;
             ui::box(done);
             ui::end();
         }
     }
-    ui::spacer();
-    bool changed = false;
-    if (n.state != UpdateState::Off) changed = tick("Cerca e scarica da s\xC3\xA9", by_itself);
     ui::end();
-    return changed;
 }
 
-void updating_invent(const UpdateNow& now, UpdateWhen when) {
-    g.now = now;
+void updating_invent(const app::Updates& now, const char* mine, UpdateWhen when) {
+    app::updates_pretend(now);
+    g.mine = mine;
     g.when = when;
-    g.invented = true;
+    g.started = true; // (nothing went wrong at an update that never was)
 }
 
 } // namespace orbit

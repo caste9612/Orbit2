@@ -201,7 +201,7 @@ src/running.*          quelli avviati dal tasto play: chi gira, com'è finito, c
 src/run_page.*         il tasto in alto con la sua lista, ciò che scrivono sotto le chat, la finestra per configurarli
 src/scene.*            stati inventati, per le fotografie
 mappa/                 la mappa del lavoro: mappa.json dice le funzioni, il loro stato e i loro scatti; mappa.ps1 li scatta e controlla; pagina.html li mostra
-tests/                 i test; e2e.ps1, il giro intero con il finto Claude (in debug, dove sono le asserzioni); hands-on-window.ps1, le mani in una pagina HTML senza toccare quelle dell'utente; golden, le schermate approvate
+tests/                 i test; e2e.ps1, il giro intero con il finto Claude (in debug, dove sono le asserzioni); hands-on-window.ps1, le mani in una pagina HTML senza toccare quelle dell'utente; golden, le schermate approvate; update.ps1, Orbit che si aggiorna da sé dall'inizio alla fine: si lancia prima di una Release
 ```
 
 Ciò che era aperto sta in `%LOCALAPPDATA%\orbit2\session.txt`; lì accanto, in `closed` i repository tolti, com'erano, in `copies` una copia per
@@ -216,4 +216,13 @@ e «front» resta scritta dopo tutti i repository: è da lì che si capisce se i
   Per una versione nuova i commit sono due: prima il programma; poi la mappa, che ha bisogno del numero di quel commit. In fondo a `versioni` va
   la riga con numero, commit, che cosa si vede e una schermata di `tests/golden`; nelle funzioni nuove, `da` è quel numero;
 - `PIANO.md` dice il nuovo stato;
-- il lavoro è in un commit, mandato su GitHub (repository privato) **dopo** aver letto che le verifiche sono passate.
+- il lavoro è in un commit, mandato su GitHub (repository **pubblico**: niente segreti, indirizzi, percorsi personali, nomi di altri progetti) **dopo** aver letto che le verifiche sono passate.
+
+## Una Release
+
+1. `./tests/update.ps1` passa, oltre alle verifiche di sempre.
+2. Le novità, in italiano e per chi la usa, in un file di Markdown: un elenco, una riga per cosa. Sono ciò che si legge premendo la versione nuova in alto.
+3. **La chiave è dell'utente**: sta nell'archivio di Windows del suo PC, e a ogni firma Windows gli chiede conferma. `./celere.ps1 publish -Notes <file>` fa
+   l'installer, firma e stampa il comando di `gh` che pubblica: lo lancia lui, o si lancia con il suo sì.
+4. La chiave pubblica è in `app.cmake` (`APP_UPDATE_KEY`). Finché è vuota nessuna copia si aggiorna da sé. **Non si cambia mai:** le copie già installate non
+   crederebbero più a nessuno.

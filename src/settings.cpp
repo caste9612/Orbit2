@@ -68,7 +68,7 @@ bool settings_dialog(Model* m, const AtWork& at_work, f32 height) {
         m->look_is_new = m->look_is_new || changed;
         break;
     case SettingsPage::Keys: changed = keys_page(&m->keys, turned); break;
-    default: changed = updating_page(at_work, &m->updates_itself); break;
+    default: updating_page(at_work); break;
     }
     ui::pop_id();
     ui::end();
