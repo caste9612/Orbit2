@@ -15,20 +15,36 @@ bool light_ground() {
     return c.r + c.g + c.b > 384;
 }
 
+constexpr u32 k_places = 8; // of the piece around the ring: the corners, and half way between them
+
 struct Working {
-    u32 bar;
+    u32 step;
     ui::Color lit;
 };
 
+// The sign of the program (paint_sign), small: the ring is faint, in the same colour, and open where the piece is; the piece goes around. In whole pixels.
 void paint_working(void* user, gfx::DrawList* list, ui::Rect r) {
     const Working w = *static_cast<const Working*>(user);
-    const f32 h = gfx::rect_h(r), bar = static_cast<f32>(static_cast<i32>(h / 3.0f - 1.0f)), gap = (h - bar * 3.0f) * 0.5f;
-    constexpr f32 k_widths[3] = {11, 4, 11};
-    for (u32 i = 0; i < 3; ++i) {
-        const f32 y0 = r.y0 + static_cast<f32>(i) * (bar + gap), y1 = y0 + bar, lean = (r.y1 - y1) * ui::k_slant;
-        gfx::draw_skew(list, ui::Rect{r.x0 + lean, y0, r.x0 + lean + k_widths[i] * ui::scale(), y1}, bar * ui::k_slant,
-                       i == w.bar ? w.lit : gfx::fade(ui::theme().text_muted, 0.45f));
+    const f32 left = std::round(r.x0), top = std::round(r.y0), tall = std::round(gfx::rect_h(r)), bar = max_of(1.0f, std::floor(tall / 6.0f)), gap = max_of(1.0f, std::floor(tall / 12.0f)), piece = bar + 2 * std::floor(tall / 12.0f);
+    const f32 wide = std::round(tall * (160.0f / 156.0f));
+    // Where the piece is, before the slant. It stands on the ring, and out of it by as much as it is thicker.
+    constexpr u8 k_across[k_places] = {2, 2, 2, 1, 0, 0, 0, 1}, k_down[k_places] = {0, 1, 2, 2, 2, 1, 0, 0}; // from the corner where the sign has it
+    const f32 x = std::round((wide - piece) * 0.5f * k_across[w.step]), y = std::round((tall - piece) * 0.5f * k_down[w.step]);
+    const auto put = [&](f32 x0, f32 y0, f32 x1, f32 y1, ui::Color color) {
+        if (x1 <= x0 || y1 <= y0) return;
+        const f32 lean = (tall - y1) * ui::k_slant;
+        gfx::draw_skew(list, ui::Rect{left + x0 + lean, top + y0, left + x1 + lean, top + y1}, (y1 - y0) * ui::k_slant, color);
+    };
+    const ui::Rect hole{x - gap, y - gap, x + piece + gap, y + piece + gap};
+    const ui::Color faint = gfx::fade(w.lit, 0.42f);
+    const ui::Rect sides[4] = {{0, 0, wide, bar}, {0, tall - bar, wide, tall}, {0, bar, bar, tall - bar}, {wide - bar, bar, wide, tall - bar}};
+    for (const ui::Rect& s : sides) { // of each, what is not in the hole: before it, and after
+        const bool lies = gfx::rect_w(s) > gfx::rect_h(s), met = s.x0 < hole.x1 && s.x1 > hole.x0 && s.y0 < hole.y1 && s.y1 > hole.y0;
+        if (!met) put(s.x0, s.y0, s.x1, s.y1, faint);
+        else if (lies) put(s.x0, s.y0, hole.x0, s.y1, faint), put(hole.x1, s.y0, s.x1, s.y1, faint);
+        else put(s.x0, s.y0, s.x1, hole.y0, faint), put(s.x0, hole.y1, s.x1, s.y1, faint);
     }
+    put(x, y, x + piece, y + piece, w.lit);
 }
 
 struct Kind {
@@ -241,14 +257,14 @@ void opens_sign(ui::Color color) {
     }, kept, 0, "opens");
 }
 
-void working_sign(ui::Color lit) { // four times a second, and not at every frame of the screen
+void working_sign(ui::Color lit) { // eight times a second, and not at every frame of the screen
     Working* w = static_cast<Working*>(ui::frame_alloc(sizeof(Working), alignof(Working)));
-    *w = {app::capturing() ? 0 : static_cast<u32>(static_cast<u64>(ui::now() * 4.0) % 3), lit};
+    *w = {app::capturing() ? 0 : static_cast<u32>(static_cast<u64>(ui::now() * k_places) % k_places), lit};
     ui::Style place;
-    place.w = ui::px(15);
-    place.h = ui::px(11);
+    place.w = ui::px(16);
+    place.h = ui::px(12);
     ui::canvas(place, paint_working, w, 0, "working");
-    ui::request_frame_in(0.25f);
+    ui::request_frame_in(1.0f / k_places);
 }
 
 void live_sign(ui::Color lit) { // as often as the one above

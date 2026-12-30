@@ -951,7 +951,8 @@ if ($Round -eq 'again') {
         Press 'dev'
         Press 'Salva'
         Step 'a found one is written in the file' (Holds $list 'npm run dev')
-        $after = Get-Content $list -Raw | ConvertFrom-Json
+        $after = $null
+        for ($i = 0; $i -lt 40 -and -not $after; ++$i) { try { $after = [IO.File]::ReadAllText($list) | ConvertFrom-Json } catch { Start-Sleep -Milliseconds 50 } } # while it is replaced, for an instant it is not there
         Step 'and nothing else in it has changed' ($after.'di un altro' -and $after.configurations.Count -eq 5 -and $after.configurations[0].icon -eq 'a' -and $after.configurations[2].cwd -eq 'src')
     } catch { if ("$_" -ne 'stop') { "$_"; ++$failed } }
     [void]$p.CloseMainWindow()

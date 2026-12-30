@@ -856,7 +856,7 @@ void repo_tab(u32 index, f32 room, bool in_words) {
         ui::end();
     }
     if (waiting) waiting_plate(waiting, in_words);
-    else if (working) working_sign(t.text);
+    else if (working) working_sign(repo_color(r.color));
     ui::end();
     ui::tooltip(r.folder);
     if (ui::begin_context_menu("menu")) {
