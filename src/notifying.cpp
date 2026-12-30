@@ -97,8 +97,9 @@ void tell_of_chat(Model* m, u32 repo, u32 place) {
     const Str name = chat_name(chat), where = m->count > 1 ? push_strf(scratch.arena, "%s \xC2\xB7 ", r.name) : Str();
     const Talk* const talk = chat_talk(chat);
     Words words;
-    words.title = push_strf(scratch.arena, "%s%s %s", where, name, news == Notice::Waits ? "ti aspetta" : "ha finito");
-    words.text = news == Notice::Waits ? chat_question(chat) : talk ? Str(talk->asked) : Str();
+    const bool tells = chat_tells(chat);
+    words.title = push_strf(scratch.arena, "%s%s %s", where, name, news == Notice::Waits ? "ti aspetta" : tells && chat.tells.is == Tells::Failed ? "si \xC3\xA8 fermato" : "ha finito");
+    words.text = tells ? Str(chat.tells.words) : news == Notice::Waits ? chat_question(chat) : talk ? Str(talk->asked) : Str();
     words.go = "Vai alla chat";
     if (deliver(*m, news, slot + 1, words, &t.toast, away_window(slot))) t.out = true;
 }

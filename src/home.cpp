@@ -9,6 +9,9 @@ namespace {
 enum class Group : u8 { Waits, Works, Done, New, Asleep, Count };
 constexpr const char* k_group_names[] = {"Ti aspettano", "Lavorano", "Hanno finito", "Da cominciare", "Riprendono quando le guardi"};
 
+// The chats, and the terminals in which a program says how it is.
+bool is_told(const Chat& chat) { return chat.claude || (chat_tells(chat) && !chat.ended); }
+
 Group group_of(const Chat& chat) {
     if (chat_waits(chat)) return Group::Waits; // also one that is asleep, if it had asked something
     if (!chat.terminal || chat.ended) return Group::Asleep;
@@ -18,6 +21,7 @@ Group group_of(const Chat& chat) {
 // What there is to know of it, in a line.
 Str come_to(const Repo& r, const Chat& chat, const Talk& talk, Group group) {
     if (const Str question = chat_question(chat); question.len) return question;
+    if (chat_tells(chat) && group != Group::Works) return chat.tells.words[0] ? Str(chat.tells.words) : chat.tells.is == Tells::Done ? Str("Ha finito") : Str("Non sta facendo niente");
     char inside[sizeof(talk.wants)];
     const Str wants = path_inside(r.folder, talk.wants, inside, sizeof(inside)) ? ui::frame_str(inside) : Str(talk.wants); // a file: the row says already of which repository
     if (group == Group::Waits && chat.doing == Doing::Asking) {
@@ -28,8 +32,9 @@ Str come_to(const Repo& r, const Chat& chat, const Talk& talk, Group group) {
     if (const Running* busy = chat_busy(chat)) {
         char time[40];
         time_for(busy->since, time);
-        char text[sizeof(busy->what) + 48];
-        format(text, sizeof(text), "%s \xC2\xB7 %s", busy->what, time);
+        char text[sizeof(busy->what) + 64], far[16] = "";
+        if (chat_tells(chat) && chat.tells.progress >= 0) format(far, sizeof(far), " \xC2\xB7 %d%%", chat.tells.progress);
+        format(text, sizeof(text), "%s%s \xC2\xB7 %s", busy->what, far, time);
         return ui::frame_str(text);
     }
     if (talk.stopped) return "Interrotta a met\xC3\xA0";
@@ -115,7 +120,8 @@ void one_chat(const Repo& r, const Chat& chat, Group group, f32 width, bool* go)
         top.w = ui::grow();
         ui::begin(top, 0, "line");
         if (group == Group::Works) working_sign(repo_color(r.color));
-        else if (group == Group::Done && talk.ended) ui::icon(talk.stopped || talk.failed ? ui::Icon::Close : ui::Icon::Check, t.text_muted, 14);
+        else if (group == Group::Done && (talk.ended || chat.tells.is == Tells::Done || chat.tells.is == Tells::Failed))
+            ui::icon(talk.stopped || talk.failed || chat.tells.is == Tells::Failed ? ui::Icon::Close : ui::Icon::Check, t.text_muted, 14);
         ui::TextStyle said;
         said.ellipsis = true;
         said.size = 14;
@@ -163,7 +169,7 @@ void one_chat(const Repo& r, const Chat& chat, Group group, f32 width, bool* go)
             works_sign(talk.trials, false);
         }
         char time[40];
-        time_ago(talk.when, time);
+        time_ago(!chat_tells(chat) ? talk.when : group == Group::Works ? 0 : chat.tells.when, time); // (since when it works is in the line)
         ui::Style last;
         last.w = ui::px(76);
         last.cross = ui::Align::End;
@@ -175,7 +181,7 @@ void one_chat(const Repo& r, const Chat& chat, Group group, f32 width, bool* go)
             place.w = ui::px(82);
             place.cross = ui::Align::End;
             ui::begin(place, 0, "place");
-            if (group == Group::Waits && ui::button("Rispondi", ui::ButtonKind::Primary)) *go = true;
+            if (group == Group::Waits && ui::button(chat_tells(chat) && chat.tells.is != Tells::Waits ? "Vai" : "Rispondi", ui::ButtonKind::Primary)) *go = true;
             ui::end();
         }
     }
@@ -188,11 +194,12 @@ void one_chat(const Repo& r, const Chat& chat, Group group, f32 width, bool* go)
 } // namespace
 
 Str chat_line(const Repo& r, const Chat& chat) {
+    static const Talk none;
     const Talk* const talk = chat_talk(chat);
     const Group group = group_of(chat);
-    if (!talk) return chat_question(chat);
-    const Str line = come_to(r, chat, *talk, group);
-    return line.len ? line : group == Group::Works ? Str("Lavora") : Str(talk->asked);
+    if (!talk && !chat_tells(chat)) return chat_question(chat);
+    const Str line = come_to(r, chat, talk ? *talk : none, group);
+    return line.len ? line : group == Group::Works ? Str("Lavora") : talk ? Str(talk->asked) : Str();
 }
 
 HomeSignal home(Model* m, f32 width) {
@@ -220,7 +227,7 @@ HomeSignal home(Model* m, f32 width) {
         for (u32 r = 0; r < m->count; ++r)
             for (u32 c = 0; c < m->repos[r].count; ++c) {
                 const Chat& chat = chat_at(m, r, c);
-                count += chat.claude && group_of(chat) == static_cast<Group>(g) ? 1 : 0;
+                count += is_told(chat) && group_of(chat) == static_cast<Group>(g) ? 1 : 0;
             }
         if (!count) continue;
         any = true;
@@ -236,7 +243,7 @@ HomeSignal home(Model* m, f32 width) {
         for (u32 r = 0; r < m->count; ++r)
             for (u32 c = 0; c < m->repos[r].count; ++c) {
                 const Chat& chat = chat_at(m, r, c);
-                if (!chat.claude || group_of(chat) != static_cast<Group>(g)) continue;
+                if (!is_told(chat) || group_of(chat) != static_cast<Group>(g)) continue;
                 ui::push_id(m->repos[r].chats[c] + 1);
                 bool go = false;
                 one_chat(m->repos[r], chat, static_cast<Group>(g), wide, &go);

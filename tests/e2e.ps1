@@ -5,12 +5,12 @@
 #
 # In debug, where the assertions are: a text given a number it does not use shows only there.
 #
-#     ./tests/e2e.ps1 [-Config release] [-Round again|arranges|commits|falls|files|git|helpers|html|indents|leaves|names|notices|pictures|reads|remembers|returns|runs|shelf|shells|sites|terminal|touches|tries|waits|writes]
-param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'colours', 'commits', 'falls', 'files', 'git', 'helpers', 'html', 'indents', 'keys', 'leaves', 'names', 'notices', 'pages', 'pictures', 'reads', 'remembers', 'returns', 'runs', 'shelf', 'shells', 'sites', 'terminal', 'touches', 'tries', 'waits', 'writes')][string]$Round = '')
+#     ./tests/e2e.ps1 [-Config release] [-Round again|arranges|commits|falls|files|git|helpers|html|indents|leaves|names|notices|pictures|reads|remembers|returns|runs|shelf|shells|sites|tells|terminal|touches|tries|waits|writes]
+param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'colours', 'commits', 'falls', 'files', 'git', 'helpers', 'html', 'indents', 'keys', 'leaves', 'names', 'notices', 'pages', 'pictures', 'reads', 'remembers', 'returns', 'runs', 'shelf', 'shells', 'sites', 'tells', 'terminal', 'touches', 'tries', 'waits', 'writes')][string]$Round = '')
 $ErrorActionPreference = 'Stop'
 if (-not $Round) {
     $me = $PSCommandPath
-    $rounds = 'again', 'arranges', 'colours', 'commits', 'falls', 'files', 'git', 'helpers', 'html', 'indents', 'keys', 'leaves', 'names', 'notices', 'pages', 'pictures', 'reads', 'remembers', 'returns', 'runs', 'shelf', 'shells', 'sites', 'terminal', 'touches', 'tries', 'waits', 'writes'
+    $rounds = 'again', 'arranges', 'colours', 'commits', 'falls', 'files', 'git', 'helpers', 'html', 'indents', 'keys', 'leaves', 'names', 'notices', 'pages', 'pictures', 'reads', 'remembers', 'returns', 'runs', 'shelf', 'shells', 'sites', 'tells', 'terminal', 'touches', 'tries', 'waits', 'writes'
     $results = $rounds | ForEach-Object -ThrottleLimit 10 -Parallel {
         $said = & (Get-Process -Id $PID).Path -NoProfile -File $using:me -Config $using:Config -Round $_ 2>&1 | Out-String
         [pscustomobject]@{ Round = $_; Said = $said; Code = $LASTEXITCODE }
@@ -1120,6 +1120,63 @@ if ($Round -eq 'again') {
     Run @('--wait', '900', '--key', 'Ctrl+Comma', '--wait', '200', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--wait', '1500', '--click', '711,240', '--click', '883,277', '--click', '895,549', '--wait', '600') 'the page' 2 -lookFor 'Una chat ti aspetta: In Orbit'
     Check 'the page has them all' ($tree -match 'checkbox "Una chat ti aspetta: In Orbit"' -and $tree -match 'checkbox "Un Run non . riuscito: Suono"')
     Check 'what is chosen is kept' ((Session) -match '(?m)^notice waits -ws$' -and (Session) -match '(?m)^notice done hws$' -and (Session) -notmatch '(?m)^quiet ')
+} elseif ($Round -eq 'tells') {
+    # An agent that is not Claude Code, in a terminal: how it is goes through the console of Windows, and is told as that of a chat.
+    . "$PSScriptRoot\hands-on-window.ps1"
+    $steps = "$work\steps"
+    $null = New-Item -ItemType Directory -Force $steps
+    $agent = "powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $PSScriptRoot\fake-agent.ps1 $steps"
+    function Begin([string]$claude, [string[]]$actions) {
+        $start = [Diagnostics.ProcessStartInfo]::new($exe)
+        foreach ($a in @('--background', '--play', '--size', '1200x700', '--scale', '1', '--claude', $claude, '--data', "$work\data", '--wait', '600') + $actions + @('--wait', '90000')) { $start.ArgumentList.Add($a) }
+        $start.UseShellExecute = $false
+        $start.RedirectStandardError = $true
+        $start.Environment['CLAUDE_CONFIG_DIR'] = "$work\config"
+        $script:p = [Diagnostics.Process]::Start($start)
+        $script:heard = $p.StandardError.ReadToEndAsync()
+    }
+    function Ends {
+        [void]$p.CloseMainWindow()
+        Check 'it ends well' ($p.WaitForExit(8000) -and $p.ExitCode -eq 0)
+        if (-not $p.HasExited) { $p.Kill() }
+        $script:log = $heard.Result
+    }
+    function Step([string]$name) { $null = New-Item -ItemType File "$steps\$name" }
+    function Says([string]$what, [bool]$ok) { Check $what $ok; if (-not $ok) { $last; throw 'stop' } }
+    function Title { $p.Refresh(); $p.MainWindowTitle }
+    "repo $work\Misure`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
+    Begin $fake @('--key', 'Ctrl+Shift+T', '--wait', '5000', '--type', $agent, '--key', 'Enter')
+    try {
+        Says 'one that works says it to its terminal, and the name of that has it' (Reads 'tab "powershell, lavora"' 25)
+        Says 'after a moment, also what it is at and how far' (Reads 'text "Conta le misure"[\s\S]{0,200}text "20%"' 10)
+        Step 'asks'
+        Says 'one that asks waits for the user' (Reads 'tab "powershell, ti aspetta"' 6)
+        Says 'as a chat does, on the taskbar too' ((Title) -eq 'Una chat ti aspetta - Orbit 2')
+        PressOn select 'Tutte le chat'
+        Says 'it is among the chats, with what it wants' (Reads 'listitem "powershell, Misure: Chiede il permesso: git push"' 6)
+        Step 'goes'
+        Says 'it goes on' (Reads 'Lavorano[\s\S]*listitem "powershell, Misure' 6)
+        Step 'done'
+        Says 'that it is done waits to be seen, with what it has come to' (Reads 'Ti aspettano[\s\S]*listitem "powershell, Misure: 48 misure contate"' 6)
+        Step 'again'
+        Says 'and it works again' (Reads 'Lavorano[\s\S]*listitem "powershell, Misure' 6)
+        Step 'falls'
+        Says 'one that has fallen while it worked works no more' (Reads 'text "Nessuna chat"' 8)
+        Says 'and nobody waits' ((Title) -notmatch 'aspetta')
+    } catch { if ("$_" -ne 'stop') { "$_"; ++$failed } }
+    Ends
+    # A chat of which there is no file that says what it is doing: then what it says to its terminal counts.
+    Remove-Item "$steps\*"
+    "repo $work\Misure`nchat $([guid]::NewGuid()) Prova del titolo`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
+    Begin $agent @()
+    try {
+        Says 'a chat without its file works all the same' (Reads 'tab "Nuova chat, lavora"' 15)
+        Step 'asks'
+        Says 'and waits' (Reads 'tab "Nuova chat, ti aspetta"' 6)
+        'goes', 'done', 'again', 'falls' | ForEach-Object { Step $_ }
+        Says 'and ends' (Reads 'tab "Nuova chat, finita"' 8)
+    } catch { if ("$_" -ne 'stop') { "$_"; ++$failed } }
+    Ends
 } elseif ($Round -eq 'terminal') {
     "repo $work\Misure`nchat $([guid]::NewGuid()) Prova del titolo`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
     function Typed { if (Test-Path "$work\config\typed.txt") { [IO.File]::ReadAllText("$work\config\typed.txt") } else { '' } }

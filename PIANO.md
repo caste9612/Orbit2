@@ -60,7 +60,7 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | 8f | Una chat fuori dalla finestra: intera, o una riga di 330×58 che dice che cosa fa e se ti aspetta; un clic la riapre, chiuderla la rimette al suo posto e non la ferma mai (0.33.0) | ◐ fatto, da provare con l'utente |
 | 9 | Lo **Shelf**, e i nomi in inglese (0.34.0): qui sotto, in «Explorer e file» | ◐ fatto, da provare con l'utente |
 | 10 | **La tavola 51** (0.36.0): le sezioni staccate, la chat da leggere, la casella, il cursore; e una chat staccata che torna trascinandone la finestra | ◐ fatto, da provare con l'utente: il trascinamento con un mouse vero e il cursore in movimento non li ha ancora visti nessuno |
-| 11 | **Il terminal, tavola 52** (scelte del 30 dicembre): lo stato di chi ci gira dentro per ogni agente e non solo per Claude, con lo standard OSC 7501; poi, nei terminal e non nelle chat, ogni comando un blocco (esito, durata, il comando in cima mentre si scorre, copiare solo l'uscita), con OSC 133 | ☐ il motore è da fare in Celere, poi si collega qui |
+| 11 | **Il terminal, tavola 52** (scelte del 30 dicembre): lo stato di chi ci gira dentro per ogni agente e non solo per Claude, con lo standard OSC 7501; poi, nei terminal e non nelle chat, ogni comando un blocco (esito, durata, il comando in cima mentre si scorre, copiare solo l'uscita), con OSC 133 | ◐ lo stato è fatto (0.37.0), da provare con l'utente e con un agente vero; i blocchi arrivano con Celere 0.144.0; aspetto scelto il 30 dicembre (tavola 53): una fascia più chiara dietro la riga del comando, nessun segno per chi è andato bene, la durata solo da due secondi in su |
 
 **Scartato, sulla tavola 52:** tenere accese le chat a finestra chiusa. Chiudendo Orbit si fermano, e riaprendo si riprendono, come oggi. **Un programma
 separato** che sia solo un terminal, in un repository suo come Stilo, nasce dopo la voce 11; il motore resta in Celere.
@@ -133,6 +133,18 @@ E la fine del turno, letta nella conversazione:
 
 Non è un'interfaccia dichiarata da Claude Code: se cambia, le chat restano e lo stato sparisce. Il significato di `shell` è
 dedotto da ciò che si vede, non da un documento.
+
+**Gli altri agenti** (0.37.0). Un programma che gira in un terminal può dire di sé come sta con il *Program Status Protocol* (OSC 7501): lavora e a che
+punto è, aspetta e che cosa vuole, ha finito, è andata male. Lo legge Celere, attraverso la console di Windows; `telling.*` lo riduce a una cosa sola, la più
+urgente, e da lì in poi è una chat come le altre.
+
+| | |
+|---|---|
+| Più cose insieme | Prima chi ti aspetta, poi chi non è riuscito e non l'hai visto, poi chi lavora, poi chi ha finito. Una parte che finisce mentre il resto lavora non ti chiama |
+| Claude | Vale il suo file, che dice di più. Ciò che dice al terminal serve se il file non c'è o non si capisce più, e per un Claude in WSL, il cui file è altrove |
+| Chi cade mentre lavora | Non tutte le shell dicono di essere tornate al prompt: quando il programma non c'è più, non lavora più |
+| Chi lavora e non dice altro | Non blocca i gesti di git, come fa una chat: un server di sviluppo lavorerebbe per sempre |
+| Provato | Con un agente finto (`tests/fake-agent.ps1`), attraverso la console vera. Con Codex, Copilot e Claude veri no |
 
 ## Come fa a sapere quali file tocca
 
@@ -463,6 +475,8 @@ Lo **Shelf** (0.34.0), in fondo ai File: ciò a cui non si lavora.
 | La finestra di una chat che torna al suo posto lasciandola sulla barra con i nomi; un'icona per Dock | 0.140.0: `app::dragged_window`, `ui::Icon::Dock` |
 | Un cursore suo: forma, colore, lampeggio, scia; quello di un terminal; la casella di una chat senza una cornice in più | 0.141.0: `ui::set_caret_look`, `TerminalDesc::caret`, `AreaDesc::bare` e `size` |
 | Gli angoli tondi delle sezioni, ritagliati e non più coperti da una cornice (0.36.2) | 0.142.1: `Style::clip` con `radius` |
+| Che cosa dice di sé chi gira in un terminal, per ogni agente (0.37.0) | 0.143.0: `term/status.h`, `term::terminal_statuses` |
+| Il percorso del PC che lo ha costruito non resta scritto nel programma | 0.143.0 |
 | Le mani a caso anche nelle altre finestre | 0.130.0: la riga `window N` nel file di `--hands` |
 
 ## Limiti di oggi

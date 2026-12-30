@@ -1026,6 +1026,7 @@ bool chat_at_work(const Chat& chat, bool in_tabs) {
     words.color = ui::theme().text;
     words.ellipsis = true;
     ui::text(busy->what, words);
+    if (chat_tells(chat) && chat.tells.progress >= 0) ui::textf(ui::status_style(), "%d%%", chat.tells.progress);
     ui::text(ui::frame_str(time), ui::status_style());
     if (others) ui::textf(ui::status_style(), "+%u", others);
     ui::end();
@@ -1033,7 +1034,8 @@ bool chat_at_work(const Chat& chat, bool in_tabs) {
 }
 
 void close_chat(u32 slot) {
-    if (chat_works(g.model.chats[slot]) || chat_runs(g.model.chats[slot], g.running, sizeof(g.running))) {
+    const Chat& chat = g.model.chats[slot];
+    if (chat.claude ? chat_works(chat) : chat_runs(chat, g.running, sizeof(g.running))) {
         ask(State::Ask::CloseChat, slot);
         return;
     }
@@ -1095,8 +1097,8 @@ f32 chat_tabs(Repo* r, f32 width, bool alone) {
         all = 0;
         for (u32 i = 0; i < r->count; ++i) {
             const Chat& chat = g.model.chats[r->chats[i]];
-            const f32 beside = chat.ended ? 8 + ui::measure_text("finita", ui::status_style()).width / k : chat_waits(chat) ? (in_words ? 70.0f : 15.0f) : chat_works(chat) ? 24.0f : chat.claude ? 0.0f : 22.0f;
-            const f32 sign = chat.away.is ? 24.0f : 0.0f;
+            const f32 beside = chat.ended ? 8 + ui::measure_text("finita", ui::status_style()).width / k : chat_waits(chat) ? (in_words ? 70.0f : 15.0f) : chat_works(chat) ? 24.0f : 0.0f;
+            const f32 sign = (chat.away.is ? 24.0f : 0.0f) + (chat.claude ? 0.0f : 22.0f);
             wants[i] = std::ceil(clamp(ui::measure_text(chat_name(chat)).width / k, in_field && g.renaming == r->chats[i] ? 200.0f : 30.0f, 260.0f) + beside + sign) + k_chat_pad * 2 + 1;
             all += wants[i];
         }
@@ -1962,7 +1964,7 @@ void empty_page(Str words, const ui::Command& what, const ui::Command* or_else =
 
 u32 how_many_work() {
     u32 working = 0;
-    for (const Chat& chat : g.model.chats) working += chat.used && chat_works(chat) ? 1 : 0;
+    for (const Chat& chat : g.model.chats) working += chat.used && chat.claude && chat_works(chat) ? 1 : 0; // (what is in the others is counted with the programs)
     return working;
 }
 

@@ -168,10 +168,22 @@ void conversation_update(Conversation* c, bool follow) {
 
 std::atomic<bool> g_wrote[k_most_chats]; // the terminal of that place has written since it was looked at
 
+// The programs in it say something else of themselves. (Those of Claude Code are the same things as in its file, that says more.)
+void hear_programs(Chat* chat) {
+    Scratch scratch;
+    telling_read(&chat->tells, term::terminal_statuses(chat->terminal, scratch.arena), !chat->unseen || chat->noted, time_now());
+    app::request_frame();
+    if (chat->noted) return;
+    const Tells is = chat->tells.is;
+    chat->doing = is == Tells::Waits ? Doing::Asking : is == Tells::Works ? Doing::Working : is == Tells::Nothing ? Doing::Unknown : Doing::Resting;
+    chat->unseen = chat->tells.news;
+}
+
 // What a shell ran by hand has ended: it is a shell again.
 void shell_again(Model* m, Chat* chat) {
     conversation_end(chat);
-    chat->claude = chat->by_hand = chat->talked = chat->reads = chat->unseen = false;
+    chat->claude = chat->by_hand = chat->talked = chat->reads = chat->unseen = chat->noted = false;
+    chat->tells.is = Tells::Nothing;
     chat->session[0] = chat->name[0] = chat->asks[0] = chat->folder[0] = 0;
     chat->heard = 0;
     chat->enter_at = 0;
@@ -208,7 +220,12 @@ void look_at_shell(Model* m, Chat* chat, std::atomic<bool>* wrote) {
     char name[sizeof(chat->passing)];
     u32 process = 0;
     term::terminal_running(chat->terminal, name, sizeof(name), &process);
+    const bool ended = chat->process && !process;
     if (process != chat->process) look_for_claude(m, chat, process);
+    if (ended && chat->tells.is != Tells::Nothing) {
+        telling_program_ended(&chat->tells);
+        hear_programs(chat);
+    }
     if (!str_eq(name, chat->passing)) {
         format(chat->passing, sizeof(chat->passing), "%s", name);
         chat->passing_since = now;
@@ -230,7 +247,8 @@ void forget_program(Chat* chat) {
     chat->terminal = nullptr;
     chat->watch = 0;
     chat->read_asked = chat->read_going = false;
-    chat->ended = chat->unseen = false;
+    chat->ended = chat->unseen = chat->noted = false;
+    chat->tells = Telling{};
     chat->running[0] = chat->passing[0] = 0;
     chat->looked_at = 0;
     chat->by_hand = false;
@@ -255,7 +273,10 @@ void take_note(Model* m, Chat* chat) {
     }
     if (chat->doing == Doing::Working && note.doing != Doing::Working) chat->unseen = true;
     if (note.doing == Doing::Working) chat->unseen = false;
-    if (note.doing != Doing::Unknown) chat->doing = note.doing;
+    if (note.doing != Doing::Unknown) {
+        chat->doing = note.doing;
+        chat->noted = true;
+    }
     if (chat->conversation) chat->conversation->asked = true; // also where it is not watched
     if (!str_eq(chat->session, note.session)) { // cleared, or another one resumed from inside
         format(chat->session, sizeof(chat->session), "%s", note.session);
@@ -589,6 +610,7 @@ void model_update(Model* m) {
                 ui::request_frame_in(static_cast<f32>(chat.enter_at - ui::now()));
             }
         }
+        if (!chat.ended && term::terminal_take_status_change(chat.terminal)) hear_programs(&chat);
         if (!chat.ended && term::terminal_ended(chat.terminal, &chat.exit_code)) {
             chat.ended = true;
             chat.unseen = false;
@@ -974,8 +996,16 @@ const Running* chat_busy(const Chat& c, u32* others) {
     constexpr i64 k_a_moment = 4; // seconds
     const Talk* const talk = chat_talk(c);
     if (others) *others = 0;
-    if (!talk || !chat_works(c)) return nullptr;
+    if (!chat_works(c)) return nullptr;
     const i64 now = time_now();
+    if (chat_tells(c)) {
+        const Running& at = c.tells.at;
+        ui::request_frame_in(now - at.since < 60 ? 1.0f : 10.0f);
+        if (!at.what[0] || now - at.since < k_a_moment) return nullptr;
+        if (others) *others = c.tells.others;
+        return &at;
+    }
+    if (!talk) return nullptr;
     const Running* best = nullptr;
     u32 lasting = 0;
     for (u32 i = 0; i < talk->running_count; ++i) {
@@ -991,6 +1021,14 @@ const Running* chat_busy(const Chat& c, u32* others) {
     if (best) ui::request_frame_in(now - best->since < 60 ? 1.0f : 10.0f); // its time
     if (others && lasting) *others = lasting - 1;
     return best;
+}
+
+void chat_tells_invent(Chat* chat, Str sequences, i64 ago) {
+    term::terminal_feed(chat->terminal, sequences);
+    if (!term::terminal_take_status_change(chat->terminal)) return;
+    hear_programs(chat);
+    chat->tells.when -= ago;
+    chat->tells.at.since -= ago;
 }
 
 void chat_talk_invent(Chat* chat, Str lines) {

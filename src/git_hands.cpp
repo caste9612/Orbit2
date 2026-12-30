@@ -95,7 +95,7 @@ void at_head(Way* w, Str hash) {
 
 bool chats_busy(const Model& m, const Repo& r) { // what would change under the hands of one that is writing
     for (u32 i = 0; i < r.count; ++i)
-        if (chat_works(m.chats[r.chats[i]])) {
+        if (m.chats[r.chats[i]].claude && chat_works(m.chats[r.chats[i]])) { // (a program that serves a site works for ever)
             char text[260];
             format(text, sizeof(text), "\xC2\xAB%s\xC2\xBB sta lavorando: aspetta che finisca", chat_name(m.chats[r.chats[i]]));
             ui::toast(text, ui::TagKind::Neutral, 6);

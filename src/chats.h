@@ -11,6 +11,7 @@
 #include "session.h"
 #include "sheets.h"
 #include "talk.h"
+#include "telling.h"
 
 namespace orbit {
 
@@ -42,6 +43,8 @@ struct Chat {
     bool unseen = false; // its turn ended, and nobody has looked at it since
     u32 heard = 0;       // the question that needs no answer, as the user has said: question_key
     char asks[400] = ""; // what chat_question last answered: kept, for when it is asleep
+    Telling tells;       // what the programs in its terminal say of themselves...
+    bool noted = false;  // ...that counts for nothing once Claude Code has said in its own file what it is doing
 
     // A shell: the program it is running. One that only passes by, as those that make the prompt, is not told.
     char running[64] = "", passing[64] = ""; // the one that is told, and the one there is
@@ -166,6 +169,8 @@ void chat_talk_invent(Chat* chat, Str lines); // for a picture
 Str chat_question(const Chat& chat);
 void chat_question_heard(Model* m, Chat* chat); // it needs no answer
 bool chat_waits(const Chat& chat); // for the user
+inline bool chat_tells(const Chat& c) { return !c.noted && c.tells.is != Tells::Nothing; } // it is known by Chat::tells
+void chat_tells_invent(Chat* chat, Str sequences, i64 ago); // for a picture: it has been so for that many seconds
 Sheets* repo_sheets(Model* m, Repo* r);  // made, if they were not there
 void repo_show_file(Model* m, Repo* r, Str path, i32 line, bool stays, Stretch piece = {}); // beside the chats: sheet_open
 void repo_show_site(Model* m, Repo* r, Str address);

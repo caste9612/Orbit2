@@ -45,6 +45,26 @@ void feed_long(term::Terminal* t, u32 up_to = 126) {
     term::terminal_feed(t, "\r\n\x1b[32m48 test passati\x1b[0m in 2,1 s\r\n\x1b[34mLedge\x1b[0m \x1b[35mmain\x1b[0m \x1b[32m\xE2\x9D\xAF\x1b[0m \x1b[?25h");
 }
 
+// Terminals in which other agents work: each says how it is in its own way of drawing, and to the terminal with a status.
+struct AnAgent {
+    const char* running;
+    const char* screen;
+    const char* says;
+    i64 ago;
+};
+constexpr AnAgent k_agents[] = {
+    {"codex",
+     "\x1b[34mLedge\x1b[0m \x1b[35mmain\x1b[0m \x1b[32m\xE2\x9D\xAF\x1b[0m codex\r\n\r\n\x1b[48;5;237m \xE2\x80\xBA Riscrivi le prove del tema, una per colore. \x1b[0m\r\n\r\n"
+     "\x1b[2m\xE2\x80\xA2\x1b[0m Letti \x1b[36mtests/test_tema.cpp\x1b[0m e \x1b[36msrc/tema.cpp\x1b[0m\r\n\x1b[2m\xE2\x80\xA2\x1b[0m Scritte 9 prove su 14\r\n\r\n\x1b[1m\xE2\x80\xA2 Riscrive le prove del tema\x1b[0m \x1b[2m(3m 14s)\x1b[0m\r\n",
+     "\x1b]7501;state=working:app=codex:progress=64:msg=UmlzY3JpdmUgbGUgcHJvdmUgZGVsIHRlbWE=\x1b\\", 194},
+    {"copilot",
+     "\x1b[34mLedge\x1b[0m \x1b[35mmain\x1b[0m \x1b[32m\xE2\x9D\xAF\x1b[0m copilot\r\n\r\n\x1b[36m>\x1b[0m Manda il lavoro di oggi\r\n\r\n\x1b[32m\xE2\x97\x8F\x1b[0m Due commit pronti su main.\r\n\r\n"
+     "\x1b[33m Eseguire questo comando?\x1b[0m\r\n   git push origin main\r\n\r\n \x1b[36m\xE2\x9D\xAF 1. S\xC3\xAC\x1b[0m\r\n   2. No\r\n",
+     "\x1b]7501;state=blocked:kind=permission:app=copilot:msg=Z2l0IHB1c2ggb3JpZ2luIG1haW4=\x1b\\", 40},
+    {"ninja", "\x1b[90m[126/126]\x1b[0m Linking CXX executable stilo.exe\r\n\r\n\x1b[32m48 prove passate\x1b[0m in 2,1 s\r\n", "\x1b]7501;state=done:app=ninja:msg=MTI2IGZpbGUgY29zdHJ1aXRpLCA0OCBwcm92ZSBwYXNzYXRl\x1b\\", 300},
+    {"mappa", "\x1b[90mmappa\x1b[0m legge 104 funzioni\r\n\x1b[31mmanca la chiave della mappa\x1b[0m\r\n", "\x1b]7501;state=error:app=mappa:msg=TWFuY2EgbGEgY2hpYXZlIGRlbGxhIG1hcHBh\x1b\\", 720},
+};
+
 RunEntry an_entry(const char* name, const char* command, const char* folder = "") {
     RunEntry e;
     format(e.name, sizeof(e.name), "%s", name);
@@ -400,7 +420,7 @@ void scene_make(Model* m, Str name) {
     }
     add_chat(m, 0, "Terminal", Doing::Working);
     add_chat(m, 2, "Ricerca nei file", Doing::Resting);
-    const bool all = str_eq(name, "tutte"), days = str_eq(name, "git") || str_eq(name, "commit"), notes = str_eq(name, "appunti"), picture = str_eq(name, "immagine"),
+    const bool all = str_eq(name, "tutte") || str_eq(name, "agenti-tutte"), days = str_eq(name, "git") || str_eq(name, "commit"), notes = str_eq(name, "appunti"), picture = str_eq(name, "immagine"),
                page = str_eq(name, "pagina"), razor = str_eq(name, "razor"), drawing = str_eq(name, "disegno"), html = str_eq(name, "html") || str_eq(name, "indica") || str_eq(name, "ritocca") || str_eq(name, "sito"),
                file = str_eq(name, "file") || str_eq(name, "scontro") || picture || page || razor || drawing || html, many = str_eq(name, "tanti"), runs = str_eq(name, "esegue"), tried = str_eq(name, "prove"), reads = str_eq(name, "leggi");
     if (str_eq(name, "copia")) { // what was open could not be read
@@ -458,6 +478,17 @@ void scene_make(Model* m, Str name) {
             Chat& chat = add_chat(m, 1, its, Doing::Unknown);
             term::terminal_destroy(chat.terminal);
             chat.terminal = nullptr;
+        }
+    } else if (str_begins(name, "agenti")) {
+        add_chat(m, 1, "Tema chiaro", Doing::Working);
+        for (u32 i = 0; i < CELERE_ARRAY_COUNT(k_agents); ++i) {
+            const AnAgent& a = k_agents[i];
+            Chat& shell = add_chat(m, i < 2 ? 1 : i == 2 ? 2 : 0, "", Doing::Unknown);
+            shell.claude = false;
+            format(shell.running, sizeof(shell.running), "%s", a.running);
+            term::terminal_feed(shell.terminal, "\x1b[?25l\x1b[H\x1b[2J");
+            term::terminal_feed(shell.terminal, a.screen);
+            chat_tells_invent(&shell, a.says, a.ago);
         }
     } else if (str_eq(name, "aspetta") || str_eq(name, "copia") || str_begins(name, "fuori") || all) {
         add_chat(m, 1, "Tema chiaro", Doing::Working);

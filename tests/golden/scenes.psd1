@@ -21,6 +21,8 @@
     @{ Name = 'file-nel-testo'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--mouse', '409,286') } # under the pointer: a click opens it
     @{ Name = 'terminale-su'; Args = @('--scene', 'lungo', '--size', '1200x700', '--mouse', '500,300', '--wheel', '12') } # one reads what was before: the way back
     @{ Name = 'terminale-gira'; Args = @('--scene', 'gira', '--size', '1200x700') } # it has the name of what it runs
+    @{ Name = 'agenti'; Args = @('--scene', 'agenti', '--size', '1200x700') } # other agents, that say to the terminal how they are
+    @{ Name = 'agenti-tutte'; Args = @('--scene', 'agenti-tutte', '--size', '1200x700') } # and are among the chats
     @{ Name = 'terminale-chiudi'; Args = @('--scene', 'gira', '--size', '1200x700', '--click', '1184,92') } # and that would stop: it asks
     @{ Name = 'terminale-grande'; Args = @('--scene', 'lungo', '--size', '1200x700', '--mouse', '500,300', '--wheel', 'Ctrl+4') }
     @{ Name = 'terminale-incolla'; Args = @('--scene', 'lungo', '--size', '1200x700', '--mouse', '900,300', '--drop', 'C:\Windows\Web\Wallpaper\Windows\img0.jpg') } # a picture let go on a chat: where it is
