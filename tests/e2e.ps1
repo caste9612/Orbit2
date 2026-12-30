@@ -1027,13 +1027,19 @@ if ($Round -eq 'again') {
     # Back to the one it comes with: their own stays, for another time. And what is not a colour does nothing.
     Run ($page + @('--click', '320,222', '--wait', '300', '--key', 'Escape', '--wait', '300')) 'back to the first'
     Check 'the first again, and their own is kept' ((Session) -notmatch '(?m)^theme ' -and (Session) -match '(?m)^colors 0e1320 ')
+    # The cursor of what one writes: one that is ready, then one thing of it.
+    $page = $page + @('--key', 'Ctrl+Tab', '--wait', '200')
+    Run ($page + @('--click', '310,273', '--wait', '300', '--key', 'Escape', '--key', 'Escape', '--wait', '300')) 'another cursor'
+    Check 'it is written' ((Session) -match '(?m)^cursor line repo fade comet medium glides\r?$')
+    Run ($page + @('--click', '580,440', '--wait', '300', '--key', 'Escape', '--key', 'Escape', '--wait', '300')) 'one of their own'
+    Check 'and so is that' ((Session) -match '(?m)^cursor line repo fade comet medium glides warm\r?$' -and (Session) -match '(?m)^own-cursor fade comet medium glides warm\r?$')
 } elseif ($Round -eq 'keys') {
     # The keys of the commands: others are given in the settings, they work from inside a chat, and they are there the next time.
     "repo $work\Misure`nchat $([guid]::NewGuid()) Prova del titolo`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
     function Typed { if (Test-Path "$work\config\typed.txt") { [IO.File]::ReadAllText("$work\config\typed.txt") } else { '' } }
     function Session { [IO.File]::ReadAllText("$work\data\session.txt") }
     $chat = '700,400'
-    $page = @('--wait', '3000', '--click', $chat, '--wait', '200', '--key', 'Ctrl+Comma', '--wait', '200', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--wait', '200')
+    $page = @('--wait', '3000', '--click', $chat, '--wait', '200', '--key', 'Ctrl+Comma', '--wait', '200', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--wait', '200')
     # Found by its keys; those of another command: the two are swapped. Then Escape leaves the next one as it is, and the dialog open.
     Run ($page + @('--key', 'Ctrl+Shift+A', '--wait', '100', '--key', 'Enter', '--wait', '100', '--key', 'Ctrl+Shift+G', '--wait', '1500', '--key', 'Enter', '--wait', '100', '--key', 'Escape', '--wait', '100', '--key', 'Escape', '--wait', '300')) 'two are swapped' 4.6 -lookFor 'era di'
     Check 'it says whose they were' ($tree -match 'Ctrl Maiusc G era di .Git., che ora ha Ctrl Maiusc A')
@@ -1097,7 +1103,7 @@ if ($Round -eq 'again') {
     Check 'in peace nothing is told' ($tree -notmatch 'group "Misure . Prova' -and $tree -match 'button "Non disturbare')
     Check 'and the title still says it' ($titles[-1] -match 'ti aspetta')
     # The page: a click takes one away, and it stays so.
-    Run @('--wait', '900', '--key', 'Ctrl+Comma', '--wait', '200', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--wait', '1500', '--click', '711,240', '--click', '883,277', '--click', '895,549', '--wait', '600') 'the page' 2 -lookFor 'Una chat ti aspetta: In Orbit'
+    Run @('--wait', '900', '--key', 'Ctrl+Comma', '--wait', '200', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--wait', '1500', '--click', '711,240', '--click', '883,277', '--click', '895,549', '--wait', '600') 'the page' 2 -lookFor 'Una chat ti aspetta: In Orbit'
     Check 'the page has them all' ($tree -match 'checkbox "Una chat ti aspetta: In Orbit"' -and $tree -match 'checkbox "Un Run non . riuscito: Suono"')
     Check 'what is chosen is kept' ((Session) -match '(?m)^notice waits -ws$' -and (Session) -match '(?m)^notice done hws$' -and (Session) -notmatch '(?m)^quiet ')
 } elseif ($Round -eq 'terminal') {

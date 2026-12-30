@@ -115,12 +115,14 @@
     @{ Name = 'tema-chiaro-git'; Args = @('--scene', 'git', '--size', '1500x860', '--theme', 'light') }
     @{ Name = 'tema-chiaro-tutte'; Args = @('--scene', 'tutte', '--size', '1200x700', '--theme', 'light') }
     @{ Name = 'tema-chiaro-leggi'; Args = @('--scene', 'leggi', '--size', '1500x900', '--theme', 'light') }
-    @{ Name = 'tasti'; Args = @('--scene', 'lavora', '--size', '1200x700', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab') } # every command with its keys
-    @{ Name = 'tasti-nuovi'; Args = @('--scene', 'lavora', '--size', '1200x700', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--key', 'Down', '--key', 'Enter', '--key', 'Ctrl+C') } # the new ones are waited for; these cannot be
-    @{ Name = 'tasti-scambio'; Args = @('--scene', 'lavora', '--size', '1200x700', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--key', 'Enter', '--key', 'Ctrl+Shift+G', '--key', 'Enter') } # they were of another: swapped. And asked again: the way back
-    @{ Name = 'tasti-cerca'; Args = @('--scene', 'lavora', '--size', '700x420', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Shift+G') } # found by its keys
-    @{ Name = 'avvisi'; Args = @('--scene', 'lavora', '--size', '1200x700', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab') } # what is told, and where
-    @{ Name = 'avvisi-spenti'; Args = @('--scene', 'lavora', '--size', '900x420', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--click', '604,344') } # nothing for an hour: it is in the bar too
+    @{ Name = 'cursore'; Args = @('--scene', 'lavora', '--size', '1200x700', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab') } # the ways that are ready, each thing of them, and a field where to try it
+    @{ Name = 'cursore-mio'; Args = @('--scene', 'lavora', '--size', '900x420', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--click', '440,235') } # another shape, with little room
+    @{ Name = 'tasti'; Args = @('--scene', 'lavora', '--size', '1200x700', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab') } # every command with its keys
+    @{ Name = 'tasti-nuovi'; Args = @('--scene', 'lavora', '--size', '1200x700', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--key', 'Down', '--key', 'Enter', '--key', 'Ctrl+C') } # the new ones are waited for; these cannot be
+    @{ Name = 'tasti-scambio'; Args = @('--scene', 'lavora', '--size', '1200x700', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--key', 'Enter', '--key', 'Ctrl+Shift+G', '--key', 'Enter') } # they were of another: swapped. And asked again: the way back
+    @{ Name = 'tasti-cerca'; Args = @('--scene', 'lavora', '--size', '700x420', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Shift+G') } # found by its keys
+    @{ Name = 'avvisi'; Args = @('--scene', 'lavora', '--size', '1200x700', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab') } # what is told, and where
+    @{ Name = 'avvisi-spenti'; Args = @('--scene', 'lavora', '--size', '900x420', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--click', '604,344') } # nothing for an hour: it is in the bar too
     @{ Name = 'avviso'; Args = @('--scene', 'avviso', '--size', '1200x700', '--wait', '1700') } # a chat of another repository waits
     @{ Name = 'nuova'; Args = @('--scene', 'nuova', '--size', '1200x700', '--click', '868,19') } # a new version, while somebody works
     @{ Name = 'nuova-dopo'; Args = @('--scene', 'nuova-dopo', '--size', '1200x700', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Shift+Tab') } # put off until they have finished

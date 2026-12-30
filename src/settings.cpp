@@ -1,5 +1,6 @@
 #include "settings.h"
 
+#include "cursor_page.h"
 #include "keys_page.h"
 #include "notices_page.h"
 #include "signs.h"
@@ -10,7 +11,7 @@
 namespace orbit {
 namespace {
 
-constexpr const char* k_names[] = {"Font", "Theme", "Shortcuts", "Notifications", "Updates"};
+constexpr const char* k_names[] = {"Font", "Theme", "Cursor", "Shortcuts", "Notifications", "Updates"};
 static_assert(CELERE_ARRAY_COUNT(k_names) == static_cast<u32>(SettingsPage::Count));
 
 struct Settings {
@@ -68,6 +69,7 @@ bool settings_dialog(Model* m, const AtWork& at_work, f32 height) {
         changed = theme_page(&m->look, turned);
         m->look_is_new = m->look_is_new || changed;
         break;
+    case SettingsPage::Cursor: changed = cursor_page(&m->cursor, turned); break;
     case SettingsPage::Keys: changed = keys_page(&m->keys, turned); break;
     case SettingsPage::Notices: changed = notices_page(&m->notices); break;
     default: changed = updating_page(at_work, &m->updates_itself); break;

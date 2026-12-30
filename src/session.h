@@ -49,6 +49,7 @@
 #include "key_choices.h"
 #include "lettering.h"
 #include "notices.h"
+#include "cursors.h"
 #include "palettes.h"
 #include "runs.h"
 
@@ -117,6 +118,7 @@ struct SavedSession {
     NoticeChoices notices;
     KeyChoices keys;
     LookChoice look;
+    CursorChoice cursor;
 };
 Str session_write(const SavedSession& s, Arena* arena);
 void session_read(Str text, SavedSession* out, Arena* arena); // lines it does not understand are left out

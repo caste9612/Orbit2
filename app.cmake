@@ -27,6 +27,8 @@ set(APP_SOURCES
     src/keys_page.cpp
     src/palettes.cpp
     src/theme_page.cpp
+    src/cursors.cpp
+    src/cursor_page.cpp
     src/notices.cpp
     src/notices_page.cpp
     src/notifying.cpp

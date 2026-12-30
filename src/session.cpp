@@ -74,7 +74,7 @@ bool session_whole(Str text) { // "front" is written after every repository
 
 Str session_write(const SavedSession& s, Arena* arena) {
     constexpr usize k_line = 1500;
-    usize room = 512 + k_most_key_choices * 64; // with the notices, and the keys
+    usize room = 768 + k_most_key_choices * 64; // with the notices, the keys, the cursor
     for (u32 r = 0; r < s.count; ++r) {
         room += k_line * 3 + (s.repos[r].count + s.repos[r].file_count) * k_line;
         for (u32 c = 0; c < s.repos[r].count; ++c) room += s.repos[r].chats[c].writes.len * 2 + 16;
@@ -144,6 +144,7 @@ Str session_write(const SavedSession& s, Arena* arena) {
     at += notices_write(s.notices, out + at, room - at);
     at += keys_write(s.keys, out + at, room - at);
     at += look_write(s.look, out + at, room - at);
+    at += cursor_write(s.cursor, out + at, room - at);
     return Str(out, at);
 }
 
@@ -193,7 +194,7 @@ void session_read(Str text, SavedSession* out, Arena* arena) {
             out->wrap = str_eq(line, "wrapped");
         } else if (take_word(&line, "updates")) {
             out->updates_itself = !str_eq(line, "asked");
-        } else if (notices_read(line, &out->notices) || keys_read(line, &out->keys) || look_read(line, &out->look)) {
+        } else if (notices_read(line, &out->notices) || keys_read(line, &out->keys) || look_read(line, &out->look) || cursor_read(line, &out->cursor)) {
             continue;
         } else if (!repo) {
             continue;
