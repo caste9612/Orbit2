@@ -1,6 +1,6 @@
 {
   "nome": "Orbit 2",
-  "adesso": "La 0.34.5 \u00e8 installata sul tuo PC, con l'icona sul desktop: da provare lo Shelf e i nomi in inglese. Poi, se la approvi, \u00e8 la prossima Release.",
+  "adesso": "La 0.35.0 \u00e8 pronta: una chat staccata si riattacca, e quello che mandi si vede subito. Da scegliere, sulla tavola 51: gli spazi fra le sezioni, l'aspetto della chat e il cursore.",
   "versioni": [
     { "numero": "0.1.0", "commit": "9be0712", "cosa": "Repository e chat affiancate", "stato": "approvata" },
     { "numero": "0.2.0", "commit": "ccd473c", "cosa": "L'explorer a colori, il terminale \u00aba filo\u00bb", "stato": "approvata" },
@@ -61,7 +61,8 @@
     { "numero": "0.34.2", "commit": "2a87f03", "cosa": "Su Celere 0.136.0: un aggiornamento interrotto dice il motivo giusto, e un comando senza nome non perde l'ultima lettera", "stato": "da-provare", "schermata": "esegue" },
     { "numero": "0.34.3", "commit": "a33c348", "cosa": "Chiudere un Terminal o un Run non chiude pi\u00f9 le PowerShell 7 aperte fuori da Orbit", "stato": "da-provare", "schermata": "esegue" },
     { "numero": "0.34.4", "commit": "f8ef316", "cosa": "Gli avvisi di Windows escono anche da un Orbit appena installato", "stato": "da-provare", "schermata": "avviso" },
-    { "numero": "0.34.5", "commit": "a63c840", "cosa": "Su Celere 0.138.0, la prima installata sul tuo PC: un'emoji tagliata a met\u00e0 in una chat non sporca pi\u00f9 il testo", "stato": "da-provare", "schermata": "shelf-aperto" }
+    { "numero": "0.34.5", "commit": "a63c840", "cosa": "Su Celere 0.138.0, la prima installata sul tuo PC: un'emoji tagliata a met\u00e0 in una chat non sporca pi\u00f9 il testo", "stato": "da-provare", "schermata": "shelf-aperto" },
+    { "numero": "0.35.0", "commit": "ce336cb", "cosa": "Una chat staccata si riattacca con \u00abDock\u00bb; quello che mandi leggendo una chat si vede subito", "stato": "da-provare", "schermata": "fuori-finestra" }
   ],
   "parti": [
     {
