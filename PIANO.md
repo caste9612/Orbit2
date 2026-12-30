@@ -447,6 +447,7 @@ Lo **Shelf** (0.34.0), in fondo ai File: ciò a cui non si lavora.
 | Le lettere di un testo in un posto solo (sette copie, qui); un aggiornamento interrotto a metà dice che GitHub non risponde, e non che manca la firma | 0.136.0: `core/utf8.h` |
 | Chiudere un Terminal o un Run con il PowerShell 7 dello Store non chiude quelli aperti dopo, fuori da Orbit: da prendere prima di ogni Release | 0.136.2: `os::console_start` |
 | Il primo avviso di Windows di un Orbit appena installato esce (prima non ne usciva nessuno, mai): da prendere prima di ogni Release | 0.136.3: `app/notices.h` |
+| Un testo composto con i valori sbagliati si ferma alla compilazione (qui era caduto tre volte, in sviluppo); mezza emoji nel file di una chat non dà più byte non validi; aprire un file o un programma da Orbit non lascia handle aperti | 0.138.0: `FormatFor`, `json_string`, `app::open_outside` |
 | Le mani a caso anche nelle altre finestre | 0.130.0: la riga `window N` nel file di `--hands` |
 
 ## Limiti di oggi

@@ -90,7 +90,7 @@ Str session_write(const SavedSession& s, Arena* arena) {
         if (repo.columns) at += format(out + at, room - at, "columns %u\n", repo.columns);
         const u32* const sizes[2] = {repo.wide, repo.tall};
         for (u32 k = 0; k < 2 && repo.wide[0]; ++k) {
-            at += format(out + at, room - at, k ? "tall" : "wide");
+            at += format(out + at, room - at, "%s", k ? "tall" : "wide");
             for (u32 i = 0; i < k_most_in_repo; ++i) at += format(out + at, room - at, " %u", sizes[k][i]);
             at += format(out + at, room - at, "\n");
         }
