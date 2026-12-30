@@ -468,6 +468,7 @@ Lo **Shelf** (0.34.0), in fondo ai File: ciò a cui non si lavora.
 - Chiudendo Orbit le chat si fermano; riaprendolo riprendono la conversazione, quando il loro repository è davanti. Un terminale si riapre vuoto.
 - Un comando fermato a forza (dopo tre secondi che non sente Ctrl+C) si rilegge senza colori. Chiudendo Orbit i comandi si fermano, e lo chiede prima.
 - Se Orbit cade, il punto in cui si era in un file è quello dell'ultimo cambiamento salvato.
+- Una chat ridotta a riga si riattacca con il suo pulsante; trascinandola resta una riga. Intera, si trascina sulla barra con i nomi.
 - Quindici file aperti per repository, oltre allo Scratchpad; il prossimo prende il posto di quello aperto da più tempo.
 - Nella pagina di un Markdown le immagini prese da un indirizzo non si vedono: c'è la loro didascalia, e un clic le apre.
 - Una pagina HTML alla volta, quella davanti: passando a un'altra si ricarica, e torna dov'era. Pesa circa 170 MB e sei processi del
