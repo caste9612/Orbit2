@@ -169,6 +169,9 @@ job, `src/reading_page.*` la disegna. Provata su una conversazione vera di 388 M
   lascia una schermata o un file: ne resta il percorso, come nel terminale. «Manda alla chat» dello Scratchpad mette lì il testo, senza lasciare la lettura.
   Si comincia a scrivere da dove si è, anche dopo un clic su una domanda o sulla risposta. Pagina su e giù fanno scorrere la conversazione.
   Ciò che non è ancora mandato resta anche chiudendo Orbit (0.22.0): è in `session.txt`, chat per chat.
+- **Ciò che si manda si vede subito** (0.35.0): «sembra che neanche ho inviato la risposta». Claude Code lo scrive nel suo file un momento dopo, o molto
+  dopo se è al lavoro: fin lì sta in fondo alla chat, con «mandato» o «in coda» (`src/sent.*`). Se dopo 6 secondi di riposo non ne è venuto niente
+  (1,5 per un comando come `/model`, che risponde solo nel terminale) dice di guardare lì. Una domanda a cui si è appena risposto non resta in ambra.
 - **Si ferma Claude da lì** (0.23.0): mentre lavora, il quadratino accanto al campo o Esc, che arriva al terminale. Ciò che si stava scrivendo resta.
 - **Il tasto destro** su una domanda, una frase o la risposta: copiarla, o metterla nello Scratchpad (di una risposta anche solo la parte scelta).
 
@@ -306,7 +309,7 @@ Nell'Orbit di oggi è un menu: ogni avvio apre una scheda nuova, non si sa come 
 | Che cosa si vede | Il repository con il suo colore, il nome, lo stato, e la chat com'è dentro: terminale o da leggere |
 | Davanti alle altre finestre | Sì, anche a quelle degli altri programmi; un clic lo toglie |
 | A una riga | Nome, che cosa fa, «ti aspetta». Si trascina dove si vuole; un clic la riapre |
-| Come torna | La x, o gli stessi tasti: torna al suo posto e non si ferma |
+| Come torna (0.35.0) | «Quando uno stacca una chat non c'è modo di riattaccarla»: c'era, ma era una x. Ora **Dock**, nella sua finestra e nella riga; un clic sul segno accanto al nome, in alto; il nome trascinato tra le chat; il suo menu; gli stessi tasti. Anche la x: torna al suo posto e non si ferma |
 | Un file, un sito o una nota presi da lì | Si aprono nella finestra di Orbit, che viene davanti |
 | Alla riapertura | È dov'era, grande com'era, intera o a riga. Una riga non fa partire Claude finché non la si apre |
 | Quante | Dieci al massimo |
@@ -448,6 +451,7 @@ Lo **Shelf** (0.34.0), in fondo ai File: ciò a cui non si lavora.
 | Chiudere un Terminal o un Run con il PowerShell 7 dello Store non chiude quelli aperti dopo, fuori da Orbit: da prendere prima di ogni Release | 0.136.2: `os::console_start` |
 | Il primo avviso di Windows di un Orbit appena installato esce (prima non ne usciva nessuno, mai): da prendere prima di ogni Release | 0.136.3: `app/notices.h` |
 | Un testo composto con i valori sbagliati si ferma alla compilazione (qui era caduto tre volte, in sviluppo); mezza emoji nel file di una chat non dà più byte non validi; aprire un file o un programma da Orbit non lascia handle aperti | 0.138.0: `FormatFor`, `json_string`, `app::open_outside` |
+| Un'opzione scritta male in una scena la fa fallire, e non la fotografa in un altro stato; se il sistema resta un momento senza memoria Orbit aspetta, e non si chiude | 0.139.0 |
 | Le mani a caso anche nelle altre finestre | 0.130.0: la riga `window N` nel file di `--hands` |
 
 ## Limiti di oggi
