@@ -1,6 +1,6 @@
 {
   "nome": "Orbit 2",
-  "adesso": "La 0.34.5 \u00e8 installata sul tuo PC, con l'icona sul desktop: da provare lo Shelf e i nomi in inglese. Poi, se la approvi, \u00e8 la prossima Release.",
+  "adesso": "La 0.35.0 \u00e8 pronta: una chat staccata si riattacca, e quello che mandi si vede subito. Da scegliere, sulla tavola 51: gli spazi fra le sezioni, l'aspetto della chat e il cursore.",
   "versioni": [
     { "numero": "0.1.0", "commit": "9be0712", "cosa": "Repository e chat affiancate", "stato": "approvata" },
     { "numero": "0.2.0", "commit": "ccd473c", "cosa": "L'explorer a colori, il terminale \u00aba filo\u00bb", "stato": "approvata" },
@@ -61,7 +61,8 @@
     { "numero": "0.34.2", "commit": "2a87f03", "cosa": "Su Celere 0.136.0: un aggiornamento interrotto dice il motivo giusto, e un comando senza nome non perde l'ultima lettera", "stato": "da-provare", "schermata": "esegue" },
     { "numero": "0.34.3", "commit": "a33c348", "cosa": "Chiudere un Terminal o un Run non chiude pi\u00f9 le PowerShell 7 aperte fuori da Orbit", "stato": "da-provare", "schermata": "esegue" },
     { "numero": "0.34.4", "commit": "f8ef316", "cosa": "Gli avvisi di Windows escono anche da un Orbit appena installato", "stato": "da-provare", "schermata": "avviso" },
-    { "numero": "0.34.5", "commit": "a63c840", "cosa": "Su Celere 0.138.0, la prima installata sul tuo PC: un'emoji tagliata a met\u00e0 in una chat non sporca pi\u00f9 il testo", "stato": "da-provare", "schermata": "shelf-aperto" }
+    { "numero": "0.34.5", "commit": "a63c840", "cosa": "Su Celere 0.138.0, la prima installata sul tuo PC: un'emoji tagliata a met\u00e0 in una chat non sporca pi\u00f9 il testo", "stato": "da-provare", "schermata": "shelf-aperto" },
+    { "numero": "0.35.0", "commit": "ce336cb", "cosa": "Una chat staccata si riattacca con \u00abDock\u00bb; quello che mandi leggendo una chat si vede subito", "stato": "da-provare", "schermata": "fuori-finestra" }
   ],
   "parti": [
     {
@@ -298,14 +299,14 @@
           "comandi": ["k_arrange"], "schermate": ["disponi", "file-affiancate"], "prove": ["test_layout", "test_session", "e2e arranges"], "codice": ["src/arranging.*"],
           "filo": [ { "scena": "aspetta", "misura": "1500x860", "azioni": "--click @arrange", "ritaglio": ["arrange", "popup"], "margine": 14, "gesto": "Il disegno, nella barra delle chat" }, { "scena": "file", "misura": "1500x860", "azioni": "--key Ctrl+Shift+L", "ritaglio": ["beside", "chats"], "gesto": "Affiancate, con un file aperto" } ] },
         { "id": "chat-fuori", "nome": "In una finestra sua", "da": "0.33.0", "stato": "da-provare",
-          "cosa": "Una chat esce dalla finestra: dal suo segno, dal menu, o trascinandola fuori. Resta davanti agli altri programmi, se vuoi. Il suo nome resta in alto e un clic la porta davanti; la x la rimette al suo posto, e non si ferma.",
+          "cosa": "Una chat esce dalla finestra: dal suo segno, dal menu, o trascinandola fuori. Resta davanti agli altri programmi, se vuoi. Il suo nome resta in alto e un clic la porta davanti. Torna con \u00abDock\u00bb, nella sua finestra; con un clic sul segno accanto al nome; o trascinando il nome tra le chat (0.35.0). Non si ferma mai.",
           "decisione": "\u00abIntera e a riga\u00bb",
-          "comandi": ["k_away"], "schermate": ["fuori", "fuori-finestra", "fuori-tutte", "fuori-menu"], "prove": ["test_session", "e2e leaves"], "codice": ["src/away.*"],
+          "comandi": ["k_away"], "schermate": ["fuori", "fuori-finestra", "fuori-tutte", "fuori-menu", "fuori-rimessa"], "prove": ["test_session", "e2e leaves"], "codice": ["src/away.*"],
           "filo": [ { "scena": "aspetta", "azioni": "--right-click 290,92", "ritaglio": ["popup"], "margine": 14, "gesto": "Dal suo menu, o dal segno in alto" }, { "scena": "fuori", "ritaglio": ["chats_bar"], "margine": 10, "gesto": "I nomi restano, con il segno" }, { "scena": "fuori", "azioni": "--window 2", "ritaglio": ["chat"], "gesto": "La finestra sua" } ] },
         { "id": "chat-riga", "nome": "A una riga", "da": "0.33.0", "stato": "da-provare",
           "cosa": "La stessa finestra ridotta a una riga: il nome, che cosa fa, e \u00abti aspetta\u00bb. Si trascina dove vuoi; un clic la riapre.",
           "schermate": ["fuori-riga", "fuori-riga-vicino"], "prove": ["test_session", "e2e leaves"], "codice": ["src/away.*"],
-          "filo": [ { "scena": "fuori", "azioni": "--window 1", "ritaglio": ["away_row"], "gesto": "Mentre lavora" }, { "scena": "fuori", "azioni": "--window 1 --mouse 100,30", "ritaglio": ["away_row"], "gesto": "Sotto il puntatore: la x la rimette al suo posto" } ] },
+          "filo": [ { "scena": "fuori", "azioni": "--window 1", "ritaglio": ["away_row"], "gesto": "Mentre lavora" }, { "scena": "fuori", "azioni": "--window 1 --mouse 100,30", "ritaglio": ["away_row"], "gesto": "Sotto il puntatore: il segno la riporta in Orbit" } ] },
         { "id": "chat-nuova", "nome": "Nuova chat, nuovo terminal", "da": "0.1.0", "stato": "approvata",
           "cosa": "Il + e il segno accanto, dopo i nomi delle chat; dal menu \u00abAltro\u00bb o con i tasti.",
           "comandi": ["k_new_chat", "k_new_shell"], "schermate": ["repository-vuoto", "menu"], "prove": ["e2e again"],
@@ -380,8 +381,8 @@
           "comandi": ["k_reading"], "schermate": ["leggi", "leggi-sola"], "prove": ["e2e reads", "test_lines_in", "test_stages", "test_story", "test_session"], "codice": ["src/story.*", "src/stages.*", "src/reading.*", "src/reading_page.*"],
           "filo": [ { "scena": "aspetta", "ritaglio": ["chat_header#0"], "gesto": "L'occhio, o Ctrl+Maiusc+D" }, { "scena": "leggi", "ritaglio": ["reading_place#0"], "gesto": "Dall'inizio, domanda per domanda" } ] },
         { "id": "chat-scrivi", "nome": "Rispondere mentre la leggi", "da": "0.19.0", "stato": "da-provare",
-          "cosa": "Scrivi in fondo e premi Invio: arriva alla chat come dal terminale. Il campo cresce con il testo, Maiusc+Invio va a capo, e una schermata si incolla (0.21.0). Mentre lavora, il quadratino o Esc la ferma (0.23.0). Se domanda qualcosa, la domanda \u00e8 l\u00ec sopra. Una scelta o un permesso si danno nel terminale: \u00abRispondi\u00bb, o Invio, ti ci porta.",
-          "schermate": ["leggi-scrive", "leggi-scelta"], "prove": ["e2e reads"], "codice": ["src/reading_page.*"],
+          "cosa": "Scrivi in fondo e premi Invio: arriva alla chat come dal terminale. Il campo cresce con il testo, Maiusc+Invio va a capo, e una schermata si incolla (0.21.0). Mentre lavora, il quadratino o Esc la ferma (0.23.0). Ci\u00f2 che hai mandato \u00e8 subito in fondo alla chat, con \u00abmandato\u00bb o \u00abin coda\u00bb finch\u00e9 Claude Code non lo ha scritto (0.35.0). Se domanda qualcosa, la domanda \u00e8 l\u00ec sopra. Una scelta o un permesso si danno nel terminale: \u00abRispondi\u00bb, o Invio, ti ci porta.",
+          "schermate": ["leggi-scrive", "leggi-mandato", "leggi-scelta"], "prove": ["test_sent", "e2e reads"], "codice": ["src/reading_page.*", "src/sent.*"],
           "filo": [ { "scena": "leggi", "azioni": "--click @text_area#0 --type Procedi.", "ritaglio": ["asks_whole#0", "write#0"], "margine": 6, "gesto": "Scrivi, e Invio" }, { "scena": "aspetta", "azioni": "--key Ctrl+3 --key Alt+Right --key Ctrl+Shift+D", "ritaglio": ["asks_whole#0", "write#0"], "margine": 6, "gesto": "Una scelta: nel terminale" } ] }
       ]
     },
