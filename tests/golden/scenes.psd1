@@ -158,5 +158,7 @@
     @{ Name = 'fuori-riga'; Args = @('--scene', 'fuori', '--size', '1200x700', '--window', '1') } # one reduced to a row
     @{ Name = 'fuori-riga-vicino'; Args = @('--scene', 'fuori', '--size', '1200x700', '--window', '1', '--mouse', '100,30') } # under the pointer: the way back
     @{ Name = 'fuori-rimessa'; Args = @('--scene', 'fuori', '--size', '1200x700', '--hold', '530,56,760,400') } # its name put among the chats: it comes back there
+    @{ Name = 'fuori-sopra'; Args = @('--scene', 'fuori', '--size', '1200x700', '--hold-window', '2,560,60') } # its window held over the bar of the names: it would go there
+    @{ Name = 'fuori-lasciata'; Args = @('--scene', 'fuori', '--size', '1200x700', '--drop-window', '2,560,60') } # and let go
     @{ Name = 'fuori-menu'; Args = @('--scene', 'fuori', '--size', '1200x700', '--right-click', '530,56') }
 ) }

@@ -138,7 +138,7 @@ void row_frame(void* user) {
     if (chat.ended) ui::text(chat.claude ? "finita" : "finito", ui::status_style());
     else if (chat_waits(chat)) waiting_plate(1);
     else if (chat_works(chat)) working_sign(repo_color(r.color));
-    const bool back = near && ui::icon_button(ui::Icon::Collapse, "dock");
+    const bool back = near && ui::icon_button(ui::Icon::Dock, "dock");
     if (near) ui::tooltip("Riportala nella finestra di Orbit");
     ui::end();
     ui::end();
@@ -260,6 +260,18 @@ bool away_has_keyboard() {
     for (const Window& w : g.all)
         if (w.chat != k_nobody && app::window_has_keyboard(w.id)) return true;
     return false;
+}
+
+Over away_over() {
+    Over over;
+    bool any = false;
+    for (const Window& w : g.all) any = any || (w.chat != k_nobody && !w.row);
+    if (!any) return over; // (to ask has a cost: a frame at each movement of a window)
+    const app::DraggedWindow held = app::dragged_window();
+    if (!held.here && !held.dropped) return over;
+    for (const Window& w : g.all)
+        if (w.chat != k_nobody && w.id.v == held.window.v) over = {static_cast<i32>(w.chat), held.x, held.y, held.dropped};
+    return over;
 }
 
 bool away_opens_at_pointer(Model* m, u32 repo, u32 place) {

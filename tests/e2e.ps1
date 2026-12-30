@@ -1087,6 +1087,15 @@ if ($Round -eq 'again') {
     [IO.File]::WriteAllText("$work\data\session.txt", $out)
     Run @('--wait', '2500', '--drag', '360,56,700,400', '--wait', '1200') 'put back'
     Check 'and so does its name, put among the chats' ((Session) -notmatch '(?m)^away ' -and (Session) -match "chat $id")
+    # And with its window, held by its bar and let go over that of the names; not if it is let go elsewhere. From another repository one goes there with it.
+    [IO.File]::WriteAllText("$work\data\session.txt", $out)
+    Run @('--wait', '2500', '--drop-window', '1,700,400', '--wait', '1000') 'let go over the chats'
+    Check 'its window let go over the chats stays a window' ((Session) -match '(?m)^away ')
+    Run @('--wait', '1500', '--drop-window', '1,600,62', '--wait', '1200') 'docked'
+    Check 'over the bar of the names, it comes back' ((Session) -notmatch '(?m)^away ' -and (Session) -match "chat $id")
+    [IO.File]::WriteAllText("$work\data\session.txt", ($out -replace '(?m)^front 1$', 'front 0'))
+    Run @('--wait', '2500', '--drop-window', '1,600,62', '--wait', '1200') 'docked from elsewhere'
+    Check 'and one goes to its repository' ((Session) -notmatch '(?m)^away ' -and (Session) -match '(?m)^front 1$')
     Check 'it ends well' ($code -eq 0)
 } elseif ($Round -eq 'notices') {
     # A chat ends its turn, with a question, while the user is in another repository: it is told, and the notice goes there. Not if they want to be left in peace.

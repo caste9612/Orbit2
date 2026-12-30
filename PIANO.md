@@ -312,7 +312,7 @@ Nell'Orbit di oggi è un menu: ogni avvio apre una scheda nuova, non si sa come 
 | Che cosa si vede | Il repository con il suo colore, il nome, lo stato, e la chat com'è dentro: terminale o da leggere |
 | Davanti alle altre finestre | Sì, anche a quelle degli altri programmi; un clic lo toglie |
 | A una riga | Nome, che cosa fa, «ti aspetta». Si trascina dove si vuole; un clic la riapre |
-| Come torna (0.35.0) | «Quando uno stacca una chat non c'è modo di riattaccarla»: c'era, ma era una x. Ora **Dock**, nella sua finestra e nella riga; un clic sul segno accanto al nome, in alto; il nome trascinato tra le chat; il suo menu; gli stessi tasti. Anche la x: torna al suo posto e non si ferma |
+| Come torna (0.35.0) | «Quando uno stacca una chat non c'è modo di riattaccarla»: c'era, ma era una x. Ora **Dock**, nella sua finestra e nella riga; un clic sul segno accanto al nome, in alto; il nome trascinato tra le chat; **la sua finestra, lasciata sulla barra con i nomi** (0.36.0: la zona si accende, e se è di un altro repository ci si va); il suo menu; gli stessi tasti. Anche la x: torna al suo posto e non si ferma |
 | Un file, un sito o una nota presi da lì | Si aprono nella finestra di Orbit, che viene davanti |
 | Alla riapertura | È dov'era, grande com'era, intera o a riga. Una riga non fa partire Claude finché non la si apre |
 | Quante | Dieci al massimo |
@@ -455,6 +455,7 @@ Lo **Shelf** (0.34.0), in fondo ai File: ciò a cui non si lavora.
 | Il primo avviso di Windows di un Orbit appena installato esce (prima non ne usciva nessuno, mai): da prendere prima di ogni Release | 0.136.3: `app/notices.h` |
 | Un testo composto con i valori sbagliati si ferma alla compilazione (qui era caduto tre volte, in sviluppo); mezza emoji nel file di una chat non dà più byte non validi; aprire un file o un programma da Orbit non lascia handle aperti | 0.138.0: `FormatFor`, `json_string`, `app::open_outside` |
 | Un'opzione scritta male in una scena la fa fallire, e non la fotografa in un altro stato; se il sistema resta un momento senza memoria Orbit aspetta, e non si chiude | 0.139.0 |
+| La finestra di una chat che torna al suo posto lasciandola sulla barra con i nomi; un'icona per Dock | 0.140.0: `app::dragged_window`, `ui::Icon::Dock` |
 | Le mani a caso anche nelle altre finestre | 0.130.0: la riga `window N` nel file di `--hands` |
 
 ## Limiti di oggi

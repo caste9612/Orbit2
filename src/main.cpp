@@ -66,6 +66,7 @@ struct State {
     // What was asked for in a frame is done at the start of the next, when nothing draws the terminals any more.
     u32 wake = k_none, close = k_none; // places in Model::chats
     u32 close_repo = k_none, begin_again = k_none, go_away = k_none, come_back = k_none;
+    bool follow = false; // the one that comes back is gone to, also in another repository
     u32 focus = k_none; // the chat to give the keyboard to
     u32 typing_in = k_none; // the one that had it in the last frame
     u32 waiting = 0; // chats that wait for the user, in the last frame
@@ -631,8 +632,10 @@ void do_what_was_asked() {
     }
     if (g.come_back != k_none && find_place(g.come_back, &repo, &place)) {
         chat_come_back(&g.model, repo, place);
+        if (g.follow && repo != g.model.current) go_to_repo(repo);
         if (repo == g.model.current) g.focus = g.come_back;
     }
+    g.follow = false;
     g.go_away = g.come_back = k_none;
     u32 other = 0;
     if (g.swap[0] != k_none && find_place(g.swap[0], &repo, &place) && find_place(g.swap[1], &repo, &other)) chats_swap(&g.model, &g.model.repos[repo], place, other);
@@ -1069,7 +1072,7 @@ void chat_menu(Repo* r, u32 place, bool in_bar = false) {
     if (const Talk* talk = chat_talk(g.model.chats[slot]); (!talk || !talk->chooses) && chat_question(g.model.chats[slot]).len)
         if (ui::menu_item(ui::Icon::Check, "&Non serve rispondere")) chat_question_heard(&g.model, &g.model.chats[slot]);
     if (g.model.chats[slot].away.is) {
-        if (ui::menu_item(ui::Icon::Collapse, "&Dock")) come_back(slot);
+        if (ui::menu_item(ui::Icon::Dock, "&Dock")) come_back(slot);
     } else if (ui::menu_item(k_away.icon, "In una &finestra sua", place == r->current ? ui::keys_text(k_away.keys) : Str())) {
         go_away(slot);
     }
@@ -1141,7 +1144,7 @@ f32 chat_tabs(Repo* r, f32 width, bool alone) {
             const ui::Signal back = ui::interact(dock);
             ui::begin(sign, dock, "dock");
             ui::access_describe(AccessRole::Button, "Dock");
-            ui::icon(s.hovered || back.hovered ? ui::Icon::Collapse : k_away.icon, back.hovered ? t.text : t.text_muted, back.hovered ? 15.0f : 13.0f);
+            ui::icon(s.hovered || back.hovered ? ui::Icon::Dock : k_away.icon, back.hovered ? t.text : t.text_muted, back.hovered ? 15.0f : 13.0f);
             ui::end();
             ui::tooltip("Riportala qui");
             if (back.clicked) come_back(r->chats[i]);
@@ -1692,7 +1695,7 @@ void away_page(u32 repo, u32 place, f32 width, f32 height) {
         app::request_frame();
     }
     ui::tooltip("Riduci a una riga");
-    if (width >= 420 ? ui::button(ui::Icon::Collapse, "Dock", ui::ButtonKind::Ghost) : ui::icon_button(ui::Icon::Collapse, "dock")) come_back(slot);
+    if (width >= 420 ? ui::button(ui::Icon::Dock, "Dock", ui::ButtonKind::Ghost) : ui::icon_button(ui::Icon::Dock, "dock")) come_back(slot);
     ui::tooltip(with_keys("Riportala nella finestra di Orbit", k_away));
     if (ui::icon_button(ui::Icon::Close, "back")) come_back(slot);
     ui::tooltip("Chiudi la finestra: la chat torna in Orbit");
@@ -2253,8 +2256,19 @@ void frame(void*) {
             ui::Style side;
             side.w = side.h = ui::grow();
             ui::begin(side, 0, "chats_side");
+            // The window of a chat, held over the bar with the names: let go there, it comes back. If it is of another repository one goes there with it.
+            const Over over = away_over();
+            u32 its_repo = 0, its_place = 0;
+            const bool docks = over.chat >= 0 && gfx::rect_contains(ui::last_rect(ui::make_id("names_section")), over.x, over.y) &&
+                               find_place(static_cast<u32>(over.chat), &its_repo, &its_place);
+            const ui::Color its_color = repo_color(g.model.repos[docks ? its_repo : 0].color);
+            if (docks && over.dropped) {
+                come_back(static_cast<u32>(over.chat));
+                g.follow = true;
+            }
             section_begin("names_section", 0, k_header);
             chats_bar(r, room.width);
+            if (docks) takes_veil(its_color);
             section_end();
             ui::Style between;
             between.h = ui::px(k_space);
@@ -2270,6 +2284,7 @@ void frame(void*) {
             else show_repo(r, room);
             if (none) section_end();
             if (runs_shown(*r)) runs_below(r, all);
+            if (docks) takes_veil(its_color);
             if (comes_back() && gfx::rect_contains(ui::last_rect(under), ui::input().mouse_x, ui::input().mouse_y)) {
                 g.onto = k_the_chats;
                 takes_veil(repo_color(r->color));
