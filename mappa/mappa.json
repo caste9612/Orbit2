@@ -1,6 +1,6 @@
 {
   "nome": "Orbit 2",
-  "adesso": "La 0.36.1 \u00e8 pronta: tutto ci\u00f2 che hai scelto sulla tavola 51, e il satellite che gira al posto delle barre di Celere.",
+  "adesso": "Lo stato di ogni agente nei terminali, non solo di Claude: aspetta Celere 0.143.0. Poi i comandi a blocchi.",
   "versioni": [
     { "numero": "0.1.0", "commit": "9be0712", "cosa": "Repository e chat affiancate", "stato": "approvata" },
     { "numero": "0.2.0", "commit": "ccd473c", "cosa": "L'explorer a colori, il terminale \u00aba filo\u00bb", "stato": "approvata" },
@@ -64,7 +64,8 @@
     { "numero": "0.34.5", "commit": "a63c840", "cosa": "Su Celere 0.138.0, la prima installata sul tuo PC: un'emoji tagliata a met\u00e0 in una chat non sporca pi\u00f9 il testo", "stato": "da-provare", "schermata": "shelf-aperto" },
     { "numero": "0.35.0", "commit": "ce336cb", "cosa": "Una chat staccata si riattacca con \u00abDock\u00bb; quello che mandi leggendo una chat si vede subito", "stato": "da-provare", "schermata": "fuori-finestra" },
     { "numero": "0.36.0", "commit": "0d769bc", "cosa": "Le sezioni staccate, la chat da leggere pi\u00f9 viva, la casella attaccata, il cursore a scelta; una chat staccata torna trascinando la sua finestra", "stato": "da-provare", "schermata": "cursore-scrive" },
-    { "numero": "0.36.1", "commit": "8bcdef2", "cosa": "Chi lavora lo dice il segno di Orbit: il pezzo che gira intorno all'anello", "stato": "da-provare", "schermata": "tutte" }
+    { "numero": "0.36.1", "commit": "8bcdef2", "cosa": "Chi lavora lo dice il segno di Orbit: il pezzo che gira intorno all'anello", "stato": "da-provare", "schermata": "tutte" },
+    { "numero": "0.36.2", "commit": "a829ef0", "cosa": "Gli angoli tondi delle sezioni e delle chat li taglia il framework (Celere 0.142.1): via la cornice che li copriva.", "stato": "da-provare", "schermata": "tutte" }
   ],
   "parti": [
     {
