@@ -76,6 +76,7 @@ set(APP_SOURCES
     src/sheets.cpp
     src/signs.cpp
     src/site_address.cpp
+    src/spaces.cpp
     src/stages.cpp
     src/story.cpp
     src/talk.cpp

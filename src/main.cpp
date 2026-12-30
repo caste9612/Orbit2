@@ -32,6 +32,7 @@
 #include "settings.h"
 #include "scene.h"
 #include "signs.h"
+#include "spaces.h"
 #include "site_address.h"
 #include "tree_work.h"
 #include "wrote.h"
@@ -1566,7 +1567,7 @@ void chats_bar(Repo* r, f32 width) {
         arrange_button(&g.model, r, count, arrangement_of(*r));
     }
     ui::end();
-    ui::separator();
+    if (!loose()) ui::separator();
     ui::pop_id();
 }
 
@@ -1627,7 +1628,7 @@ void chat_inside(Repo* r, u32 place, Room room, bool all_of_it) {
     if (all_of_it) chat_footer(*r, chat, talk);
     // The border is lit while there is something to look at: in the color of the repository if it works, in amber if it waits.
     const bool waits = chat_waits(chat), works = chat_works(chat);
-    if (waits || works) {
+    if ((waits || works) && spaces() <= 0) {
         ui::Style border;
         border.floating = true;
         border.w = border.h = ui::pct(100);
@@ -1718,6 +1719,8 @@ void away_page(u32 repo, u32 place, f32 width, f32 height) {
     g.typing_in = typed_in;
 }
 
+ui::Color lit_edge(const Repo& r, const Chat& chat) { return chat_waits(chat) ? ui::theme().accent : chat_works(chat) ? repo_color(r.color) : ui::theme().border_soft; }
+
 void show_chat(Repo* r, u32 place, Room room) {
     const bool all_of_it = room.height > 260; // or only the terminal: what was asked, and the foot, would leave it too little
     const ui::Theme& t = ui::theme();
@@ -1790,6 +1793,7 @@ void show_chat(Repo* r, u32 place, Room room) {
             ui::box(veil, 0, "veil");
         }
     }
+    if (loose() || !one_alone(*r)) section_edge(lit_edge(*r, chat), 1.5f);
     ui::end();
     ui::pop_id();
 }
@@ -1807,14 +1811,15 @@ const Drag* border_line(u64 id, bool upright, f32 before, f32 after) {
     drag->moved = (pointer - drag->from) / ui::scale();
     if (s.hovered || s.held) ui::set_cursor(upright ? ui::Cursor::ResizeH : ui::Cursor::ResizeV);
     ui::Style line;
-    (upright ? line.w : line.h) = ui::px(1);
+    (upright ? line.w : line.h) = ui::px(border_width());
     (upright ? line.h : line.w) = ui::grow();
-    line.bg = gfx::mix(t.border_soft, t.text_muted, ui::animate(id, 0, s.hovered || s.held ? 1.0f : 0.0f, 30.0f));
+    const f32 lit = ui::animate(id, 0, s.hovered || s.held ? 1.0f : 0.0f, 30.0f);
+    line.bg = spaces() > 0 ? gfx::mix(ground(), t.text_muted, lit * 0.6f) : gfx::mix(t.border_soft, t.text_muted, lit);
     line.handle = true;
     ui::begin(line, 0, "border_line");
     ui::Style grab;
     grab.floating = true;
-    (upright ? grab.w : grab.h) = ui::px(7);
+    (upright ? grab.w : grab.h) = ui::px(6 + border_width());
     (upright ? grab.h : grab.w) = ui::pct(100);
     (upright ? grab.offset_x : grab.offset_y) = -3;
     ui::box(grab, id, "border_grab");
@@ -1882,8 +1887,9 @@ void show_repo(Repo* r, Room room) {
         show_chat(r, r->current, room);
         return;
     }
-    const f32 width = room.width, height = room.height;
     const Arrangement at = arrangement_of(*r);
+    const f32 around = spaces() > 0 && !loose() && !one_alone(*r) ? spaces() : 0; // they stand in the section of their names
+    const f32 width = room.width - 2 * around - static_cast<f32>(at.columns - 1) * border_width();
     if (r->wide[0] <= 0) // as it comes: a chat alone in its column has a little more than those that share one
         for (u32 i = 0; i < k_most_in_repo; ++i) {
             r->tall[i] = 1;
@@ -1894,6 +1900,10 @@ void show_repo(Repo* r, Room room) {
     ui::Style all;
     all.dir = ui::Dir::Row;
     all.w = all.h = ui::grow();
+    if (around > 0) {
+        all.pad = ui::pad(around, around);
+        all.bg = ground();
+    }
     ui::begin(all, 0, "chats");
     u32 place = 0;
     for (u32 c = 0; c < at.columns; ++c) {
@@ -1906,6 +1916,7 @@ void show_repo(Repo* r, Room room) {
         ui::begin(column, 0, "column");
         f32 tall = 0;
         for (u32 i = 0; i < at.in_column[c]; ++i) tall += r->tall[place + i];
+        const f32 height = room.height - 2 * around - static_cast<f32>(at.in_column[c] - 1) * border_width();
         for (u32 i = 0; i < at.in_column[c]; ++i, ++place) {
             ui::push_id(place + 1);
             const u64 level = ui::make_id("rows");
@@ -2154,14 +2165,21 @@ void frame(void*) {
     commands();
     ui::Style root;
     root.w = root.h = ui::grow();
-    root.bg = ui::theme().bg;
+    root.bg = spaces() > 0 ? ground() : ui::theme().bg;
     ui::begin(root, ui::make_id("all"), "root");
     top_bar();
     Repo* r = current_repo();
     if (!r) {
         empty_page("Apri la cartella di un repository", k_open);
     } else if (g.model.all) {
-        const HomeSignal to = home(&g.model, window_room().width);
+        ui::Style page;
+        page.w = page.h = ui::grow();
+        page.pad = ui::pad(spaces(), spaces());
+        ui::begin(page, 0, "home_place");
+        section_begin(0, "home_section");
+        const HomeSignal to = home(&g.model, window_room().width - 2 * spaces());
+        section_end();
+        ui::end();
         if (ui::key_struck(Key::Escape)) turn_all();
         if (to.repo >= 0) {
             go_to(static_cast<u32>(to.repo), static_cast<u32>(to.place));
@@ -2171,25 +2189,29 @@ void frame(void*) {
         ui::Style body;
         body.dir = ui::Dir::Row;
         body.w = body.h = ui::grow();
+        body.pad = ui::Edges{spaces(), spaces(), spaces(), spaces()};
         ui::begin(body, 0, "body");
         Room room = window_room();
-        room.height -= k_bar;
+        room.height -= k_bar + 2 * spaces();
+        room.width -= 2 * spaces();
         const u64 border = ui::make_id("explorer_border");
         const bool with_files = room.width >= k_with_files;
         if (!with_files) find_light({});
         if (with_files) { // in a narrow window the chats come first
             // As wide as it was made, where there is room for the others.
-            const f32 most = room.width - 1 - k_least_beside * (repo_middle(*r) ? 2.0f : 1.0f);
+            const f32 most = room.width - border_width() - k_least_beside * (repo_middle(*r) ? 2.0f : 1.0f);
             const f32 its = max_of(min_of(g.model.explorer, most), k_least_files);
             explorer_moving(g.moves == State::Moves::File && g.far ? Str(g.file) : Str());
+            section_begin(its, "explorer_section");
             explorer(&g.model, its);
+            section_end();
             if (explorer_takes()) g.onto = k_the_files;
             take_file(explorer_taken());
             if (const Drag* drag = border_line(border, true, its, 0); drag && drag->moved != 0) {
                 g.model.explorer = clamp(drag->before + drag->moved, k_least_files, 520.0f);
                 g.model.changed = true;
             }
-            room.width -= its + 1;
+            room.width -= its + border_width();
         }
         const u64 other = ui::make_id("beside_border");
         const bool with_beside = repo_middle(*r), both = with_beside && room.width >= 2 * k_least_beside;
@@ -2210,7 +2232,9 @@ void frame(void*) {
             r->sheets->insert_at_pointer = for_them && g.for_notes.at_pointer;
             r->sheets->would_take = g.moves == State::Moves::File && g.far && beside_on_notes(*r) && g.onto != k_the_files;
             if (r->sheets->would_take) g.onto = k_the_notes;
+            section_begin(wide, "beside_section");
             g.beside = beside(&g.model, r, wide, to >= 0 ? chat_name(g.model.chats[r->chats[to]]) : Str(), g.model.editor, !with_files);
+            section_end();
             g.for_notes.at_pointer = r->sheets->insert_at_pointer;
             if (for_them && !r->sheets->insert.len) g.for_notes.text[0] = 0; // it is in them
             if (g.beside.paste_other) paste_in_notes(*r);
@@ -2234,15 +2258,27 @@ void frame(void*) {
                     r->share = clamp(drag->before + drag->moved, k_least_beside, all - k_least_beside) / all;
                     g.model.changed = true;
                 }
-            room.width -= wide;
+            room.width -= wide + (spaces() > 0 && both ? spaces() : 0.0f);
         }
         r->arranged = false;
         if (both || !with_beside) {
             ui::Style side;
             side.w = side.h = ui::grow();
             ui::begin(side, 0, "chats_side");
+            if (loose()) {
+                ui::Style names;
+                names.w = ui::grow();
+                ui::begin(names, 0, "names_section");
+            }
             chats_bar(r, room.width);
             room.height -= k_header + 1;
+            if (loose()) {
+                section_end();
+                ui::Style between;
+                between.h = ui::px(spaces());
+                ui::box(between);
+                room.height -= spaces();
+            }
             const f32 all = room.height;
             const u64 under = ui::make_id("chats_under");
             ui::begin(side, under, "chats_under");
@@ -2255,7 +2291,8 @@ void frame(void*) {
                 takes_veil(repo_color(r->color));
             }
             ui::end();
-            ui::end();
+            if (loose()) ui::end();
+            else section_end(r->count && one_alone(*r) ? lit_edge(*r, g.model.chats[r->chats[r->current]]) : ui::Color{}, r->count && one_alone(*r) ? 1.5f : 1.0f);
         }
         ui::end();
     }
