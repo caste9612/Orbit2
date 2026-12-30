@@ -16,30 +16,133 @@ constexpr Str k_field = "Scrivi a Claude##write";
 constexpr u32 k_most_named = 8;  // files of a stage; the others are counted
 constexpr u32 k_most_words = 320; // of a stage, until one asks for all of them
 
-struct Rail {
-    ui::Color dot, line;
-    bool above = false, below = false;
-};
+constexpr f32 k_step = 33;       // from the sign of a stage to its words
+constexpr f32 k_card = 18;       // from the edge of a question to its words
 
-// The dot of a stage, on the line that goes from one to the next.
-void paint_rail(void* user, gfx::DrawList* list, ui::Rect r) {
-    const Rail& rail = *static_cast<const Rail*>(user);
-    const f32 k = ui::scale(), x = std::round(r.x0 + 4 * k), y = std::round(r.y0 + 10 * k), wide = max_of(1.0f, std::round(k)), size = std::round(4 * k);
-    if (rail.above) gfx::draw_rect(list, ui::Rect{x, r.y0, x + wide, y - size - 2 * k}, rail.line);
-    if (rail.below) gfx::draw_rect(list, ui::Rect{x, y + size + 2 * k, x + wide, r.y1}, rail.line);
-    const f32 middle = x + wide * 0.5f;
-    gfx::draw_rect(list, ui::Rect{middle - size, y - size, middle + size, y + size}, rail.dot, size);
+// The line from the sign of a stage to that of the next.
+void paint_line(void* user, gfx::DrawList* list, ui::Rect r) {
+    const f32 k = ui::scale(), x = std::round(r.x0 + 9 * k), wide = max_of(1.0f, std::round(2 * k));
+    gfx::draw_rect(list, ui::Rect{x, r.y0, x + wide, r.y1}, *static_cast<const ui::Color*>(user));
 }
 
-constexpr f32 k_plate_text = 13, k_between = 6;
+// What a stage came to, before its words: a tick, a cross, or a light while it goes on.
+void stage_sign(const Stage& stage, bool goes_on, bool last, ui::Color color) {
+    const ui::Theme& t = ui::theme();
+    ui::Style mark;
+    mark.w = ui::px(k_step);
+    mark.h = ui::pct(100);
+    ui::begin(mark, 0, "rail");
+    const bool card = stage.kind == StageKind::Heard; // it is the user's: the line goes by
+    if (!last) {
+        ui::Color* const line = static_cast<ui::Color*>(ui::frame_alloc(sizeof(ui::Color), alignof(ui::Color)));
+        *line = gfx::mix(t.well, color, 0.38f);
+        ui::Style down;
+        down.w = ui::px(20);
+        down.h = ui::grow();
+        down.pad = {};
+        if (!card) {
+            ui::Style over;
+            over.h = ui::px(24);
+            ui::box(over);
+        }
+        ui::canvas(down, paint_line, line, 0, "rail_line");
+    }
+    if (!card) {
+        const bool bad = stage.ends_badly && !goes_on;
+        ui::Style sign;
+        sign.floating = true;
+        sign.offset_y = 2;
+        sign.w = sign.h = ui::px(20);
+        sign.radius = 10;
+        sign.main = sign.cross = ui::Align::Center;
+        sign.bg = gfx::mix(t.well, bad ? t.error : color, 0.2f);
+        ui::begin(sign, 0, "stage_sign");
+        if (goes_on) live_sign(color);
+        else if (stage.kind == StageKind::Choice) {
+            ui::TextStyle asks;
+            asks.size = 12;
+            asks.font = t.font_medium;
+            asks.color = color;
+            ui::text("?", asks);
+        } else ui::icon(bad ? ui::Icon::Close : ui::Icon::Check, bad ? t.error : color, 12);
+        ui::end();
+    }
+    ui::end();
+}
+
+// What the user has written, wherever it is in here: on a card, with the color of the repository on its side.
+void paint_card(void* user, gfx::DrawList* list, ui::Rect r) {
+    const ui::Color* const colors = static_cast<const ui::Color*>(user);
+    const f32 k = ui::scale();
+    gfx::Quad* const card = gfx::draw_quad(list);
+    card->rect = r;
+    for (ui::Color& c : card->color) c = colors[0];
+    card->radii[1] = card->radii[2] = std::round(8 * k); // on its right
+    gfx::draw_rect(list, ui::Rect{r.x0, r.y0, r.x0 + std::round(3 * k), r.y1}, colors[1]);
+}
+void card_begin(u64 id, const char* kind, ui::Color color, bool in_middle = false) {
+    const ui::Theme& t = ui::theme();
+    ui::Style card;
+    card.dir = ui::Dir::Row;
+    card.w = ui::grow();
+    card.pad = ui::Edges{k_card, 10, 15, 10};
+    card.gap = 14;
+    if (in_middle) card.cross = ui::Align::Center;
+    ui::begin(card, id, kind);
+    ui::Color* const colors = static_cast<ui::Color*>(ui::frame_alloc(sizeof(ui::Color) * 2, alignof(ui::Color)));
+    colors[0] = t.surface;
+    colors[1] = color;
+    ui::Style under;
+    under.floating = true;
+    under.w = under.h = ui::pct(100);
+    ui::canvas(under, paint_card, colors, 0, "card");
+}
+
+constexpr f32 k_plate_text = 13, k_between = 6, k_plate = 28;
+constexpr u32 k_notches = 5;
+
+// How much a file has changed, in five notches: how many are lit, and how many of them are of what is gone.
+struct Notches {
+    u32 added = 0, removed = 0;
+    ui::Color more, less, none;
+};
+Notches notches_of(u32 added, u32 removed) {
+    const u32 all = added + removed;
+    u32 lit = all >= 150 ? 5 : all >= 60 ? 4 : all >= 20 ? 3 : all >= 5 ? 2 : all ? 1 : 0;
+    if (added && removed) lit = max_of(lit, 2u);
+    Notches n;
+    n.removed = removed ? clamp((removed * lit + all / 2) / all, 1u, added ? lit - 1 : lit) : 0;
+    n.added = lit - n.removed;
+    return n;
+}
+void paint_notches(void* user, gfx::DrawList* list, ui::Rect r) {
+    const Notches& n = *static_cast<const Notches*>(user);
+    const f32 k = ui::scale(), wide = std::round(5 * k), step = std::round(7 * k);
+    for (u32 i = 0; i < k_notches; ++i) {
+        const f32 x = std::round(r.x0) + static_cast<f32>(i) * step;
+        gfx::draw_rect(list, ui::Rect{x, r.y0, x + wide, r.y1}, i < n.added ? n.more : i < n.added + n.removed ? n.less : n.none, k);
+    }
+}
+
+ui::Style plate_look() {
+    const ui::Theme& t = ui::theme();
+    ui::Style plate;
+    plate.dir = ui::Dir::Row;
+    plate.h = ui::px(k_plate);
+    plate.pad = ui::pad(9, 0);
+    plate.gap = 8;
+    plate.cross = ui::Align::Center;
+    plate.radius = 7;
+    plate.border = 1;
+    plate.border_color = t.border_soft;
+    plate.bg = t.surface;
+    return plate;
+}
 
 f32 plate_width(const TurnFile& file) { // to know where a line of them is full
-    ui::TextStyle name, counts = ui::status_style();
+    ui::TextStyle name;
     name.size = k_plate_text;
-    char lines[40];
-    format(lines, sizeof(lines), "+%u  -%u", file.added, file.removed);
-    counts.font = ui::theme().font_mono;
-    return (ui::measure_text(path_name(file.path), name).width + (file.added || file.removed ? ui::measure_text(lines, counts).width : 0.0f)) / ui::scale() + 24;
+    return ui::measure_text(path_name(file.path), name).width / ui::scale() + 16 + 8 + (file.added || file.removed ? 33 + 8 : 0) + 19;
 }
 
 // What was touched, on a plate of its own that is clicked.
@@ -48,39 +151,41 @@ bool file_plate(const TurnFile& file) {
     ui::push_id(hash_str(file.path));
     const u64 id = ui::make_id("file");
     const ui::Signal s = ui::interact(id);
-    ui::Style plate;
-    plate.dir = ui::Dir::Row;
-    plate.h = ui::px(23);
-    plate.pad = ui::pad(8, 0);
-    plate.gap = 7;
-    plate.cross = ui::Align::Baseline;
-    plate.radius = 2;
+    ui::Style plate = plate_look();
     plate.bg = gfx::mix(t.surface, t.control_hover, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
     ui::begin(plate, id, "touched");
     const Str name = ui::frame_str(path_name(file.path));
     ui::access_describe(AccessRole::Button, name);
     ui::TextStyle words;
     words.size = k_plate_text;
+    file_sign(name);
     ui::text(name, words);
-    line_counts(file.added, file.removed);
+    if (file.added || file.removed) {
+        Notches* const n = static_cast<Notches*>(ui::frame_alloc(sizeof(Notches), alignof(Notches)));
+        *n = notches_of(file.added, file.removed);
+        n->more = added_color();
+        n->less = removed_color();
+        n->none = gfx::mix(t.control, t.border_hot, 0.4f);
+        ui::Style place;
+        place.w = ui::px(33);
+        place.h = ui::px(9);
+        ui::canvas(place, paint_notches, n, 0, "notches");
+    }
     ui::end();
-    ui::tooltip(file.path);
+    char how_much[1300];
+    format(how_much, sizeof(how_much), "%s   +%u  \xE2\x88\x92%u", file.path, file.added, file.removed);
+    ui::tooltip(file.added || file.removed ? ui::frame_str(how_much) : file.path);
     if (s.hovered) ui::set_cursor(ui::Cursor::Hand);
     ui::pop_id();
     return s.clicked;
 }
 
-void small_plate(Str which, ui::Icon icon, Str words, ui::Color sign, ui::Color color, Str tip) {
+void command_plate(Str which, Str words, ui::Color sign, ui::Color color, Str tip) {
     const u64 id = ui::make_id(which);
     ui::interact(id);
-    ui::Style plate;
-    plate.dir = ui::Dir::Row;
-    plate.h = ui::px(23);
-    plate.pad = ui::pad(2, 0);
-    plate.gap = 5;
-    plate.cross = ui::Align::Baseline;
+    const ui::Style plate = plate_look();
     ui::begin(plate, id, "plate");
-    ui::icon(icon, sign, 13);
+    ui::icon(ui::Icon::Terminal, sign, 13);
     ui::TextStyle look;
     look.size = k_plate_text;
     look.color = color;
@@ -134,7 +239,7 @@ void words_menu(Str whole, Str copies, Str* note, const Str* picked = nullptr) {
     ui::end_menu();
 }
 
-Clicked one_stage(const Stage& stage, bool whole, bool first, bool last, bool goes_on, ui::Color color, f32 width) {
+Clicked one_stage(const Stage& stage, bool whole, bool last, bool goes_on, ui::Color color, f32 width) {
     const ui::Theme& t = ui::theme();
     Clicked clicked;
     ui::Style row;
@@ -142,34 +247,30 @@ Clicked one_stage(const Stage& stage, bool whole, bool first, bool last, bool go
     row.w = ui::grow();
     row.gap = 0;
     ui::begin(row, 0, "stage");
-    Rail* rail = static_cast<Rail*>(ui::frame_alloc(sizeof(Rail), alignof(Rail)));
-    rail->line = t.border;
-    rail->dot = goes_on ? color : stage.ends_badly ? t.error : stage.kind == StageKind::Work ? t.text_muted : t.text;
-    rail->above = !first;
-    rail->below = !last;
-    ui::Style mark;
-    mark.w = ui::px(22);
-    mark.h = ui::pct(100);
-    ui::canvas(mark, paint_rail, rail, 0, "rail");
+    stage_sign(stage, goes_on, last, color);
     ui::Style column;
-    column.w = ui::px(max_of(60.0f, width - 22));
+    column.w = ui::px(max_of(60.0f, width - k_step));
     column.gap = 6;
-    column.pad = ui::Edges{0, 0, 0, last ? 4.0f : 13.0f};
+    column.pad = ui::Edges{0, 0, 0, last ? 4.0f : 14.0f};
     ui::begin(column, 0, "stage_words");
     if (stage.said.len) {
         const usize all = stage.said.len * 2 + 64;
         char* words = static_cast<char*>(ui::frame_alloc(all, 1));
         const bool cut = plain_words(stage.said, words, whole ? all - 8 : min_of<usize>(all - 8, k_most_words)) && !whole;
         ui::TextStyle look;
-        look.size = 14;
+        look.size = 14.5f;
         look.wrap = true;
         look.color_emoji = true;
-        if (stage.kind != StageKind::Work) look.font = t.font_medium;
+        if (stage.kind == StageKind::Choice) look.font = t.font_medium;
         const u64 id = ui::make_id("said");
-        ui::Style box;
-        box.w = ui::grow();
         const ui::Signal s = ui::interact(id);
-        ui::begin(box, id, "said");
+        if (stage.kind == StageKind::Heard) {
+            card_begin(id, "said", color);
+        } else {
+            ui::Style box;
+            box.w = ui::grow();
+            ui::begin(box, id, "said");
+        }
         if (cut) std::memcpy(words + std::strlen(words), " \xE2\x80\xA6", 5); // (there is room: it was cut there)
         ui::text(Str(words), look);
         ui::end();
@@ -179,9 +280,9 @@ Clicked one_stage(const Stage& stage, bool whole, bool first, bool last, bool go
     }
     if (stage.reply.len) {
         ui::Style reply;
-        reply.w = ui::px(min_of(ui::measure_text(stage.reply).width / ui::scale() + 20, max_of(60.0f, width - 22)));
+        reply.w = ui::px(min_of(ui::measure_text(stage.reply).width / ui::scale() + 20, max_of(60.0f, width - k_step)));
         reply.pad = ui::pad(9, 3);
-        reply.radius = 2;
+        reply.radius = 7;
         reply.bg = gfx::mix(t.well, color, 0.22f);
         ui::begin(reply, 0, "reply");
         ui::TextStyle look;
@@ -194,8 +295,9 @@ Clicked one_stage(const Stage& stage, bool whole, bool first, bool last, bool go
         plates.dir = ui::Dir::Row;
         plates.w = ui::grow();
         plates.gap = k_between;
+        plates.cross = ui::Align::Center;
         ui::begin(plates, 0, "done");
-        const f32 room = max_of(60.0f, width - 22);
+        const f32 room = max_of(60.0f, width - k_step);
         f32 taken = 0;
         const auto place_for = [&](f32 wide) { // in this line, or in the one below
             if (taken > 0 && taken + wide > room) {
@@ -208,7 +310,7 @@ Clicked one_stage(const Stage& stage, bool whole, bool first, bool last, bool go
         const auto words_for = [&](Str words) {
             ui::TextStyle look;
             look.size = k_plate_text;
-            return min_of(ui::measure_text(words, look).width / ui::scale() + 24, room);
+            return min_of(ui::measure_text(words, look).width / ui::scale() + 13 + 8 + 20, room);
         };
         for (u32 i = 0; i < min_of(stage.file_count, k_most_named); ++i) {
             place_for(plate_width(stage.files[i]));
@@ -220,16 +322,16 @@ Clicked one_stage(const Stage& stage, bool whole, bool first, bool last, bool go
         }
         if (stage.ends_badly) {
             place_for(words_for(stage.failure));
-            small_plate("failed", ui::Icon::Close, stage.failure, t.error, t.error, stage.failure);
+            command_plate("failed", stage.failure, t.error, t.error, stage.failure);
         }
         const bool runs = goes_on && stage.running.len; // (of a turn that was stopped it has not ended either)
         if (runs) {
             place_for(words_for(stage.running));
-            small_plate("runs", ui::Icon::Terminal, stage.running, color, t.text, stage.running);
+            command_plate("runs", stage.running, color, t.text, stage.running);
         }
         if (const u32 ended = stage.commands - runs) {
             place_for(40);
-            small_plate("ran", ui::Icon::Terminal, ui::number(ended), t.text_muted, t.text_muted, stage.did);
+            command_plate("ran", ui::number(ended), t.text_muted, t.text_muted, stage.did);
         }
         ui::end();
     }
@@ -248,7 +350,7 @@ bool closed_row(const TurnRow& turn, f32 side) {
     row.dir = ui::Dir::Row;
     row.w = ui::grow();
     row.h = ui::px(k_row);
-    row.pad = ui::Edges{side, 0, side, 0};
+    row.pad = ui::Edges{side + k_card, 0, side + 15, 0};
     row.gap = 9;
     row.cross = ui::Align::Baseline;
     row.bg = gfx::fade(t.control, ui::animate(id, 0, s.hovered ? 0.7f : 0.0f, 30.0f));
@@ -298,19 +400,21 @@ void as_written(Str text, char* out, usize capacity) {
     out[length] = 0;
 }
 
-bool asked_band(const Reading& r, f32 side, Str* note) {
-    const ui::Theme& t = ui::theme();
+// The room around a card, so that it stands on the page.
+void around_card(f32 side) {
+    ui::Style around;
+    around.w = ui::grow();
+    around.pad = ui::Edges{side, 8, side, 0};
+    ui::begin(around, 0, "around");
+}
+
+bool asked_card(const Reading& r, ui::Color color, f32 side, Str* note) {
+    around_card(side);
     const u64 id = ui::make_id("open_turn");
     const ui::Signal s = ui::interact(id);
-    ui::Style band;
-    band.dir = ui::Dir::Row;
-    band.w = ui::grow();
-    band.pad = ui::Edges{side, 11, side, 11};
-    band.gap = 14;
-    band.bg = gfx::mix(t.surface, t.control, 0.6f);
-    ui::begin(band, id, "asked_whole");
+    card_begin(id, "asked_whole", color);
     ui::TextStyle words;
-    words.size = 14;
+    words.size = 14.5f;
     words.wrap = true;
     words.color_emoji = true;
     constexpr usize k_most = 3000; // a whole file may have been pasted there
@@ -326,25 +430,20 @@ bool asked_band(const Reading& r, f32 side, Str* note) {
     ui::end();
     ui::end();
     words_menu(r.asked, "&Copia", note);
+    ui::end();
     return s.clicked;
 }
 
 // What was sent and is not in the conversation yet, as it will be there; and beside it where it is.
-void sent_band(Sent* sent, u32 which, const Repo& repo, f32 side, ReadingSignal* out) {
+void sent_card(Sent* sent, u32 which, const Repo& repo, f32 side, ReadingSignal* out) {
     const ui::Theme& t = ui::theme();
     const SentItem& item = sent->items[which];
     ui::push_id(which + 1);
     const u64 id = ui::make_id("sent");
-    ui::Style band;
-    band.dir = ui::Dir::Row;
-    band.w = ui::grow();
-    band.pad = ui::Edges{side, 11, item.state == SentState::Quiet ? side - 8 : side, 11};
-    band.gap = 14;
-    if (item.state == SentState::Quiet) band.cross = ui::Align::Center;
-    band.bg = gfx::mix(t.surface, t.control, 0.6f);
-    ui::begin(band, id, "sent");
+    around_card(side);
+    card_begin(id, "sent", repo_color(repo.color), item.state == SentState::Quiet);
     ui::TextStyle words;
-    words.size = 14;
+    words.size = 14.5f;
     words.wrap = true;
     words.color_emoji = true;
     words.color = gfx::mix(t.text_muted, t.text, 0.6f);
@@ -367,6 +466,7 @@ void sent_band(Sent* sent, u32 which, const Repo& repo, f32 side, ReadingSignal*
     ui::end();
     ui::end();
     if (item.state == SentState::Queue) ui::tooltip("Claude lavora: la legge appena pu\xC3\xB2");
+    ui::end();
     ui::pop_id();
     if (gone) sent_forget(sent, which);
 }
@@ -377,15 +477,41 @@ void begins_row(ui::Color color, f32 side) {
     row.dir = ui::Dir::Row;
     row.w = ui::grow();
     row.pad = ui::Edges{side, 16, side, 16};
-    row.gap = 9;
-    row.cross = ui::Align::Center;
     ui::begin(row, 0, "begins");
-    working_sign(color);
-    ui::text("Ci pensa", ui::status_style());
+    Stage begun;
+    stage_sign(begun, true, true, color);
+    ui::TextStyle words;
+    words.size = 14.5f;
+    words.color = ui::theme().text_muted;
+    ui::text("Ci pensa", words);
     ui::end();
 }
 
-void field_row(Reading* r, const Chat& chat, Str question, f32 height, f32 side, bool take_focus, ReadingSignal* out) {
+// Of the field: to send, or to stop. `lit`: there is something to send.
+bool round_button(ui::Icon icon, Str name, bool enabled, bool lit, ui::Color color, Str tip) {
+    const ui::Theme& t = ui::theme();
+    const u64 id = ui::make_id(name);
+    ui::begin_disabled(!enabled);
+    const ui::Signal s = ui::interact(id);
+    const ui::Focus f = ui::focusable(id);
+    const f32 hot = ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f), on = ui::animate(id, 1, lit ? 1.0f : 0.0f, 24.0f);
+    ui::Style button;
+    button.w = button.h = ui::px(32);
+    button.radius = 8;
+    button.main = button.cross = ui::Align::Center;
+    button.bg = gfx::mix(gfx::mix(t.control, t.control_hover, hot), gfx::mix(color, t.text, hot * 0.2f), on);
+    button.ring = f.visible ? ui::Ring::Outside : ui::Ring::None;
+    ui::begin(button, id, "round_button");
+    ui::access_describe(AccessRole::Button, name);
+    ui::icon(icon, gfx::mix(t.text, t.well, on));
+    ui::end();
+    ui::end_disabled();
+    if (tip.len) ui::tooltip(tip);
+    if (s.hovered) ui::set_cursor(ui::Cursor::Hand);
+    return s.clicked || (f.keys && (ui::key_struck(Key::Space) || ui::key_struck(Key::Enter)));
+}
+
+void field_row(Reading* r, const Chat& chat, ui::Color color, Str question, f32 height, f32 side, bool take_focus, ReadingSignal* out) {
     const ui::Theme& t = ui::theme();
     const Talk* const talk = chat_talk(chat);
     const bool chooses = talk && talk->chooses && question.len, allows = !question.len && chat.doing == Doing::Asking && chat.terminal;
@@ -393,7 +519,7 @@ void field_row(Reading* r, const Chat& chat, Str question, f32 height, f32 side,
         ui::Style strip;
         strip.dir = ui::Dir::Row;
         strip.w = ui::grow();
-        strip.pad = ui::Edges{side, 5, 6, 5};
+        strip.pad = ui::Edges{side + 6, 6, side - 8, 6};
         strip.gap = 8;
         strip.cross = ui::Align::Center;
         strip.bg = gfx::mix(t.surface, t.accent, 0.2f);
@@ -417,18 +543,31 @@ void field_row(Reading* r, const Chat& chat, Str question, f32 height, f32 side,
         ui::separator();
     }
     ui::Style foot;
-    foot.dir = ui::Dir::Row;
     foot.w = ui::grow();
-    foot.pad = ui::Edges{side - 8, 9, side - 8, 9};
-    foot.gap = 8;
-    foot.cross = ui::Align::End;
+    foot.pad = ui::Edges{side - 8, 12, side - 8, 12};
+    foot.gap = 9;
     foot.bg = t.surface;
+    if (!chat.terminal || chat.ended) foot.cross = ui::Align::Center;
     ui::begin(foot, 0, "write");
     if (!chat.terminal || chat.ended) {
-        ui::spacer();
         out->wake = ui::button(ui::Icon::Refresh, "Riprendi", ui::ButtonKind::Ghost);
-        ui::spacer();
     } else {
+        const bool at_work = chat.doing == Doing::Working;
+        if (at_work && talk && talk->began) { // for how long
+            ui::Style line;
+            line.dir = ui::Dir::Row;
+            line.gap = 9;
+            line.pad = ui::Edges{6, 0, 0, 0};
+            line.cross = ui::Align::Center;
+            ui::begin(line, 0, "at_work_for");
+            live_sign(color);
+            const i64 seconds = clamp<i64>(time_now() - talk->began, 0, 360000);
+            char words[60];
+            if (seconds < 3600) format(words, sizeof(words), "Claude lavora da %lld:%02lld", static_cast<long long>(seconds / 60), static_cast<long long>(seconds % 60));
+            else format(words, sizeof(words), "Claude lavora da %lld:%02lld:%02lld", static_cast<long long>(seconds / 3600), static_cast<long long>(seconds / 60 % 60), static_cast<long long>(seconds % 60));
+            ui::text(ui::frame_str(words), ui::status_style());
+            ui::end();
+        }
         // While there is something to answer in the terminal the keyboard is here all the same, and its Enter goes there.
         const bool can = !chooses && !allows;
         const u64 field = ui::make_id(k_field), waits = ui::make_id("answers"), now = ui::focus();
@@ -442,29 +581,43 @@ void field_row(Reading* r, const Chat& chat, Str question, f32 height, f32 side,
             r->draft_grown = false;
         }
         out->pastes = can && ui::focus() == field && ui::key_pressed(Key::V, Mod_Ctrl); // (a text the field takes by itself)
+        ui::Style well;
+        well.dir = ui::Dir::Row;
+        well.w = ui::grow();
+        well.pad = ui::Edges{7, 6, 6, 6};
+        well.gap = 6;
+        well.cross = ui::Align::End;
+        well.radius = 8;
+        well.border = 1;
+        well.bg = t.well;
+        well.border_color = gfx::mix(t.border, color, ui::animate(ui::make_id("write_in"), 0, ui::focus() == field ? 1.0f : 0.0f, 24.0f));
+        ui::begin(well, 0, "write_in");
         ui::begin_disabled(!can);
         ui::AreaDesc desc; // it grows with what is written, and leaves most of the place to what one reads
         desc.rows = 1;
         desc.most_rows = clamp(std::floor(height * 0.4f / 19), 2.0f, 10.0f);
         desc.enter_confirms = true;
-        desc.placeholder = "Scrivi a Claude";
+        desc.placeholder = at_work && can ? "Scrivi: lo legge appena pu\xC3\xB2" : "Scrivi a Claude";
         const usize before = std::strlen(r->draft);
+        ui::Style words; // the frame is the one around, with the button in it
+        words.w = ui::grow();
+        words.pad = ui::pad(0, 2);
+        ui::begin(words, 0, "words");
         out->send = ui::text_area(k_field, r->draft, sizeof(r->draft), desc) && str_trim(Str(r->draft)).len;
         out->full = ui::field_full();
-        const bool works = can && chat.doing == Doing::Working, empty = !str_trim(Str(r->draft)).len;
+        const bool works = can && at_work, empty = !str_trim(Str(r->draft)).len;
         if (ui::field_ended() == Key::Escape && works) out->stop = true;
-        if (ui::field_ended() == Key::Enter) ui::set_focus(field); // one goes on writing, also when there was nothing to send
+        const bool sends = ui::field_ended() == Key::Enter;
+        ui::end();
+        if (sends) ui::set_focus(field); // one goes on writing, also when there was nothing to send
         if (works && empty) { // in the place of the other: there is nothing to send, and the field is as wide as before
-            if (ui::icon_button(ui::Icon::Stop, "stop")) out->stop = true;
-            ui::tooltip("Stop (Esc)");
-        } else {
-            ui::begin_disabled(empty);
-            if (ui::icon_button(ui::Icon::ArrowRight, "send")) out->send = true;
-            ui::end_disabled();
-            if (!empty) ui::tooltip("Manda (Invio)");
+            if (round_button(ui::Icon::Stop, "stop", true, false, color, "Stop (Esc)")) out->stop = true;
+        } else if (round_button(ui::Icon::ArrowRight, "send", !empty, !empty, color, empty ? Str() : Str("Manda (Invio)"))) {
+            out->send = true;
         }
         out->written = grown || std::strlen(r->draft) != before;
         ui::end_disabled();
+        ui::end();
         out->typing = ui::focus() == field || ui::focus() == waits;
     }
     ui::end();
@@ -566,13 +719,13 @@ ReadingSignal reading_page(Reading* r, const Chat& chat, const Repo& repo, const
     if (before) rows(0, before);
     if (r->open >= 0 && r->open < static_cast<i32>(r->row_count)) {
         ui::push_id(static_cast<u64>(r->open) + 1);
-        if (asked_band(*r, side, &out.note) && r->row_count > 1) opens = r->open;
+        if (asked_card(*r, color, side, &out.note) && r->row_count > 1) opens = r->open;
         const Stages& stages = r->stages;
         const bool works = chat_works(chat) && r->last;
         if (stages.count) {
             ui::Style steps;
             steps.w = ui::grow();
-            steps.pad = ui::Edges{side, 16, side, stages.answer.len ? 0.0f : 16.0f};
+            steps.pad = ui::Edges{side, 16, side, stages.answer.len ? 0.0f : 10.0f};
             ui::begin(steps, 0, "stages");
             if (r->from) {
                 char words[60];
@@ -586,7 +739,7 @@ ReadingSignal reading_page(Reading* r, const Chat& chat, const Repo& repo, const
             for (u32 i = r->from; i < stages.count; ++i) {
                 ui::push_id(i + 1);
                 const bool last = i + 1 == stages.count;
-                const Clicked c = one_stage(stages.items[i], r->whole == static_cast<i32>(i), i == r->from, last, last && works, color, room);
+                const Clicked c = one_stage(stages.items[i], r->whole == static_cast<i32>(i), last, last && works, color, room);
                 if (c.file.len) out.file = c.file;
                 if (c.note.len) out.note = c.note;
                 if (c.whole) {
@@ -646,7 +799,10 @@ ReadingSignal reading_page(Reading* r, const Chat& chat, const Repo& repo, const
         if (works && !stages.count && !stages.answer.len && !r->sent.count) begins_row(color, side);
     }
     if (const f64 wait = sent_wait(&r->sent, chat_works(chat), ui::now()); wait > 0) ui::request_frame_in(static_cast<f32>(wait) + 0.01f);
-    for (u32 i = 0; i < r->sent.count; ++i) sent_band(&r->sent, i, repo, side, &out);
+    for (u32 i = 0; i < r->sent.count; ++i) sent_card(&r->sent, i, repo, side, &out);
+    ui::Style under; // the last thing does not stand on the field
+    under.h = ui::px(14);
+    ui::box(under);
     ui::end();
     ui::end_scroll();
     if (opens >= 0) reading_open(r, opens);
@@ -654,7 +810,7 @@ ReadingSignal reading_page(Reading* r, const Chat& chat, const Repo& repo, const
     if (opens >= 0) ui::spend_keys(); // the Enter that opens it does not send what is written
     take_focus = take_focus || opens >= 0 || (can_write && writes_from(r, view));
     const bool answered = r->sent.count && r->sent.items[r->sent.count - 1].state != SentState::Quiet; // the question waits no more
-    field_row(r, chat, answered ? Str() : chat_question(chat), height, side, take_focus, &out);
+    field_row(r, chat, color, answered ? Str() : chat_question(chat), height, side, take_focus, &out);
     return out;
 }
 

@@ -251,6 +251,16 @@ void working_sign(ui::Color lit) { // four times a second, and not at every fram
     ui::request_frame_in(0.25f);
 }
 
+void live_sign(ui::Color lit) { // as often as the one above
+    constexpr f32 k_strength[4] = {1.0f, 0.75f, 0.45f, 0.75f};
+    ui::Style dot;
+    dot.w = dot.h = ui::px(8);
+    dot.radius = 4;
+    dot.bg = gfx::fade(lit, k_strength[app::capturing() ? 0 : static_cast<u32>(static_cast<u64>(ui::now() * 4.0) % 4)]);
+    ui::box(dot, 0, "live");
+    ui::request_frame_in(0.25f);
+}
+
 bool tick(Str label, bool* value, bool words) {
     const ui::Theme& t = ui::theme();
     const u64 id = ui::make_id(label);

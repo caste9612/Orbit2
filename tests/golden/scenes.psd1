@@ -18,7 +18,7 @@
     @{ Name = 'riprendi'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--key', 'Ctrl+Shift+R') }
     @{ Name = 'riprendi-cerca'; Args = @('--scene', 'aspetta', '--size', '520x460', '--key', 'Ctrl+Shift+R', '--type', 'barra', '--key', 'Down') }
     @{ Name = 'riprendi-frecce'; Args = @('--scene', 'aspetta', '--size', '900x600', '--key', 'Ctrl+Shift+R', '--click', '250,95', '--key', 'Down') } # after a click on nothing the arrows are still of the list
-    @{ Name = 'file-nel-testo'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--mouse', '409,273') } # under the pointer: a click opens it
+    @{ Name = 'file-nel-testo'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--mouse', '409,286') } # under the pointer: a click opens it
     @{ Name = 'terminale-su'; Args = @('--scene', 'lungo', '--size', '1200x700', '--mouse', '500,300', '--wheel', '12') } # one reads what was before: the way back
     @{ Name = 'terminale-gira'; Args = @('--scene', 'gira', '--size', '1200x700') } # it has the name of what it runs
     @{ Name = 'terminale-chiudi'; Args = @('--scene', 'gira', '--size', '1200x700', '--click', '1184,92') } # and that would stop: it asks
@@ -41,18 +41,18 @@
     @{ Name = 'nuovo-file'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--right-click', '60,365', '--click', '100,403', '--type', 'colori.h') }
     @{ Name = 'leggi'; Args = @('--scene', 'leggi', '--size', '1500x900') } # two chats to be read: one asks at the end of its answer, the other is at work
     @{ Name = 'leggi-sola'; Args = @('--scene', 'leggi', '--size', '1100x900', '--key', 'F11', '--mouse', '700,400', '--wheel', '30') } # one, from its first question
-    @{ Name = 'leggi-scrive'; Args = @('--scene', 'leggi', '--size', '1200x700', '--key', 'F11', '--click', '700,651', '--type', 'Sì, ma solo se lo si chiede.', '--key', 'Shift+Enter', '--key', 'Shift+Enter', '--type', 'E prima fammi vedere come viene: due disegni, uno con i numeri che lampeggiano e uno con la barra che cambia colore, sulla barra sottile e su quella alta.') } # an answer of more than one line
+    @{ Name = 'leggi-scrive'; Args = @('--scene', 'leggi', '--size', '1200x700', '--key', 'F11', '--click', '700,634', '--type', 'Sì, ma solo se lo si chiede.', '--key', 'Shift+Enter', '--key', 'Shift+Enter', '--type', 'E prima fammi vedere come viene: due disegni, uno con i numeri che lampeggiano e uno con la barra che cambia colore, sulla barra sottile e su quella alta.') } # an answer of more than one line
     @{ Name = 'persa'; Args = @('--scene', 'persa', '--size', '1200x700') } # a conversation that is not on the disk any more
     @{ Name = 'caduto'; Args = @('--scene', 'caduto', '--size', '1200x700') } # it has fallen twice in a row: they wait for the user
     @{ Name = 'copia'; Args = @('--scene', 'copia', '--size', '1200x700') } # what was open is of a copy, and it is said
-    @{ Name = 'leggi-mandato'; Args = @('--scene', 'leggi', '--size', '1500x900', '--click', '600,851', '--type', 'Sì, ma solo se lo si chiede.', '--key', 'Enter', '--click', '1200,851', '--type', 'E le prove?', '--key', 'Enter') } # sent, and not in the conversation yet: one on its way, one that waits
+    @{ Name = 'leggi-mandato'; Args = @('--scene', 'leggi', '--size', '1500x900', '--click', '600,834', '--type', 'Sì, ma solo se lo si chiede.', '--key', 'Enter', '--click', '1150,834', '--type', 'E le prove?', '--key', 'Enter') } # sent, and not in the conversation yet: one on its way, one that waits
     @{ Name = 'leggi-scelta'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--key', 'Ctrl+3', '--key', 'Alt+Right', '--key', 'Ctrl+Shift+D', '--key', 'Alt+Down', '--key', 'Ctrl+Shift+D') } # a choice, and a permission: they are answered in the terminal
     @{ Name = 'da-committare'; Args = @('--scene', 'file', '--size', '1200x700', '--key', 'Ctrl+Shift+K') } # what there is to commit, chat by chat: that of the one in front is ticked, and its name is the message
     @{ Name = 'da-committare-2x'; Args = @('--scene', 'aspetta', '--size', '2400x1400', '--scale', '2', '--key', 'Ctrl+Shift+K', '--mouse', '60,400') }
     @{ Name = 'elimina-file'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--click', '90,485', '--key', 'Delete') }
-    @{ Name = 'menu-albero'; Args = @('--scene', 'aspetta', '--size', '1200x800', '--right-click', '90,740') } # where there are no files
+    @{ Name = 'menu-albero'; Args = @('--scene', 'aspetta', '--size', '1200x800', '--right-click', '90,712') } # where there are no files
     @{ Name = 'menu-file'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--right-click', '100,414') }
-    @{ Name = 'bordi'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--drag', '799,300,700,300', '--drag', '1000,387,1000,470', '--drag', '258,400,320,400') } # moved by hand
+    @{ Name = 'bordi'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--drag', '799,300,700,300', '--drag', '1000,387,1000,470', '--drag', '265,400,327,400') } # moved by hand
     @{ Name = 'appunti'; Args = @('--scene', 'appunti', '--size', '1500x860') }       # the piece that would go, on a ground of the repository's color
     @{ Name = 'appunti-2x'; Args = @('--scene', 'appunti', '--size', '2400x1400', '--scale', '2') }
     @{ Name = 'appunti-selezione'; Args = @('--scene', 'appunti', '--size', '1200x700', '--key', 'Shift+End') } # only what is selected
