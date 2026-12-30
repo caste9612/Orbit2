@@ -69,6 +69,7 @@ function Find-Box($boxes, [string]$which, [string]$who) { # "chat_header#1": the
 function Resolve-Actions([string]$actions, $boxes, [string]$who) {
     $mouse = $false
     $words = foreach ($w in [regex]::Matches($actions, "'[^']*'|\S+").Value -replace "'") {
+        if ($w -match '^(\d+),(\d+),(\d+)$') { "$($Matches[1]),$([int]$Matches[2] * $k),$([int]$Matches[3] * $k)"; continue } # --hold-window: which one, and where
         if (-not $mouse) { $w; $mouse = $w -in '--click', '--right-click', '--drag', '--hold', '--mouse'; continue }
         $mouse = $false
         $all = foreach ($p in $w -split ',') {
