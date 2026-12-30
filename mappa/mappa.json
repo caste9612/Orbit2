@@ -1,6 +1,6 @@
 {
   "nome": "Orbit 2",
-  "adesso": "La 0.34.4 \u00e8 da provare con te: lo Shelf e i nomi in inglese. Poi, se la approvi, \u00e8 la prima Release che si installa da s\u00e9.",
+  "adesso": "La 0.34.5 \u00e8 installata sul tuo PC, con l'icona sul desktop: da provare lo Shelf e i nomi in inglese. Poi, se la approvi, \u00e8 la prossima Release.",
   "versioni": [
     { "numero": "0.1.0", "commit": "9be0712", "cosa": "Repository e chat affiancate", "stato": "approvata" },
     { "numero": "0.2.0", "commit": "ccd473c", "cosa": "L'explorer a colori, il terminale \u00aba filo\u00bb", "stato": "approvata" },
@@ -60,7 +60,8 @@
     { "numero": "0.34.1", "commit": "2d28fac", "cosa": "Su Celere 0.135.0: ogni schermata torna uguale anche dopo un passaggio in Desktop remoto", "stato": "da-provare", "schermata": "appunti-cerca" },
     { "numero": "0.34.2", "commit": "2a87f03", "cosa": "Su Celere 0.136.0: un aggiornamento interrotto dice il motivo giusto, e un comando senza nome non perde l'ultima lettera", "stato": "da-provare", "schermata": "esegue" },
     { "numero": "0.34.3", "commit": "a33c348", "cosa": "Chiudere un Terminal o un Run non chiude pi\u00f9 le PowerShell 7 aperte fuori da Orbit", "stato": "da-provare", "schermata": "esegue" },
-    { "numero": "0.34.4", "commit": "f8ef316", "cosa": "Gli avvisi di Windows escono anche da un Orbit appena installato", "stato": "da-provare", "schermata": "avviso" }
+    { "numero": "0.34.4", "commit": "f8ef316", "cosa": "Gli avvisi di Windows escono anche da un Orbit appena installato", "stato": "da-provare", "schermata": "avviso" },
+    { "numero": "0.34.5", "commit": "a63c840", "cosa": "Su Celere 0.138.0, la prima installata sul tuo PC: un'emoji tagliata a met\u00e0 in una chat non sporca pi\u00f9 il testo", "stato": "da-provare", "schermata": "shelf-aperto" }
   ],
   "parti": [
     {
