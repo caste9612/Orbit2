@@ -1,6 +1,6 @@
 {
   "nome": "Orbit 2",
-  "adesso": "Lo stato di ogni agente nei terminali, non solo di Claude: aspetta Celere 0.143.0. Poi i comandi a blocchi.",
+  "adesso": "I comandi a blocchi nei terminal: aspettano Celere 0.144.0. Intanto la 0.37.0 \u00e8 da provare.",
   "versioni": [
     { "numero": "0.1.0", "commit": "9be0712", "cosa": "Repository e chat affiancate", "stato": "approvata" },
     { "numero": "0.2.0", "commit": "ccd473c", "cosa": "L'explorer a colori, il terminale \u00aba filo\u00bb", "stato": "approvata" },
@@ -65,7 +65,8 @@
     { "numero": "0.35.0", "commit": "ce336cb", "cosa": "Una chat staccata si riattacca con \u00abDock\u00bb; quello che mandi leggendo una chat si vede subito", "stato": "da-provare", "schermata": "fuori-finestra" },
     { "numero": "0.36.0", "commit": "0d769bc", "cosa": "Le sezioni staccate, la chat da leggere pi\u00f9 viva, la casella attaccata, il cursore a scelta; una chat staccata torna trascinando la sua finestra", "stato": "da-provare", "schermata": "cursore-scrive" },
     { "numero": "0.36.1", "commit": "8bcdef2", "cosa": "Chi lavora lo dice il segno di Orbit: il pezzo che gira intorno all'anello", "stato": "da-provare", "schermata": "tutte" },
-    { "numero": "0.36.2", "commit": "a829ef0", "cosa": "Gli angoli tondi delle sezioni e delle chat li taglia il framework (Celere 0.142.1): via la cornice che li copriva.", "stato": "da-provare", "schermata": "tutte" }
+    { "numero": "0.36.2", "commit": "a829ef0", "cosa": "Gli angoli tondi delle sezioni e delle chat li taglia il framework (Celere 0.142.1): via la cornice che li copriva.", "stato": "da-provare", "schermata": "tutte" },
+    { "numero": "0.37.0", "commit": "04899ff", "cosa": "Ogni agente in un terminal dice come sta, non solo Claude", "stato": "da-provare", "schermata": "agenti" }
   ],
   "parti": [
     {
