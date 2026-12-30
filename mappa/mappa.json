@@ -442,6 +442,15 @@
           "filo": [
             { "scena": "gira", "ritaglio": ["chat#1"], "taglio": [0, 0, 1, 0.45], "gesto": "Avvii qualcosa" },
             { "scena": "gira", "azioni": "--click 1177,102", "ritaglio": ["dialog"], "gesto": "Clic sulla croce" }
+          ] },
+        { "id": "term-comandi", "nome": "Un comando alla volta", "da": "0.38.0", "stato": "da-provare",
+          "cosa": "In un terminal ogni comando ha una fascia dietro. Una croce se \u00e8 andato male, e quanto \u00e8 durato se ha impiegato almeno due secondi. Leggendo una risposta lunga il suo comando resta in cima: da l\u00ec la copi o la chiudi. Ctrl+Maiusc+Su e Gi\u00f9 vanno da uno all'altro.",
+          "decisione": "Tavola 52: \u00abS\u00ec, anche in Orbit 2\u00bb. Tavola 53: la fascia, niente segno a chi \u00e8 andato bene, la durata da due secondi",
+          "schermate": ["comandi", "comandi-su", "comandi-stretti"], "prove": ["e2e gives"],
+          "filo": [
+            { "scena": "comandi", "ritaglio": ["chat#0"], "taglio": [0, 0.7, 1, 1], "gesto": "Dai i comandi" },
+            { "scena": "comandi", "ritaglio": ["chat#0"], "taglio": [0, 0, 1, 0.35], "gesto": "Quello che leggi resta in cima" },
+            { "scena": "comandi", "azioni": "--mouse @terminal#0:200:200 --wheel 6", "ritaglio": ["chat#0"], "taglio": [0, 0.7, 1, 1], "gesto": "Sali, e vai all'altro" }
           ] }
       ]
     },

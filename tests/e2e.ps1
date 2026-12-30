@@ -5,12 +5,12 @@
 #
 # In debug, where the assertions are: a text given a number it does not use shows only there.
 #
-#     ./tests/e2e.ps1 [-Config release] [-Round again|arranges|commits|falls|files|git|helpers|html|indents|leaves|names|notices|pictures|reads|remembers|returns|runs|shelf|shells|sites|tells|terminal|touches|tries|waits|writes]
-param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'colours', 'commits', 'falls', 'files', 'git', 'helpers', 'html', 'indents', 'keys', 'leaves', 'names', 'notices', 'pages', 'pictures', 'reads', 'remembers', 'returns', 'runs', 'shelf', 'shells', 'sites', 'tells', 'terminal', 'touches', 'tries', 'waits', 'writes')][string]$Round = '')
+#     ./tests/e2e.ps1 [-Config release] [-Round again|arranges|commits|falls|files|git|gives|helpers|html|indents|leaves|names|notices|pictures|reads|remembers|returns|runs|shelf|shells|sites|tells|terminal|touches|tries|waits|writes]
+param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'colours', 'commits', 'falls', 'files', 'git', 'gives', 'helpers', 'html', 'indents', 'keys', 'leaves', 'names', 'notices', 'pages', 'pictures', 'reads', 'remembers', 'returns', 'runs', 'shelf', 'shells', 'sites', 'tells', 'terminal', 'touches', 'tries', 'waits', 'writes')][string]$Round = '')
 $ErrorActionPreference = 'Stop'
 if (-not $Round) {
     $me = $PSCommandPath
-    $rounds = 'again', 'arranges', 'colours', 'commits', 'falls', 'files', 'git', 'helpers', 'html', 'indents', 'keys', 'leaves', 'names', 'notices', 'pages', 'pictures', 'reads', 'remembers', 'returns', 'runs', 'shelf', 'shells', 'sites', 'tells', 'terminal', 'touches', 'tries', 'waits', 'writes'
+    $rounds = 'again', 'arranges', 'colours', 'commits', 'falls', 'files', 'git', 'gives', 'helpers', 'html', 'indents', 'keys', 'leaves', 'names', 'notices', 'pages', 'pictures', 'reads', 'remembers', 'returns', 'runs', 'shelf', 'shells', 'sites', 'tells', 'terminal', 'touches', 'tries', 'waits', 'writes'
     $results = $rounds | ForEach-Object -ThrottleLimit 10 -Parallel {
         $said = & (Get-Process -Id $PID).Path -NoProfile -File $using:me -Config $using:Config -Round $_ 2>&1 | Out-String
         [pscustomobject]@{ Round = $_; Said = $said; Code = $LASTEXITCODE }
@@ -1018,6 +1018,44 @@ if ($Round -eq 'again') {
     "repo $work\Misure`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
     Run @('--wait', '600', '--key', 'Ctrl+Shift+T', '--wait', '5000', '--click', $close, '--wait', '900') 'one that runs nothing closes'
     Check 'and at its prompt it closes at once' ([IO.File]::ReadAllText("$work\data\session.txt") -notmatch '(?m)^shell')
+} elseif ($Round -eq 'gives') {
+    # The commands given to a shell, one by one, through the console of Windows and with the shell of this PC: the one that is being read stays on
+    # top, and one goes from one to another, and to the one that failed.
+    . "$PSScriptRoot\hands-on-window.ps1"
+    "repo $work\Misure`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
+    $start = [Diagnostics.ProcessStartInfo]::new($exe)
+    foreach ($a in '--background', '--play', '--size', '1200x700', '--scale', '1', '--claude', $fake, '--data', "$work\data", '--wait', '600', '--key', 'Ctrl+Shift+T', '--wait', '5000',
+        '--type', '1..70; cmd /c exit 3', '--key', 'Enter', '--wait', '1500', '--type', '1..90', '--key', 'Enter', '--wait', '1500', '--mouse', '700,400', '--wheel', '9', '--wait', '90000') { $start.ArgumentList.Add($a) }
+    $start.UseShellExecute = $false
+    $start.Environment['CLAUDE_CONFIG_DIR'] = "$work\config"
+    $p = [Diagnostics.Process]::Start($start)
+    try {
+        Check 'the one that is being read stays on top' (Reads 'button "1\.\.90"[\s\S]*button "In fondo' 25)
+        Check 'gone up, there is the way from one to another' ($last -match 'button "Comando prima' -and $last -match 'button "Comando dopo' -and $last -match "button `"L'ultimo andato male")
+        # What is written in the terminal, from the first line in view.
+        function Begins([string]$what) {
+            $until = [DateTime]::Now.AddSeconds(5)
+            do {
+                if ((Tree) -match 'document "[^"]*" .*(#[0-9a-f]{16})') { $script:view = (& "$root\celere.ps1" access text $Matches[1] -ProcessId $p.Id 6>$null | Out-String) }
+                if ($script:view -match $what) { return $true }
+                Start-Sleep -Milliseconds 100
+            } while ([DateTime]::Now -lt $until)
+            Write-Host $script:view # (what a function writes is part of what it answers)
+            $false
+        }
+        PressOn invoke "L'ultimo andato male"
+        Check 'the one that failed is where one reads' (Begins '\A(.*\n){0,3}.*1\.\.70; cmd /c exit 3.*\n1\r?\n2\r?\n')
+        PressOn invoke "Comando dopo (Ctrl Maiusc Gi$([char]0xF9))"
+        Check 'then the one after' (Begins '\A(.*\n){0,3}.*1\.\.90.*\n1\r?\n2\r?\n')
+        PressOn invoke 'Comando prima (Ctrl Maiusc Su)'
+        Check 'and back' (Begins '\A(.*\n){0,3}.*1\.\.70; cmd /c exit 3.*\n1\r?\n2\r?\n')
+        PressOn invoke 'In fondo'
+        Check 'at the end there is where one writes, and no way back' ((Begins '\n90\r?\n') -and -not (Tree).Contains('button "In fondo'))
+    } catch { "$_"; ++$failed }
+    [void]$p.CloseMainWindow()
+    Check 'it ends well' ($p.WaitForExit(8000) -and $p.ExitCode -eq 0)
+    if (-not $p.HasExited) { $p.Kill() }
+    $titles = @(); $log = ''
 } elseif ($Round -eq 'colours') {
     # The colours: a set that is ready, then one colour of the user's own; both are there the next time.
     "repo $work\Misure`nchat $([guid]::NewGuid()) Prova del titolo`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"

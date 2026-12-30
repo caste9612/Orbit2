@@ -23,6 +23,9 @@
     @{ Name = 'terminale-gira'; Args = @('--scene', 'gira', '--size', '1200x700') } # it has the name of what it runs
     @{ Name = 'agenti'; Args = @('--scene', 'agenti', '--size', '1200x700') } # other agents, that say to the terminal how they are
     @{ Name = 'agenti-tutte'; Args = @('--scene', 'agenti-tutte', '--size', '1200x700') } # and are among the chats
+    @{ Name = 'comandi'; Args = @('--scene', 'comandi', '--size', '1200x700') } # the commands of a shell, one by one: the one that is being read stays on top
+    @{ Name = 'comandi-su'; Args = @('--scene', 'comandi', '--size', '1200x700', '--mouse', '500,400', '--wheel', '6') } # one goes up to read: from one to another
+    @{ Name = 'comandi-stretti'; Args = @('--scene', 'comandi', '--size', '620x520', '--mouse', '300,250', '--wheel', '9') } # with little room
     @{ Name = 'terminale-chiudi'; Args = @('--scene', 'gira', '--size', '1200x700', '--click', '1184,92') } # and that would stop: it asks
     @{ Name = 'terminale-grande'; Args = @('--scene', 'lungo', '--size', '1200x700', '--mouse', '500,300', '--wheel', 'Ctrl+4') }
     @{ Name = 'terminale-incolla'; Args = @('--scene', 'lungo', '--size', '1200x700', '--mouse', '900,300', '--drop', 'C:\Windows\Web\Wallpaper\Windows\img0.jpg') } # a picture let go on a chat: where it is

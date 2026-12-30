@@ -1254,8 +1254,22 @@ void open_page_link(Repo* r, Str link) {
     }
 }
 
-// Over the last line of a terminal, on the right: what there is to do about it.
-bool plate_button(const char* kind, ui::Icon icon, Str words, Str keys) {
+// The commands given to a shell, of which something is still there to be read.
+enum class Commands : u8 { None, Some, OneFailed };
+Commands commands_of(term::Terminal* t) {
+    const term::Screen* const s = term::terminal_lock(t);
+    const u32 count = term::screen_command_count(s);
+    Commands are = count ? Commands::Some : Commands::None;
+    for (u32 i = count; i-- && are != Commands::OneFailed;) {
+        const term::ShellCommand c = term::screen_command(s, i);
+        if (c.has_code && c.code) are = Commands::OneFailed;
+    }
+    term::terminal_unlock(t);
+    return are;
+}
+
+// Over the last line of a terminal, on the right: what there is to do about it. Then ui::end().
+void begin_plate(const char* kind) {
     const ui::Theme& t = ui::theme();
     ui::Style plate;
     plate.floating = true;
@@ -1266,17 +1280,44 @@ bool plate_button(const char* kind, ui::Icon icon, Str words, Str keys) {
     plate.border = 1;
     plate.border_color = t.popup_border;
     plate.pad = ui::pad(1, 1);
+    plate.dir = ui::Dir::Row;
+    plate.cross = ui::Align::Center;
     ui::begin(plate, 0, kind);
+}
+
+bool plate_button(const char* kind, ui::Icon icon, Str words, Str keys) {
+    begin_plate(kind);
     const bool clicked = ui::button(icon, words, ui::ButtonKind::Ghost);
     ui::tooltip(keys);
     ui::end();
     return clicked;
 }
 
-// One has gone up to read: the way back.
+// One has gone up to read: the way back and, in a shell, from one command to another.
 void to_the_end(u32 slot) {
-    if (!plate_button("to_the_end", ui::Icon::ArrowDown, "In fondo", "Ctrl Maiusc Fine")) return;
-    ui::terminal_show_end(&g.model.chats[slot].view);
+    Chat& chat = g.model.chats[slot];
+    const Commands given = chat.claude ? Commands::None : commands_of(chat.terminal);
+    begin_plate("to_the_end");
+    bool goes = false;
+    const auto step = [&](ui::Icon icon, const char* id, Str words, ui::CommandStep to) {
+        if (ui::icon_button(icon, id)) {
+            ui::terminal_show_command(chat.terminal, &chat.view, to);
+            goes = true;
+        }
+        ui::tooltip(words);
+    };
+    if (given != Commands::None) {
+        step(ui::Icon::ArrowUp, "command_before", "Comando prima (Ctrl Maiusc Su)", ui::CommandStep::Before);
+        step(ui::Icon::ArrowDown, "command_after", "Comando dopo (Ctrl Maiusc Gi\xC3\xB9)", ui::CommandStep::After);
+        if (given == Commands::OneFailed) step(ui::Icon::Error, "command_failed", "L'ultimo andato male", ui::CommandStep::Failed);
+    }
+    if (given == Commands::None ? ui::button(ui::Icon::ArrowDown, "In fondo", ui::ButtonKind::Ghost) : ui::button("In fondo", ui::ButtonKind::Ghost)) {
+        ui::terminal_show_end(&chat.view);
+        goes = true;
+    }
+    ui::tooltip("Ctrl Maiusc Fine");
+    ui::end();
+    if (!goes) return;
     g.focus = slot;
     app::request_frame();
 }
@@ -1321,6 +1362,8 @@ void chat_terminal(Repo* r, u32 place) {
         look.ask_before_lines = true;
         look.ctrl_v_pastes = !g.pwsh; // PowerShell pastes better than anybody can do for it
         if (g.pwsh) look.shift_enter = ui::k_shift_enter_as_a_key;
+        look.commands = true;
+        look.running = repo_color(r->color); // amber is for who waits
     }
     const u64 id = ui::make_id("##terminal");
     if (g.focus == slot) {

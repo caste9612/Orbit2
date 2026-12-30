@@ -42,7 +42,6 @@ void words_of(const ProgramStatus& s, char* out, usize capacity) {
     format(out, capacity, "%s%s%s", wants, wants[0] && own.len ? ": " : "", own);
 }
 
-
 } // namespace
 
 void telling_read(Telling* t, term::ProgramStatuses now, bool seen, i64 time) {

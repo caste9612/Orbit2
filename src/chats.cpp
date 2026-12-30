@@ -814,6 +814,7 @@ void chat_wake(Model* m, u32 repo, u32 place) {
     };
     desc.user = &g_wrote[&chat - m->chats];
     if (chat.claude) chat.terminal = term::terminal_create(desc);
+    desc.mark_commands = true; // where each command begins and ends: a shell says it if it is asked to
     for (usize i = 0; !chat.claude && !chat.terminal && i < CELERE_ARRAY_COUNT(k_shells); ++i) {
         desc.command = k_shells[i].line;
         if (os::command_found(k_shells[i].name)) chat.terminal = term::terminal_create(desc);
@@ -880,10 +881,20 @@ void chat_come_back(Model* m, u32 repo, u32 place) {
     app::request_frame();
 }
 
+// A command has just ended: what runs now is what draws the prompt (starship, oh-my-posh), and nobody would miss it.
+static bool draws_its_prompt(term::Terminal* t) {
+    constexpr f64 k_a_prompt = 2; // seconds, with a slow one
+    const term::Screen* const s = term::terminal_lock(t);
+    const u32 count = term::screen_command_count(s);
+    const term::ShellCommand last = count ? term::screen_command(s, count - 1) : term::ShellCommand{};
+    term::terminal_unlock(t);
+    return count && !last.running && last.ended >= 0 && os::time_seconds() - last.ended < k_a_prompt;
+}
+
 bool chat_runs(const Chat& chat, char* name, usize capacity) {
     name[0] = 0;
     if (!chat.terminal || chat.claude || chat.ended) return false;
-    if (term::terminal_process_id(chat.terminal)) return term::terminal_running(chat.terminal, name, capacity);
+    if (term::terminal_process_id(chat.terminal)) return term::terminal_running(chat.terminal, name, capacity) && !draws_its_prompt(chat.terminal);
     format(name, capacity, "%s", chat.running); // in a picture
     return name[0] != 0;
 }

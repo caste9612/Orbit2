@@ -60,7 +60,7 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | 8f | Una chat fuori dalla finestra: intera, o una riga di 330×58 che dice che cosa fa e se ti aspetta; un clic la riapre, chiuderla la rimette al suo posto e non la ferma mai (0.33.0) | ◐ fatto, da provare con l'utente |
 | 9 | Lo **Shelf**, e i nomi in inglese (0.34.0): qui sotto, in «Explorer e file» | ◐ fatto, da provare con l'utente |
 | 10 | **La tavola 51** (0.36.0): le sezioni staccate, la chat da leggere, la casella, il cursore; e una chat staccata che torna trascinandone la finestra | ◐ fatto, da provare con l'utente: il trascinamento con un mouse vero e il cursore in movimento non li ha ancora visti nessuno |
-| 11 | **Il terminal, tavola 52** (scelte del 30 dicembre): lo stato di chi ci gira dentro per ogni agente e non solo per Claude, con lo standard OSC 7501; poi, nei terminal e non nelle chat, ogni comando un blocco (esito, durata, il comando in cima mentre si scorre, copiare solo l'uscita), con OSC 133 | ◐ lo stato è fatto (0.37.0), da provare con l'utente e con un agente vero; i blocchi arrivano con Celere 0.144.0; aspetto scelto il 30 dicembre (tavola 53): una fascia più chiara dietro la riga del comando, nessun segno per chi è andato bene, la durata solo da due secondi in su |
+| 11 | **Il terminal, tavola 52** (scelte del 30 dicembre): lo stato di chi ci gira dentro per ogni agente e non solo per Claude, con lo standard OSC 7501; poi, nei terminal e non nelle chat, ogni comando un blocco (esito, durata, il comando in cima mentre si scorre, copiare solo l'uscita), con OSC 133 | ◐ lo stato (0.37.0) e i blocchi (0.38.0, qui sotto) sono fatti, da provare con l'utente; lo stato anche con un agente vero |
 
 **Scartato, sulla tavola 52:** tenere accese le chat a finestra chiusa. Chiudendo Orbit si fermano, e riaprendo si riprendono, come oggi. **Un programma
 separato** che sia solo un terminal, in un repository suo come Stilo, nasce dopo la voce 11; il motore resta in Celere.
@@ -145,6 +145,19 @@ urgente, e da lì in poi è una chat come le altre.
 | Chi cade mentre lavora | Non tutte le shell dicono di essere tornate al prompt: quando il programma non c'è più, non lavora più |
 | Chi lavora e non dice altro | Non blocca i gesti di git, come fa una chat: un server di sviluppo lavorerebbe per sempre |
 | Provato | Con un agente finto (`tests/fake-agent.ps1`), attraverso la console vera. Con Codex, Copilot e Claude veri no |
+
+**I comandi, uno per uno** (0.38.0). In un terminal ogni comando si riconosce, con ciò che ne è uscito. La shell dice dove comincia e dove finisce ognuno
+(OSC 133): i segni li mette Celere quando la avvia, e il profilo dell'utente non si tocca.
+
+| | |
+|---|---|
+| Il comando | Una fascia un po' più chiara dietro la sua riga (tavola 53) |
+| Come è andato | Una croce rossa e il codice a chi è andato male; niente a chi è andato bene (tavola 53). Chi è in corso ha un triangolo del colore del repository: l'ambra vuol dire «ti aspetta» |
+| Quanto è durato | Solo da due secondi in su (tavola 53). In fondo alla riga; con un prompt che scrive anche a destra, accanto a quello |
+| Leggendo un'uscita lunga | Il suo comando resta in cima; un clic riporta al suo inizio. Accanto: copiare solo l'uscita, chiuderla |
+| Da uno all'altro | Ctrl+Maiusc+Su e Giù; chi è salito a leggere trova i pulsanti accanto a «In fondo», e lì anche l'ultimo andato male. Nessun elenco |
+| Chiudere | Ciò che gira nei due secondi dopo la fine di un comando è il programma che disegna il prompt (starship): non fa partire la domanda «sta girando» |
+| Dove no | Nelle chat di Claude, anche se avviate a mano in un terminal; e in ciò che lancia Run, che è un comando solo |
 
 ## Come fa a sapere quali file tocca
 
@@ -477,6 +490,9 @@ Lo **Shelf** (0.34.0), in fondo ai File: ciò a cui non si lavora.
 | Gli angoli tondi delle sezioni, ritagliati e non più coperti da una cornice (0.36.2) | 0.142.1: `Style::clip` con `radius` |
 | Che cosa dice di sé chi gira in un terminal, per ogni agente (0.37.0) | 0.143.0: `term/status.h`, `term::terminal_statuses` |
 | Il percorso del PC che lo ha costruito non resta scritto nel programma | 0.143.0 |
+| I comandi di una shell, uno per uno (0.38.0) | 0.144.0: `term/commands.h`, `mark_commands`, `ui::TerminalDesc::commands` |
+| Durata e codice anche con un prompt che scrive a destra, come quello dell'utente | 0.144.1 |
+| La sessione che non si trovava, se si riapriva Orbit mentre l'altro la salvava | 0.144.0: `os::file_read` aspetta |
 | Le mani a caso anche nelle altre finestre | 0.130.0: la riga `window N` nel file di `--hands` |
 
 ## Limiti di oggi

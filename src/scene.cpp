@@ -45,6 +45,47 @@ void feed_long(term::Terminal* t, u32 up_to = 126) {
     term::terminal_feed(t, "\r\n\x1b[32m48 test passati\x1b[0m in 2,1 s\r\n\x1b[34mLedge\x1b[0m \x1b[35mmain\x1b[0m \x1b[32m\xE2\x9D\xAF\x1b[0m \x1b[?25h");
 }
 
+// A shell with its commands, one by one, as it says them (OSC 133): one that failed after a lot to read, and one that runs.
+void feed_commands(term::Terminal* t) {
+    constexpr struct {
+        const char* command;
+        const char* output;
+        f64 lasts;
+        i32 code; // -1: it runs
+    } k_given[] = {
+        {"git pull", "Updating 4c1e0aa..9b27d10\r\nFast-forward\r\n src/tema.cpp   | 14 \x1b[32m+++++++++++\x1b[31m---\x1b[0m\r\n src/volume.cpp |  3 \x1b[32m+++\x1b[0m\r\n 2 files changed, 14 insertions(+), 3 deletions(-)\r\n", 1.2, 0},
+        {"./celere.ps1 build release -Test", nullptr, 8.4, 1},
+        {"code src/tema.cpp", "", 0.3, 0},
+        {"./celere.ps1 build release -Test", "\x1b[90m[2/2]\x1b[0m Linking CXX executable ledge.exe\r\n\x1b[32m48 test passati\x1b[0m\r\n", 3.1, 0},
+        {"./celere.ps1 golden", "golden: 31 schermate su 84\r\n", 12, -1},
+    };
+    const auto feed = [t](const char* text) { term::terminal_feed(t, text); };
+    const auto clock = [t](f64 seconds) {
+        term::screen_clock(term::terminal_lock(t), seconds);
+        term::terminal_unlock(t);
+    };
+    f64 now = 0;
+    feed("\x1b[H\x1b[2J");
+    for (const auto& one : k_given) {
+        clock(now);
+        feed("\x1b]133;A\x1b\\\x1b[34mLedge\x1b[0m \x1b[35mmain\x1b[0m \x1b[32m\xE2\x9D\xAF\x1b[0m \x1b]133;B\x1b\\");
+        feed(one.command);
+        feed("\r\n\x1b]133;C\x1b\\");
+        if (one.output) feed(one.output);
+        for (u32 i = 0; !one.output && i < 34; ++i) {
+            char line[200];
+            format(line, sizeof(line), "\x1b[90m[%u/34]\x1b[0m Building CXX object %s.cpp.obj\r\n", i + 1, (i % 3) != 0 ? "volume" : "tema");
+            feed(i == 21 ? "\x1b[31msrc/tema.cpp(12): error: 'colore_di' non \xC3\xA8 dichiarato\x1b[0m\r\n" : line);
+        }
+        now += one.lasts;
+        clock(now);
+        if (one.code < 0) break;
+        char ends[32];
+        format(ends, sizeof(ends), "\x1b]133;D;%d\x1b\\", one.code);
+        feed(ends);
+    }
+}
+
 // Terminals in which other agents work: each says how it is in its own way of drawing, and to the terminal with a status.
 struct AnAgent {
     const char* running;
@@ -502,6 +543,12 @@ void scene_make(Model* m, Str name) {
         Chat& shell = add_chat(m, 1, "", Doing::Unknown);
         shell.claude = false;
         feed_long(shell.terminal);
+        add_chat(m, 1, "Tema chiaro", Doing::Working);
+    } else if (str_eq(name, "comandi")) {
+        Chat& shell = add_chat(m, 1, "", Doing::Unknown);
+        shell.claude = false;
+        format(shell.running, sizeof(shell.running), "golden");
+        feed_commands(shell.terminal);
         add_chat(m, 1, "Tema chiaro", Doing::Working);
     } else if (str_eq(name, "gira")) {
         add_chat(m, 1, "Tema chiaro", Doing::Resting);
