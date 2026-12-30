@@ -329,6 +329,62 @@ bool asked_band(const Reading& r, f32 side, Str* note) {
     return s.clicked;
 }
 
+// What was sent and is not in the conversation yet, as it will be there; and beside it where it is.
+void sent_band(Sent* sent, u32 which, const Repo& repo, f32 side, ReadingSignal* out) {
+    const ui::Theme& t = ui::theme();
+    const SentItem& item = sent->items[which];
+    ui::push_id(which + 1);
+    const u64 id = ui::make_id("sent");
+    ui::Style band;
+    band.dir = ui::Dir::Row;
+    band.w = ui::grow();
+    band.pad = ui::Edges{side, 11, item.state == SentState::Quiet ? side - 8 : side, 11};
+    band.gap = 14;
+    if (item.state == SentState::Quiet) band.cross = ui::Align::Center;
+    band.bg = gfx::mix(t.surface, t.control, 0.6f);
+    ui::begin(band, id, "sent");
+    ui::TextStyle words;
+    words.size = 14;
+    words.wrap = true;
+    words.color_emoji = true;
+    words.color = gfx::mix(t.text_muted, t.text, 0.6f);
+    ui::text(ui::frame_str(item.words), words);
+    ui::Style state;
+    state.dir = ui::Dir::Row;
+    state.gap = 8;
+    state.cross = ui::Align::Center;
+    if (item.state != SentState::Quiet) state.pad = ui::Edges{0, 2, 0, 0};
+    ui::begin(state, 0, "sent_state");
+    bool gone = false;
+    if (item.state == SentState::Quiet) {
+        if (ui::button(ui::Icon::Terminal, "Guarda nel terminal", ui::ButtonKind::Ghost)) out->terminal = true;
+        gone = ui::icon_button(ui::Icon::Close, "sent_gone");
+        ui::tooltip("Toglila da qui");
+    } else {
+        if (item.state == SentState::Going) working_sign(repo_color(repo.color));
+        ui::text(item.state == SentState::Going ? "mandato" : "in coda", ui::status_style());
+    }
+    ui::end();
+    ui::end();
+    if (item.state == SentState::Queue) ui::tooltip("Claude lavora: la legge appena pu\xC3\xB2");
+    ui::pop_id();
+    if (gone) sent_forget(sent, which);
+}
+
+// It has begun, and has not said nor done anything yet.
+void begins_row(ui::Color color, f32 side) {
+    ui::Style row;
+    row.dir = ui::Dir::Row;
+    row.w = ui::grow();
+    row.pad = ui::Edges{side, 16, side, 16};
+    row.gap = 9;
+    row.cross = ui::Align::Center;
+    ui::begin(row, 0, "begins");
+    working_sign(color);
+    ui::text("Ci pensa", ui::status_style());
+    ui::end();
+}
+
 void field_row(Reading* r, const Chat& chat, Str question, f32 height, f32 side, bool take_focus, ReadingSignal* out) {
     const ui::Theme& t = ui::theme();
     const Talk* const talk = chat_talk(chat);
@@ -587,14 +643,18 @@ ReadingSignal reading_page(Reading* r, const Chat& chat, const Repo& repo, const
         }
         ui::pop_id();
         if (before + 1 < r->row_count) rows(before + 1, r->row_count);
+        if (works && !stages.count && !stages.answer.len && !r->sent.count) begins_row(color, side);
     }
+    if (const f64 wait = sent_wait(&r->sent, chat_works(chat), ui::now()); wait > 0) ui::request_frame_in(static_cast<f32>(wait) + 0.01f);
+    for (u32 i = 0; i < r->sent.count; ++i) sent_band(&r->sent, i, repo, side, &out);
     ui::end();
     ui::end_scroll();
     if (opens >= 0) reading_open(r, opens);
     const bool can_write = chat.terminal && !chat.ended && chat.doing != Doing::Asking;
     if (opens >= 0) ui::spend_keys(); // the Enter that opens it does not send what is written
     take_focus = take_focus || opens >= 0 || (can_write && writes_from(r, view));
-    field_row(r, chat, chat_question(chat), height, side, take_focus, &out);
+    const bool answered = r->sent.count && r->sent.items[r->sent.count - 1].state != SentState::Quiet; // the question waits no more
+    field_row(r, chat, answered ? Str() : chat_question(chat), height, side, take_focus, &out);
     return out;
 }
 

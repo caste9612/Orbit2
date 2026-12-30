@@ -86,9 +86,20 @@ Tell @{ type = 'assistant'; message = @{ content = @(@{ type = 'text'; text = "I
 Say 'idle'
 'fine del turno'
 # What is typed or pasted is kept, letter by letter: a test looks at whether an Enter has come with it.
-# Ctrl+D ends it.
+# Ctrl+D ends it. If there is a src/risponde.txt it answers: a little later, as when the network is slow, the words are in the conversation.
+$words = ''
 while ($true) {
     $key = [Console]::ReadKey($true).KeyChar
     if ([int]$key -eq 4) { exit 0 }
     Keep $key
+    if ([int]$key -ne 13) { $words += $key; continue }
+    if (Test-Path "$PWD/src/risponde.txt") {
+        Start-Sleep -Milliseconds 1500
+        Say 'busy'
+        Tell @{ type = 'user'; origin = @{ kind = 'human' }; message = @{ role = 'user'; content = $words } }
+        Start-Sleep -Milliseconds 300
+        Tell @{ type = 'assistant'; message = @{ content = @(@{ type = 'text'; text = 'Fatto anche questo.' }); stop_reason = 'end_turn' } }
+        Say 'idle'
+    }
+    $words = ''
 }

@@ -45,6 +45,7 @@
     @{ Name = 'persa'; Args = @('--scene', 'persa', '--size', '1200x700') } # a conversation that is not on the disk any more
     @{ Name = 'caduto'; Args = @('--scene', 'caduto', '--size', '1200x700') } # it has fallen twice in a row: they wait for the user
     @{ Name = 'copia'; Args = @('--scene', 'copia', '--size', '1200x700') } # what was open is of a copy, and it is said
+    @{ Name = 'leggi-mandato'; Args = @('--scene', 'leggi', '--size', '1500x900', '--click', '600,851', '--type', 'Sì, ma solo se lo si chiede.', '--key', 'Enter', '--click', '1200,851', '--type', 'E le prove?', '--key', 'Enter') } # sent, and not in the conversation yet: one on its way, one that waits
     @{ Name = 'leggi-scelta'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--key', 'Ctrl+3', '--key', 'Alt+Right', '--key', 'Ctrl+Shift+D', '--key', 'Alt+Down', '--key', 'Ctrl+Shift+D') } # a choice, and a permission: they are answered in the terminal
     @{ Name = 'da-committare'; Args = @('--scene', 'file', '--size', '1200x700', '--key', 'Ctrl+Shift+K') } # what there is to commit, chat by chat: that of the one in front is ticked, and its name is the message
     @{ Name = 'da-committare-2x'; Args = @('--scene', 'aspetta', '--size', '2400x1400', '--scale', '2', '--key', 'Ctrl+Shift+K', '--mouse', '60,400') }
@@ -154,5 +155,6 @@
     @{ Name = 'fuori-finestra'; Args = @('--scene', 'fuori', '--size', '1200x700', '--window', '2') } # one of those windows
     @{ Name = 'fuori-riga'; Args = @('--scene', 'fuori', '--size', '1200x700', '--window', '1') } # one reduced to a row
     @{ Name = 'fuori-riga-vicino'; Args = @('--scene', 'fuori', '--size', '1200x700', '--window', '1', '--mouse', '100,30') } # under the pointer: the way back
+    @{ Name = 'fuori-rimessa'; Args = @('--scene', 'fuori', '--size', '1200x700', '--hold', '530,56,760,400') } # its name put among the chats: it comes back there
     @{ Name = 'fuori-menu'; Args = @('--scene', 'fuori', '--size', '1200x700', '--right-click', '530,56') }
 ) }

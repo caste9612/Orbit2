@@ -53,7 +53,7 @@ constexpr f32 k_with_files = 860; // a window narrower than this shows only the 
 constexpr f32 k_well_wide = 460; // for a chat
 constexpr f32 k_least_beside = 320; // of the notes and of the chats: where there is no room for both, the notes are in front
 constexpr f32 k_least_files = 180;  // of the explorer: the first that gives way, or the chats would be the ones to go
-constexpr u32 k_none = ~0u, k_the_notes = k_none - 1, k_the_files = k_none - 2; // in the place of a chat
+constexpr u32 k_none = ~0u, k_the_notes = k_none - 1, k_the_files = k_none - 2, k_the_chats = k_none - 3; // in the place of a chat
 
 struct State {
     Model model;
@@ -298,6 +298,7 @@ void move_on() {
     } else if (g.far && g.onto != k_none) {
         u32 repo = 0, from = 0, to = 0;
         if (g.moves == State::Moves::Repo) repo_move(&g.model, g.moved, g.onto);
+        else if (g.onto == k_the_chats) g.come_back = g.moved;
         else if (g.moves == State::Moves::File) file_let_go();
         else if (find_place(g.moved, &repo, &from) && find_place(g.onto, &repo, &to)) chats_swap(&g.model, &g.model.repos[repo], from, to);
     }
@@ -309,6 +310,9 @@ void take_file(Str path) {
     take(State::Moves::File, k_none);
     format(g.file, sizeof(g.file), "%s", path);
 }
+
+// A chat that is in a window of its own, taken by its name in the bar: it can be put back among the others.
+bool comes_back() { return g.moves == State::Moves::Chat && g.far && g.model.chats[g.moved].away.is; }
 
 bool is_moving(State::Moves what, u32 which) { return g.moves == what && g.far && g.moved == which; }
 bool would_take(State::Moves what, u32 which, ui::Rect place) { // it is over that place
@@ -1063,7 +1067,7 @@ void chat_menu(Repo* r, u32 place, bool in_bar = false) {
     if (const Talk* talk = chat_talk(g.model.chats[slot]); (!talk || !talk->chooses) && chat_question(g.model.chats[slot]).len)
         if (ui::menu_item(ui::Icon::Check, "&Non serve rispondere")) chat_question_heard(&g.model, &g.model.chats[slot]);
     if (g.model.chats[slot].away.is) {
-        if (ui::menu_item(ui::Icon::Collapse, "&Riportala nella finestra")) come_back(slot);
+        if (ui::menu_item(ui::Icon::Collapse, "&Dock")) come_back(slot);
     } else if (ui::menu_item(k_away.icon, "In una &finestra sua", place == r->current ? ui::keys_text(k_away.keys) : Str())) {
         go_away(slot);
     }
@@ -1086,7 +1090,7 @@ f32 chat_tabs(Repo* r, f32 width, bool alone) {
         for (u32 i = 0; i < r->count; ++i) {
             const Chat& chat = g.model.chats[r->chats[i]];
             const f32 beside = chat.ended ? 8 + ui::measure_text("finita", ui::status_style()).width / k : chat_waits(chat) ? (in_words ? 70.0f : 15.0f) : chat_works(chat) ? 24.0f : chat.claude ? 0.0f : 22.0f;
-            const f32 sign = chat.away.is ? 21.0f : 0.0f;
+            const f32 sign = chat.away.is ? 24.0f : 0.0f;
             wants[i] = std::ceil(clamp(ui::measure_text(chat_name(chat)).width / k, in_field && g.renaming == r->chats[i] ? 200.0f : 30.0f, 260.0f) + beside + sign) + k_chat_pad * 2 + 1;
             all += wants[i];
         }
@@ -1126,7 +1130,20 @@ f32 chat_tabs(Repo* r, f32 width, bool alone) {
         ui::TextStyle name;
         name.ellipsis = true;
         name.color = is_moving(State::Moves::Chat, r->chats[i]) ? t.text_disabled : in_front ? t.text : t.text_muted;
-        if (chat.away.is) ui::icon(k_away.icon, t.text_muted, 13);
+        if (chat.away.is) {
+            ui::Style sign; // under the pointer it is the way back
+            sign.w = ui::px(16);
+            sign.h = ui::px(18);
+            sign.main = sign.cross = ui::Align::Center;
+            const u64 dock = ui::make_id("dock");
+            const ui::Signal back = ui::interact(dock);
+            ui::begin(sign, dock, "dock");
+            ui::access_describe(AccessRole::Button, "Dock");
+            ui::icon(s.hovered || back.hovered ? ui::Icon::Collapse : k_away.icon, back.hovered ? t.text : t.text_muted, back.hovered ? 15.0f : 13.0f);
+            ui::end();
+            ui::tooltip("Riportala qui");
+            if (back.clicked) come_back(r->chats[i]);
+        }
         if (!chat.claude) shell_sign();
         if (!in_field || !name_field(r->chats[i], true)) ui::text(chat_name(chat), name);
         const bool cut = room < (i == r->current ? whole : wants[i]);
@@ -1371,10 +1388,8 @@ void chat_reading(Repo* r, u32 place, f32 width) {
     }
     if (signal.send) {
         if (chat_say(&chat, chat.page->draft)) {
-            chat.page->draft[0] = 0;
-            chat.page->draft_kept_at = 0;
+            reading_said(chat.page, chat_works(chat));
             g.model.changed = true;
-            chat.page->last = chat.page->at_end = true;
         } else {
             say_starting(); // it stays written
         }
@@ -1683,8 +1698,10 @@ void away_page(u32 repo, u32 place, f32 width, f32 height) {
         app::request_frame();
     }
     ui::tooltip("Riduci a una riga");
+    if (width >= 420 ? ui::button(ui::Icon::Collapse, "Dock", ui::ButtonKind::Ghost) : ui::icon_button(ui::Icon::Collapse, "dock")) come_back(slot);
+    ui::tooltip(with_keys("Riportala nella finestra di Orbit", k_away));
     if (ui::icon_button(ui::Icon::Close, "back")) come_back(slot);
-    ui::tooltip(with_keys("Torna al suo posto", k_away));
+    ui::tooltip("Chiudi la finestra: la chat torna in Orbit");
     ui::end();
     chat_inside(r, place, {width, height - k_header - 2}, height > 260);
     ui::end();
@@ -1762,7 +1779,7 @@ void show_chat(Repo* r, u32 place, Room room) {
     chat_inside(r, place, room, all_of_it);
     const bool takes = chat.terminal && !chat.ended && would_take(State::Moves::File, slot, ui::last_rect(id));
     if (takes || !one_alone(*r)) {
-        const bool onto = takes || would_take(State::Moves::Chat, slot, ui::last_rect(id)), moving = is_moving(State::Moves::Chat, slot);
+        const bool onto = takes || (!comes_back() && would_take(State::Moves::Chat, slot, ui::last_rect(id))), moving = is_moving(State::Moves::Chat, slot);
         if (onto) {
             takes_veil(repo_color(r->color));
         } else if (moving) { // what is taken is left faint
@@ -2227,10 +2244,17 @@ void frame(void*) {
             chats_bar(r, room.width);
             room.height -= k_header + 1;
             const f32 all = room.height;
+            const u64 under = ui::make_id("chats_under");
+            ui::begin(side, under, "chats_under");
             if (runs_shown(*r)) room.height -= runs_height(*r, all) + 1;
             if (!r->count) empty_page("Nessuna chat in questo repository", k_new_chat, &k_resume);
             else show_repo(r, room);
             if (runs_shown(*r)) runs_below(r, all);
+            if (comes_back() && gfx::rect_contains(ui::last_rect(under), ui::input().mouse_x, ui::input().mouse_y)) {
+                g.onto = k_the_chats;
+                takes_veil(repo_color(r->color));
+            }
+            ui::end();
             ui::end();
         }
         ui::end();

@@ -4,6 +4,7 @@
 
 #include "celere/celere.h"
 #include "celere/ui/reader.h"
+#include "sent.h"
 #include "stages.h"
 
 #include <atomic>
@@ -45,6 +46,8 @@ struct Reading {
     ui::Reader answer;
     u64 answer_is = 0;   // of which text
 
+    Sent sent;           // what was sent from here, and is not in there yet
+
     char draft[16384] = ""; // what the user is writing
     f64 draft_kept_at = 0; // it has changed, and is kept for the next start at that time; 0: it is
     bool draft_grown = false; // something was put at its end: one goes on from there
@@ -62,6 +65,7 @@ void reading_free(Reading* r);
 // Every frame it is on the screen. `path`: none, it is as it is. `grown`: another number whenever the conversation has got something.
 void reading_update(Reading* r, const char* path, u32 grown);
 void reading_open(Reading* r, i32 which);      // that question; the one that is open: it closes
+void reading_said(Reading* r, bool at_work);   // the draft has gone: it is shown as sent, at the end of the last question
 void reading_invent(Reading* r, Str lines);    // for a photograph
 
 } // namespace orbit

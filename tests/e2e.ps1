@@ -819,6 +819,18 @@ if ($Round -eq 'again') {
     Check 'and back to the terminal' ($typed -ceq 'x' -and [IO.File]::ReadAllText("$work\data\session.txt") -notmatch '(?m)^reads')
     if ($typed -cne 'x') { "typed: '$typed'" }
     Check 'it ends well again' ($code -eq 0)
+    # It is slow to take what was sent: until then it is there as sent; then in its place, once.
+    [IO.File]::WriteAllText("$work\Misure\src\risponde.txt", 'x')
+    Run @('--wait', '3000', '--key', 'Ctrl+Shift+D', '--wait', '400', '--type', 'Allora vai.', '--key', 'Enter', '--wait', '3200', '--look', "$work\seen.txt") 'sent' 3.5 -lookFor 'text "mandato"'
+    Check 'what was sent is there at once' ($tree -match 'text "Allora vai\."' -and $tree -match 'text "mandato"' -and $tree -notmatch 'Fatto anche questo')
+    if ($failed) { $tree }
+    $seen = [IO.File]::ReadAllText("$work\seen.txt")
+    Check 'and then it is in the conversation, and only there' ($seen -match 'Allora vai\.' -and $seen -notmatch 'mandato')
+    [IO.File]::Delete("$work\Misure\src\risponde.txt")
+    Run @('--wait', '3000', '--type', 'Va avanti.', '--key', 'Enter', '--wait', '7500') 'nothing comes' 9 -lookFor 'Guarda nel terminal'
+    Check 'if nothing comes of it, it says where to look' ($tree -match 'button "Guarda nel terminal"')
+    if ($failed) { $tree }
+    Check 'it ends well once more' ($code -eq 0)
 } elseif ($Round -eq 'returns') {
     # One goes to another repository while git answers for this one, and a file comes meanwhile: git is slow here, it waits for a program that sleeps, twice.
     [IO.File]::WriteAllText("$work\slow.sh", "#!/bin/sh`nsleep 0.4`nexit 1`n")
@@ -1049,7 +1061,7 @@ if ($Round -eq 'again') {
     Check 'and it is kept there' ((Session) -match "(?m)^away -?\d+ -?\d+ \d+ \d+`$")
     # It is there again, and awake without anybody going to its repository; reduced to a row, and closed from there.
     (Session) -replace 'front 0', 'front 1' -replace '^repo', "repo $work\Altro`nrepo" | Set-Content -NoNewline "$work\data\session.txt"
-    Run @('--wait', '3500', '--window', '1', '--click', '573,19', '--wait', '1200') 'a row' 3.2 -lookFor 'Misure'
+    Run @('--wait', '3500', '--window', '1', '--click', '497,19', '--wait', '1200') 'a row' 3.2 -lookFor 'Misure'
     Check 'the next time it is there by itself, and goes on' (@(Notes).Count -eq 2)
     Check 'it is reduced to a row' ((Session) -match "(?m)^away -?\d+ -?\d+ \d+ \d+ row`$")
     $rested = @(Notes).Count
@@ -1061,7 +1073,15 @@ if ($Round -eq 'again') {
     Check 'closed, it is back in its place, and goes on' ((Session) -match '(?m)^was-away ' -and (Session) -match "chat $id" -and (Session) -notmatch '(?m)^away ')
     # Taken by its head and let go out of the window.
     Run @('--wait', '2500', '--drag', '420,92,700,-80', '--wait', '1500') 'it is dragged out' 3.2 -lookFor 'in una finestra sua'
+    $out = Session
     Check 'dragged out of the window, it has one of its own' ($tree -match 'tab "Prova del titolo[^"]*, in una finestra sua"' -and (Session) -match '(?m)^away ')
+    # Back again: with the button that says it, and with its name in the bar put among the chats.
+    Run @('--wait', '2500', '--window', '1', '--click', '551,19', '--wait', '1200') 'dock'
+    Check 'its button brings it back' ((Session) -notmatch '(?m)^away ' -and (Session) -match "chat $id")
+    [IO.File]::WriteAllText("$work\data\session.txt", $out)
+    Run @('--wait', '2500', '--drag', '360,56,700,400', '--wait', '1200') 'put back'
+    Check 'and so does its name, put among the chats' ((Session) -notmatch '(?m)^away ' -and (Session) -match "chat $id")
+    Check 'it ends well' ($code -eq 0)
 } elseif ($Round -eq 'notices') {
     # A chat ends its turn, with a question, while the user is in another repository: it is told, and the notice goes there. Not if they want to be left in peace.
     function Session { [IO.File]::ReadAllText("$work\data\session.txt") }

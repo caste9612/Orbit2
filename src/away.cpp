@@ -138,8 +138,8 @@ void row_frame(void* user) {
     if (chat.ended) ui::text(chat.claude ? "finita" : "finito", ui::status_style());
     else if (chat_waits(chat)) waiting_plate(1);
     else if (chat_works(chat)) working_sign(repo_color(r.color));
-    const bool back = near && ui::icon_button(ui::Icon::Close, "back");
-    if (near) ui::tooltip("Torna al suo posto");
+    const bool back = near && ui::icon_button(ui::Icon::Collapse, "dock");
+    if (near) ui::tooltip("Riportala nella finestra di Orbit");
     ui::end();
     ui::end();
     if (back) return chat_come_back(g.m, repo, place);

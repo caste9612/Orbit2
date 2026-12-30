@@ -69,6 +69,7 @@ set(APP_SOURCES
     src/reading_page.cpp
     src/resume.cpp
     src/scene.cpp
+    src/sent.cpp
     src/session.cpp
     src/shelf.cpp
     src/shelving.cpp

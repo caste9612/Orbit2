@@ -111,16 +111,19 @@ void reading_update(Reading* r, const char* path, u32 grown) {
         r->going = false;
         if (r->another) {
             start_over(r);
+            sent_over(&r->sent);
             r->wanted = true;
             r->more = r->another = false;
         }
         if (r->more || !r->known) {
             make_rows(r);
             if (r->last || !r->known) make_open(r);
+            sent_look(&r->sent, r->story);
         }
         r->known = true;
     }
     if (path && !str_eq(r->path, path)) {
+        if (r->path[0]) sent_over(&r->sent); // what was said in the one before is there
         format(r->path, sizeof(r->path), "%s", path);
         start_over(r);
         r->wanted = true;
@@ -145,11 +148,22 @@ void reading_open(Reading* r, i32 which) {
     app::request_frame();
 }
 
+void reading_said(Reading* r, bool at_work) {
+    sent_add(&r->sent, Str(r->draft), at_work, ui::now());
+    r->draft[0] = 0;
+    r->draft_kept_at = 0;
+    r->turned = !r->last; // one was reading a question of before
+    r->last = r->at_end = true;
+    r->bring_for = 0;
+    app::request_frame();
+}
+
 void reading_invent(Reading* r, Str lines) {
     start_over(r);
     for (Str line; next_line(&lines, &line);) story_line(&r->story, line);
     make_rows(r);
     make_open(r);
+    sent_look(&r->sent, r->story);
     r->known = true;
 }
 
