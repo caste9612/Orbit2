@@ -1740,6 +1740,8 @@ void show_chat(Repo* r, u32 place, Room room) {
     const u64 id = ui::make_id("chat");
     ui::Style column;
     column.w = column.h = ui::grow();
+    column.radius = k_corner;
+    column.clip = true;
     ui::begin(column, id, "chat");
 
     const Talk* talk = chat_talk(chat);

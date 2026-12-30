@@ -126,7 +126,7 @@ function Reads([string]$what, [double]$seconds = 5) { # the window says it, soon
 function Holds([string]$file, [string]$what, [double]$seconds = 6) { # a file has it, soon
     $until = [DateTime]::Now.AddSeconds($seconds)
     do {
-        try { if ((Test-Path $file) -and [IO.File]::ReadAllText((Get-Item $file)[0].FullName).Contains($what)) { return $true } } catch [IO.IOException] {} # somebody is writing it, just now
+        try { if ((Test-Path $file) -and [IO.File]::ReadAllText((Get-Item $file)[0].FullName).Contains($what)) { return $true } } catch [IO.IOException], [Management.Automation.ItemNotFoundException] {} # somebody is writing it, just now: while a file is replaced, for an instant it is not there
         Start-Sleep -Milliseconds 100
     } while ([DateTime]::Now -lt $until)
     $false

@@ -6,7 +6,7 @@ namespace orbit {
 namespace {
 
 struct Edge {
-    ui::Color ground, line, lit; // `lit`: while the keyboard is in there, if there is nothing else to say
+    ui::Color line, lit; // `lit`: while the keyboard is in there, if there is nothing else to say
     f32 thick = 1;
     u64 section = 0;
 };
@@ -26,8 +26,7 @@ bool keyboard_in(const ui::Rect& r) {
     return ui::focus() && ui::window_active() && gfx::rect_h(on) > 0 && gfx::rect_contains(r, x, y);
 }
 
-// The corners of what is in it are square: they are covered with the ground, by a frame that is round inside and stands in the
-// room around. Of all the frame, a strip shows what is within it.
+// Of all the line around a section, a strip shows what is within it. (What is in the section is cut at the corners by its box.)
 void paint_edge(void* user, gfx::DrawList* list, ui::Rect r) {
     const Strip& strip = *static_cast<const Strip*>(user);
     const Edge& e = strip.edge;
@@ -36,14 +35,9 @@ void paint_edge(void* user, gfx::DrawList* list, ui::Rect r) {
     if (strip.side == Bottom) r.y0 -= k_away;
     if (strip.side == Left) r.x1 += k_away;
     if (strip.side == Right) r.x0 -= k_away;
-    const f32 k = ui::scale(), round = std::round(k_corner * k), out = std::ceil(round * 0.45f); // (0,42 of it is as far as a corner goes)
+    const f32 k = ui::scale(), round = std::round(k_corner * k);
     const bool stands = strip.side == Left || strip.side == Right;
-    gfx::draw_push_clip(list, stands ? ui::Rect{r.x0 - out, r.y0 + round, r.x1 + out, r.y1 - round} : r); // the corners are of the other two
-    gfx::Quad* const around = gfx::draw_quad(list);
-    around->rect = {r.x0 - out, r.y0 - out, r.x1 + out, r.y1 + out};
-    for (f32& radius : around->radii) radius = round + out;
-    around->border = out;
-    around->border_color = e.ground;
+    gfx::draw_push_clip(list, stands ? ui::Rect{r.x0, r.y0 + round, r.x1, r.y1 - round} : r); // the corners are of the other two
     gfx::Quad* const line = gfx::draw_quad(list);
     line->rect = r;
     for (f32& radius : line->radii) radius = round;
@@ -65,6 +59,8 @@ void section_begin(const char* kind, f32 width, f32 height) {
     all.w = width > 0 ? ui::px(width) : ui::grow();
     all.h = height > 0 ? ui::px(height) : ui::grow();
     all.bg = ui::theme().bg;
+    all.radius = k_corner;
+    all.clip = true;
     g_section = ui::make_id(kind);
     ui::begin(all, g_section, kind);
 }
@@ -72,7 +68,7 @@ void section_begin(const char* kind, f32 width, f32 height) {
 // Four strips, and not one box over it all: a web page is cut out wherever there is something above it (web::view_box).
 void section_edge(u64 id, ui::Color border) {
     const ui::Theme& t = ui::theme();
-    const Edge edge{ground(), border.a > 0 ? border : t.border_soft, gfx::mix(t.border, t.text_muted, 0.35f), border.a > 0 ? 1.5f : 1.0f, id};
+    const Edge edge{border.a > 0 ? border : t.border_soft, gfx::mix(t.border, t.text_muted, 0.35f), border.a > 0 ? 1.5f : 1.0f, id};
     constexpr Side k_sides[] = {Top, Bottom, Left, Right};
     for (const Side side : k_sides) {
         Strip* const strip = static_cast<Strip*>(ui::frame_alloc(sizeof(Strip), alignof(Strip)));

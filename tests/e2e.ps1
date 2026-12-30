@@ -39,6 +39,10 @@ git @git add -A; git @git commit -q -m 'La prima'
 Pop-Location
 [IO.File]::WriteAllText("$work\Misure\src\misure.cpp", "a`nB`nc`nd`n") # two more lines, one less
 $failed = 0
+function Whole([string]$file) { # what is in a file that the window may be replacing just now
+    for ($i = 0; $i -lt 40; ++$i) { try { return [IO.File]::ReadAllText($file) } catch [IO.IOException] { Start-Sleep -Milliseconds 50 } }
+    [IO.File]::ReadAllText($file)
+}
 function Check([string]$what, [bool]$ok) { if ($ok) { "ok      $what" } else { "FAILED  $what"; $script:failed++ } }
 
 # Runs it with those actions; answers with the titles its window has had, in order. `lookAt`, `doAt`: seconds from when there is a window.
@@ -1017,7 +1021,7 @@ if ($Round -eq 'again') {
 } elseif ($Round -eq 'colours') {
     # The colours: a set that is ready, then one colour of the user's own; both are there the next time.
     "repo $work\Misure`nchat $([guid]::NewGuid()) Prova del titolo`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
-    function Session { [IO.File]::ReadAllText("$work\data\session.txt") }
+    function Session { Whole "$work\data\session.txt" }
     $page = @('--wait', '2500', '--key', 'Ctrl+Comma', '--wait', '200', '--key', 'Ctrl+Tab', '--wait', '200')
     Run ($page + @('--click', '600,222', '--wait', '1500', '--key', 'Escape', '--wait', '300')) 'a set that is ready' 3.6 -lookFor '"Notte" \[[^\]]*selected'
     Check 'it is the one chosen' ($tree -match '"Notte" \[[^\]]*selected')
@@ -1038,7 +1042,7 @@ if ($Round -eq 'again') {
     # The keys of the commands: others are given in the settings, they work from inside a chat, and they are there the next time.
     "repo $work\Misure`nchat $([guid]::NewGuid()) Prova del titolo`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
     function Typed { if (Test-Path "$work\config\typed.txt") { [IO.File]::ReadAllText("$work\config\typed.txt") } else { '' } }
-    function Session { [IO.File]::ReadAllText("$work\data\session.txt") }
+    function Session { Whole "$work\data\session.txt" }
     $chat = '700,400'
     $page = @('--wait', '3000', '--click', $chat, '--wait', '200', '--key', 'Ctrl+Comma', '--wait', '200', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--wait', '200')
     # Found by its keys; those of another command: the two are swapped. Then Escape leaves the next one as it is, and the dialog open.
@@ -1058,7 +1062,7 @@ if ($Round -eq 'again') {
     Check 'all of them as they come' ((Session) -notmatch '(?m)^keys ')
 } elseif ($Round -eq 'leaves') {
     # A chat goes to a window of its own, becomes a row, and comes back: its program is the same all along. The next time it is where it was.
-    function Session { [IO.File]::ReadAllText("$work\data\session.txt") }
+    function Session { Whole "$work\data\session.txt" }
     $id = [guid]::NewGuid()
     "repo $work\Misure`nchat $id Prova del titolo`nshell`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
     Run @('--wait', '3000', '--key', 'Ctrl+Shift+W', '--wait', '1800') 'it leaves' 4.2 -lookFor 'in una finestra sua'
@@ -1100,7 +1104,7 @@ if ($Round -eq 'again') {
     Check 'it ends well' ($code -eq 0)
 } elseif ($Round -eq 'notices') {
     # A chat ends its turn, with a question, while the user is in another repository: it is told, and the notice goes there. Not if they want to be left in peace.
-    function Session { [IO.File]::ReadAllText("$work\data\session.txt") }
+    function Session { Whole "$work\data\session.txt" }
     $was = "repo $work\Misure`nchat $([guid]::NewGuid()) Prova del titolo`nrepo $work\Altro`nfront 0`n"
     $was | Set-Content -NoNewline "$work\data\session.txt"
     Run @('--wait', '300', '--key', 'Ctrl+Tab', '--wait', '6500', '--click', '1160,648', '--wait', '1200') 'it is told' 3 -lookFor 'group "Misure . Prova del titolo ti aspetta"'
@@ -1178,7 +1182,7 @@ if ($Round -eq 'again') {
     # What was open the last time: the folders of the tree, the place in a file, a repository taken away and opened again, a conversation that
     # is gone, a session that cannot be read.
     $kept = "$work\data\session.txt"
-    function Kept { [IO.File]::ReadAllText($kept) }
+    function Kept { Whole $kept }
     function Conversations { @(Get-ChildItem "$work\config\projects" -Recurse -Filter '*.jsonl' -ErrorAction SilentlyContinue | Where-Object FullName -notmatch 'subagents') }
     $null = New-Item -ItemType Directory -Force "$work\Misure\docs\dentro"
     [IO.File]::WriteAllText("$work\Misure\docs\dentro\nota.txt", 'x')
