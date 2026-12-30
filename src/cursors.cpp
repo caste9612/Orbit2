@@ -35,7 +35,10 @@ usize write_moves(const CursorMoves& m, char* out, usize room) {
 bool move_word(Str word, CursorMoves* m) {
     bool* const also[] = {&m->glides, &m->glows, &m->warm, &m->satellite, &m->swells};
     for (u32 i = 0; i < CELERE_ARRAY_COUNT(also); ++i)
-        if (str_eq(word, k_also[i])) return *also[i] = true;
+        if (str_eq(word, k_also[i])) {
+            *also[i] = true;
+            return true;
+        }
     return one_of(word, k_blinks, &m->blink) || one_of(word, k_trails, &m->trail) || one_of(word, k_lengths, &m->length);
 }
 

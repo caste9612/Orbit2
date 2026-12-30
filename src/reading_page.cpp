@@ -51,7 +51,7 @@ void stage_sign(const Stage& stage, bool goes_on, bool last, ui::Color color) {
         const bool bad = stage.ends_badly && !goes_on;
         ui::Style sign;
         sign.floating = true;
-        sign.offset_y = 2;
+        sign.offset_y = 1;
         sign.w = sign.h = ui::px(20);
         sign.radius = 10;
         sign.main = sign.cross = ui::Align::Center;

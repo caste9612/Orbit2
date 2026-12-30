@@ -33,6 +33,7 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | Resta nell'Orbit di oggi | Le soluzioni .NET |
 | Lo scaffale (tavola 49, 29 dicembre) | «Studia anche la funzione dello shelf di Orbit 1 per capire come implementarla e farla anche meglio». **Lo riempie Orbit, da solo**, con le cartelle che cominciano con un punto e con ciò che git ignora; **gruppi già fatti, che si possono rinominare e a cui se ne possono aggiungere**; se dentro cambia qualcosa **lo dice la riga**, che resta chiusa. Si chiama **Shelf**, e i gruppi **Config** e **Generated** |
 | I nomi (29 dicembre) | «Non mi piacciono le parole in italiano per termini tecnici e specifici». **I nomi in inglese, le frasi in italiano**; gli appunti sono lo **Scratchpad** |
+| Gli spazi, la chat, il cursore (tavola 51, 30 dicembre) | **Spazi fra le sezioni, come in Orbit 1**: «ogni chat a sé mi piace ma 8 pixel sono troppi», quindi 5, con angoli di 8 (`src/spaces.*`); il bordo si accende dov'è la tastiera, e del colore di chi lavora o aspetta. **La chat da leggere: «Tappe più vive»**, con i passi sempre aperti: un segno per ogni passo (fatto, andato male, in corso), le modifiche di un file in cinque tacche, ciò che scrive l'utente su un cartellino con il colore del repository. **La casella in fondo, attaccata**, con il pulsante dentro e da quanto Claude lavora. **Il cursore**, parole sue: «linea + colore del repo + scivolata + sfumato + arco + corta + alone + lettere calde + no satellite»; nei terminal lo stesso, senza effetti; gli altri stili nelle Settings (`src/cursors.*`) |
 | La mappa del programma dentro Orbit (tavola 50, 29 dicembre) | **No**: «non mi convince questo strumento di osservabilità». Chiederebbe un elenco delle funzioni scritto e tenuto a mano in ogni repository |
 
 ## I passi
@@ -153,10 +154,12 @@ programma nel terminale è lo stesso e va avanti. Si ricorda, chat per chat.
 
 - **Ogni domanda dell'utente è una riga**, con le righe cambiate e l'ora: di una conversazione di giorni resta un indice che si legge in una schermata.
   Se ne apre una alla volta; all'inizio è aperta l'ultima, e si segue ciò che arriva finché non si sale a leggere.
-- **Quella aperta** ha le frasi di Claude lungo un filo. Sotto ognuna: i file toccati fino alla frase dopo (un clic li apre sulla modifica), quanti
-  comandi (fermandosi sul numero si legge quali) e, in rosso, l'ultimo se è andato male. Mentre un comando gira c'è il suo nome (0.22.0). Poi la
-  risposta intera, come pagina.
-- Ciò che l'utente ha scritto mentre lavorava, e le scelte con la risposta data, sono tappe anch'esse, in evidenza.
+- **Quella aperta** ha le frasi di Claude lungo un filo del colore del repository, con un segno per ognuna (0.36.0): fatta, andata male, in corso.
+  Sotto ognuna: i file toccati fino alla frase dopo (un clic li apre sulla modifica), con cinque tacche che dicono quanto è cambiato e quanto è
+  stato tolto (fermandosi, le righe), quanti comandi (fermandosi sul numero si legge quali) e, in rosso, l'ultimo se è andato male. Mentre un
+  comando gira c'è il suo nome (0.22.0). Poi la risposta intera, come pagina.
+- Ciò che scrive l'utente ha sempre lo stesso cartellino: la domanda, ciò che ha aggiunto mentre Claude lavorava, ciò che ha appena mandato.
+  Le scelte con la risposta data sono tappe anch'esse.
 - **La domanda con cui finisce** sta in ambra sopra il campo in cui si risponde. Ciò che si scrive arriva al terminale come incollato, e l'Invio
   parte 0,15 s dopo: insieme, sarebbe preso per una parte del testo. Se intanto Claude chiede un permesso, l'Invio aspetta: lo accetterebbe.
   Mentre Claude sta partendo non si manda niente, e il testo resta nel campo. Una scelta o un permesso si danno nel terminale.
