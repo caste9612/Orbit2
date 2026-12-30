@@ -600,8 +600,8 @@ if ($Round -eq 'again') {
     # (The dialogs of the past and of the settings are left with Esc, first.)
     # Two clicks on the name in the bar, and another is written; its header is taken and Esc leaves it there; its header is put on the other chat; the old one is found by a word; with
     # the arrows from there to the large one and back; the first repository is put after the second.
-    Run @('--wait', '900', '--click', '300,57', '--click', '300,57', '--wait', '200', '--type', 'I turni', '--key', 'Enter', '--wait', '300',
-        '--hold', '300,92,1000,300', '--key', 'Escape', '--wait', '100', '--click', '300,300', '--wait', '100', '--drag', '300,92,1000,300', '--wait', '300', '--key', 'Ctrl+Shift+R', '--wait', '300', '--type', 'zz', '--key', 'Escape', '--wait', '100', '--key', 'Ctrl+Comma', '--wait', '200', '--key', 'Escape', '--wait', '100',
+    Run @('--wait', '900', '--click', '345,62', '--click', '345,62', '--wait', '200', '--type', 'I turni', '--key', 'Enter', '--wait', '300',
+        '--hold', '330,102,1000,300', '--key', 'Escape', '--wait', '100', '--click', '330,300', '--wait', '100', '--drag', '330,102,1000,300', '--wait', '300', '--key', 'Ctrl+Shift+R', '--wait', '300', '--type', 'zz', '--key', 'Escape', '--wait', '100', '--key', 'Ctrl+Comma', '--wait', '200', '--key', 'Escape', '--wait', '100',
         '--key', 'Ctrl+Shift+R', '--wait', '700', '--type', 'vecchia data', '--wait', '2500', '--key', 'Enter', '--wait', '900',
         '--key', 'Alt+Left', '--wait', '200', '--key', 'Alt+Right', '--wait', '200', '--drag', '200,18,400,18', '--wait', '700') 'names and places' 4.2 -lookFor '(?s)\A(?!.*nessuno cerca).*listitem "Quella vecchia' # (written in the same instant: either may come first)
     Check 'the conversations of the past are in the list, those that answer' ($tree -match 'listitem "Quella vecchia, adesso"' -and $tree -notmatch 'nessuno cerca')

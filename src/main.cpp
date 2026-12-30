@@ -1792,7 +1792,7 @@ void show_chat(Repo* r, u32 place, Room room) {
             ui::box(veil, 0, "veil");
         }
     }
-    section_edge(lit_edge(*r, chat));
+    section_edge(id, lit_edge(*r, chat));
     ui::end();
     ui::pop_id();
 }
