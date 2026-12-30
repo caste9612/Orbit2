@@ -1,0 +1,26 @@
+celere-session 1
+program orbit2
+size 1200x700
+scale 1
+option "--scene"
+value "appunti"
+begin
+0.5000 key Ctrl+End
+1.0000 key Enter
+1.2000 type "P"
+1.2800 type "r"
+1.3600 type "o"
+1.4400 type "v"
+1.5200 type "a"
+1.6000 type " "
+1.6800 type "i"
+1.7600 type "l"
+1.8400 type " "
+1.9200 type "c"
+2.0000 type "u"
+2.0800 type "r"
+2.1600 type "s"
+2.2400 type "o"
+2.3200 type "r"
+2.4000 type "e"
+3.2000 key Ctrl+Home

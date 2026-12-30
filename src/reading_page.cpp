@@ -597,6 +597,8 @@ void field_row(Reading* r, const Chat& chat, ui::Color color, Str question, f32 
         desc.rows = 1;
         desc.most_rows = clamp(std::floor(height * 0.4f / 19), 2.0f, 10.0f);
         desc.enter_confirms = true;
+        desc.bare = true; // the frame is the one around
+        desc.size = 15;
         desc.placeholder = at_work && can ? "Scrivi: lo legge appena pu\xC3\xB2" : "Scrivi a Claude";
         const usize before = std::strlen(r->draft);
         ui::Style words; // the frame is the one around, with the button in it

@@ -12,6 +12,7 @@
 #include "clock.h"
 #include "commands.h"
 #include "commit_page.h"
+#include "cursor_page.h"
 #include "explorer.h"
 #include "find.h"
 #include "git_hands.h"
@@ -1284,8 +1285,14 @@ void wake(u32 slot) {
     app::request_frame();
 }
 
+// The cursor of what is written from here on is that of this repository.
+void cursor_for(const Repo* r) { ui::set_caret_look(caret_of(g.model.cursor, r ? repo_color(r->color) : ui::theme().accent)); }
+
 ui::TerminalDesc terminal_look(Repo* r) {
     ui::TerminalDesc look;
+    ui::CaretLook* const caret = static_cast<ui::CaretLook*>(ui::frame_alloc(sizeof(ui::CaretLook), alignof(ui::CaretLook)));
+    *caret = caret_of(g.model.cursor, repo_color(r->color));
+    look.caret = caret;
     look.font = lettering_font(g.model.lettering);
     look.size = static_cast<f32>(g.model.lettering.size);
     look.line_height = 1.33f;
@@ -1642,6 +1649,7 @@ void away_page(u32 repo, u32 place, f32 width, f32 height) {
     g.typing_in = k_none;
     const ui::Theme& t = ui::theme();
     Repo* const r = &g.model.repos[repo];
+    cursor_for(r);
     const u32 slot = r->chats[place];
     Chat& chat = g.model.chats[slot];
     const app::WindowId window = app::window_current();
@@ -2150,6 +2158,7 @@ void frame(void*) {
     }
     move_on();
     do_what_was_asked();
+    cursor_for(current_repo());
     disk_update(&g.model);
     commit_update(&g.model);
     hands_update(&g.model);

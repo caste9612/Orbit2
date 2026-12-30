@@ -117,6 +117,8 @@
     @{ Name = 'tema-chiaro-leggi'; Args = @('--scene', 'leggi', '--size', '1500x900', '--theme', 'light') }
     @{ Name = 'cursore'; Args = @('--scene', 'lavora', '--size', '1200x700', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab') } # the ways that are ready, each thing of them, and a field where to try it
     @{ Name = 'cursore-mio'; Args = @('--scene', 'lavora', '--size', '900x420', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--click', '440,235') } # another shape, with little room
+    @{ Name = 'cursore-scrive'; Args = @('--replay', 'tests/golden/cursore.txt', '--moment', '2.42') } # the letters just written are still warm
+    @{ Name = 'cursore-salta'; Args = @('--replay', 'tests/golden/cursore.txt', '--moment', '3.24') } # half way of a jump, with its arc
     @{ Name = 'tasti'; Args = @('--scene', 'lavora', '--size', '1200x700', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab') } # every command with its keys
     @{ Name = 'tasti-nuovi'; Args = @('--scene', 'lavora', '--size', '1200x700', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--key', 'Down', '--key', 'Enter', '--key', 'Ctrl+C') } # the new ones are waited for; these cannot be
     @{ Name = 'tasti-scambio'; Args = @('--scene', 'lavora', '--size', '1200x700', '--key', 'Ctrl+Comma', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--key', 'Ctrl+Tab', '--key', 'Enter', '--key', 'Ctrl+Shift+G', '--key', 'Enter') } # they were of another: swapped. And asked again: the way back

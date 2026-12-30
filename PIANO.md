@@ -59,6 +59,7 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | 8e | Il tema (0.30.0): cinque già fatti, e uno proprio cambiando i colori in una finestrella che si clicca | ◐ fatto, da provare con l'utente |
 | 8f | Una chat fuori dalla finestra: intera, o una riga di 330×58 che dice che cosa fa e se ti aspetta; un clic la riapre, chiuderla la rimette al suo posto e non la ferma mai (0.33.0) | ◐ fatto, da provare con l'utente |
 | 9 | Lo **Shelf**, e i nomi in inglese (0.34.0): qui sotto, in «Explorer e file» | ◐ fatto, da provare con l'utente |
+| 10 | **La tavola 51** (0.36.0): le sezioni staccate, la chat da leggere, la casella, il cursore; e una chat staccata che torna trascinandone la finestra | ◐ fatto, da provare con l'utente: il trascinamento con un mouse vero e il cursore in movimento non li ha ancora visti nessuno |
 
 ## L'osservabilità: a che punto è
 
@@ -456,6 +457,7 @@ Lo **Shelf** (0.34.0), in fondo ai File: ciò a cui non si lavora.
 | Un testo composto con i valori sbagliati si ferma alla compilazione (qui era caduto tre volte, in sviluppo); mezza emoji nel file di una chat non dà più byte non validi; aprire un file o un programma da Orbit non lascia handle aperti | 0.138.0: `FormatFor`, `json_string`, `app::open_outside` |
 | Un'opzione scritta male in una scena la fa fallire, e non la fotografa in un altro stato; se il sistema resta un momento senza memoria Orbit aspetta, e non si chiude | 0.139.0 |
 | La finestra di una chat che torna al suo posto lasciandola sulla barra con i nomi; un'icona per Dock | 0.140.0: `app::dragged_window`, `ui::Icon::Dock` |
+| Un cursore suo: forma, colore, lampeggio, scia; quello di un terminal; la casella di una chat senza una cornice in più | 0.141.0: `ui::set_caret_look`, `TerminalDesc::caret`, `AreaDesc::bare` e `size` |
 | Le mani a caso anche nelle altre finestre | 0.130.0: la riga `window N` nel file di `--hands` |
 
 ## Limiti di oggi

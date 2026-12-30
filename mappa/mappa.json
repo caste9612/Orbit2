@@ -529,7 +529,7 @@
         { "id": "asp-cursore", "nome": "Cursor", "da": "0.36.0", "stato": "da-provare",
           "cosa": "Il cursore di ci\u00f2 che scrivi: nove gi\u00e0 fatti, o uno tuo. La forma, il colore, come lampeggia, la scia, e se scivola, ha un alone o scalda le lettere appena scritte. Lo provi l\u00ec. Nei terminal ha lo stesso aspetto, senza effetti.",
           "decisione": "Tavola 51: \u00ablinea, colore del repository, scivola, sfumato, arco corto, alone, lettere calde\u00bb",
-          "schermate": ["cursore", "cursore-mio"], "prove": ["e2e colours", "test_cursors"], "codice": ["src/cursor_page.*", "src/cursors.*"],
+          "schermate": ["cursore", "cursore-mio", "cursore-scrive", "cursore-salta"], "prove": ["e2e colours", "test_cursors"], "codice": ["src/cursor_page.*", "src/cursors.*"],
           "filo": [ { "scena": "lavora", "azioni": "--key Ctrl+Comma --key Ctrl+Tab --key Ctrl+Tab", "ritaglio": ["dialog"], "gesto": "\u00abCursor\u00bb" } ] },
         { "id": "asp-tasti", "nome": "Shortcuts", "da": "0.29.0", "stato": "da-provare",
           "cosa": "Ogni comando con i suoi. Li cerchi per nome, o premendoli; un clic sulla riga e premi quelli nuovi. Se sono di un altro comando i due si scambiano, e lo dice; se non si possono usare dice perch\u00e9.",

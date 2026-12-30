@@ -35,6 +35,33 @@ template<class T, usize N> bool choice(Str name, T* value, const char* const (&i
 
 } // namespace
 
+ui::CaretLook caret_of(const CursorChoice& cursor, ui::Color repo) {
+    const CursorMoves& m = cursor.moves;
+    constexpr ui::CaretShape k_shapes[] = {ui::CaretShape::Bar, ui::CaretShape::Bar, ui::CaretShape::Bar, ui::CaretShape::Block, ui::CaretShape::Outline, ui::CaretShape::Underline};
+    constexpr f32 k_widths[] = {1, 2, 3.5f, 0, 0, 0}, k_lengths[] = {0.4f, 0.8f, 1.3f};
+    constexpr ui::CaretBlink k_blinks[] = {ui::CaretBlink::None, ui::CaretBlink::Hard, ui::CaretBlink::Smooth, ui::CaretBlink::Stretch};
+    constexpr ui::CaretTrail k_trails[] = {ui::CaretTrail::None, ui::CaretTrail::Arc, ui::CaretTrail::Comet, ui::CaretTrail::Elastic, ui::CaretTrail::Blaze};
+    ui::CaretLook look;
+    look.shape = k_shapes[static_cast<u32>(cursor.shape)];
+    look.width = k_widths[static_cast<u32>(cursor.shape)];
+    if (cursor.color == CursorColor::Repo) look.color = repo;
+    if (cursor.color == CursorColor::Text) look.color = ui::theme().text;
+    if (cursor.color == CursorColor::Mix) {
+        look.color = ui::theme().accent;
+        look.middle = gfx::hex(0xE070AA);
+        look.low = gfx::hex(0x6FA8E0);
+    }
+    look.blink = k_blinks[static_cast<u32>(m.blink)];
+    look.trail = k_trails[static_cast<u32>(m.trail)];
+    look.trail_length = k_lengths[static_cast<u32>(m.length)];
+    look.glides = m.glides;
+    look.glow = m.glows;
+    look.warm_letters = m.warm;
+    look.satellite = m.satellite;
+    look.pulse = m.swells;
+    return look;
+}
+
 bool cursor_page(CursorChoice* cursor, bool turned) {
     const CursorChoice was = *cursor;
     const ui::Theme& t = ui::theme();
