@@ -1,6 +1,6 @@
 {
   "nome": "Orbit 2",
-  "adesso": "La 0.41.0 da provare: \u00abPorta da Orbit 1\u2026\u00bb, nel menu \u00abAltro\u00bb. Poi i terminal che si riaprono dov'erano (0.40.0), \u00abResume\u00bb (0.39.0) e le impressioni sulla 0.38.0.",
+  "adesso": "La 0.42.0 da provare: con lei si prova anche la 0.41.0, \u00abPorta da Orbit 1\u2026\u00bb nel menu \u00abAltro\u00bb. L'elenco di ci\u00f2 che chiede le tue mani \u00e8 nel piano, dal pi\u00f9 importante.",
   "versioni": [
     { "numero": "0.1.0", "commit": "9be0712", "cosa": "Repository e chat affiancate", "stato": "approvata" },
     { "numero": "0.2.0", "commit": "ccd473c", "cosa": "L'explorer a colori, il terminale \u00aba filo\u00bb", "stato": "approvata" },
@@ -70,7 +70,8 @@
     { "numero": "0.38.0", "commit": "31bb214", "cosa": "I comandi di un terminal, uno per uno", "stato": "da-provare", "schermata": "comandi" },
     { "numero": "0.39.0", "commit": "2a7a0ab", "cosa": "Una chat fermata a met\u00e0 lo dice, e riprende con \u00abResume\u00bb", "stato": "da-provare", "schermata": "interrotta" },
     { "numero": "0.40.0", "commit": "5a57569", "cosa": "Un terminal si riapre nella cartella in cui era", "stato": "da-provare", "schermata": "aspetta" },
-    { "numero": "0.41.0", "commit": "fd826dd", "cosa": "Da Orbit 1 a qui: repository, chat e Scratchpad; e la stessa chat non gira due volte", "stato": "da-provare", "schermata": "orbit1" }
+    { "numero": "0.41.0", "commit": "fd826dd", "cosa": "Da Orbit 1 a qui: repository, chat e Scratchpad; e la stessa chat non gira due volte", "stato": "da-provare", "schermata": "orbit1" },
+    { "numero": "0.42.0", "commit": "248a46b", "cosa": "Un file tenuto da un altro programma e un git che una volta non risponde non si prendono pi\u00f9 per \u00abnon c'\u00e8\u00bb; chiudendo, Commit e Pull arrivano in fondo", "stato": "da-provare", "schermata": "da-committare" }
   ],
   "parti": [
     {
@@ -178,7 +179,7 @@
         { "id": "note-foglio", "nome": "Lo Scratchpad", "da": "0.3.0", "stato": "approvata",
           "cosa": "Un foglio per repository, salvato fuori dalla sua cartella. Si salva da s\u00e9. Lo apre la matita nella barra delle chat, che c'\u00e8 quando la colonna \u00e8 chiusa (dalla 0.26.0).",
           "decisione": "Tavola 36: \u00abIn colonna\u00bb",
-          "comandi": ["k_beside"], "schermate": ["appunti"], "prove": ["e2e writes", "e2e held"], "codice": ["src/beside.*", "src/sheets.*"],
+          "comandi": ["k_beside"], "schermate": ["appunti"], "prove": ["e2e writes", "e2e held", "test_patient"], "codice": ["src/beside.*", "src/sheets.*", "src/patient.h"],
           "filo": [ { "scena": "appunti", "misura": "1500x860", "ritaglio": ["beside"], "taglio": [0, 0, 1, 0.62], "gesto": "La matita, o Ctrl+Maiusc+E" } ] },
         { "id": "note-manda", "nome": "Manda alla chat", "da": "0.3.0", "stato": "approvata",
           "cosa": "Parte il pezzo in cui \u00e8 il cursore, quello col fondo colorato, o ci\u00f2 che \u00e8 selezionato. L'Invio lo dai tu.",
@@ -653,7 +654,7 @@
         { "id": "git-gesti", "nome": "Push, Pull, Undo, Amend, Revert", "da": "0.24.0", "stato": "da-provare",
           "cosa": "Push e Pull compaiono quando c'\u00e8 qualcosa da mandare o da prendere, con il numero; Fetch lo chiede al server. Col destro su un commit: Undo e Amend dell'ultimo, se non \u00e8 sul server; se no Revert; un branch nuovo da l\u00ec. Uno alla volta, controllato prima; se non riesce, tutto torna com'era e si legge perch\u00e9. Dopo, \u00abAnnulla\u00bb nell'avviso, o Ctrl+Z. Mentre una chat lavora non si cambia niente sotto le sue mani.",
           "decisione": "Tavola 45: \u00abS\u00ec, subito insieme\u00bb, \u00abPezzi e Annulla\u00bb. I termini di git restano in inglese",
-          "schermate": ["git-menu"], "prove": ["e2e git", "test_git_news", "e2e falters"], "codice": ["src/git_hands.*"],
+          "schermate": ["git-menu"], "prove": ["e2e git", "test_git_news", "e2e falters", "test_patient"], "codice": ["src/git_hands.*", "src/said.h"],
           "filo": [ {"scena": "git", "misura": "1500x860", "ritaglio": ["past_head"], "gesto": "Push 2"},
             {"scena": "git", "misura": "1500x860", "azioni": "--right-click 505,293", "ritaglio": ["beside"], "taglio": [0, 0.1, 1, 0.5], "gesto": "Il tasto destro sull'ultimo commit"} ] },
         { "id": "git-pezzo", "nome": "Revert di un pezzo", "da": "0.24.0", "stato": "da-provare",
