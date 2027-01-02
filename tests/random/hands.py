@@ -62,6 +62,7 @@ def begin():
     global p, orders, lines, lives
     lives += 1; lines = 0; orders = f'{base}/run/do{lives}.txt'; open(orders, 'w').close()
     p = subprocess.Popen([mine, '--background', '--scale', '1', '--hands', orders, '--size', f'{size[0]}x{size[1]}', '--claude', f'python.exe {here}/claude.py'.replace('/', '\\'),
+                          '--shell', 'cmd.exe', # PowerShell would give them the history and the clipboard of the user, and an Enter runs what it finds
                           '--data', f'{base}/data'.replace('/', '\\')], env=env, stdout=err, stderr=err, cwd=base)
 lines = 0
 def do(gestures, patience=12):

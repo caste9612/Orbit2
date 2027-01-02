@@ -871,7 +871,9 @@ void chat_wake(Model* m, u32 repo, u32 place) {
     desc.user = &g_wrote[&chat - m->chats];
     if (chat.claude) chat.terminal = term::terminal_create(desc);
     desc.mark_commands = true; // where each command begins and ends: a shell says it if it is asked to
-    for (usize i = 0; !chat.claude && !chat.terminal && i < CELERE_ARRAY_COUNT(k_shells); ++i) {
+    desc.command = m->shell;
+    if (!chat.claude && m->shell[0]) chat.terminal = term::terminal_create(desc);
+    for (usize i = 0; !chat.claude && !chat.terminal && !m->shell[0] && i < CELERE_ARRAY_COUNT(k_shells); ++i) {
         desc.command = k_shells[i].line;
         if (os::command_found(k_shells[i].name)) chat.terminal = term::terminal_create(desc);
     }

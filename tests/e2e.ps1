@@ -47,6 +47,9 @@ function Check([string]$what, [bool]$ok) { if ($ok) { "ok      $what" } else { "
 
 # Runs it with those actions; answers with the titles its window has had, in order. `lookAt`, `doAt`: seconds from when there is a window.
 # `lookFor`: it looks again and again, until that is there: for what is on screen for a moment.
+# In a real shell, before anything is written there: what a test gives it is not for the history of who is at this PC. This line is not kept
+# either: PowerShell leaves out of its file what has such a word in it.
+$unkept = @('--type', 'Set-PSReadLineOption -HistorySaveStyle SaveNothing # secret', '--key', 'Enter', '--wait', '500')
 function Run([string[]]$actions, [string]$name, [double]$lookAt = 0, [double]$doAt = 0, [scriptblock]$do = {}, [string]$lookFor = '') {
     $start = [Diagnostics.ProcessStartInfo]::new($exe)
     foreach ($a in @('--background', '--play', '--size', '1200x700', '--scale', '1', '--claude', $fake, '--data', "$work\data") + $actions) { $start.ArgumentList.Add($a) }
@@ -1067,7 +1070,7 @@ if ($Round -eq 'again') {
     # A shell is known by what it runs, and is not closed on it without a question; Ctrl+C stops that, and then there is none.
     "repo $work\Misure`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
     $close = '1184,56'
-    $runs = @('--wait', '600', '--key', 'Ctrl+Shift+T', '--wait', '5000', '--type', 'ping -n 60 127.0.0.1', '--key', 'Enter', '--wait', '2000')
+    $runs = @('--wait', '600', '--key', 'Ctrl+Shift+T', '--wait', '4500') + $unkept + @('--type', 'ping -n 60 127.0.0.1', '--key', 'Enter', '--wait', '2000')
     Run ($runs + @('--click', $close, '--wait', '1500')) 'a shell runs something' 7 -lookFor 'sta girando: si ferma'
     Check 'closing it asks, and says what would stop' ($tree -match 'Chiudere il terminal\?' -and $tree -match '(?i)ping sta girando: si ferma')
     Check 'and it has the name of that' ($tree -match '(?i)tab "ping"')
@@ -1083,8 +1086,8 @@ if ($Round -eq 'again') {
     . "$PSScriptRoot\hands-on-window.ps1"
     "repo $work\Misure`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
     $start = [Diagnostics.ProcessStartInfo]::new($exe)
-    foreach ($a in '--background', '--play', '--size', '1200x700', '--scale', '1', '--claude', $fake, '--data', "$work\data", '--wait', '600', '--key', 'Ctrl+Shift+T', '--wait', '5000',
-        '--type', '1..70; cmd /c exit 3', '--key', 'Enter', '--wait', '1500', '--type', '1..90', '--key', 'Enter', '--wait', '1500', '--mouse', '700,400', '--wheel', '9', '--wait', '90000') { $start.ArgumentList.Add($a) }
+    foreach ($a in @('--background', '--play', '--size', '1200x700', '--scale', '1', '--claude', $fake, '--data', "$work\data", '--wait', '600', '--key', 'Ctrl+Shift+T', '--wait', '4500') + $unkept + @(
+        '--type', '1..70; cmd /c exit 3', '--key', 'Enter', '--wait', '1500', '--type', '1..90', '--key', 'Enter', '--wait', '1500', '--mouse', '700,400', '--wheel', '9', '--wait', '90000')) { $start.ArgumentList.Add($a) }
     $start.UseShellExecute = $false
     $start.Environment['CLAUDE_CONFIG_DIR'] = "$work\config"
     $p = [Diagnostics.Process]::Start($start)
@@ -1242,7 +1245,7 @@ if ($Round -eq 'again') {
     function Says([string]$what, [bool]$ok) { Check $what $ok; if (-not $ok) { $last; throw 'stop' } }
     function Title { $p.Refresh(); $p.MainWindowTitle }
     "repo $work\Misure`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
-    Begin $fake @('--key', 'Ctrl+Shift+T', '--wait', '5000', '--type', $agent, '--key', 'Enter')
+    Begin $fake (@('--key', 'Ctrl+Shift+T', '--wait', '4500') + $unkept + @('--type', $agent, '--key', 'Enter'))
     try {
         Says 'one that works says it to its terminal, and the name of that has it' (Reads 'tab "powershell, lavora"' 25)
         Says 'after a moment, also what it is at and how far' (Reads 'text "Conta le misure"[\s\S]{0,200}text "20%"' 10)
@@ -1364,7 +1367,7 @@ if ($Round -eq 'again') {
     # Claude started by hand in a terminal, and in a folder of its own: it is a chat while it runs, and the next time it is resumed.
     $before = Kept; $hand = [guid]::NewGuid()
     "repo $work\Misure`nfront 0`n" | Set-Content -NoNewline $kept
-    $start = @('--wait', '600', '--key', 'Ctrl+Shift+T', '--wait', '3000', '--type', "cd docs; $fake --session-id $hand", '--key', 'Enter')
+    $start = @('--wait', '600', '--key', 'Ctrl+Shift+T', '--wait', '2500') + $unkept + @('--type', "cd docs; $fake --session-id $hand", '--key', 'Enter')
     Run ($start + @('--wait', '4500')) 'claude is started by hand' 5 -lookFor 'tab "Prova del titolo, ti aspetta'
     Check 'a claude started by hand in a terminal is a chat' ($tree -match 'tab "Prova del titolo, ti aspetta' -and $tree -match 'Lo aggiungo anche alle prove\?')
     Check 'and is kept as one, with its folder' ((Kept) -match "(?m)^chat $hand Prova del titolo$" -and (Kept) -match '(?m)^in .*\\Misure\\docs$')

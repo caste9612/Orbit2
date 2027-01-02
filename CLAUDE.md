@@ -82,7 +82,7 @@ Per usarlo a mano come farebbe una persona, con un finto Claude che risponde, su
 $env:CLAUDE_CONFIG_DIR = "$PWD\build\random\mani\config"           # mai quella vera
 New-Item -ItemType Directory -Force $env:CLAUDE_CONFIG_DIR
 if (-not (Test-Path build\random\mani\copia)) { git clone --no-recurse-submodules . build\random\mani\copia }   # o la copia di un altro repository
-./celere.ps1 hands start 'wait 1500' -AppArgs '--size','1500x900','--claude',"python.exe $PWD\tests\random\claude.py",'--data',"$PWD\build\random\mani\data","$PWD\build\random\mani\copia"
+./celere.ps1 hands start 'wait 1500' -AppArgs '--size','1500x900','--claude',"python.exe $PWD\tests\random\claude.py",'--shell','cmd.exe','--data',"$PWD\build\random\mani\data","$PWD\build\random\mani\copia"
 ./celere.ps1 hands do 'key Ctrl+Shift+N' 'wait 2000' 'type ciao' 'key Enter' 'wait 3000'   # risponde con una fotografia
 ./celere.ps1 hands stop
 ```
@@ -114,6 +114,9 @@ $s = 0; [void](Add-Type -PassThru -Name Q -Namespace T -MemberDefinition '[DllIm
   legenda. La base sono le sei figure della tavola 32. Le tavole sono pagine in
   `D:\Progetti\Github\Celere\design` (`proposte-NN.html`; il numero della prossima si concorda con la chat di Celere), e non si registrano in git.
 - **Mai avviare `claude` in una prova:** consuma. C'è `tests/fake-claude.ps1`, con una `CLAUDE_CONFIG_DIR` fatta apposta; per gli altri agenti `tests/fake-agent.ps1`.
+- **Una prova non scrive nella cronologia dell'utente.** Ciò che si dà con Invio a una PowerShell vera ci resta: prima si spegne (`$unkept` in
+  `tests/e2e.ps1`). **Mai tasti a caso in una PowerShell vera:** Freccia su e Invio rieseguono un suo comando, e Ctrl+V legge i suoi appunti veri anche con
+  `--background`. Per quelle c'è `--shell cmd.exe`.
 - **Le chat aperte sono lavoro dell'utente.** `preview` chiude la finestra aperta prima, e con lei le chat che
   ci girano dentro: non si rilancia senza chiederlo («Per cominciare», sopra).
 - **Una pagina HTML è di altri:** i suoi script girano, come in un browser, ma non va da nessuna parte da sola e non chiede niente al

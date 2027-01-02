@@ -102,6 +102,7 @@ struct Model {
     u32 current = 0;
     bool all = false; // every chat in a list, in place of the repository
     char claude[600] = "claude"; // the program a chat is, with the arguments it always has
+    char shell[200] = "";        // the one of a terminal, if it is not to be the best of this PC
     char config[600] = "";       // the folder of Claude Code: its own variable, or .claude in that of the user
     char saved_in[700] = "";     // the file the session is kept in; empty: nowhere
     char notes_in[700] = "";     // the folder of the notes; empty: nowhere

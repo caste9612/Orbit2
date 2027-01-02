@@ -2193,7 +2193,9 @@ void say_title() {
 
 void init(void*) {
     app::diagnostics_enable();
-    g.pwsh = os::command_found("pwsh.exe") || os::command_found("powershell.exe");
+    const char* shell = app::option("--shell");
+    if (shell) format(g.model.shell, sizeof(g.model.shell), "%s", shell);
+    g.pwsh = !shell && (os::command_found("pwsh.exe") || os::command_found("powershell.exe"));
     if (const char* scene = app::option("--scene")) {
         g.model.starts_programs = false;
         scene_make(&g.model, scene);
