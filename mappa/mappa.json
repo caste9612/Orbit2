@@ -1,6 +1,6 @@
 {
   "nome": "Orbit 2",
-  "adesso": "La 0.38.0 da provare: i comandi a blocchi, e lo stato di ogni agente. Poi il terminal come programma a s\u00e9.",
+  "adesso": "La 0.39.0 da provare: una chat fermata a met\u00e0 riprende con \u00abResume\u00bb. Poi le impressioni sulla 0.38.0.",
   "versioni": [
     { "numero": "0.1.0", "commit": "9be0712", "cosa": "Repository e chat affiancate", "stato": "approvata" },
     { "numero": "0.2.0", "commit": "ccd473c", "cosa": "L'explorer a colori, il terminale \u00aba filo\u00bb", "stato": "approvata" },
@@ -67,7 +67,8 @@
     { "numero": "0.36.1", "commit": "8bcdef2", "cosa": "Chi lavora lo dice il segno di Orbit: il pezzo che gira intorno all'anello", "stato": "da-provare", "schermata": "tutte" },
     { "numero": "0.36.2", "commit": "a829ef0", "cosa": "Gli angoli tondi delle sezioni e delle chat li taglia il framework (Celere 0.142.1): via la cornice che li copriva.", "stato": "da-provare", "schermata": "tutte" },
     { "numero": "0.37.0", "commit": "04899ff", "cosa": "Ogni agente in un terminal dice come sta, non solo Claude", "stato": "da-provare", "schermata": "agenti" },
-    { "numero": "0.38.0", "commit": "31bb214", "cosa": "I comandi di un terminal, uno per uno", "stato": "da-provare", "schermata": "comandi" }
+    { "numero": "0.38.0", "commit": "31bb214", "cosa": "I comandi di un terminal, uno per uno", "stato": "da-provare", "schermata": "comandi" },
+    { "numero": "0.39.0", "commit": "2a7a0ab", "cosa": "Una chat fermata a met\u00e0 lo dice, e riprende con \u00abResume\u00bb", "stato": "da-provare", "schermata": "interrotta" }
   ],
   "parti": [
     {
