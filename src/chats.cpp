@@ -183,6 +183,7 @@ void hear_programs(Chat* chat) {
 void shell_again(Model* m, Chat* chat) {
     conversation_end(chat);
     chat->claude = chat->by_hand = chat->talked = chat->reads = chat->unseen = chat->noted = false;
+    chat->going = chat->cut = chat->go_on = false;
     chat->tells.is = Tells::Nothing;
     chat->session[0] = chat->name[0] = chat->asks[0] = chat->folder[0] = 0;
     chat->heard = 0;
@@ -239,7 +240,14 @@ void look_at_shell(Model* m, Chat* chat, std::atomic<bool>* wrote) {
     }
 }
 
+// Its program ends, or has ended: if it was in the middle of a turn, it has come as far as that.
+void stops_there(Chat* chat) {
+    chat->cut = chat->cut || chat->going;
+    chat->going = chat->go_on = false;
+}
+
 void forget_program(Chat* chat) {
+    stops_there(chat);
     conversation_end(chat);
     os::watch_end(chat->watch);
     job_wait(chat->reading);
@@ -274,6 +282,7 @@ void take_note(Model* m, Chat* chat) {
     if (chat->doing == Doing::Working && note.doing != Doing::Working) chat->unseen = true;
     if (note.doing == Doing::Working) chat->unseen = false;
     if (note.doing != Doing::Unknown) {
+        if (chat->doing != note.doing) chat->rests_since = ui::now();
         chat->doing = note.doing;
         chat->noted = true;
     }
@@ -282,7 +291,7 @@ void take_note(Model* m, Chat* chat) {
         format(chat->session, sizeof(chat->session), "%s", note.session);
         conversation_end(chat);
         chat->asks[0] = 0;
-        chat->talked = false;
+        chat->talked = chat->going = chat->cut = chat->go_on = false;
         m->changed = true;
     }
 }
@@ -370,6 +379,7 @@ void collect_repo(const Model& m, const Repo& repo, SavedRepo* out, Arena* arena
         SavedChat& kept = to.chats[to.count++];
         kept.claude = chat.claude;
         kept.talked = chat.talked;
+        kept.cut = chat.cut || chat.going;
         format(kept.folder, sizeof(kept.folder), "%s", chat.folder);
         format(kept.session, sizeof(kept.session), "%s", chat.session);
         format(kept.name, sizeof(kept.name), "%s", chat.name);
@@ -465,6 +475,7 @@ i32 restore_repo(Model* m, Str folder, const SavedRepo& from) {
         if (place < 0) break;
         Chat& chat = chat_at(m, static_cast<u32>(at), static_cast<u32>(place));
         chat.talked = kept.talked;
+        chat.cut = kept.cut;
         format(chat.folder, sizeof(chat.folder), "%s", kept.folder);
         format(chat.session, sizeof(chat.session), "%s", kept.session);
         format(chat.name, sizeof(chat.name), "%s", kept.name);
@@ -554,6 +565,46 @@ void keep_talked(Model* m, Chat* chat) {
     chat->talked = m->changed = true;
 }
 
+// Whether it is in the middle of a turn: kept while it goes, since a PC that is switched off does not say so first.
+void keep_turn(Model* m, Chat* chat) {
+    const Talk& talk = chat->conversation->talk;
+    if (!chat->terminal || !chat->conversation->known) return;
+    const bool open = talk.asked[0] && !talk.ended, since = talk.when >= chat->started; // (what it has left of another time is not this turn)
+    const bool works = chat->doing == Doing::Working || chat->doing == Doing::Asking;
+    if (const bool going = open && !chat->ended && since && (works || chat->going); going != chat->going) {
+        chat->going = going;
+        m->changed = true;
+    }
+    if (chat->cut && (!open || talk.began >= chat->started)) { // it had come to the end after all; or it was asked something else
+        chat->cut = false;
+        m->changed = true;
+    }
+}
+
+// What the user wants it to go on with: said once it is ready to hear it.
+void take_up(Model* m, Chat* chat) {
+    constexpr i64 k_silent = 5; // seconds: of a Claude Code that does not say what it is doing
+    constexpr f64 k_quiet = 1.0; // of a long conversation it may ask first whether to take it up whole: that is not for these words to answer
+    if (!chat->go_on) return;
+    if (!chat->cut || chat->ended) {
+        chat->go_on = false;
+        return;
+    }
+    if (!chat->conversation->known || chat->doing == Doing::Asking || chat->doing == Doing::Working) return;
+    if (chat->doing == Doing::Unknown && time_now() < chat->started + k_silent) {
+        ui::request_frame_in(1);
+        return;
+    }
+    if (const f64 wait = chat->rests_since + k_quiet - ui::now(); chat->doing == Doing::Resting && wait > 0) {
+        ui::request_frame_in(static_cast<f32>(wait) + 0.01f);
+        return;
+    }
+    if (!chat_say(chat, k_go_on)) return;
+    if (chat->page) reading_sends(chat->page, k_go_on, false);
+    chat->go_on = chat->cut = false;
+    m->changed = true;
+}
+
 } // namespace
 
 void model_init(Model* m, const char* saved_in) {
@@ -613,6 +664,7 @@ void model_update(Model* m) {
         if (!chat.ended && term::terminal_take_status_change(chat.terminal)) hear_programs(&chat);
         if (!chat.ended && term::terminal_ended(chat.terminal, &chat.exit_code)) {
             chat.ended = true;
+            stops_there(&chat);
             chat.unseen = false;
             chat.running[0] = chat.passing[0] = 0;
             app::request_frame();
@@ -649,6 +701,8 @@ void model_update(Model* m) {
             conversation_update(chat.conversation, r == m->current || goes_on);
             keep_question(m, &chat);
             keep_talked(m, &chat);
+            keep_turn(m, &chat);
+            take_up(m, &chat);
         }
         if (r != m->current) {
             if (repo.runs) runs_update(repo.runs, nullptr);
@@ -796,11 +850,13 @@ void chat_wake(Model* m, u32 repo, u32 place) {
         chat.lost = true;
         chat.problem = "La conversazione non c'\xC3\xA8 pi\xC3\xB9";
         chat.asks[0] = 0; // nobody can answer it any more
+        chat.cut = false;
         m->changed = true;
         return;
     } else {
         new_session_id(chat.session);
         chat.name[0] = chat.asks[0] = 0; // what it was, and what it had asked, went with the conversation
+        chat.cut = false;
         m->changed = true;
         format(line, sizeof(line), "%s --session-id %s", m->claude, chat.session);
     }
@@ -993,15 +1049,25 @@ Str chat_question(const Chat& chat) {
     return talk->ended && chat.doing != Doing::Working && question_key(talk->question) != chat.heard ? Str(talk->question) : Str();
 }
 
+bool chat_cut(const Chat& c) { return c.cut && c.claude && !c.ended && !c.lost && !c.go_on && c.doing != Doing::Working; }
+
+void chat_go_on(Model* m, u32 repo, u32 place) {
+    Chat& chat = chat_at(m, repo, place);
+    if (!chat.terminal || chat.ended) chat_wake(m, repo, place);
+    chat.go_on = chat.terminal && chat.cut;
+    chat.unseen = false;
+    app::request_frame();
+}
+
 void chat_question_heard(Model* m, Chat* chat) {
-    chat->heard = question_key(chat_question(*chat));
+    if (const Str question = chat_question(*chat); question.len) chat->heard = question_key(question);
     chat->asks[0] = 0;
-    chat->unseen = false;
+    chat->unseen = chat->cut = false;
     m->changed = true;
     app::request_frame();
 }
 
-bool chat_waits(const Chat& c) { return !c.ended && (chat_question(c).len || (c.terminal && (c.doing == Doing::Asking || c.unseen))); }
+bool chat_waits(const Chat& c) { return !c.ended && (chat_question(c).len || chat_cut(c) || (c.terminal && (c.doing == Doing::Asking || c.unseen))); }
 
 const Running* chat_busy(const Chat& c, u32* others) {
     constexpr i64 k_a_moment = 4; // seconds

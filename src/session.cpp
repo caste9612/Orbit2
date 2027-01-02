@@ -108,6 +108,7 @@ Str session_write(const SavedSession& s, Arena* arena) {
             if (chat.heard) at += format(out + at, room - at, "heard %08x\n", chat.heard);
             if (chat.asks[0]) at += format(out + at, room - at, "asks %s\n", chat.asks);
             if (chat.talked) at += format(out + at, room - at, "talked\n");
+            if (chat.cut) at += format(out + at, room - at, "cut\n");
             if (chat.folder[0]) at += format(out + at, room - at, "in %s\n", chat.folder);
             if (const Away& w = chat.away; w.width > 0) at += format(out + at, room - at, "%s %d %d %d %d%s%s\n", w.is ? "away" : "was-away", w.x, w.y, w.width, w.height, w.row ? " row" : "", w.above ? "" : " under");
         }
@@ -208,6 +209,8 @@ void session_read(Str text, SavedSession* out, Arena* arena) {
             if (repo->count) name_into(line, repo->chats[repo->count - 1].own);
         } else if (take_word(&line, "talked")) {
             if (repo->count) repo->chats[repo->count - 1].talked = true;
+        } else if (take_word(&line, "cut")) {
+            if (repo->count) repo->chats[repo->count - 1].cut = true;
         } else if (take_word(&line, "in")) {
             if (repo->count && line.len < sizeof(SavedChat::folder)) name_into(line, repo->chats[repo->count - 1].folder);
         } else if (const bool away = take_word(&line, "away"); away || take_word(&line, "was-away")) {

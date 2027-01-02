@@ -446,6 +446,7 @@ void talk_line(Talk* talk, Str line) {
         if (asked(talk, json_string(message, "content", scratch.arena)) && when) talk->when = talk->began = when;
         return;
     }
+    if (of_claude && not_by_claude(line, message)) return;
     if (of_claude) talk->recap[0] = 0; // it goes on: that was before
     const i64 at = when ? when : talk->when;
     bool tried = false;

@@ -112,7 +112,7 @@ $s = 0; [void](Add-Type -PassThru -Name Q -Namespace T -MemberDefinition '[DllIm
   percorso c'è quasi sempre già: `str_…` e `path_…` in `core/text.h`.
 - **Le novità di aspetto si mostrano con poche figure ferme**, su forme già note, senza niente che chieda una
   legenda. La base sono le sei figure della tavola 32. Le tavole sono pagine in
-  `D:\Progetti\Github\Celere\design` (`proposte-NN.html`; la prossima è la 54), e non si registrano in git.
+  `D:\Progetti\Github\Celere\design` (`proposte-NN.html`; il numero della prossima si concorda con la chat di Celere), e non si registrano in git.
 - **Mai avviare `claude` in una prova:** consuma. C'è `tests/fake-claude.ps1`, con una `CLAUDE_CONFIG_DIR` fatta apposta; per gli altri agenti `tests/fake-agent.ps1`.
 - **Le chat aperte sono lavoro dell'utente.** `preview` chiude la finestra aperta prima, e con lei le chat che
   ci girano dentro: non si rilancia senza chiederlo («Per cominciare», sopra).
@@ -236,9 +236,9 @@ e «front» resta scritta dopo tutti i repository: è da lì che si capisce se i
 
    ```powershell
    ./celere.ps1 publish -Notes build\novita.md -Unsigned              # l'installer, provato, e il testo da firmare
-   git tag v0.38.0; git push origin v0.38.0
-   gh release create v0.38.0 --draft --verify-tag --title "Orbit 2 0.38.0" --notes-file build\novita.md build\package\orbit2-0.38.0-setup.exe build\package\orbit2.update.unsigned
-   gh workflow run release.yml -f version=0.38.0
+   git tag v0.39.0; git push origin v0.39.0
+   gh release create v0.39.0 --draft --verify-tag --title "Orbit 2 0.39.0" --notes-file build\novita.md build\package\orbit2-0.39.0-setup.exe build\package\orbit2.update.unsigned
+   gh workflow run release.yml -f version=0.39.0
    ```
 
    Il primo passo controlla i file e scrive che cosa ha visto; poi **si ferma finché l'utente non approva**, su GitHub: solo allora firma e pubblica. Approva solo lui.

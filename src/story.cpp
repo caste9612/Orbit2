@@ -224,7 +224,7 @@ void story_line(Story* s, Str line) {
             if (json_is(block, "type", "text")) user_says(s, json_string(block, "text", scratch.arena), when, true);
         return;
     }
-    if (!json_member(line, "message", &message) || !json_member(message, "content", &content)) return;
+    if (!json_member(line, "message", &message) || !json_member(message, "content", &content) || (of_claude && not_by_claude(line, message))) return;
     if (json_kind(content) == JsonKind::Text) { // a text, and not a list of blocks
         if (!of_user || (json_member(line, "origin", &origin) && !json_is(origin, "kind", "human"))) return;
         user_says(s, json_string(message, "content", scratch.arena), when, false);

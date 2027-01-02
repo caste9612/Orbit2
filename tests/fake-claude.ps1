@@ -2,6 +2,7 @@
 # a title, a conversation with one request that ends with a question, and two files in the folder it is started in, one of them as a command does (src/nuovo.h, src/comando.cpp; only if there is a src).
 # If there is a src/agente.md it also sends an agent to work, that writes src/aiuto.h and has its own conversation, as those of Claude Code; and
 # then it waits for a command. If there is a src/prove.txt it tries what it has done, and the tests write that; with a src/poi.txt it writes again after.
+# With a src/a-meta.txt its turn has no end: whoever ends it cuts it there. Taken up again it waits to be told, and then ends, as Claude Code does.
 # No model, no network, nothing spent.
 #
 #     orbit2 --claude "powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File tests/fake-claude.ps1" --data <folder>
@@ -36,10 +37,37 @@ $e = [char]27
 "finto claude: $(if ($Resume) { 'ripresa' } else { 'nuova' }) $id"
 "nomi ereditati: $inherited"
 Say 'idle'
+if ($Resume -and (Test-Path "$PWD/src/a-meta.txt")) {
+    [Console]::Write("$e]0;$([char]0x2733) Prova del titolo$([char]7)")
+    if (Test-Path "$PWD/src/chiede.txt") { # first it asks whether to take it up whole, as of a long conversation: what comes meanwhile would answer that
+        Start-Sleep -Milliseconds 400
+        Say 'waiting'
+        Start-Sleep -Milliseconds 2500
+        while ([Console]::KeyAvailable) { Keep ([char]'!'); $null = [Console]::ReadKey($true) }
+        Say 'idle'
+    }
+    $words = ''
+    while ($true) {
+        $key = [Console]::ReadKey($true).KeyChar
+        Keep $key
+        if ([int]$key -ne 13) { $words += $key; continue }
+        Say 'busy'
+        Tell @{ type = 'assistant'; message = @{ model = '<synthetic>'; content = @(@{ type = 'text'; text = 'No response requested.' }); stop_reason = 'stop_sequence' } }
+        Tell @{ type = 'user'; origin = @{ kind = 'human' }; message = @{ role = 'user'; content = $words } }
+        Start-Sleep -Milliseconds 700
+        Tell @{ type = 'assistant'; message = @{ content = @(@{ type = 'text'; text = 'Le prove passano, tutte.' }); stop_reason = 'end_turn' } }
+        Say 'idle'
+        $words = ''
+    }
+}
 Start-Sleep -Milliseconds 400
 [Console]::Write("$e]0;$([char]0x2802) Prova del titolo$([char]7)")
 Say 'busy'
 Tell @{ type = 'user'; origin = @{ kind = 'human' }; message = @{ role = 'user'; content = 'Aggiungi il file nuovo.' } }
+if (Test-Path "$PWD/src/a-meta.txt") {
+    Tell @{ type = 'assistant'; message = @{ content = @(@{ type = 'text'; text = 'Provo tutto.' }, @{ type = 'tool_use'; id = 'meta'; name = 'Bash'; input = @{ command = 'ninja'; description = 'Tutte le prove' } }) } }
+    while ($true) { Start-Sleep -Seconds 1 }
+}
 if (Test-Path "$PWD/sito.txt") { Get-Content "$PWD/sito.txt" } # as a server that has started says where it is
 if (Test-Path "$PWD/src") {
     Tell @{ type = 'assistant'; message = @{ content = @(@{ type = 'tool_use'; id = 'uno'; name = 'Write'; input = @{ file_path = "$PWD\src\nuovo.h" } }) } }

@@ -26,6 +26,9 @@ constexpr const char* k_clock_asked = "\x1b[?25l\x1b[H\x1b[2J\x1b[48;5;237m\x1b[
 constexpr const char* k_clock_finished = "\x1b[1m\xE2\x97\x8F\x1b[0m L'orologio ha i secondi, e si tolgono dalle\r\n  impostazioni.\r\n\r\n";
 constexpr const char* k_clock_done = "\x1b[1m\xE2\x97\x8F\x1b[0m L'orologio ha i secondi, e si tolgono dalle\r\n  impostazioni.\r\n\r\n"
                                      "  Li faccio lampeggiare quando parte un timer?\r\n\r\n";
+constexpr const char* k_clock_cut = "\x1b[?25l\x1b[H\x1b[2J\x1b[48;5;237m\x1b[38;5;250m > Metti i secondi nell'orologio, e fai in modo che si \x1b[0m\r\n\x1b[48;5;237m\x1b[38;5;250m   possano togliere dalle impostazioni. \x1b[0m\r\n\r\n"
+                                    "\x1b[32m\xE2\x97\x8F\x1b[0m \x1b[1mUpdate\x1b[0m(src/barra.cpp)\r\n  \xE2\x8E\xBF  Added 12 lines, removed 4 lines\r\n\r\n"
+                                    "\x1b[90m\xE2\x97\x8F\x1b[0m \x1b[1mPowerShell\x1b[0m(Tutte le verifiche della barra)\r\n\r\n";
 constexpr const char* k_prompt = "\x1b[38;5;244m\xE2\x94\x80\xE2\x94\x80\xE2\x94\x80\xE2\x94\x80\xE2\x94\x80\xE2\x94\x80\xE2\x94\x80\xE2\x94\x80\xE2\x94\x80\xE2\x94\x80\xE2\x94\x80\xE2\x94\x80\x1b[0m\r\n> \x1b[?25h";
 
 constexpr const char* k_shell = "\x1b[?25l\x1b[H\x1b[2J\x1b[34mLedge\x1b[0m \x1b[35mmain\x1b[0m \x1b[32m\xE2\x9D\xAF\x1b[0m git log --oneline -3\r\n\x1b[33m9f31c2a\x1b[0m Volume: una riga per dispositivo\r\n"
@@ -461,9 +464,10 @@ void scene_make(Model* m, Str name) {
     }
     add_chat(m, 0, "Terminal", Doing::Working);
     add_chat(m, 2, "Ricerca nei file", Doing::Resting);
-    const bool all = str_eq(name, "tutte") || str_eq(name, "agenti-tutte"), days = str_eq(name, "git") || str_eq(name, "commit"), notes = str_eq(name, "appunti"), picture = str_eq(name, "immagine"),
+    const bool all = str_eq(name, "tutte") || str_eq(name, "agenti-tutte") || str_eq(name, "interrotta-tutte"), days = str_eq(name, "git") || str_eq(name, "commit"), notes = str_eq(name, "appunti"), picture = str_eq(name, "immagine"),
                page = str_eq(name, "pagina"), razor = str_eq(name, "razor"), drawing = str_eq(name, "disegno"), html = str_eq(name, "html") || str_eq(name, "indica") || str_eq(name, "ritocca") || str_eq(name, "sito"),
-               file = str_eq(name, "file") || str_eq(name, "scontro") || picture || page || razor || drawing || html, many = str_eq(name, "tanti"), runs = str_eq(name, "esegue"), tried = str_eq(name, "prove"), reads = str_eq(name, "leggi");
+               file = str_eq(name, "file") || str_eq(name, "scontro") || picture || page || razor || drawing || html, many = str_eq(name, "tanti"), runs = str_eq(name, "esegue"), tried = str_eq(name, "prove"), reads = str_eq(name, "leggi") || str_eq(name, "interrotta-leggi"),
+               cut = str_begins(name, "interrotta"); // by the end of its program, in the middle of a turn
     if (str_eq(name, "copia")) { // what was open could not be read
         m->unread = true;
         m->copy_of = 20261226;
@@ -478,11 +482,19 @@ void scene_make(Model* m, Str name) {
         add_chat(m, 1, "Tema chiaro", Doing::Working);
     } else if (reads) {
         for (u32 i = 0; i < 2; ++i) {
-            Chat& chat = add_chat(m, 1, i ? "Tema chiaro" : "Orologio con i secondi", i ? Doing::Working : Doing::Resting, !i);
+            const bool theme = cut ? !i : i;
+            Chat& chat = add_chat(m, 1, theme ? "Tema chiaro" : "Orologio con i secondi", theme && !cut ? Doing::Working : Doing::Resting, !i && !cut);
             chat.reads = true;
+            chat.cut = cut && theme;
             chat.page = reading_make();
-            reading_invent(chat.page, i ? k_story_theme : k_story_clock);
+            reading_invent(chat.page, theme ? k_story_theme : k_story_clock);
         }
+    } else if (cut && !all) {
+        add_chat(m, 1, "Tema chiaro", Doing::Resting);
+        Chat& clock = add_chat(m, 1, "Orologio con i secondi", Doing::Resting);
+        clock.cut = true;
+        term::terminal_feed(clock.terminal, k_clock_cut);
+        term::terminal_feed(clock.terminal, k_prompt);
     } else if (many) {
         add_chat(m, 1, "Tema chiaro", Doing::Resting);
         add_chat(m, 1, "Orologio con i secondi", Doing::Working);
@@ -618,6 +630,12 @@ void scene_make(Model* m, Str name) {
         term::terminal_destroy(asleep.terminal);
         asleep.terminal = nullptr;
         if (i) format(asleep.asks, sizeof(asleep.asks), "Tengo nella lista anche quelli a larghezza variabile?");
+        else asleep.cut = cut;
+        if (cut) { // and one that is there again
+            Chat& clock = chat_at(m, 1, 1);
+            clock.cut = true;
+            clock.unseen = false;
+        }
     }
     if (notes || file || days) {
         m->repos[1].beside = true;
@@ -653,6 +671,11 @@ void scene_make(Model* m, Str name) {
     for (u32 i = 0; i < min_of(m->repos[1].count, 2u) && !tried; ++i) {
         Chat& chat = chat_at(m, 1, i);
         if (!chat.claude) continue;
+        if (cut) {
+            const bool clock = i != (reads ? 0u : 1u);
+            chat_talk_invent(&chat, reads ? clock ? k_talk_clock : k_talk_theme : clock ? k_talk_theme : k_talk_at_work);
+            continue;
+        }
         if (reads) {
             chat_talk_invent(&chat, i ? k_talk_theme : k_talk_clock_asks);
             continue;

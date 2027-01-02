@@ -66,7 +66,7 @@ struct State {
     } for_notes;
     // What was asked for in a frame is done at the start of the next, when nothing draws the terminals any more.
     u32 wake = k_none, close = k_none; // places in Model::chats
-    u32 close_repo = k_none, begin_again = k_none, go_away = k_none, come_back = k_none;
+    u32 close_repo = k_none, begin_again = k_none, go_on = k_none, go_away = k_none, come_back = k_none;
     bool follow = false; // the one that comes back is gone to, also in another repository
     u32 focus = k_none; // the chat to give the keyboard to
     u32 typing_in = k_none; // the one that had it in the last frame
@@ -246,6 +246,17 @@ void go_away(u32 slot) { // to a window of its own
     g.go_away = slot;
     app::request_frame();
 }
+void go_on(u32 slot) { // from where it was cut
+    g.go_on = slot;
+    g.focus = slot;
+    app::request_frame();
+}
+
+void resume_button(u32 slot) {
+    if (ui::button("Resume", ui::ButtonKind::Primary)) go_on(slot);
+    ui::tooltip(k_what_goes_on);
+}
+
 void come_back(u32 slot) {
     g.come_back = slot;
     app::request_frame();
@@ -619,6 +630,7 @@ void take_dropped(const Str* paths, u32 count) {
 void do_what_was_asked() {
     u32 repo = 0, place = 0;
     if (g.wake != k_none && find_place(g.wake, &repo, &place)) chat_wake(&g.model, repo, place);
+    if (g.go_on != k_none && find_place(g.go_on, &repo, &place)) chat_go_on(&g.model, repo, place);
     if (g.begin_again != k_none && find_place(g.begin_again, &repo, &place)) chat_begin_again(&g.model, repo, place);
     g.begin_again = k_none;
     if (g.close != k_none && find_place(g.close, &repo, &place)) {
@@ -644,7 +656,7 @@ void do_what_was_asked() {
     if (g.move_repo[0] != k_none) repo_move(&g.model, g.move_repo[0], g.move_repo[1]);
     g.move_repo[0] = g.move_repo[1] = k_none;
     if (g.close_repo != k_none) repo_close(&g.model, g.close_repo);
-    g.wake = g.close = g.close_repo = g.begin_again = k_none;
+    g.wake = g.go_on = g.close = g.close_repo = g.begin_again = k_none;
     if (g.choose_folder) { // (it waits for the answer)
         g.choose_folder = false;
         char folder[600];
@@ -1074,6 +1086,10 @@ void chat_menu(Repo* r, u32 place, bool in_bar = false) {
     }
     if (const Talk* talk = chat_talk(g.model.chats[slot]); (!talk || !talk->chooses) && chat_question(g.model.chats[slot]).len)
         if (ui::menu_item(ui::Icon::Check, "&Non serve rispondere")) chat_question_heard(&g.model, &g.model.chats[slot]);
+    if (chat_cut(g.model.chats[slot])) {
+        if (ui::menu_item(ui::Icon::Refresh, "&Resume")) go_on(slot);
+        if (ui::menu_item(ui::Icon::Check, "&Non serve riprendere")) chat_question_heard(&g.model, &g.model.chats[slot]);
+    }
     if (g.model.chats[slot].away.is) {
         if (ui::menu_item(ui::Icon::Dock, "&Dock")) come_back(slot);
     } else if (ui::menu_item(k_away.icon, "In una &finestra sua", place == r->current ? ui::keys_text(k_away.keys) : Str())) {
@@ -1455,6 +1471,7 @@ void chat_reading(Repo* r, u32 place, f32 width) {
     if (signal.full) say_too_long();
     if (Scratch scratch; signal.pastes && !app::unattended() && !os::clipboard_get(scratch.arena).len) paste_other(slot); // a picture, or files: where they are
     if (signal.heard) chat_question_heard(&g.model, &chat);
+    if (signal.go_on) go_on(slot);
     if (signal.wake) wake(slot);
     if (signal.terminal) turn_reading(r, place);
     if (signal.note.len) put_in_notes(r, signal.note);
@@ -1519,6 +1536,45 @@ void asks_now(Chat* chat, Str question) {
         if (ui::icon_button(ui::Icon::Close, "heard")) chat_question_heard(&g.model, chat);
         ui::tooltip("Non serve rispondere");
     }
+    ui::end();
+}
+
+// And there too, when it was stopped half way: with Orbit, or with the PC.
+void cut_now(u32 slot) {
+    Chat& chat = g.model.chats[slot];
+    const Talk* const talk = chat_talk(chat);
+    const ui::Theme& t = ui::theme();
+    ui::Style strip;
+    strip.dir = ui::Dir::Row;
+    strip.w = ui::grow();
+    strip.h = ui::px(k_header);
+    strip.pad = ui::Edges{k_chat_pad, 0, 3, 0};
+    strip.gap = 8;
+    strip.cross = ui::Align::Baseline;
+    strip.bg = gfx::mix(t.surface, t.accent, 0.2f);
+    const u64 id = ui::make_id("cut");
+    ui::interact(id);
+    ui::tooltip(k_why_cut);
+    ui::begin(strip, id, "cut");
+    ui::TextStyle words;
+    words.size = 13.5f;
+    words.font = t.font_medium;
+    ui::text(k_cut, words);
+    ui::Style rest; // what it was at: the name of a chat does not always say it
+    rest.w = ui::grow();
+    rest.clip = true;
+    ui::begin(rest, 0, "what_it_was_at");
+    if (talk && talk->asked[0]) {
+        words.font = {};
+        words.color = t.text_muted;
+        words.ellipsis = true;
+        words.color_emoji = true;
+        ui::text(talk->asked, words);
+    }
+    ui::end();
+    if (chat.terminal) resume_button(slot); // (asleep, it is about to begin; or it waits for a word, and that is asked below)
+    if (ui::icon_button(ui::Icon::Close, "heard")) chat_question_heard(&g.model, &chat);
+    ui::tooltip("Non serve riprendere");
     ui::end();
 }
 
@@ -1635,7 +1691,8 @@ void chat_inside(Repo* r, u32 place, Room room, bool all_of_it) {
     const Str question = chat_question(chat);
     const bool reads = chat.reads && chat.claude && chat.terminal;
     if (reads) { // it has all of this in its own place
-    } else if (question.len && all_of_it) asks_now(&chat, question);
+    } else if (chat_cut(chat) && all_of_it) cut_now(slot);
+    else if (question.len && all_of_it) asks_now(&chat, question);
     else if (talk && talk->asked[0] && all_of_it) asked_last(*talk);
 
     if (reads) {
@@ -1790,7 +1847,7 @@ void show_chat(Repo* r, u32 place, Room room) {
     ui::begin(column, id, "chat");
 
     const Talk* talk = chat_talk(chat);
-    const Str question = chat_question(chat);
+    const Str question = chat_cut(chat) ? Str(k_cut) : chat_question(chat);
     if (!one_alone(*r)) {
         ui::Style head;
         head.dir = ui::Dir::Row;
@@ -1828,6 +1885,7 @@ void show_chat(Repo* r, u32 place, Room room) {
             words.color = question.len ? t.text : t.text_muted;
             ui::text(question.len ? question : Str(talk->asked), words);
             ui::end();
+            if (chat_cut(chat) && chat.terminal) resume_button(slot);
         }
         chat_tools(r, place, room.width);
         ui::end();
@@ -2079,7 +2137,8 @@ void questions() {
         }
         if (how_many_work() == 1) format(title, sizeof(title), "Una chat sta lavorando");
         else format(title, sizeof(title), "%u chat stanno lavorando", how_many_work());
-        d.message = "Chiudendo Orbit si fermano a met\xC3\xA0. Le conversazioni restano, e riprendono alla prossima apertura.";
+        d.message = how_many_work() == 1 ? "Chiudendo Orbit si ferma a met\xC3\xA0. Riaprendolo, \xC2\xABResume\xC2\xBB la fa andare avanti da l\xC3\xAC."
+                                         : "Chiudendo Orbit si fermano a met\xC3\xA0. Riaprendolo, \xC2\xABResume\xC2\xBB le fa andare avanti da l\xC3\xAC.";
         d.yes = "Chiudi Orbit";
         break;
     default:
@@ -2233,7 +2292,12 @@ void frame(void*) {
         ui::end();
         if (r) {
             if (ui::key_struck(Key::Escape)) turn_all();
-            if (to.repo >= 0) go_to(static_cast<u32>(to.repo), static_cast<u32>(to.place));
+            if (to.go_on) { // (one stays here: there may be others)
+                g.go_on = g.model.repos[to.repo].chats[to.place];
+                app::request_frame();
+            } else if (to.repo >= 0) {
+                go_to(static_cast<u32>(to.repo), static_cast<u32>(to.place));
+            }
         }
     } else {
         g.typing_in = k_none;

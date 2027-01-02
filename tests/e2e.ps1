@@ -5,12 +5,12 @@
 #
 # In debug, where the assertions are: a text given a number it does not use shows only there.
 #
-#     ./tests/e2e.ps1 [-Config release] [-Round again|arranges|commits|falls|files|git|gives|helpers|html|indents|leaves|names|notices|pictures|reads|remembers|returns|runs|shelf|shells|sites|tells|terminal|touches|tries|waits|writes]
-param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'colours', 'commits', 'falls', 'files', 'git', 'gives', 'helpers', 'html', 'indents', 'keys', 'leaves', 'names', 'notices', 'pages', 'pictures', 'reads', 'remembers', 'returns', 'runs', 'shelf', 'shells', 'sites', 'tells', 'terminal', 'touches', 'tries', 'waits', 'writes')][string]$Round = '')
+#     ./tests/e2e.ps1 [-Config release] [-Round again|arranges|commits|cuts|falls|files|git|gives|helpers|html|indents|leaves|names|notices|pictures|reads|remembers|returns|runs|shelf|shells|sites|tells|terminal|touches|tries|waits|writes]
+param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'colours', 'commits', 'cuts', 'falls', 'files', 'git', 'gives', 'helpers', 'html', 'indents', 'keys', 'leaves', 'names', 'notices', 'pages', 'pictures', 'reads', 'remembers', 'returns', 'runs', 'shelf', 'shells', 'sites', 'tells', 'terminal', 'touches', 'tries', 'waits', 'writes')][string]$Round = '')
 $ErrorActionPreference = 'Stop'
 if (-not $Round) {
     $me = $PSCommandPath
-    $rounds = 'again', 'arranges', 'colours', 'commits', 'falls', 'files', 'git', 'gives', 'helpers', 'html', 'indents', 'keys', 'leaves', 'names', 'notices', 'pages', 'pictures', 'reads', 'remembers', 'returns', 'runs', 'shelf', 'shells', 'sites', 'tells', 'terminal', 'touches', 'tries', 'waits', 'writes'
+    $rounds = 'again', 'arranges', 'colours', 'commits', 'cuts', 'falls', 'files', 'git', 'gives', 'helpers', 'html', 'indents', 'keys', 'leaves', 'names', 'notices', 'pages', 'pictures', 'reads', 'remembers', 'returns', 'runs', 'shelf', 'shells', 'sites', 'tells', 'terminal', 'touches', 'tries', 'waits', 'writes'
     $results = $rounds | ForEach-Object -ThrottleLimit 10 -Parallel {
         $said = & (Get-Process -Id $PID).Path -NoProfile -File $using:me -Config $using:Config -Round $_ 2>&1 | Out-String
         [pscustomobject]@{ Round = $_; Said = $said; Code = $LASTEXITCODE }
@@ -92,6 +92,7 @@ if ($Round -eq 'again') {
     Check 'it ends well' ($code -eq 0)
     $session = Get-Content "$work\data\session.txt"
     $id = if ("$session" -match 'chat (\S{36})') { $Matches[1] } else { '' }
+    Check 'one that has come to its end was not stopped half way' (-not ($session -match '^cut$'))
     Check 'the repository and the chat are kept' ("$session" -match 'repo .*Misure' -and $id)
     Check 'with the name the chat gave itself' ("$session" -match "chat $id Prova del titolo")
     Check 'the conversation has the number it was given' (Test-Path "$work\config\projects\*\$id.jsonl")
@@ -621,6 +622,64 @@ if ($Round -eq 'again') {
     Check 'the arrows went to the chat beside, and back' ($session -match "chat $old [^#]*current 1\n")
     Check 'the repository went after the other one' ($session -match '(?s)repo [^\n]*Altro\n.*repo [^\n]*Misure\n')
     if ($failed) { "old: $old"; $session }
+} elseif ($Round -eq 'cuts') {
+    # Its program ends while it works, with Orbit or with the PC: the next time it says so, and goes on from there when it is told. Only then.
+    . "$PSScriptRoot\hands-on-window.ps1"
+    $kept = "$work\data\session.txt"; $says = 'Continua da dove ti eri interrotto.'
+    function Kept { Whole $kept }
+    function Typed { if (Test-Path "$work\config\typed.txt") { Whole "$work\config\typed.txt" } else { '' } }
+    function Talk { Whole $file }
+    [IO.File]::WriteAllText("$work\Misure\src\a-meta.txt", 'x')
+    "repo $work\Misure`nchat $([guid]::NewGuid()) Prova del titolo`nfront 0`n" | Set-Content -NoNewline $kept
+    Run @('--settings', "$work\data\settings.txt", '--wait', '9000') 'it works, and the light goes' 2.2 4 { $p.Kill() } 'Tutte le prove'
+    Check 'while it works nothing says that it was stopped' ($tree -notmatch 'Fermata a met' -and $tree -match 'Tutte le prove|lavora')
+    Check 'that it is in the middle of something is kept while it goes: nobody says it when the light goes' ((Kept) -match '(?m)^cut$')
+    if ($failed) { $tree; Kept }
+    $file = @(Get-ChildItem "$work\config\projects" -Recurse -Filter '*.jsonl')[0].FullName
+    $was = Kept; $talk = Talk
+    function Again([string]$session) { [IO.File]::WriteAllText($kept, $session); [IO.File]::WriteAllText($file, $talk); Remove-Item "$work\config\typed.txt" -ErrorAction SilentlyContinue }
+
+    # From the list of all the chats, asleep in another repository: nothing is started to know it, and one goes on from there.
+    $began = @(Notes).Count
+    Again "repo $work\Altro`n$was"
+    Run @('--wait', '500', '--key', 'Ctrl+Shift+A', '--wait', '1900') 'asleep' 1.3
+    Check 'asleep, it waits, and says why' ($titles[-1] -match 'ti aspetta' -and $tree -match 'Prova del titolo, Misure: Fermata a met' -and $tree -match 'button "Resume"' -and @(Notes).Count -eq $began)
+    if ($failed) { $tree }
+    Check 'nothing is said to it by itself' ((Typed) -eq '' -and (Kept) -match '(?m)^cut$')
+    Run @('--wait', '500', '--key', 'Ctrl+Shift+A', '--wait', '7500') 'from the list' 4 1.6 { PressOn invoke 'Resume' } 'Misure: Le prove passano, tutte'
+    Check 'with a click there it is started, told to go on, and one stays in the list' ((Typed) -ceq "$says`r" -and $tree -match 'listitem "Prova del titolo, Misure: Le prove passano, tutte\.')
+    Check 'and it is not stopped any more' ((Kept) -notmatch '(?m)^cut$' -and $titles[-1] -match 'ti aspetta|Altro')
+    if ($failed) { "typed: $(Typed)"; "$titles"; $tree; Kept }
+
+    # In front: over its terminal, pressed before Claude is ready to hear; then the x; then where it is read.
+    Again $was
+    Run @('--wait', '7000') 'in front' 0.2 0.6 { PressOn invoke 'Resume' } 'button "Resume"'
+    Check 'over the chat there is what it was at, and the way on' ($tree -match 'text "Fermata a met' -and $tree -match 'text "Aggiungi il file nuovo\."' -and $tree -match 'button "Resume"')
+    Check 'pressed at once it is said once, when it can be heard' ((Typed) -ceq "$says`r" -and (Talk) -match '"Le prove passano, tutte\."' -and (Kept) -notmatch '(?m)^cut$')
+    if ($failed) { "typed: $(Typed)"; $tree; Kept }
+    Again $was
+    Run @('--wait', '4500') 'it need not' 3 2.2 { PressOn invoke 'Non serve riprendere' } 'tab "Prova del titolo"'
+    Check 'with the x it stays as it is, and is not told again' ($tree -notmatch 'Fermata a met' -and (Typed) -eq '' -and (Kept) -notmatch '(?m)^cut$' -and $titles[-1] -eq 'Misure - Orbit 2')
+    if ($failed) { "typed: $(Typed)"; "$titles"; $tree; Kept }
+    Again ($was -replace '(?m)^cut$', "cut`nreads")
+    Run @('--wait', '7500') 'where it is read' 4 2.4 { PressOn invoke 'Resume' } 'document "Risposta"'
+    Check 'where it is read, too, and what Claude Code writes by itself is not there' ((Typed) -ceq "$says`r" -and $tree -match 'document "Risposta"' -and (Talk) -match '"Le prove passano, tutte\."' -and $tree -notmatch 'No response requested')
+    if ($failed) { "typed: $(Typed)"; $tree; Kept }
+
+    # Claude Code has something to ask first: the words wait for that.
+    [IO.File]::WriteAllText("$work\Misure\src\chiede.txt", 'x')
+    Again $was
+    Run @('--wait', '9500') 'it asks first' 0.2 0.6 { PressOn invoke 'Resume' } 'button "Resume"'
+    Check 'while it asks something of its own nothing is written to it, and then it is told' ((Typed) -ceq "$says`r")
+    if ($failed) { "typed: $(Typed)"; $tree; Kept }
+    Remove-Item "$work\Misure\src\chiede.txt"
+
+    # It had come to its end, and only the session did not know yet.
+    Again $was
+    [IO.File]::AppendAllText($file, '{"type":"assistant","timestamp":"2027-01-02T09:00:00.000Z","message":{"content":[{"type":"text","text":"Fatto."}],"stop_reason":"end_turn"}}' + "`n")
+    Run @('--wait', '4000') 'it had ended' 3
+    Check 'one that had ended after all is as the others' ($tree -notmatch 'Fermata a met' -and (Kept) -notmatch '(?m)^cut$')
+    if ($failed) { $tree; Kept }
 } elseif ($Round -eq 'falls') {
     # It falls twice in a row (somebody ends it): the third time nothing starts by itself, what was open is still written, and it comes when it is asked for.
     $one = [guid]::NewGuid()

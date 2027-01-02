@@ -149,9 +149,13 @@ void reading_open(Reading* r, i32 which) {
 }
 
 void reading_said(Reading* r, bool at_work) {
-    sent_add(&r->sent, Str(r->draft), at_work, ui::now());
+    reading_sends(r, Str(r->draft), at_work);
     r->draft[0] = 0;
     r->draft_kept_at = 0;
+}
+
+void reading_sends(Reading* r, Str words, bool at_work) {
+    sent_add(&r->sent, words, at_work, ui::now());
     r->turned = !r->last; // one was reading a question of before
     r->last = r->at_end = true;
     r->bring_for = 0;

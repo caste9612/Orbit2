@@ -20,6 +20,7 @@ Group group_of(const Chat& chat) {
 
 // What there is to know of it, in a line.
 Str come_to(const Repo& r, const Chat& chat, const Talk& talk, Group group) {
+    if (chat_cut(chat)) return k_cut;
     if (const Str question = chat_question(chat); question.len) return question;
     if (chat_tells(chat) && group != Group::Works) return chat.tells.words[0] ? Str(chat.tells.words) : chat.tells.is == Tells::Done ? Str("Ha finito") : Str("Non sta facendo niente");
     char inside[sizeof(talk.wants)];
@@ -45,7 +46,7 @@ Str come_to(const Repo& r, const Chat& chat, const Talk& talk, Group group) {
 u64 g_rows[k_most_chats]; // of this frame, from the top: the arrows go from one to the next
 u32 g_row_count = 0;
 
-void one_chat(const Repo& r, const Chat& chat, Group group, f32 width, bool* go) {
+void one_chat(const Repo& r, const Chat& chat, Group group, f32 width, bool* go, bool* go_on) {
     const ui::Theme& t = ui::theme();
     static const Talk none;
     const Talk* const known = chat_talk(chat);
@@ -181,14 +182,15 @@ void one_chat(const Repo& r, const Chat& chat, Group group, f32 width, bool* go)
             place.w = ui::px(82);
             place.cross = ui::Align::End;
             ui::begin(place, 0, "place");
-            if (group == Group::Waits && ui::button(chat_tells(chat) && chat.tells.is != Tells::Waits ? "Vai" : "Rispondi", ui::ButtonKind::Primary)) *go = true;
+            if (chat_cut(chat)) *go_on = ui::button("Resume", ui::ButtonKind::Primary);
+            else if (group == Group::Waits && ui::button(chat_tells(chat) && chat.tells.is != Tells::Waits ? "Vai" : "Rispondi", ui::ButtonKind::Primary)) *go = true;
             ui::end();
         }
     }
     ui::end();
     if (line.len) ui::tooltip(line);
     ui::separator();
-    *go = *go || s.clicked || (f.keys && ui::key_struck(Key::Enter));
+    *go = *go || (s.clicked && !*go_on) || (f.keys && ui::key_struck(Key::Enter));
 }
 
 } // namespace
@@ -197,7 +199,7 @@ Str chat_line(const Repo& r, const Chat& chat) {
     static const Talk none;
     const Talk* const talk = chat_talk(chat);
     const Group group = group_of(chat);
-    if (!talk && !chat_tells(chat)) return chat_question(chat);
+    if (!talk && !chat_tells(chat)) return chat_cut(chat) ? Str(k_cut) : chat_question(chat);
     const Str line = come_to(r, chat, talk ? *talk : none, group);
     return line.len ? line : group == Group::Works ? Str("Lavora") : talk ? Str(talk->asked) : Str();
 }
@@ -245,10 +247,10 @@ HomeSignal home(Model* m, f32 width) {
                 const Chat& chat = chat_at(m, r, c);
                 if (!is_told(chat) || group_of(chat) != static_cast<Group>(g)) continue;
                 ui::push_id(m->repos[r].chats[c] + 1);
-                bool go = false;
-                one_chat(m->repos[r], chat, static_cast<Group>(g), wide, &go);
+                bool go = false, go_on = false;
+                one_chat(m->repos[r], chat, static_cast<Group>(g), wide, &go, &go_on);
                 ui::pop_id();
-                if (go) out = {static_cast<i32>(r), static_cast<i32>(c)};
+                if (go || go_on) out = {static_cast<i32>(r), static_cast<i32>(c), go_on};
             }
     }
     const i32 step = ui::key_struck(Key::Down) ? 1 : ui::key_struck(Key::Up) ? -1 : 0;

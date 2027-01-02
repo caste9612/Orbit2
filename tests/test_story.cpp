@@ -93,6 +93,9 @@ TEST(story_has_what_a_command_wrote_and_how_a_turn_was_stopped) {
     CHECK(work.file_count == 2 && work.added == 2 && work.removed == 1 && work.commands == 2 && !work.answer);
     r.line(R"({"type":"assistant","isApiErrorMessage":true,"message":{"content":[{"type":"text","text":"Limite raggiunto"}]}})");
     CHECK(r.s.turns[1].failed);
+    const u32 steps = r.s.step_count; // what Claude Code puts there by itself, as it takes up a turn that was cut
+    r.line(R"({"type":"assistant","message":{"model":"<synthetic>","content":[{"type":"text","text":"No response requested."}],"stop_reason":"stop_sequence"}})");
+    CHECK(r.s.step_count == steps);
 }
 
 TEST(story_reads_whatever_there_is) {

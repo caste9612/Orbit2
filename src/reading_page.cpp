@@ -25,8 +25,8 @@ void paint_line(void* user, gfx::DrawList* list, ui::Rect r) {
     gfx::draw_rect(list, ui::Rect{x, r.y0, x + wide, r.y1}, *static_cast<const ui::Color*>(user));
 }
 
-// What a stage came to, before its words: a tick, a cross, or a light while it goes on.
-void stage_sign(const Stage& stage, bool goes_on, bool last, ui::Color color) {
+// What a stage came to, before its words: a tick, a cross, or a light while it goes on. `halted`: it was left half way.
+void stage_sign(const Stage& stage, bool goes_on, bool last, ui::Color color, bool halted = false) {
     const ui::Theme& t = ui::theme();
     ui::Style mark;
     mark.w = ui::px(k_step);
@@ -55,7 +55,7 @@ void stage_sign(const Stage& stage, bool goes_on, bool last, ui::Color color) {
         sign.w = sign.h = ui::px(20);
         sign.radius = 10;
         sign.main = sign.cross = ui::Align::Center;
-        sign.bg = gfx::mix(t.well, bad ? t.error : color, 0.2f);
+        sign.bg = gfx::mix(t.well, bad ? t.error : halted ? t.text_muted : color, 0.2f);
         ui::begin(sign, 0, "stage_sign");
         if (goes_on) live_sign(color);
         else if (stage.kind == StageKind::Choice) {
@@ -64,7 +64,7 @@ void stage_sign(const Stage& stage, bool goes_on, bool last, ui::Color color) {
             asks.font = t.font_medium;
             asks.color = color;
             ui::text("?", asks);
-        } else ui::icon(bad ? ui::Icon::Close : ui::Icon::Check, bad ? t.error : color, 12);
+        } else ui::icon(bad ? ui::Icon::Close : halted ? ui::Icon::Stop : ui::Icon::Check, bad ? t.error : halted ? t.text_muted : color, 12);
         ui::end();
     }
     ui::end();
@@ -239,7 +239,7 @@ void words_menu(Str whole, Str copies, Str* note, const Str* picked = nullptr) {
     ui::end_menu();
 }
 
-Clicked one_stage(const Stage& stage, bool whole, bool last, bool goes_on, ui::Color color, f32 width) {
+Clicked one_stage(const Stage& stage, bool whole, bool last, bool goes_on, bool halted, ui::Color color, f32 width) {
     const ui::Theme& t = ui::theme();
     Clicked clicked;
     ui::Style row;
@@ -247,7 +247,7 @@ Clicked one_stage(const Stage& stage, bool whole, bool last, bool goes_on, ui::C
     row.w = ui::grow();
     row.gap = 0;
     ui::begin(row, 0, "stage");
-    stage_sign(stage, goes_on, last, color);
+    stage_sign(stage, goes_on, last, color, halted);
     ui::Style column;
     column.w = ui::px(max_of(60.0f, width - k_step));
     column.gap = 6;
@@ -514,8 +514,8 @@ bool round_button(ui::Icon icon, Str name, bool enabled, bool lit, ui::Color col
 void field_row(Reading* r, const Chat& chat, ui::Color color, Str question, f32 height, f32 side, bool take_focus, ReadingSignal* out) {
     const ui::Theme& t = ui::theme();
     const Talk* const talk = chat_talk(chat);
-    const bool chooses = talk && talk->chooses && question.len, allows = !question.len && chat.doing == Doing::Asking && chat.terminal;
-    if (question.len || allows) {
+    const bool cut = chat_cut(chat), chooses = !cut && talk && talk->chooses && question.len, allows = !cut && !question.len && chat.doing == Doing::Asking && chat.terminal;
+    if (question.len || allows || cut) {
         ui::Style strip;
         strip.dir = ui::Dir::Row;
         strip.w = ui::grow();
@@ -531,8 +531,14 @@ void field_row(Reading* r, const Chat& chat, ui::Color color, Str question, f32 
         words.color_emoji = true;
         char permission[300] = "Chiede qualcosa"; // of a file its name is enough: the terminal has the rest
         if (talk && talk->wants[0]) format(permission, sizeof(permission), "Chiede il permesso: %s", std::strchr(talk->wants, ' ') ? Str(talk->wants) : path_name(talk->wants));
-        ui::text(question.len ? question : ui::frame_str(permission), words);
-        if (chooses || allows) {
+        ui::text(cut ? Str(k_cut) : question.len ? question : ui::frame_str(permission), words);
+        if (cut) {
+            ui::tooltip(k_why_cut);
+            out->go_on = ui::button("Resume", ui::ButtonKind::Primary);
+            ui::tooltip(k_what_goes_on);
+            if (ui::icon_button(ui::Icon::Close, "heard")) out->heard = true;
+            ui::tooltip("Non serve riprendere");
+        } else if (chooses || allows) {
             if (ui::button(ui::Icon::Terminal, "Rispondi", ui::ButtonKind::Ghost)) out->terminal = true;
         } else {
             if (ui::icon_button(ui::Icon::Close, "heard")) out->heard = true;
@@ -738,10 +744,11 @@ ReadingSignal reading_page(Reading* r, const Chat& chat, const Repo& repo, const
                     app::request_frame();
                 }
             }
+            const bool halted = !stages.answer.len && (r->stopped || (r->last && chat_cut(chat)));
             for (u32 i = r->from; i < stages.count; ++i) {
                 ui::push_id(i + 1);
                 const bool last = i + 1 == stages.count;
-                const Clicked c = one_stage(stages.items[i], r->whole == static_cast<i32>(i), last, last && works, color, room);
+                const Clicked c = one_stage(stages.items[i], r->whole == static_cast<i32>(i), last, last && works, last && halted, color, room);
                 if (c.file.len) out.file = c.file;
                 if (c.note.len) out.note = c.note;
                 if (c.whole) {

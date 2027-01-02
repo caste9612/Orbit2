@@ -65,6 +65,7 @@ void reading_free(Reading* r);
 // Every frame it is on the screen. `path`: none, it is as it is. `grown`: another number whenever the conversation has got something.
 void reading_update(Reading* r, const char* path, u32 grown);
 void reading_open(Reading* r, i32 which);      // that question; the one that is open: it closes
+void reading_sends(Reading* r, Str words, bool at_work); // these have: shown so, at the end of the last question
 void reading_said(Reading* r, bool at_work);   // the draft has gone: it is shown as sent, at the end of the last question
 void reading_invent(Reading* r, Str lines);    // for a photograph
 

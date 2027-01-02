@@ -55,7 +55,7 @@ TEST(session_comes_back_as_it_was) {
     format(s->repos[1].run.folder, sizeof(RunEntry::folder), "web app");
     format(s->repos[1].run.command, sizeof(RunEntry::command), "cd a\\b\nnpm run dev");
     s->repos[1].below = 350;
-    s->repos[1].chats[2].talked = true;
+    s->repos[1].chats[2].talked = s->repos[1].chats[2].cut = true;
     format(s->repos[1].chats[2].folder, sizeof(SavedChat::folder), "D:\\Citt\xC3\xA0\\web app");
     session_read(session_write(*s, scratch.arena), back, scratch.arena);
     CHECK(back->count == 2 && back->current == 1 && back->explorer == 300);
@@ -86,6 +86,7 @@ TEST(session_comes_back_as_it_was) {
     CHECK(str_eq(back->repos[1].run.name, "Dev") && run_same(back->repos[1].run, s->repos[1].run) && back->repos[1].below == 350);
     CHECK(!back->repos[0].run.command[0] && !back->repos[0].below);
     CHECK(back->repos[1].chats[2].talked && !back->repos[1].chats[0].talked);
+    CHECK(back->repos[1].chats[2].cut && !back->repos[1].chats[0].cut);
     CHECK(str_eq(back->repos[1].chats[2].folder, s->repos[1].chats[2].folder) && !back->repos[1].chats[0].folder[0]);
 }
 
@@ -129,7 +130,7 @@ TEST(session_full_has_room) {
             std::memset(chat.own, 'b', sizeof(chat.own) - 1);
             std::memset(chat.asks, 'b', sizeof(chat.asks) - 1);
             chat.heard = 0xFFFFFFFF;
-            chat.talked = true;
+            chat.talked = chat.cut = true;
             std::memset(chat.folder, 'd', sizeof(chat.folder) - 1);
             chat.away = {true, true, false, -99999, -99999, 99999, 99999};
         }

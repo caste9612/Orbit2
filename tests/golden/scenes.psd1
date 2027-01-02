@@ -51,6 +51,10 @@
     @{ Name = 'caduto'; Args = @('--scene', 'caduto', '--size', '1200x700') } # it has fallen twice in a row: they wait for the user
     @{ Name = 'copia'; Args = @('--scene', 'copia', '--size', '1200x700') } # what was open is of a copy, and it is said
     @{ Name = 'leggi-mandato'; Args = @('--scene', 'leggi', '--size', '1500x900', '--click', '600,834', '--type', 'Sì, ma solo se lo si chiede.', '--key', 'Enter', '--click', '1150,834', '--type', 'E le prove?', '--key', 'Enter') } # sent, and not in the conversation yet: one on its way, one that waits
+    @{ Name = 'interrotta'; Args = @('--scene', 'interrotta', '--size', '1200x700') } # its program ended while it worked: it says so, and goes on from there if it is told
+    @{ Name = 'interrotta-stretta'; Args = @('--scene', 'interrotta', '--size', '760x560') }
+    @{ Name = 'interrotta-leggi'; Args = @('--scene', 'interrotta-leggi', '--size', '1200x700', '--frames', '8') }
+    @{ Name = 'interrotta-tutte'; Args = @('--scene', 'interrotta-tutte', '--size', '1200x700') }
     @{ Name = 'leggi-scelta'; Args = @('--scene', 'aspetta', '--size', '1200x700', '--key', 'Ctrl+3', '--key', 'Alt+Right', '--key', 'Ctrl+Shift+D', '--key', 'Alt+Down', '--key', 'Ctrl+Shift+D') } # a choice, and a permission: they are answered in the terminal
     @{ Name = 'da-committare'; Args = @('--scene', 'file', '--size', '1200x700', '--key', 'Ctrl+Shift+K') } # what there is to commit, chat by chat: that of the one in front is ticked, and its name is the message
     @{ Name = 'da-committare-2x'; Args = @('--scene', 'aspetta', '--size', '2400x1400', '--scale', '2', '--key', 'Ctrl+Shift+K', '--mouse', '60,400') }

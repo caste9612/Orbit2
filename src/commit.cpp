@@ -227,7 +227,7 @@ i32 whose_file(const Model& m, const Repo& r, Str path) {
         char inside[520];
         for (u32 f = 0; talk && f < talk->count; ++f) {
             if (!path_inside(r.folder, talk->files[f].path, inside, sizeof(inside)) || !str_eq(inside, path)) continue;
-            if (talk->files[f].writing()) return static_cast<i32>(r.chats[i]);
+            if (talk->files[f].writing() && chat_works(m.chats[r.chats[i]])) return static_cast<i32>(r.chats[i]); // (one that was cut writes no more)
             if (touched < 0) touched = static_cast<i32>(r.chats[i]);
         }
     }

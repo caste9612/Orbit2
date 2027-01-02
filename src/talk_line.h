@@ -1,6 +1,7 @@
 #pragma once
 // What talk.cpp and story.cpp do to a line of a conversation, and to the words in it.
 
+#include "celere/core/json.h"
 #include "celere/core/text.h"
 #include "celere/core/utf8.h"
 
@@ -10,6 +11,9 @@ namespace orbit {
 using namespace celere;
 
 inline bool blank(char c) { return static_cast<u8>(c) <= ' '; }
+
+// "No response requested.": Claude Code puts it there by itself, when it takes up a conversation that was cut in the middle of a turn.
+inline bool not_by_claude(Str line, Str message) { return json_is(message, "model", "<synthetic>") && !json_bool(line, "isApiErrorMessage"); }
 
 // Of a link of Markdown that begins there, "[words](where)", how long its words are; 0: it is not one.
 inline usize link_words(Str text, usize at) {

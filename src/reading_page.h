@@ -15,7 +15,8 @@ struct ReadingSignal {
     bool send = false;     // Reading::draft is to go to the chat
     bool stop = false;     // Claude is to leave what it is doing, as with Esc in its terminal
     bool terminal = false; // what there is to answer is answered there
-    bool heard = false;    // the question needs no answer
+    bool heard = false;    // the question needs no answer; or, stopped half way, it need not go on
+    bool go_on = false;    // it is to: chat_go_on
     bool wake = false;
     bool typing = false;   // the keyboard is in the field
     bool pastes = false;   // Ctrl+V in it: what is in the clipboard may not be a text

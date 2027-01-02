@@ -397,3 +397,18 @@ TEST(talk_reads_an_answer_in_parts_and_one_cut_short) {
     helper_line(&t, R"({"type":"user","isSidechain":true,"timestamp":"2026-12-27T10:00:09.000Z","message":{"content":[{"type":"tool_result","tool_use_id":"h","content":"12 passed"}]}})");
     CHECK(trials_say(t.trials) == Works::Yes); // tried by one it had sent to work
 }
+
+// Its program ended while it worked: nothing in the conversation says so, but that the turn has no end. What Claude Code puts there by
+// itself the next time is not an answer.
+TEST(talk_of_a_turn_that_was_cut_stays_open) {
+    static Talk t;
+    new (&t) Talk();
+    talk_line(&t, k_asks);
+    writes(&t, "Edit", "D:\\\\Ledge\\\\src\\\\tema.cpp", "uno");
+    answers(&t, "uno", false);
+    CHECK(t.asked[0] && !t.ended && str_eq(t.said, "Ecco"));
+    talk_line(&t, R"({"type":"assistant","timestamp":"2027-01-02T09:00:00.000Z","message":{"model":"<synthetic>","content":[{"type":"text","text":"No response requested."}],"stop_reason":"stop_sequence"}})");
+    CHECK(!t.ended && str_eq(t.said, "Ecco") && t.when == 0);
+    talk_line(&t, R"({"type":"assistant","timestamp":"2027-01-02T09:01:00.000Z","isApiErrorMessage":true,"message":{"model":"<synthetic>","content":[{"type":"text","text":"La rete non risponde, per ora."}],"stop_reason":"stop_sequence"}})");
+    CHECK(t.ended && t.failed && str_eq(t.said, "La rete non risponde, per ora."));
+}

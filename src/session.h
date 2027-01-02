@@ -83,6 +83,7 @@ struct SavedChat {
     char folder[600] = ""; // its conversation is of this one, and not of the repository; empty: of that
     u32 heard = 0;
     char asks[400] = "";
+    bool cut = false;   // it was in the middle of a turn: if its program has ended since, it stopped half way
     bool reads = false; // it is shown to be read, and not as a terminal
     Away away;
     Str writes;         // what the user was writing to it there: of who gives it, or in the arena of session_read

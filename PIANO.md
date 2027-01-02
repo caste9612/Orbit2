@@ -61,6 +61,7 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | 9 | Lo **Shelf**, e i nomi in inglese (0.34.0): qui sotto, in «Explorer e file» | ◐ fatto, da provare con l'utente |
 | 10 | **La tavola 51** (0.36.0): le sezioni staccate, la chat da leggere, la casella, il cursore; e una chat staccata che torna trascinandone la finestra | ◐ fatto, da provare con l'utente: il trascinamento con un mouse vero e il cursore in movimento non li ha ancora visti nessuno |
 | 11 | **Il terminal, tavola 52** (scelte del 30 dicembre): lo stato di chi ci gira dentro per ogni agente e non solo per Claude, con lo standard OSC 7501; poi, nei terminal e non nelle chat, ogni comando un blocco (esito, durata, il comando in cima mentre si scorre, copiare solo l'uscita), con OSC 133 | ◐ lo stato (0.37.0) e i blocchi (0.38.0, qui sotto) sono fatti, da provare con l'utente; lo stato anche con un agente vero |
+| 12 | **Una chat fermata a metà** (0.39.0): se Orbit o il PC si chiudono mentre lavora, alla riapertura lo dice, e «Resume» la fa andare avanti | ◐ fatto, da provare con l'utente |
 
 **Scartato, sulla tavola 52:** tenere accese le chat a finestra chiusa. Chiudendo Orbit si fermano, e riaprendo si riprendono, come oggi. **Un programma
 separato** che sia solo un terminal, in un repository suo come Stilo, nasce dopo la voce 11; il motore resta in Celere.
@@ -130,6 +131,7 @@ E la fine del turno, letta nella conversazione:
 | con una scelta aperta nel terminale | la domanda e, nella lista, le scelte |
 | chiedendo un permesso | ti aspetta: «Chiede il permesso: …», con le parole che Claude ha dato a ciò che vuole fare |
 | senza domande | ha finito, e la prima frase di ciò che ha detto (o il riassunto che Claude Code scrive quando si sta via) |
+| mai: il suo programma si è chiuso mentre lavorava (0.39.0) | «Fermata a metà», e ti aspetta. «Resume», sulla chat o in «Tutte le chat», la riapre se dorme e, quando è ferma da un secondo, le scrive «Continua da dove ti eri interrotto.» (di una conversazione lunga Claude Code chiede prima se riprenderla intera o dal riassunto: a quello rispondi tu); con la × resta com'è. Da sé non parte niente, perché riprendere consuma. Orbit lo segna **mentre** la chat lavora: un PC che si spegne non avvisa. Alla ripresa vale ciò che dice la conversazione: se il turno era finito, non lo mostra |
 
 Non è un'interfaccia dichiarata da Claude Code: se cambia, le chat restano e lo stato sparisce. Il significato di `shell` è
 dedotto da ciò che si vede, non da un documento.
@@ -503,6 +505,8 @@ Lo **Shelf** (0.34.0), in fondo ai File: ciò a cui non si lavora.
 - Un file scritto da un comando in un'altra cartella si accende nell'albero, ma non sotto il nome della chat.
 - Le righe +/− sono quelle che git conta nel file: se due chat toccano lo stesso, le vedono tutte e due.
 - Chiudendo Orbit le chat si fermano; riaprendolo riprendono la conversazione, quando il loro repository è davanti. Un terminale si riapre vuoto.
+- «Fermata a metà» guarda il turno: una chat che l'aveva finito e aspettava un comando o un agente in sottofondo non risulta fermata, anche se quello si è
+  chiuso con lei. Glielo dice Claude Code, al messaggio dopo.
 - Un comando fermato a forza (dopo tre secondi che non sente Ctrl+C) si rilegge senza colori. Chiudendo Orbit i comandi si fermano, e lo chiede prima.
 - Se Orbit cade, il punto in cui si era in un file è quello dell'ultimo cambiamento salvato.
 - Una chat ridotta a riga si riattacca con il suo pulsante; trascinandola resta una riga. Intera, si trascina sulla barra con i nomi.

@@ -43,6 +43,10 @@ struct Chat {
     bool unseen = false; // its turn ended, and nobody has looked at it since
     u32 heard = 0;       // the question that needs no answer, as the user has said: question_key
     char asks[400] = ""; // what chat_question last answered: kept, for when it is asleep
+    bool going = false;  // it is in the middle of a turn, as its conversation says
+    bool cut = false;    // it was when its program ended: kept, until it goes on or the user says that it need not
+    bool go_on = false;  // the user wants it to, and it is told as soon as it listens...
+    f64 rests_since = 0; // ...and has been at rest for a moment
     Telling tells;       // what the programs in its terminal say of themselves...
     bool noted = false;  // ...that counts for nothing once Claude Code has said in its own file what it is doing
 
@@ -167,7 +171,14 @@ bool chat_conversation(const Chat& chat, const char** path, u32* grown);
 void chat_talk_invent(Chat* chat, Str lines); // for a picture
 // What the chat asks and nobody has answered: a question its last words end with, or a choice that is open. Empty: nothing.
 Str chat_question(const Chat& chat);
-void chat_question_heard(Model* m, Chat* chat); // it needs no answer
+// Stopped half way, when its program ended: with Orbit, or with the PC. It does nothing by itself, and waits for the user.
+bool chat_cut(const Chat& chat);
+constexpr const char* k_cut = "Fermata a met\xC3\xA0";
+constexpr const char* k_why_cut = "Il suo programma si \xC3\xA8 chiuso mentre lavorava";
+constexpr const char* k_go_on = "Continua da dove ti eri interrotto."; // what is written to it, then
+constexpr const char* k_what_goes_on = "Le scrive \xC2\xAB" "Continua da dove ti eri interrotto\xC2\xBB";
+void chat_go_on(Model* m, u32 repo, u32 place); // it takes that up again: started, if it is asleep
+void chat_question_heard(Model* m, Chat* chat); // it needs no answer, or need not go on
 bool chat_waits(const Chat& chat); // for the user
 inline bool chat_tells(const Chat& c) { return !c.noted && c.tells.is != Tells::Nothing; } // it is known by Chat::tells
 void chat_tells_invent(Chat* chat, Str sequences, i64 ago); // for a picture: it has been so for that many seconds
