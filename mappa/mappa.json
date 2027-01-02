@@ -1,6 +1,6 @@
 {
   "nome": "Orbit 2",
-  "adesso": "La 0.42.0 da provare: con lei si prova anche la 0.41.0, \u00abPorta da Orbit 1\u2026\u00bb nel menu \u00abAltro\u00bb. L'elenco di ci\u00f2 che chiede le tue mani \u00e8 nel piano, dal pi\u00f9 importante.",
+  "adesso": "La 0.43.0 da provare: con lei si provano anche la 0.41.0, \u00abPorta da Orbit 1\u2026\u00bb nel menu \u00abAltro\u00bb, e la 0.42.0. L'elenco di ci\u00f2 che chiede le tue mani \u00e8 nel piano, dal pi\u00f9 importante.",
   "versioni": [
     { "numero": "0.1.0", "commit": "9be0712", "cosa": "Repository e chat affiancate", "stato": "approvata" },
     { "numero": "0.2.0", "commit": "ccd473c", "cosa": "L'explorer a colori, il terminale \u00aba filo\u00bb", "stato": "approvata" },
@@ -71,7 +71,8 @@
     { "numero": "0.39.0", "commit": "2a7a0ab", "cosa": "Una chat fermata a met\u00e0 lo dice, e riprende con \u00abResume\u00bb", "stato": "da-provare", "schermata": "interrotta" },
     { "numero": "0.40.0", "commit": "5a57569", "cosa": "Un terminal si riapre nella cartella in cui era", "stato": "da-provare", "schermata": "aspetta" },
     { "numero": "0.41.0", "commit": "fd826dd", "cosa": "Da Orbit 1 a qui: repository, chat e Scratchpad; e la stessa chat non gira due volte", "stato": "da-provare", "schermata": "orbit1" },
-    { "numero": "0.42.0", "commit": "248a46b", "cosa": "Un file tenuto da un altro programma e un git che una volta non risponde non si prendono pi\u00f9 per \u00abnon c'\u00e8\u00bb; chiudendo, Commit e Pull arrivano in fondo", "stato": "da-provare", "schermata": "da-committare" }
+    { "numero": "0.42.0", "commit": "248a46b", "cosa": "Un file tenuto da un altro programma e un git che una volta non risponde non si prendono pi\u00f9 per \u00abnon c'\u00e8\u00bb; chiudendo, Commit e Pull arrivano in fondo", "stato": "da-provare", "schermata": "da-committare" },
+    { "numero": "0.43.0", "commit": "14620d6", "cosa": "Ci\u00f2 che si comincia in un repository resta suo, anche se intanto si passa a un altro: commit, comandi di Run, chat da riprendere", "stato": "da-provare", "schermata": "da-committare" }
   ],
   "parti": [
     {
