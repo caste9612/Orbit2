@@ -201,6 +201,10 @@ void updating_frame(const AtWork& w) {
         if (ui::toast_pressed(g.notice)) {
             g.goes_at = 0;
             say_when(UpdateWhen::Closing);
+        } else if (in.key_count || in.char_count) { // one has begun to write: what is not sent yet would be lost
+            ui::toast_close(g.notice);
+            g.goes_at = 0;
+            ui::request_frame_in(static_cast<f32>(k_quiet) + 0.01f);
         } else if (ui::now() >= g.goes_at) {
             g.goes_at = 0;
             install();

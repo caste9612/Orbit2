@@ -46,8 +46,7 @@ void work(void* user) {
     const bool in_repository = os::path_kind(path) == os::PathKind::File;
     if (!in_repository) format(path, sizeof(path), "%s", s->mine);
     Str text;
-    const bool there = path[0] && os::path_kind(path) == os::PathKind::File;
-    s->held = there && read_patiently(path, &s->next, &text) == Read::Held;
+    s->held = path[0] && os::file_read_patiently(path, &s->next, &text) == os::FileRead::Held;
     const bool is_read = !s->held;
     shelf_read(text, &s->read, &s->next);
     s->read.broken = s->read.broken || !is_read;

@@ -325,8 +325,11 @@ void hand_delete(const Repo& r, Str branch, Str tip) {
 
 bool hand_can_go_back(const Repo& r) { return hands_free() && g.back.count && str_eq(g.back.repository, r.folder); }
 
-void hand_go_back() {
+void hand_go_back(const Model& m) {
     if (!hands_free() || !g.back.count) return;
+    const bool files = str_begins(g.back.steps[0], "reset --keep") || str_begins(g.back.steps[0], "switch"); // they would change under who is writing them
+    for (u32 i = 0; i < m.count && files; ++i)
+        if (str_eq(m.repos[i].folder, g.back.repository) && chats_busy(m, m.repos[i])) return;
     const Way way = g.back;
     if (!begin(Hand::Back, way.repository)) return;
     g.way = way;
@@ -334,12 +337,12 @@ void hand_go_back() {
 }
 
 void hand_committed(const char* repository, Str before, u32 files) {
-    if (!hands_free()) return;
-    close_notice();
-    g.back = Way{};
     char text[80];
     if (files == 1) format(text, sizeof(text), "Commit fatto: un file");
     else format(text, sizeof(text), "Commit fatto: %u file", files);
+    if (!hands_free()) return tell(text, true, false); // (what goes back is of the other thing, that is being done)
+    close_notice();
+    g.back = Way{};
     if (before.len == 40) {
         format(g.back.repository, sizeof(g.back.repository), "%s", repository);
         format(g.back.look, sizeof(g.back.look), "rev-parse HEAD~1");
@@ -351,7 +354,7 @@ void hand_committed(const char* repository, Str before, u32 files) {
 }
 
 void hands_update(Model* m) {
-    if (g.notice && ui::toast_pressed(g.notice)) hand_go_back();
+    if (m && g.notice && ui::toast_pressed(g.notice)) hand_go_back(*m);
     if (g.what == Hand::None) return;
     if (!g.command) {
         format(g.problem, sizeof(g.problem), "git non parte");

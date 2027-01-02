@@ -1,21 +1,19 @@
 #pragma once
-// A file that is there and cannot be read for a moment: an antivirus looks at it, somebody copies it, another program is writing it. Taken for
-// one that is not there, what one begins with would be written over what the user had in it.
+// What is there and cannot be seen for a moment (an antivirus looks at it, somebody copies it, another program is writing it) is not missing:
+// of a file it is os::file_read_patiently that says so, and here is what goes with it.
 #include "celere/core/arena.h"
 #include "celere/platform/os.h"
 
 namespace orbit {
 using namespace celere;
 
-enum class Read : u8 { Done, None, Held }; // None: there is no such file
-
-// It waits a fifth of a second at most: of the thread of the interface only where there is nothing to be shown without it.
-inline Read read_patiently(const char* path, Arena* arena, Str* text) {
+// What is in a folder. Held: some of it may be missing from the list.
+inline os::FileRead list_patiently(const char* path, Arena* arena, os::DirList* list) {
     for (u32 i = 0;; ++i) {
-        if (os::file_read(path, arena, text)) return Read::Done;
-        *text = {};
-        if (os::path_kind(path) != os::PathKind::File) return Read::None;
-        if (i == 5) return Read::Held;
+        *list = os::dir_list(path, arena);
+        if (list->ok) return os::FileRead::Whole;
+        if (os::path_missing(path)) return os::FileRead::None;
+        if (i == 5) return os::FileRead::Held;
         os::sleep_ms(40);
     }
 }

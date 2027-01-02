@@ -468,7 +468,7 @@ void dialogs(const Model& m, const Repo& r, const Graph& graph) {
         ui::begin_row({.w = ui::grow(), .pad = ui::Edges{0, 8, 0, 0}, .gap = 8, .main = ui::Align::End});
         if (ui::button("Annulla")) ui::close_dialog();
         Str rest; // what is under the first line stays
-        const bool ready = past_message_rest(r.past, g.asks_of, &rest) && g.written[0] && at != k_nowhere;
+        const bool ready = past_message_rest(r.past, g.asks_of, &rest) && g.written[0] && at != k_nowhere && (!graph.server || !graph.commits[at].sent); // (a chat may have pushed it)
         if (ui::button("Amend", ui::ButtonKind::Primary, ready) || (enter && ready)) {
             char message[9000];
             format(message, sizeof(message), "%s\n%s%s%s", g.written, rest.len ? "\n" : "", rest, rest.len ? "\n" : "");
@@ -479,8 +479,8 @@ void dialogs(const Model& m, const Repo& r, const Graph& graph) {
         ui::end_dialog();
     }
     if (ui::begin_dialog("branch", "Nuovo branch da qui", 380)) {
-        const bool enter = field("Nome del branch", "Il nome, senza spazi"), ok = branch_name_ok(g.written);
-        if (g.written[0] && !ok) {
+        const bool enter = field("Nome del branch", "Il nome, senza spazi"), ok = branch_name_ok(g.written) && at != k_nowhere; // (it is of the repository it was asked in)
+        if (g.written[0] && !branch_name_ok(g.written)) {
             ui::TextStyle bad = ui::status_style();
             bad.color = ui::theme().error;
             ui::text("git non accetta questo nome", bad);
@@ -595,7 +595,6 @@ void day_row(Repo* r, const GraphRow& at, f32 top, const Place& place) {
 }
 
 void to_commit(Repo* r, u32 chat) {
-    if (commit_on(*r)) commit_end();
     commit_begin(*r, chat == k_nowhere ? -1 : static_cast<i32>(chat));
     files_show_commit(r->files, {}); // the explorer shows these now, not the commit that was chosen
 }
@@ -854,7 +853,7 @@ void head(Model* m, Repo* r, const Graph& graph, f32 width) {
 
 // ---- the keyboard ----
 
-void keys(Repo* r, const Graph& graph) {
+void keys(const Model* m, Repo* r, const Graph& graph) {
     const GraphRows& rows = g.rows;
     u32 at = k_nowhere;
     for (u32 i = 0; i < rows.count && at == k_nowhere; ++i)
@@ -864,7 +863,7 @@ void keys(Repo* r, const Graph& graph) {
             if (rows.rows[i].kind != RowKind::Day) return static_cast<u32>(i);
         return from;
     };
-    if (ui::key_struck(Key::Z, Mod_Ctrl) && hand_can_go_back(*r)) return hand_go_back();
+    if (ui::key_struck(Key::Z, Mod_Ctrl) && hand_can_go_back(*r)) return hand_go_back(*m);
     u32 to = at;
     if (ui::key_pressed(Key::Down)) to = at == k_nowhere ? next(~0u, 1) : next(at, 1);
     if (ui::key_pressed(Key::Up)) to = at == k_nowhere ? at : next(at, -1);
@@ -904,7 +903,7 @@ void list(Model* m, Repo* r, const Graph& graph, f32 width) {
     all.w = all.h = ui::grow();
     ui::begin(all, id, "past_list");
     ui::access_describe(AccessRole::List, "Commit");
-    if (focus.keys) keys(r, graph);
+    if (focus.keys) keys(m, r, graph);
     if (focus.keys && files_commit(r->files).len && ui::key_struck(Key::Escape)) files_show_commit(r->files, {});
     if (g.found_goes) {
         g.found_goes = false;

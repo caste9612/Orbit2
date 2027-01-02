@@ -8,7 +8,7 @@
 using namespace celere;
 using namespace orbit;
 
-TEST(patient_tells_a_file_that_is_not_there_from_one_that_is) {
+TEST(patient_puts_aside_and_covers_nothing) {
     Scratch scratch;
     char folder[700], path[900], first[900], second[900];
     format(folder, sizeof(folder), "%s/tests.patient", os::exe_dir(scratch.arena)); // (a dot in the folder is not that of the name)
@@ -17,14 +17,15 @@ TEST(patient_tells_a_file_that_is_not_there_from_one_that_is) {
     format(path, sizeof(path), "%s/session.txt", folder);
     format(first, sizeof(first), "%s/session-unread.txt", folder);
     format(second, sizeof(second), "%s/session-unread-2.txt", folder);
-    Str text = "prima";
-    CHECK(read_patiently(path, scratch.arena, &text) == Read::None && !text.len);
-    CHECK(read_patiently(folder, scratch.arena, &text) == Read::None);
-    CHECK(os::file_write(path, "uno", 3) && read_patiently(path, scratch.arena, &text) == Read::Done && str_eq(text, "uno"));
+    Str text;
+    os::DirList list;
+    CHECK(list_patiently(folder, scratch.arena, &list) == os::FileRead::Whole && !list.count);
+    CHECK(list_patiently(path, scratch.arena, &list) == os::FileRead::None);
+    CHECK(os::file_write(path, "uno", 3));
     CHECK(put_aside(path) && os::path_kind(path) == os::PathKind::None && os::path_kind(first) == os::PathKind::File);
     CHECK(os::file_write(path, "due", 3) && put_aside(path)); // what was put aside before stays
-    CHECK(read_patiently(first, scratch.arena, &text) == Read::Done && str_eq(text, "uno"));
-    CHECK(read_patiently(second, scratch.arena, &text) == Read::Done && str_eq(text, "due"));
+    CHECK(os::file_read(first, scratch.arena, &text) && str_eq(text, "uno"));
+    CHECK(os::file_read(second, scratch.arena, &text) && str_eq(text, "due"));
     format(path, sizeof(path), "%s/senza", folder);
     format(first, sizeof(first), "%s/senza-unread", folder);
     CHECK(os::file_write(path, "tre", 3) && put_aside(path) && os::path_kind(first) == os::PathKind::File);

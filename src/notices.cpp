@@ -21,31 +21,6 @@ NoticeWays notice_ways(const NoticeChoices& c, Notice what, bool in_front, i64 n
     return ways;
 }
 
-Notice notice_of_chat(NoticeOfChat* n, Notice is, bool seen, f64 now, f64* again_in) {
-    *again_in = 0;
-    if (is != n->is) {
-        n->is = is;
-        n->since = now;
-        if (is == Notice::None) n->told = Notice::None; // from here it is news again
-    }
-    if (is == Notice::None || n->told == is) return Notice::None;
-    if (seen) { // it needs no telling, nor later when they look away
-        n->told = is;
-        return Notice::None;
-    }
-    if (const f64 left = n->since + k_notice_settles - now; left > 0) {
-        *again_in = left;
-        return Notice::None;
-    }
-    n->told = is;
-    return is;
-}
-
-void notice_begins(NoticeOfChat* n, Notice is) {
-    n->is = n->told = is;
-    n->since = 0;
-}
-
 usize notices_write(const NoticeChoices& c, char* out, usize room) {
     const NoticeChoices as_it_comes;
     usize at = 0;

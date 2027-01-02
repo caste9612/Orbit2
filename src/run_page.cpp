@@ -18,6 +18,8 @@ struct Asking { // the dialog
     bool opens = false;
     bool to_last = false; // the keyboard goes to the row that has just been added
     char wrong[160] = "";
+    char folder[600] = ""; // of which repository
+    RunList was;           // what the file said when `list` was made of it
 };
 Asking g;
 
@@ -45,6 +47,38 @@ Str lasted(const Run& run) {
     char time[40];
     time_for(time_now() - run.lasted, time);
     return ui::frame_str(time);
+}
+
+bool same_entry(const RunEntry& a, const RunEntry& b) { return run_same(a, b) && str_eq(a.name, b.name); }
+bool has_entry(const RunList& list, const RunEntry& e) {
+    for (u32 i = 0; i < list.count; ++i)
+        if (same_entry(list.items[i], e)) return true;
+    return false;
+}
+
+// The file says something else than when the dialog was opened: a chat has written in it, or what was wrong in it was put right. What is new there
+// comes in and what is gone goes, and what the user has written here stays: saved as they were, they would take the place of those.
+void take_news(const RunList& now) {
+    bool other = now.count != g.was.count, came = false;
+    for (u32 i = 0; i < now.count && !other; ++i) other = !same_entry(now.items[i], g.was.items[i]);
+    if (!other) return;
+    u32 kept = 0;
+    for (u32 i = 0; i < g.list.count; ++i)
+        if (!has_entry(g.was, g.list.items[i]) || has_entry(now, g.list.items[i])) g.list.items[kept++] = g.list.items[i];
+    g.list.count = kept;
+    for (u32 i = 0; i < now.count; ++i) {
+        if (has_entry(g.was, now.items[i]) || known(g.list, now.items[i])) continue;
+        if (!came) { // the empty lines give their place
+            came = true;
+            kept = 0;
+            for (u32 k = 0; k < g.list.count; ++k)
+                if (str_trim(g.list.items[k].command).len || str_trim(g.list.items[k].name).len) g.list.items[kept++] = g.list.items[k];
+            g.list.count = kept;
+        }
+        if (g.list.count < k_most_entries) g.list.items[g.list.count++] = now.items[i];
+    }
+    g.was = now;
+    app::request_frame();
 }
 
 void state_sign(const Run& run, ui::Color color) {
@@ -439,9 +473,16 @@ void run_ask() {
     app::request_frame();
 }
 
-void run_dialog(Repo* r, f32 height) {
+void run_dialog(Model* m, f32 height) {
+    Repo* r = m->count ? &m->repos[m->current] : nullptr;
+    if (g.opens && r) format(g.folder, sizeof(g.folder), "%s", r->folder);
+    else if (!g.opens) {
+        r = nullptr;
+        for (u32 i = 0; i < m->count; ++i)
+            if (str_eq(m->repos[i].folder, g.folder)) r = &m->repos[i];
+    }
     if (g.opens && r && r->runs) {
-        g.list = r->runs->list;
+        g.list = g.was = r->runs->list;
         g.wrong[0] = 0;
         runs_look(r->runs);
         if (!g.list.count) add_entry(RunEntry{});
@@ -453,6 +494,7 @@ void run_dialog(Repo* r, f32 height) {
     if (const char* const said = runs_saved(r->runs); said && said[0]) ui::toast(said, ui::TagKind::Error);
     if (!ui::begin_dialog("runs", words("Run di %s", r->name), {.width = 720})) return;
     const Runs& runs = *r->runs;
+    if (!runs.list.broken) take_news(runs.list);
     if (runs.list.broken) {
         ui::TextStyle whole;
         whole.wrap = true;

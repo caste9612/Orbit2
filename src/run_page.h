@@ -18,6 +18,6 @@ struct RunPage {
 RunPage run_page(Repo* r, const ui::TerminalDesc& look, Str chat);
 
 void run_ask(); // opens the dialog
-void run_dialog(Repo* r, f32 height);
+void run_dialog(Model* m, f32 height); // it stays of the repository it was opened in, also if one goes to another meanwhile
 
 } // namespace orbit

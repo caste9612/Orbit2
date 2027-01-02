@@ -311,6 +311,7 @@ void past_update(Past* p, Str last, u32 answered) {
         if (p->known && p->next_key == p->key) {
             p->step = PastStep::None;
             if (p->left) ask_sizes(p); // it was in the middle of it
+            app::request_frame(); // it may be asked again already
         } else ask_commits(p);
     } else if (p->step == PastStep::Commits) {
         p->step = PastStep::Ending;

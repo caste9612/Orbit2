@@ -19,7 +19,7 @@ struct RunWork {
     RunList read, found, write;
     bool has_file = false, written = false, told = false;
     bool held = false; // it is there, and cannot be read now
-    f64 again_at = 0;
+    f64 again_at = 0, again_in = 0.5; // the disk may not be there today: each time it waits twice as long
     bool invented = false; // there is nothing on the disk to be looked at
 };
 
@@ -29,9 +29,9 @@ void read_job(void* user) {
     RunWork* w = static_cast<RunWork*>(user);
     Scratch scratch;
     Str text;
-    const Read read = read_patiently(w->path, scratch.arena, &text);
-    w->has_file = read == Read::Done;
-    w->held = read == Read::Held;
+    const os::FileRead read = os::file_read_patiently(w->path, scratch.arena, &text);
+    w->has_file = read == os::FileRead::Whole;
+    w->held = read == os::FileRead::Held;
     if (w->has_file) runs_read(text, &w->read);
 }
 
@@ -45,7 +45,7 @@ void write_job(void* user) {
     Scratch scratch;
     Str before;
     w->written = false;
-    if (read_patiently(w->path, scratch.arena, &before) == Read::Held) return; // it is not covered
+    if (os::file_read_patiently(w->path, scratch.arena, &before) == os::FileRead::Held) return; // it is not covered
     RunList* const was = push_new<RunList>(scratch.arena);
     if (before.len) runs_read(before, was);
     if (was->broken) return; // what is in it is of the user, and it would go
@@ -106,9 +106,11 @@ void runs_update(Runs* r, const FilesTold* told) {
     if (w->reads && job_done(w->reading)) {
         w->reads = false;
         r->list.held = w->held;
+        if (!w->held) w->again_in = 0.5;
         if (w->held) { // (one that is changed now would lose what is in there)
             r->list.broken = true;
-            w->again_at = ui::now() + 0.5;
+            w->again_at = ui::now() + w->again_in;
+            w->again_in = min_of(w->again_in * 2, 60.0);
         } else if (!w->has_file) r->list.count = 0, r->list.there = r->list.broken = false;
         else if (w->read.broken) r->list.broken = true; // what there was stays: better than nothing
         else r->list = w->read;

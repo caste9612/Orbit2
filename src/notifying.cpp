@@ -12,7 +12,7 @@ namespace orbit {
 namespace {
 
 struct Told { // of one chat
-    NoticeOfChat rule;
+    app::News rule;
     bool known = false; // it was there already the last frame
     bool out = false;   // Windows is showing it
     u64 toast = 0;
@@ -39,6 +39,7 @@ struct Words {
     Str title, text;
     const char* go; // the button
 };
+u32 number_of(Notice what) { return what == Notice::None ? 0 : static_cast<u32>(what) + 1; } // (0: there is nothing to tell)
 bool user_here() { return ui::window_active() || away_has_keyboard(); } // in a window of Orbit
 
 // Where it goes; true: Windows has it. (In front is the first window, that shows it: for who is in one of the others it is a notice of Windows.)
@@ -78,7 +79,7 @@ void tell_of_chat(Model* m, u32 repo, u32 place) {
     if (!t.known) {
         t = {};
         t.known = true;
-        notice_begins(&t.rule, is);
+        app::news_begins(&t.rule, number_of(is));
     }
     const bool seen = in_sight(*m, repo, place);
     if (t.out && (is == Notice::None || seen)) { // it is of no use any more, there
@@ -90,18 +91,18 @@ void tell_of_chat(Model* m, u32 repo, u32 place) {
         t.toast = 0;
     }
     f64 again = 0;
-    const Notice news = notice_of_chat(&t.rule, is, seen, ui::now(), &again);
+    const bool told = app::news(&t.rule, number_of(is), seen, ui::now(), &again);
     if (again > 0) ui::request_frame_in(static_cast<f32>(again) + 0.01f);
-    if (news == Notice::None) return;
+    if (!told) return;
     Scratch scratch;
     const Str name = chat_name(chat), where = m->count > 1 ? push_strf(scratch.arena, "%s \xC2\xB7 ", r.name) : Str();
     const Talk* const talk = chat_talk(chat);
     Words words;
     const bool tells = chat_tells(chat);
-    words.title = push_strf(scratch.arena, "%s%s %s", where, name, news == Notice::Waits ? "ti aspetta" : tells && chat.tells.is == Tells::Failed ? "si \xC3\xA8 fermato" : "ha finito");
-    words.text = tells ? Str(chat.tells.words) : chat_cut(chat) ? Str(k_cut) : news == Notice::Waits ? chat_question(chat) : talk ? Str(talk->asked) : Str();
+    words.title = push_strf(scratch.arena, "%s%s %s", where, name, is == Notice::Waits ? "ti aspetta" : tells && chat.tells.is == Tells::Failed ? "si \xC3\xA8 fermato" : "ha finito");
+    words.text = tells ? Str(chat.tells.words) : chat_cut(chat) ? Str(k_cut) : is == Notice::Waits ? chat_question(chat) : talk ? Str(talk->asked) : Str();
     words.go = "Vai alla chat";
-    if (deliver(*m, news, slot + 1, words, &t.toast, away_window(slot))) t.out = true;
+    if (deliver(*m, is, slot + 1, words, &t.toast, away_window(slot))) t.out = true;
 }
 
 void tell_of_runs(const Model& m, u32 repo) {

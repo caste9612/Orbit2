@@ -5,12 +5,12 @@
 #
 # In debug, where the assertions are: a text given a number it does not use shows only there.
 #
-#     ./tests/e2e.ps1 [-Config release] [-Round again|arranges|commits|cuts|elsewhere|falls|falters|files|first|git|gives|held|helpers|html|indents|leaves|names|notices|pictures|places|reads|remembers|returns|runs|shelf|shells|sites|tells|terminal|touches|tries|waits|writes]
-param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'colours', 'commits', 'cuts', 'elsewhere', 'falls', 'falters', 'files', 'first', 'git', 'gives', 'held', 'helpers', 'html', 'indents', 'keys', 'leaves', 'names', 'notices', 'pages', 'pictures', 'places', 'reads', 'remembers', 'returns', 'runs', 'shelf', 'shells', 'sites', 'tells', 'terminal', 'touches', 'tries', 'waits', 'writes')][string]$Round = '')
+#     ./tests/e2e.ps1 [-Config release] [-Round again|arranges|commits|cuts|elsewhere|falls|falters|files|first|git|gives|held|helpers|html|indents|late|leaves|names|notices|pictures|places|reads|remembers|returns|runs|shelf|shells|sites|tells|terminal|touches|tries|waits|writes]
+param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'colours', 'commits', 'cuts', 'elsewhere', 'falls', 'falters', 'files', 'first', 'git', 'gives', 'held', 'helpers', 'html', 'indents', 'keys', 'late', 'leaves', 'names', 'notices', 'pages', 'pictures', 'places', 'reads', 'remembers', 'returns', 'runs', 'shelf', 'shells', 'sites', 'tells', 'terminal', 'touches', 'tries', 'waits', 'writes')][string]$Round = '')
 $ErrorActionPreference = 'Stop'
 if (-not $Round) {
     $me = $PSCommandPath
-    $rounds = 'again', 'arranges', 'colours', 'commits', 'cuts', 'elsewhere', 'falls', 'falters', 'files', 'first', 'git', 'gives', 'held', 'helpers', 'html', 'indents', 'keys', 'leaves', 'names', 'notices', 'pages', 'pictures', 'places', 'reads', 'remembers', 'returns', 'runs', 'shelf', 'shells', 'sites', 'tells', 'terminal', 'touches', 'tries', 'waits', 'writes'
+    $rounds = 'again', 'arranges', 'colours', 'commits', 'cuts', 'elsewhere', 'falls', 'falters', 'files', 'first', 'git', 'gives', 'held', 'helpers', 'html', 'indents', 'keys', 'late', 'leaves', 'names', 'notices', 'pages', 'pictures', 'places', 'reads', 'remembers', 'returns', 'runs', 'shelf', 'shells', 'sites', 'tells', 'terminal', 'touches', 'tries', 'waits', 'writes'
     $results = $rounds | ForEach-Object -ThrottleLimit 10 -Parallel {
         $said = & (Get-Process -Id $PID).Path -NoProfile -File $using:me -Config $using:Config -Round $_ 2>&1 | Out-String
         [pscustomobject]@{ Round = $_; Said = $said; Code = $LASTEXITCODE }
@@ -753,8 +753,8 @@ if ($Round -eq 'again') {
     Check 'a text is found in the file' ([IO.File]::ReadAllText("$work\Misure\uno.txt") -ceq "uno`n    e buongiorno a te`n")
     if ($failed) { $tree; [IO.File]::ReadAllText("$work\Misure\uno.txt") }
 
-    # What is pressed with the mouse is pressed with Space too, as a button is.
-    Run @('--wait', '1500', '--click', '307,91', '--wait', '200', '--key', 'Ctrl+F', '--type', 'E', '--key', 'Tab', '--key', 'Space', '--wait', '1800') 'a switch and the keyboard' 2.3
+    # What is pressed with the mouse is pressed with Space too, as a button is. (Of a word that is not there: with nowhere to go, Tab leads to the switch.)
+    Run @('--wait', '1500', '--click', '307,91', '--wait', '200', '--key', 'Ctrl+F', '--type', 'qqz', '--wait', '700', '--key', 'Tab', '--key', 'Space', '--wait', '2500') 'a switch and the keyboard' 2.9 -lookFor 'minuscole" \[[^\]]*\bon\b'
     Check 'Space turns a switch on' ($tree -match 'checkbox "Maiuscole e minuscole" \[[^\]]*\bon\b')
     if ($failed) { $tree }
 
@@ -1203,9 +1203,9 @@ if ($Round -eq 'again') {
         }
         PressOn invoke "L'ultimo andato male"
         Check 'the one that failed is where one reads' (Begins '\A(.*\n){0,3}.*1\.\.70; cmd /c exit 3.*\n1\r?\n2\r?\n')
-        PressOn invoke "Comando dopo (Ctrl Maiusc Gi$([char]0xF9))"
+        PressOn invoke "Comando dopo (Ctrl Maiusc $([char]0x2193))"
         Check 'then the one after' (Begins '\A(.*\n){0,3}.*1\.\.90.*\n1\r?\n2\r?\n')
-        PressOn invoke 'Comando prima (Ctrl Maiusc Su)'
+        PressOn invoke "Comando prima (Ctrl Maiusc $([char]0x2191))"
         Check 'and back' (Begins '\A(.*\n){0,3}.*1\.\.70; cmd /c exit 3.*\n1\r?\n2\r?\n')
         PressOn invoke 'In fondo'
         Check 'at the end there is where one writes, and no way back' ((Begins '\n90\r?\n') -and -not (Tree).Contains('button "In fondo'))
@@ -1531,6 +1531,18 @@ if ($Round -eq 'again') {
     Check 'then it is opened as it was' ((Whole $kept) -match "(?m)^chat $id ")
     if ($failed) { $tree; Whole $shut; Whole $kept }
 
+    # Taken away while the file of the time before is held: what it has now is written as soon as that is free, and is not lost if one opens it meanwhile.
+    [IO.File]::WriteAllText($shut, "repo $here`nfront 0`n"); $session | Set-Content -NoNewline $kept
+    Hold $shut
+    Run (@('--wait', '900') + $takeAway + @('--wait', '5600')) 'it is taken away while its file is held' 0 5.2 $free
+    Check 'what was in one that is taken away is kept, also if its file is held' ((Whole $shut) -match "(?m)^chat $id ")
+    if ($failed) { Whole $shut }
+    [IO.File]::WriteAllText($shut, "repo $here`nfront 0`n"); $session | Set-Content -NoNewline $kept
+    Hold $shut
+    Run (@('--wait', '900') + $takeAway + @('--wait', '600', '--drop', $here, '--wait', '1900')) 'and it is opened again at once' 0 4.2 $free
+    Check 'and it comes back as it was, if it is opened again meanwhile' ((Whole $kept) -match "(?m)^chat $id ")
+    if ($failed) { Whole $kept }
+
     # What was open.
     Remove-Item "$work\data\copies\*", "$work\config\sessions\*"; $session | Set-Content -NoNewline $kept
     Hold $kept
@@ -1574,6 +1586,57 @@ if ($Round -eq 'again') {
     Run @('--wait', '2200') 'its disk is not there'
     Check 'a folder that is not there with all its disk is not forgotten' ((Whole $kept) -match '(?m)^in .*\\Via\\dentro')
     if ($failed) { Whole $kept }
+} elseif ($Round -eq 'late') {
+    # What was begun in a repository ends when one is in another: it is still of the one it was begun in, and how it ended is said.
+    . "$PSScriptRoot\hands-on-window.ps1"
+    $here = "$work\Misure"; $there = "$work\Altro"; $kept = "$work\data\session.txt"; $hook = "$here\.git\hooks\pre-commit"
+    foreach ($folder in $here, $there) { if ($folder -eq $there) { git -C $folder init -q -b main }; git -C $folder config user.name prova; git -C $folder config user.email prova@example.invalid; git -C $folder config core.autocrlf false; git -C $folder config commit.gpgsign false }
+    [IO.File]::WriteAllText("$there\nota.txt", "uno`n"); git -C $there add -A; git -C $there commit -q -m 'Di la'; [IO.File]::WriteAllText("$there\nota.txt", "due`n")
+    function Both { "repo $here`nrepo $there`nfront 0`n" | Set-Content -NoNewline $kept }
+    function Commands([string]$folder) { if (Test-Path "$folder\.orbit\run.json") { [IO.File]::ReadAllText("$folder\.orbit\run.json") } else { '' } }
+
+    # The commands of a repository, while one is brought to the other; and the file that changes meanwhile.
+    Both
+    Run @('--wait', '1500', '--key', 'Ctrl+F5', '--wait', '500', '--type', 'echo da qui', '--wait', '200', '--drop', $there, '--wait', '3600') 'the commands of one' 0 3.6 { PressOn invoke 'Salva' }
+    Check 'the commands of a repository are written in its own file' ((Commands $here) -match 'echo da qui' -and -not (Commands $there))
+    if ($failed) { Commands $here; Commands $there }
+    Remove-Item -Recurse -Force "$here\.orbit", "$there\.orbit" -ErrorAction SilentlyContinue; Both
+    $null = New-Item -ItemType Directory -Force "$here\.orbit"
+    Run @('--wait', '1500', '--key', 'Ctrl+F5', '--wait', '500', '--type', 'echo mio', '--wait', '5000') 'a chat writes one meanwhile' 0 2.9 { [IO.File]::WriteAllText("$here\.orbit\run.json", '{ "configurations": [ { "name": "Il suo", "command": "echo suo" } ] }'); Start-Sleep -Milliseconds 1200; PressOn invoke 'Salva' }
+    Check 'one that was written meanwhile is not taken away' ((Commands $here) -match 'echo suo' -and (Commands $here) -match 'echo mio')
+    if ($failed) { Commands $here }
+    Both; [IO.File]::WriteAllText("$here\.orbit\run.json", '{ "configurations": [ ')
+    Run @('--wait', '1500', '--key', 'Ctrl+F5', '--wait', '5000') 'what is wrong in it is put right' 0 2.9 { [IO.File]::WriteAllText("$here\.orbit\run.json", '{ "configurations": [ { "name": "Giusto", "command": "echo giusto" } ] }'); Start-Sleep -Milliseconds 1200; PressOn invoke 'Salva' }
+    Check 'nor are those of a file that is put right while one looks' ((Commands $here) -match 'echo giusto')
+    if ($failed) { Commands $here }
+    Remove-Item -Recurse -Force "$here\.orbit"
+
+    # A commit that is refused while one is elsewhere, where there is something to commit too.
+    $null = New-Item -ItemType Directory -Force (Split-Path $hook)
+    $away = @('--wait', '1500', '--key', 'Ctrl+2', '--wait', '1000', '--key', 'Ctrl+Shift+K', '--wait', '900', '--key', 'Ctrl+1', '--wait', '1000', '--key', 'Ctrl+Shift+K', '--wait', '1000', '--type', 'Il mio lavoro', '--key', 'Enter', '--wait', '500', '--key', 'Ctrl+2')
+    Both; [IO.File]::WriteAllText($hook, "#!/bin/sh`nsleep 2`necho 'Le prove sono rosse' >&2`nexit 1`n")
+    Run ($away + @('--wait', '5000')) 'a commit is refused' 8.2 -lookFor 'non \S riuscito'
+    Check 'a commit that is refused is told to who is elsewhere' ($tree -match 'Misure: il commit non \S riuscito\. Le prove sono rosse')
+    if ($failed) { $tree }
+    Both
+    Run ($away + @('--wait', '3800', '--key', 'Ctrl+1', '--wait', '3000')) 'and one goes back to it' 11.8 -lookFor 'Il mio lavoro'
+    Check 'and what was written for it is still there, with the reason' ($tree -match '= "Il mio lavoro"' -and $tree -match 'Le prove sono rosse')
+    if ($failed) { $tree }
+    # One that is made while one is elsewhere leaves the way free there.
+    Both; [IO.File]::WriteAllText($hook, "#!/bin/sh`nsleep 2`n")
+    Run ($away + @('--wait', '3800', '--key', 'Ctrl+Shift+K', '--wait', '900', '--type', 'Anche qui', '--key', 'Enter', '--wait', '2000')) 'then another there'
+    Check 'a commit that is made while one is elsewhere is made' ((git -C $here log -1 --format=%s) -ceq 'Il mio lavoro')
+    Check 'and the other repository has its own after it' ((git -C $there log -1 --format=%s) -ceq 'Anche qui')
+    if ($failed) { git -C $there log -2 --format=%s }
+
+    # A chat of the past, chosen from the list of one while the other is in view.
+    $old = "$([guid]::NewGuid())"; $talks = "$work\config\projects\" + ($here -replace '[^A-Za-z0-9]', '-')
+    $null = New-Item -ItemType Directory -Force $talks
+    [IO.File]::WriteAllText("$talks\$old.jsonl", '{"type":"ai-title","aiTitle":"Quella vecchia"}' + "`n" + '{"type":"last-prompt","lastPrompt":"Aggiungi la data."}' + "`n")
+    Both
+    Run @('--wait', '1500', '--key', 'Ctrl+Shift+R', '--wait', '1200', '--drop', $there, '--wait', '900', '--key', 'Enter', '--wait', '1800') 'a chat of the past'
+    Check 'a chat of the past comes back in its own repository' ((Whole $kept) -match "(?s)repo [^\n]*Misure\n((?!repo ).)*chat $old((?!repo ).)*repo [^\n]*Altro")
+    if ($failed) { Whole $kept }
 } elseif ($Round -eq 'falters') {
     # git that does not answer once, as when another one is writing its files; and a window that is closed while git is at work.
     . "$PSScriptRoot\hands-on-window.ps1"
@@ -1615,6 +1678,10 @@ static class Stub {
     Fails @{ 'ls-files' = 1 }
     Run @('--wait', '1500', '--key', 'Ctrl+Shift+P', '--wait', '400', '--type', 'misure', '--wait', '3000') 'the names fail once' 3 -lookFor 'listitem "misure\.cpp"'
     Check 'and so are the names of the files' ($tree -match 'listitem "misure\.cpp"' -and (Left 'ls-files') -eq 0)
+    if ($failed) { $tree }
+    Fails @{ 'grep' = 1 }
+    Run @('--wait', '1500', '--key', 'Ctrl+Shift+F', '--wait', '400', '--type', 'build', '--wait', '3200') 'the search fails once' 3 -lookFor 'listitem "build/'
+    Check 'and so is a search in the files' ($tree -match 'listitem "build/' -and (Left 'grep') -eq 0)
     if ($failed) { $tree }
     Fails @{ 'status' = 1000 }
     Run @('--wait', '9000') 'it fails for good'

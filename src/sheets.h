@@ -50,6 +50,8 @@ struct Sheet {
     f64 draft_at = 0;        // what was written in it and not saved cannot be read now: when it is tried again
     os::Command* diff = nullptr;
     u64 diff_of = 0;         // what was asked to git: a file, as it was
+    u32 diff_failed = 0;     // how many times in a row it has not answered...
+    f64 diff_due = 0;        // ...and when it is asked again
     Arena lines_arena;
     FileDiff lines;          // which are not as in the last commit
 };

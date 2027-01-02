@@ -31,32 +31,6 @@ TEST(notices_are_quiet_for_as_long_as_asked) {
     CHECK(notices_quiet(c, 1ll << 40));
 }
 
-TEST(notices_tell_of_a_chat_once) {
-    NoticeOfChat n;
-    f64 again = 0;
-    CHECK(notice_of_chat(&n, Notice::None, false, 10, &again) == Notice::None && again == 0);
-    CHECK(notice_of_chat(&n, Notice::Done, false, 11, &again) == Notice::None && again > 1.4 && again <= k_notice_settles);
-    CHECK(notice_of_chat(&n, Notice::None, false, 12, &again) == Notice::None && again == 0); // it went on by itself: it had not finished
-    CHECK(notice_of_chat(&n, Notice::Done, false, 20, &again) == Notice::None);
-    CHECK(notice_of_chat(&n, Notice::Done, false, 21.6, &again) == Notice::Done);
-    CHECK(notice_of_chat(&n, Notice::Done, false, 60, &again) == Notice::None && again == 0); // once
-    CHECK(notice_of_chat(&n, Notice::Waits, false, 61, &again) == Notice::None && again > 0); // it asks, now: that is another thing
-    CHECK(notice_of_chat(&n, Notice::Waits, false, 63, &again) == Notice::Waits);
-    CHECK(notice_of_chat(&n, Notice::None, false, 70, &again) == Notice::None);
-    CHECK(notice_of_chat(&n, Notice::Waits, false, 80, &again) == Notice::None);
-    CHECK(notice_of_chat(&n, Notice::Waits, false, 82, &again) == Notice::Waits); // the next question
-}
-
-TEST(notices_do_not_tell_what_is_seen) {
-    NoticeOfChat n;
-    f64 again = 0;
-    CHECK(notice_of_chat(&n, Notice::Waits, true, 5, &again) == Notice::None && again == 0);
-    CHECK(notice_of_chat(&n, Notice::Waits, false, 9, &again) == Notice::None && again == 0); // they saw it, and went elsewhere
-    NoticeOfChat before;
-    notice_begins(&before, Notice::Waits); // it waited already when Orbit was opened
-    CHECK(notice_of_chat(&before, Notice::Waits, false, 9, &again) == Notice::None && again == 0);
-}
-
 TEST(notices_come_back_as_they_were_chosen) {
     char text[400];
     NoticeChoices c;

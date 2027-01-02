@@ -34,15 +34,15 @@ bool talked(const FirstRepo& r, const SavedChat& chat) {
 }
 
 bool reads(const char* path, Arena* arena, Str* text) {
-    const Read read = read_patiently(path, arena, text);
-    g.unread = g.unread || read == Read::Held;
-    return read == Read::Done;
+    const os::FileRead read = os::file_read_patiently(path, arena, text);
+    g.unread = g.unread || read == os::FileRead::Held;
+    return read == os::FileRead::Whole;
 }
 
 bool scratchpad_of(const char* repository, Arena* arena, Str* text) {
     char path[700];
     format(path, sizeof(path), "%s/%s", repository, k_scratchpad);
-    return read_patiently(path, arena, text) == Read::Done;
+    return os::file_read_patiently(path, arena, text) == os::FileRead::Whole;
 }
 
 void read_all(void*) {
@@ -89,7 +89,7 @@ void read_all(void*) {
         Str theirs, ours;
         if (scratchpad_of(repo.folder, texts.arena, &theirs)) {
             sheets_notes_path(g.notes_in, repo.folder, path);
-            if (path[0]) read_patiently(path, texts.arena, &ours);
+            if (path[0]) os::file_read_patiently(path, texts.arena, &ours);
             repo.notes = first_notes(ours, theirs, texts.arena).len != 0;
         }
         if (kept != r) all->repos[kept] = repo;

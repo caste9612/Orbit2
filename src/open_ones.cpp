@@ -13,8 +13,8 @@ bool note_read(const char* file, ClaudeNote* out) {
         if (i) os::sleep_ms(40);
         Scratch scratch;
         Str text;
-        const Read read = read_patiently(file, scratch.arena, &text);
-        if (read != Read::Done) return false;
+        const os::FileRead read = os::file_read_patiently(file, scratch.arena, &text);
+        if (read != os::FileRead::Whole) return false;
         if (claude_note_read(text, out)) return true;
     }
     return false;
@@ -24,7 +24,8 @@ u32 open_ones(const char* folder, OpenOne (&out)[k_most_open], bool* unsure) {
     Scratch scratch;
     u32 count = 0;
     if (unsure) *unsure = false;
-    const os::DirList list = os::dir_list(folder, scratch.arena);
+    os::DirList list;
+    if (list_patiently(folder, scratch.arena, &list) == os::FileRead::Held && unsure) *unsure = true;
     for (u32 i = 0; i < list.count && count < k_most_open; ++i) {
         const Str name = list.entries[i].name;
         i64 process = 0;

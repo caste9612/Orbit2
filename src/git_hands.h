@@ -26,7 +26,7 @@ void hand_branch(const Repo& r, Str name, Str hash);
 void hand_delete(const Repo& r, Str branch, Str tip);
 
 bool hand_can_go_back(const Repo& r);
-void hand_go_back();            // the last thing that was done here is undone, if nothing has happened since
+void hand_go_back(const Model& m);            // the last thing that was done here is undone, if nothing has happened since
 
 // It was done elsewhere (commit.h): the notice, and how to go back. `before`: the commit one was at.
 void hand_committed(const char* repository, Str before, u32 files);

@@ -20,6 +20,7 @@ struct Inside {
     u32 written = 0;
     bool old = false;
     f64 due = 0, started = 0;
+    u32 failed = 0; // how many times in a row
     os::Command* command = nullptr;
     bool invented = false;
     char lines[2000] = "";
@@ -60,8 +61,16 @@ void listen() {
     Str* lines = nullptr;
     const u32 count = os::command_lines(g.command, scratch.arena, &lines);
     for (u32 i = 0; i < count; ++i) found_take(f, lines[i]);
-    const bool ended = os::command_ended(g.command) || f->more;
+    i32 code = 0;
+    const bool enough = f->more, ended = enough || os::command_ended(g.command, &code);
     if (ended) end_command();
+    if (!ended || enough || code <= 1) g.failed = ended ? 0 : g.failed; // (1: there is none)
+    else if (g.failed < k_git_tries) { // it has not looked: what was there stays, and it is asked again
+        g.old = true;
+        g.due = ui::now() + git_wait_after(&g.failed);
+        app::request_frame();
+        return;
+    }
     // The answer to other words is shown as it comes; that to the same ones, when it is whole: the list does not flicker.
     if (ended || (f->line_count && !(g.any && str_eq(g.found[g.shown].words, f->words)))) show_it();
 }
@@ -140,6 +149,7 @@ Found* inside_search(const char* repository, Str words, u32 written) {
         format(g.repository, sizeof(g.repository), "%s", repository);
         format(g.words, sizeof(g.words), "%s", words);
         g.written = written;
+        g.failed = 0;
         g.old = true;
         g.due = ui::now() + k_rest;
         if (g.invented) {

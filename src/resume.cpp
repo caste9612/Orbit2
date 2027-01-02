@@ -3,6 +3,7 @@
 #include "claude_files.h"
 #include "clock.h"
 #include "open_ones.h"
+#include "patient.h"
 
 #include <algorithm>
 #include <atomic>
@@ -21,12 +22,14 @@ struct Past {
     bool going = false, ready = false;
     std::atomic<bool> stop = false; // nobody waits for it any more
     PastChat next[k_most_past]; // the job's, while it is going...
+    std::atomic<bool> unread = false; // the folder is there, and not all of it could be seen
     std::atomic<u32> next_count = 0; // ...but for the first ones, which are finished
     PastChat chats[k_most_past]; // the last one first
     u32 count = 0;
     char words[128] = "";
     ui::ListState rows; // that selected is the one that Enter would choose
     bool opens = false, invented = false;
+    char asked_in[600] = ""; // the repository
 };
 Past g;
 
@@ -55,7 +58,8 @@ void read_past(void*) {
     Scratch scratch;
     OpenOne open[k_most_open]; // another Claude Code may be in one of them
     const u32 open_count = open_ones(g.sessions, open);
-    const os::DirList list = os::dir_list(g.folder, scratch.arena);
+    os::DirList list;
+    g.unread = list_patiently(g.folder, scratch.arena, &list) == os::FileRead::Held;
     std::sort(list.entries, list.entries + list.count, [](const os::DirEntry& a, const os::DirEntry& b) { return a.modified > b.modified; });
     u32 count = 0, few = 16;
     for (u32 at = 0; at < list.count && count < k_most_past && !g.stop; few = 48) {
@@ -139,8 +143,11 @@ void begin_reading() {
 
 } // namespace
 
+Str resume_of() { return g.asked_in; }
+
 void resume_ask(const Model& m, u32 repo) {
     g.opens = true;
+    format(g.asked_in, sizeof(g.asked_in), "%s", m.repos[repo].folder);
     g.words[0] = 0;
     g.rows = {};
     app::request_frame();
@@ -197,7 +204,7 @@ bool resume_dialog(const Model& m, f32 height, PastChat* out) {
         ui::begin(none, 0, "none");
         ui::TextStyle words;
         words.color = t.text_muted;
-        ui::text(g.words[0] ? "Nessuna con queste parole" : "Nessuna conversazione vecchia in questo repository", words);
+        ui::text(g.unread ? "Le conversazioni non si leggono adesso: chiudi e riprova" : g.words[0] ? "Nessuna con queste parole" : "Nessuna conversazione vecchia in questo repository", words);
         ui::end();
     }
     ui::end_list();

@@ -234,7 +234,12 @@ void look_at_shell(Model* m, Chat* chat, std::atomic<bool>* wrote) {
     wrote->store(false);
     char name[sizeof(chat->passing)];
     u32 process = 0;
-    term::terminal_running(chat->terminal, name, sizeof(name), &process);
+    if (term::terminal_running(chat->terminal, name, sizeof(name), &process) && !process) { // the system does not say which, now
+        wrote->store(true);
+        chat->looked_at = now + k_seldom - k_often;
+        ui::request_frame_in(static_cast<f32>(k_seldom) + 0.01f);
+        return;
+    }
     const bool ended = chat->process && !process;
     if (process != chat->process) look_for_claude(m, chat, process);
     if (ended && chat->tells.is != Tells::Nothing) {
@@ -358,6 +363,23 @@ void write_away(void* user) {
     s->failed = true;
 }
 
+// What a repository that was taken away had in it: it is nowhere else, and is tried again until it is written. False: it is not yet.
+bool closing_done() {
+    job_wait(g_closing.job);
+    if (g_closing.failed) write_away(&g_closing);
+    return !g_closing.failed;
+}
+
+void try_closing_again() {
+    static f64 due = 0;
+    if (!job_done(g_closing.job) || !g_closing.failed) due = 0;
+    else if (due == 0) due = ui::now() + 1;
+    if (due == 0) return;
+    if (const f64 wait = due - ui::now(); wait > 0) return ui::request_frame_in(static_cast<f32>(wait) + 0.01f);
+    due = 0;
+    g_closing.job = job_start(write_away, &g_closing);
+}
+
 void begin_writing(Saving* s, const SavedSession& what) {
     if (!s->arena.base) s->arena = arena_create(CELERE_MB(16));
     arena_reset(&s->arena);
@@ -431,6 +453,7 @@ void collect(const Model& m, SavedSession* s, Arena* arena) {
 }
 
 void save(Model* m) {
+    try_closing_again();
     if (!m->saved_in[0] || !job_done(g_saving.job)) return; // (a finished job gives a frame: then it is tried again)
     if (g_saving.failed) { // what is open now would be lost with the window
         g_saving.failed = false;
@@ -556,9 +579,9 @@ i32 restore_repo(Model* m, Str folder, const SavedRepo& from) {
 // What was open the last time. If it cannot be read, the copy of the last day there is one of: and the file that could not
 // be read is put aside, since it is about to be written over.
 bool read_session(Model* m, Arena* arena, Str* text) {
-    const Read read = read_patiently(m->saved_in, arena, text);
-    const bool there = read != Read::None;
-    if (read == Read::Done && session_whole(*text)) return true;
+    const os::FileRead read = os::file_read_patiently(m->saved_in, arena, text);
+    const bool there = read != os::FileRead::None;
+    if (read == os::FileRead::Whole && session_whole(*text)) return true;
     char folder[760], path[1000];
     format(folder, sizeof(folder), "%scopies", m->kept_in);
     const os::DirList list = os::dir_list(folder, arena);
@@ -922,7 +945,7 @@ void model_save_now(Model* m) {
         save(m);
     }
     job_wait(g_saving.job);
-    job_wait(g_closing.job);
+    for (u32 i = 0; i < 5 && !closing_done(); ++i) {}
 }
 
 void model_close(Model* m) {
@@ -955,24 +978,28 @@ i32 repo_open(Model* m, Str folder) {
     SavedSession* s = push_new<SavedSession>(scratch.arena);
     char closed[1000];
     closed_path(*m, path, closed);
-    job_wait(g_closing.job); // (it may have been taken away just now)
     Str text;
-    const Read read = m->kept_in[0] ? read_patiently(closed, scratch.arena, &text) : Read::None;
-    m->repo_held = read == Read::Held || (read == Read::Done && !session_whole(text) && !put_aside(closed));
+    os::FileRead read = os::FileRead::None;
+    if (!closing_done() && str_eq(g_closing.path, closed)) { // it was taken away just now, and is still here
+        text = g_closing.text;
+        read = os::FileRead::Whole;
+        g_closing.failed = false;
+    } else if (m->kept_in[0]) read = os::file_read_patiently(closed, scratch.arena, &text);
+    m->repo_held = read == os::FileRead::Held || (read == os::FileRead::Whole && !session_whole(text) && !put_aside(closed));
     if (m->repo_held) return -1; // opened as a new one, what was in it would be written over when it is taken away again
-    if (read == Read::Done && session_whole(text)) session_read(text, s, scratch.arena);
-    else if (read == Read::Done) ui::toast("Che cosa c'era aperto l\xC3\xAC non si legge pi\xC3\xB9: si riparte da capo", ui::TagKind::Warn);
+    if (read == os::FileRead::Whole && session_whole(text)) session_read(text, s, scratch.arena);
+    else if (read == os::FileRead::Whole) ui::toast("Che cosa c'era aperto l\xC3\xAC non si legge pi\xC3\xB9: si riparte da capo", ui::TagKind::Warn);
     const i32 at = s->count ? restore_repo(m, s->repos[0].folder, s->repos[0]) : repo_add(m, path); // (written as it was: the folder of its conversations is called so)
     if (at >= 0) m->changed = true;
     return at;
 }
 
 void repo_close(Model* m, u32 repo) {
+    if (!closing_done()) return ui::toast("Un altro repository tolto adesso non \xC3\xA8 ancora salvato: riprova fra un momento", ui::TagKind::Warn);
     if (m->kept_in[0]) { // for when it is opened again
         Scratch scratch;
         SavedSession* s = push_new<SavedSession>(scratch.arena);
         collect_repo(*m, m->repos[repo], &s->repos[s->count++], scratch.arena);
-        job_wait(g_closing.job);
         char path[1000];
         closed_path(*m, m->repos[repo].folder, path);
         format(g_closing.path, sizeof(g_closing.path), "%s", path);

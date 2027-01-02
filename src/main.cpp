@@ -70,6 +70,8 @@ struct State {
     u32 close_repo = k_none, begin_again = k_none, go_on = k_none, go_away = k_none, come_back = k_none;
     bool follow = false; // the one that comes back is gone to, also in another repository
     u32 focus = k_none; // the chat to give the keyboard to
+    u32 focus_was = k_none; // ...and since when
+    f64 focus_at = 0;
     u32 typing_in = k_none; // the one that had it in the last frame
     u32 waiting = 0; // chats that wait for the user, in the last frame
     f32 turned = 0;     // the wheel, with Ctrl, and less than a notch
@@ -630,6 +632,16 @@ void take_dropped(const Str* paths, u32 count) {
         for (u32 f = 0; f < file_count; ++f) is_file = is_file || files[f].ptr == paths[i].ptr;
         if (!is_file) add_folder(paths[i]);
     }
+}
+
+// A chat that starts later (another program is in it, or its turn has not come) takes the keyboard when it does. Not if the user has gone on
+// elsewhere meanwhile: half of what they write would end in it.
+void forget_old_focus() {
+    constexpr f64 k_soon = 0.5; // seconds: the words written right after asking for a chat are for that one
+    const ui::Input& in = ui::input();
+    if (g.focus != g.focus_was) g.focus_at = ui::now();
+    else if (g.focus != k_none && ui::now() - g.focus_at > k_soon && (in.pressed[0] || ((in.key_count || in.char_count) && ui::focus()))) g.focus = k_none;
+    g.focus_was = g.focus;
 }
 
 void do_what_was_asked() {
@@ -1285,20 +1297,6 @@ void open_page_link(Repo* r, Str link) {
     }
 }
 
-// The commands given to a shell, of which something is still there to be read.
-enum class Commands : u8 { None, Some, OneFailed };
-Commands commands_of(term::Terminal* t) {
-    const term::Screen* const s = term::terminal_lock(t);
-    const u32 count = term::screen_command_count(s);
-    Commands are = count ? Commands::Some : Commands::None;
-    for (u32 i = count; i-- && are != Commands::OneFailed;) {
-        const term::ShellCommand c = term::screen_command(s, i);
-        if (c.has_code && c.code) are = Commands::OneFailed;
-    }
-    term::terminal_unlock(t);
-    return are;
-}
-
 // Over the last line of a terminal, on the right: what there is to do about it. Then ui::end().
 void begin_plate(const char* kind) {
     const ui::Theme& t = ui::theme();
@@ -1322,35 +1320,6 @@ bool plate_button(const char* kind, ui::Icon icon, Str words, Str keys) {
     ui::tooltip(keys);
     ui::end();
     return clicked;
-}
-
-// One has gone up to read: the way back and, in a shell, from one command to another.
-void to_the_end(u32 slot) {
-    Chat& chat = g.model.chats[slot];
-    const Commands given = chat.claude ? Commands::None : commands_of(chat.terminal);
-    begin_plate("to_the_end");
-    bool goes = false;
-    const auto step = [&](ui::Icon icon, const char* id, Str words, ui::CommandStep to) {
-        if (ui::icon_button(icon, id)) {
-            ui::terminal_show_command(chat.terminal, &chat.view, to);
-            goes = true;
-        }
-        ui::tooltip(words);
-    };
-    if (given != Commands::None) {
-        step(ui::Icon::ArrowUp, "command_before", "Comando prima (Ctrl Maiusc Su)", ui::CommandStep::Before);
-        step(ui::Icon::ArrowDown, "command_after", "Comando dopo (Ctrl Maiusc Gi\xC3\xB9)", ui::CommandStep::After);
-        if (given == Commands::OneFailed) step(ui::Icon::Error, "command_failed", "L'ultimo andato male", ui::CommandStep::Failed);
-    }
-    if (given == Commands::None ? ui::button(ui::Icon::ArrowDown, "In fondo", ui::ButtonKind::Ghost) : ui::button("In fondo", ui::ButtonKind::Ghost)) {
-        ui::terminal_show_end(&chat.view);
-        goes = true;
-    }
-    ui::tooltip("Ctrl Maiusc Fine");
-    ui::end();
-    if (!goes) return;
-    g.focus = slot;
-    app::request_frame();
 }
 
 void wake(u32 slot) {
@@ -1421,8 +1390,9 @@ void chat_terminal(Repo* r, u32 place) {
     place_of_it.w = place_of_it.h = ui::grow();
     ui::begin(place_of_it, 0, "with_plate");
     const ui::TerminalSignal signal = ui::terminal("##terminal", chat.terminal, &chat.view, look);
-    if (!chat.view.following && !chat.view.alternate) to_the_end(slot);
-    else if (chat.ended && plate_button("wake", ui::Icon::Refresh, chat.claude ? "Resume" : "Riapri", "Invio")) wake(slot);
+    const bool at_the_end = chat.view.following || chat.view.alternate;
+    if (ui::terminal_way_back(chat.terminal, &chat.view, !chat.claude)) g.focus = slot;
+    if (at_the_end && chat.ended && plate_button("wake", ui::Icon::Refresh, chat.claude ? "Resume" : "Riapri", "Invio")) wake(slot);
     if (again) wake(slot);
     ui::end();
     if (signal.focused) g.typing_in = slot;
@@ -2228,7 +2198,11 @@ void questions() {
 
 void resume(const PastChat& past) {
     u32 repo = 0, place = 0;
-    if (chat_resume(&g.model, g.model.current, past.session, past.title, &repo, &place)) go_to(repo, place);
+    i32 of = k_none; // that of the list, which may not be the one in view any more
+    for (u32 i = 0; i < g.model.count; ++i)
+        if (str_eq(g.model.repos[i].folder, resume_of())) of = static_cast<i32>(i);
+    if (of == k_none) return;
+    if (chat_resume(&g.model, static_cast<u32>(of), past.session, past.title, &repo, &place)) go_to(repo, place);
     else no_room();
 }
 
@@ -2323,7 +2297,11 @@ void go_where_told(const NoticeTo& to) {
         if (!path_same(r.folder, to.folder)) continue;
         go_to_repo(i);
         if (to.what == NoticeTo::Git) r.git = true;
-        else if (r.runs) r.runs->shown = true;
+        else if (r.runs) {
+            r.runs->shown = true;
+            for (u32 k = 0; k < r.runs->count; ++k) // (the last one that did not go well: another may be in view there)
+                if (run_failed(r.runs->live[k])) r.runs->current = k;
+        }
     }
 }
 
@@ -2333,12 +2311,15 @@ void frame(void*) {
         theme_use(g.model.look);
     }
     move_on();
+    forget_old_focus();
     do_what_was_asked();
     cursor_for(current_repo());
     disk_update(&g.model);
     commit_update(&g.model);
     hands_update(&g.model);
     sheets_notice();
+    for (u32 i = 0; i < g.model.count; ++i) // what was changed in a page one has just gone away from
+        if (i != g.model.current && g.model.repos[i].sheets) html_hear(g.model.repos[i].sheets);
     model_update(&g.model);
     take_copied();
     if (g.model.unread) tell_unread();
@@ -2496,7 +2477,7 @@ void frame(void*) {
     explorer_questions(&g.model);
     if (PastChat past; resume_dialog(g.model, window_room().height, &past)) resume(past);
     if (const i32 taken = from_orbit_dialog(&g.model, window_room().height); taken >= 0) go_to_repo(static_cast<u32>(taken));
-    run_dialog(current_repo(), window_room().height);
+    run_dialog(&g.model, window_room().height);
     const AtWork working = at_work();
     if (settings_dialog(&g.model, working, window_room().height)) g.model.changed = true;
     updating_frame(working);

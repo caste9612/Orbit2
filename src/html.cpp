@@ -400,7 +400,7 @@ void html_hear(Sheets* s) {
         }
         g.went[0] = 0;
     }
-    if (!g.heard[0]) return;
+    if (!g.heard[0] || !str_eq(s->repository, g.repository)) return; // (it is for that one, which may not be in view any more)
     Scratch scratch;
     const Str json = push_str_copy(scratch.arena, g.heard);
     g.heard[0] = 0;

@@ -119,7 +119,7 @@
         { "id": "repo-avvia-comandi", "nome": "Configurare i Run", "da": "0.28.0", "stato": "da-provare",
           "cosa": "Nome, comando, cartella. Quelli trovati nel repository si aggiungono con un clic. Si salva nel file del repository, e ci\u00f2 che Orbit 2 non conosce resta com'era.",
           "decisione": "Tavola 48",
-          "schermate": ["fallito-configura", "vuoto-configura"], "prove": ["e2e runs", "test_runs"], "codice": ["src/run_page.*", "src/runs.*"],
+          "schermate": ["fallito-configura", "vuoto-configura"], "prove": ["e2e runs", "test_runs", "e2e late"], "codice": ["src/run_page.*", "src/runs.*"],
           "filo": [ { "scena": "fallito", "misura": "1300x700", "azioni": "--click 1098,19 --click 1000,254", "ritaglio": ["dialog"], "gesto": "Configura\u2026" } ] }
       ]
     },
@@ -388,7 +388,7 @@
             { "scena": "aspetta", "azioni": "--right-click @chat_header#0:40 --key R --type Colori --key Enter", "ritaglio": ["chat_header#0"], "taglio": [0, 0, 0.62, 1], "gesto": "Invio" } ] },
         { "id": "chat-riprendi", "nome": "Riprenderne una vecchia", "da": "0.5.0", "stato": "approvata",
           "cosa": "Le conversazioni passate di questo repository, con la ricerca. Dice quali sono aperte in un altro programma. Si lascia con Esc, con la croce o con un clic fuori (dalla 0.8.4).",
-          "comandi": ["k_resume"], "schermate": ["riprendi", "riprendi-cerca", "riprendi-frecce", "sei-piena"], "prove": ["e2e names", "test_talk"], "codice": ["src/resume.*"],
+          "comandi": ["k_resume"], "schermate": ["riprendi", "riprendi-cerca", "riprendi-frecce", "sei-piena"], "prove": ["e2e names", "test_talk", "e2e late"], "codice": ["src/resume.*"],
           "filo": [
             { "scena": "aspetta", "azioni": "--key Ctrl+Shift+R", "ritaglio": ["dialog"], "taglio": [0, 0, 1, 0.72], "gesto": "Ctrl+Maiusc+R" },
             { "scena": "aspetta", "azioni": "--key Ctrl+Shift+R --type barra --key Down", "ritaglio": ["dialog"], "taglio": [0, 0, 1, 0.72], "gesto": "Scrivi una parola" } ] },
@@ -627,7 +627,7 @@
         { "id": "git-modifiche", "nome": "Vedere che cosa c'\u00e8 da committare", "da": "0.18.0", "stato": "da-provare",
           "cosa": "Con \u00abGit\u00bb, o da \u00abCommit\u00bb in fondo ai file (Ctrl+Maiusc+K): i file cambiati, chat per chat, anche quelli scritti giorni fa. In fondo quelli di nessuna chat. Un clic apre il file sulla prima modifica: tra le righe ci sono anche quelle tolte, in rosso (dalla 0.20.0). Lo si pu\u00f2 ancora correggere.",
           "decisione": "Tavola 40, la prima delle tre",
-          "comandi": ["k_commit"], "schermate": ["da-committare", "da-committare-2x"], "prove": ["e2e commits", "test_commit"], "codice": ["src/commit.*", "src/commit_page.*", "src/wrote.*", "src/wrote_line.*", "src/lines_in.*"],
+          "comandi": ["k_commit"], "schermate": ["da-committare", "da-committare-2x"], "prove": ["e2e commits", "test_commit", "e2e late"], "codice": ["src/commit.*", "src/commit_page.*", "src/wrote.*", "src/wrote_line.*", "src/lines_in.*"],
           "filo": [ { "scena": "file", "ritaglio": ["explorer_footer"], "gesto": "In fondo all'explorer" }, { "scena": "file", "azioni": "--key Ctrl+Shift+K", "ritaglio": ["explorer"], "gesto": "Chat per chat" }, { "scena": "file", "azioni": "--key Ctrl+Shift+K --click 105,155", "ritaglio": ["beside"], "gesto": "Le righe tolte, in rosso" } ] },
         { "id": "git-commit", "nome": "Fare un commit", "da": "0.18.0", "stato": "da-provare",
           "cosa": "I file della chat in cui sei hanno gi\u00e0 la spunta, e il messaggio \u00e8 il suo nome: lo cambi, o premi Invio. Il nome di un'altra chat spunta tutti i suoi. Entra solo ci\u00f2 che ha la spunta. Se git o una prova del repository lo rifiuta, si legge perch\u00e9 e non si perde niente.",

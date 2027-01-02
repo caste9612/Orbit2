@@ -5,6 +5,7 @@
 
 #include "celere/core/parse.h"
 #include "disk.h"
+#include "git_start.h"
 #include "html.h"
 #include "page.h"
 #include "site_address.h"
@@ -177,6 +178,7 @@ void ask_git(Sheets* s, Sheet* sheet, const Files* files) {
     const u32 what[3] = {change ? static_cast<u32>(change->change) + 1 : 0, change ? change->added : 0, change ? change->removed : 0};
     const u64 key = hash_bytes(since.ptr, since.len, hash_bytes(what, sizeof(what), hash_mix(d.bytes_key))) | 1;
     if (key == sheet->diff_of) return;
+    if (const f64 wait = sheet->diff_due - ui::now(); wait > 0) return ui::request_frame_in(static_cast<f32>(wait) + 0.01f);
     sheet->diff_of = key;
     sheet->lines = {};
     if (!change || sheet->new_file) {
@@ -234,6 +236,12 @@ void hear_git(Sheet* sheet) {
     sheet->diff = nullptr;
     if (buffer_modified(sheet->text.buffer)) sheet->diff_of = 0; // the lines are others by now: asked again when it is saved
     else if (code == 0) mark(sheet), give_gone(sheet);
+    if (code == 0) sheet->diff_failed = 0;
+    else if (sheet->diff_failed < k_git_tries) {
+        sheet->diff_due = ui::now() + git_wait_after(&sheet->diff_failed);
+        sheet->diff_of = 0;
+        app::request_frame();
+    }
 }
 
 // Where one was the last time.
@@ -408,7 +416,7 @@ bool sheets_take_notes(Sheets* s, Str theirs) {
     char path[1000];
     Str ours;
     sheets_notes_path(s->kept_in, s->repository, path);
-    if (!path[0] || read_patiently(path, scratch.arena, &ours) == Read::Held) return false;
+    if (!path[0] || os::file_read_patiently(path, scratch.arena, &ours) == os::FileRead::Held) return false;
     const Str all = first_notes(ours, theirs, scratch.arena);
     return !all.len || os::file_write_atomic(path, all.ptr, all.len);
 }

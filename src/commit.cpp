@@ -2,6 +2,7 @@
 
 #include "git_hands.h"
 #include "git_start.h"
+#include "notifying.h"
 #include "said.h"
 #include "talk_line.h"
 #include "wrote.h"
@@ -16,8 +17,24 @@ struct Tick { // what the user has said of a file
     bool on = false;
 };
 
+// What was being written for a commit, in a repository one has gone away from.
+struct Left {
+    char repository[600] = ""; // empty: nothing
+    char message[400] = "", problem[400] = "", suggested[128] = "";
+    Arena arena;
+    Tick* ticks = nullptr;
+    u32 tick_count = 0;
+    i32 first = k_none;
+    bool first_known = false;
+};
+
+Left g_left[k_most_repos];
+
 struct State {
     Commit c;
+    u32 next_left = 0;
+    bool in_sight = false; // how it ends is seen where it was asked
+    bool closing = false;
     Arena files_arena, ticks_arena, work_arena;
     Tick* ticks = nullptr;
     u32 tick_count = 0, tick_room = 0;
@@ -69,6 +86,47 @@ void forget_ticks() {
     g.ticks = nullptr;
     g.tick_count = g.tick_room = 0;
     ++g.changed;
+}
+
+void leave_it() {
+    Left* to = nullptr;
+    for (Left& l : g_left)
+        if (str_eq(l.repository, g.c.repository)) to = &l;
+    for (u32 i = 0; i < k_most_repos && !to; ++i)
+        if (!g_left[i].repository[0]) to = &g_left[i];
+    if (!to) to = &g_left[g.next_left++ % k_most_repos];
+    format(to->repository, sizeof(to->repository), "%s", g.c.repository);
+    format(to->message, sizeof(to->message), "%s", g.c.message);
+    format(to->problem, sizeof(to->problem), "%s", g.c.problem);
+    format(to->suggested, sizeof(to->suggested), "%s", g.suggested);
+    to->first = g.first;
+    to->first_known = g.first_known;
+    to->tick_count = g.tick_count;
+    if (!g.tick_count) return;
+    if (!to->arena.base) to->arena = arena_create(CELERE_MB(16));
+    arena_reset(&to->arena);
+    to->ticks = push_array<Tick>(&to->arena, g.tick_count);
+    std::memcpy(static_cast<void*>(to->ticks), g.ticks, sizeof(Tick) * g.tick_count);
+}
+
+bool take_it_up(Str repository) { // as it was left
+    for (Left& l : g_left) {
+        if (!l.repository[0] || !str_eq(l.repository, repository)) continue;
+        format(g.c.message, sizeof(g.c.message), "%s", l.message);
+        format(g.c.problem, sizeof(g.c.problem), "%s", l.problem);
+        format(g.suggested, sizeof(g.suggested), "%s", l.suggested);
+        g.first = l.first;
+        g.first_known = l.first_known;
+        if (l.tick_count) {
+            if (!g.ticks_arena.base) g.ticks_arena = arena_create(CELERE_MB(16));
+            g.ticks = push_array<Tick>(&g.ticks_arena, l.tick_count);
+            g.tick_count = g.tick_room = l.tick_count;
+            std::memcpy(static_cast<void*>(g.ticks), l.ticks, sizeof(Tick) * l.tick_count);
+        }
+        l.repository[0] = 0;
+        return true;
+    }
+    return false;
 }
 
 // The name of the chat all of whose files these are, and nobody else's: what one would write. Empty: it is not one's.
@@ -134,8 +192,14 @@ void work_ends(const char* problem) {
     for (const char* file : files)
         if (file[0]) os::file_delete(file);
     g.c.work = CommitWork::None;
-    if (problem) format(g.c.problem, sizeof(g.c.problem), "%s", problem);
     app::request_frame();
+    if (!problem) return;
+    format(g.c.problem, sizeof(g.c.problem), "%s", problem);
+    if (g.in_sight || g.closing) return;
+    char text[600]; // one would believe it done
+    format(text, sizeof(text), "%s: il commit non \xC3\xA8 riuscito. %s", path_name(g.c.repository), problem);
+    ui::toast(text, ui::TagKind::Error, 9);
+    notifying_git(g.c.repository, problem);
 }
 
 void start(CommitWork what) {
@@ -244,12 +308,21 @@ const Commit& commit_now() { return g.c; }
 bool commit_on(const Repo& r) { return g.c.on && str_eq(g.c.repository, r.folder); }
 
 void commit_begin(const Repo& r, i32 chat) {
-    if (g.c.work != CommitWork::None) return;
+    if (g.c.work != CommitWork::None && g.c.work != CommitWork::Looking) return;
+    char message[sizeof(g.c.message)] = "";
+    const bool same = commit_on(r);
+    if (same && !str_eq(g.c.message, g.suggested)) format(message, sizeof(message), "%s", g.c.message); // other files, but what is written stays
+    if (g.c.on && !same) leave_it();
+    g.c.work = CommitWork::None;
     commit_end();
     g.c.on = true;
     format(g.c.repository, sizeof(g.c.repository), "%s", r.folder);
-    g.first = chat != k_chat_here ? chat : r.count ? static_cast<i32>(r.chats[r.current]) : k_none;
+    format(g.c.message, sizeof(g.c.message), "%s", message);
     app::request_frame();
+    if (!same && take_it_up(r.folder) && chat == k_chat_here) return;
+    forget_ticks();
+    g.first_known = false;
+    g.first = chat != k_chat_here ? chat : r.count ? static_cast<i32>(r.chats[r.current]) : k_none;
 }
 
 void commit_end() {
@@ -268,6 +341,7 @@ void commit_update(Model* m) {
     Repo* r = nullptr;
     for (u32 i = 0; i < m->count; ++i)
         if (str_eq(m->repos[i].folder, g.c.repository)) r = &m->repos[i];
+    g.in_sight = r && !m->all && r == &m->repos[m->current] && r->git;
     if (g.c.work != CommitWork::None) work_goes_on(r);
     if (!r) return commit_end();
     if (g.c.work != CommitWork::None || m->all || r != &m->repos[m->current] || !r->files || files_reading(r->files)) return;
@@ -338,6 +412,7 @@ void commit_go(const Model& m, const Repo& r) {
 
 void commit_close(Model* m) {
     // What was asked is done to its end: to stop git half way would leave the repository locked, and the commit would be missing without a word.
+    g.closing = true;
     Repo* r = nullptr;
     for (u32 i = 0; i < m->count; ++i)
         if (str_eq(m->repos[i].folder, g.c.repository)) r = &m->repos[i];
@@ -349,6 +424,10 @@ void commit_close(Model* m) {
     }
     if (g.c.work == CommitWork::Listing) job_wait(g.job);
     if (g.c.work != CommitWork::None && g.c.work != CommitWork::Saving) work_ends(nullptr);
+    for (Left& l : g_left) {
+        if (l.arena.base) arena_destroy(&l.arena);
+        l = Left{};
+    }
     Arena* const arenas[] = {&g.files_arena, &g.ticks_arena, &g.work_arena};
     for (Arena* arena : arenas)
         if (arena->base) arena_destroy(arena);

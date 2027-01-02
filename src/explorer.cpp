@@ -460,6 +460,8 @@ void menu_of_alike(const Repo& r, const FileRow& f) {
     ui::end_menu();
 }
 
+void say_busy() { ui::toast("Sto ancora finendo con un altro file: riprova fra un momento", ui::TagKind::Warn); }
+
 // The field in the row. True when the writing has ended by a key: the keyboard goes back to the tree.
 bool name_field(Repo* r, bool is_new) {
     g_naming.seen = true;
@@ -498,7 +500,14 @@ bool name_field(Repo* r, bool is_new) {
     if (ended != Key::Escape && name.len && !same && !problem) {
         char path[800];
         format(path, sizeof(path), "%s%s%s", g_naming.in, g_naming.in[0] ? "/" : "", name);
-        disk_ask(*r, !is_new ? DiskWork::Rename : g_naming.folder ? DiskWork::NewFolder : DiskWork::NewFile, g_naming.path, path);
+        const bool asked = disk_ask(*r, !is_new ? DiskWork::Rename : g_naming.folder ? DiskWork::NewFolder : DiskWork::NewFile, g_naming.path, path);
+        if (!asked && !app::capturing()) {
+            say_busy();
+            if (ended == Key::Enter) { // the name stays there, to be given again
+                ui::set_focus(id);
+                return false;
+            }
+        }
     }
     files_ask_none(r->files);
     g_naming.on = false;
@@ -1111,7 +1120,8 @@ void explorer_questions(Model* m) {
     for (u32 i = 0; i < m->count; ++i) {
         Repo& r = m->repos[i];
         if (!r.files || !str_eq(r.folder, g_throwing.repository)) continue;
-        if (disk_ask(r, DiskWork::Trash, g_throwing.path, {}) && str_eq(files_chosen(r.files), g_throwing.path)) files_choose(r.files, files_after(r.files, g_throwing.path));
+        if (!disk_ask(r, DiskWork::Trash, g_throwing.path, {})) say_busy();
+        else if (str_eq(files_chosen(r.files), g_throwing.path)) files_choose(r.files, files_after(r.files, g_throwing.path));
     }
 }
 
