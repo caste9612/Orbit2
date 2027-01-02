@@ -1,6 +1,7 @@
 #include "sheets.h"
 
 #include "first_orbit.h"
+#include "patient.h"
 
 #include "celere/core/parse.h"
 #include "disk.h"
@@ -47,6 +48,8 @@ void picture_watch(Sheet* sheet) {
 // Its text is asked for.
 void wake(Sheets* s, Sheet* sheet) {
     if (sheet->there) return;
+    if (const f64 wait = sheet->draft_at - ui::now(); wait > 0) return ui::request_frame_in(static_cast<f32>(wait) + 0.01f);
+    sheet->draft_at = 0;
     sheet->there = true;
     sheet->writing = s->as_text && !gfx::image_is_drawing(sheet->path);
     Document* d = &sheet->text;
@@ -83,9 +86,16 @@ void wake(Sheets* s, Sheet* sheet) {
         Scratch scratch;
         Str bytes;
         Draft head;
-        if (os::file_read(draft, scratch.arena, &bytes) && draft_from_bytes(bytes, &head)) {
+        const bool read = os::file_read(draft, scratch.arena, &bytes);
+        if (read && draft_from_bytes(bytes, &head)) {
             document_load_draft(d, draft, head);
             return;
+        }
+        if (read ? !put_aside(draft) : os::path_kind(draft) == os::PathKind::File) { // the text of the disk in its place would be written over it
+            document_destroy(d);
+            sheet->there = false;
+            sheet->draft_at = ui::now() + 0.25;
+            return ui::request_frame_in(0.26f);
         }
     }
     if (sheet->path[0] || os::path_kind(path) == os::PathKind::File) document_load(d, path);
@@ -398,7 +408,7 @@ bool sheets_take_notes(Sheets* s, Str theirs) {
     char path[1000];
     Str ours;
     sheets_notes_path(s->kept_in, s->repository, path);
-    if (!path[0] || (os::path_kind(path) == os::PathKind::File && !os::file_read(path, scratch.arena, &ours))) return false;
+    if (!path[0] || read_patiently(path, scratch.arena, &ours) == Read::Held) return false;
     const Str all = first_notes(ours, theirs, scratch.arena);
     return !all.len || os::file_write_atomic(path, all.ptr, all.len);
 }

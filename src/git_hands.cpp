@@ -3,6 +3,7 @@
 #include "commit.h"
 #include "git_start.h"
 #include "notifying.h"
+#include "said.h"
 #include "talk_line.h"
 
 namespace orbit {
@@ -31,8 +32,8 @@ struct State {
     Phase phase = Phase::Look;
     u32 step = 0;
     os::Command* command = nullptr;
-    char said[4096] = "";
-    usize said_length = 0;
+    Said said;
+    bool quiet = false; // the window is closing: nobody is there to be told
     char problem[300] = "";
     char message_in[800] = "";
     u64 notice = 0; // the one with "Annulla": see ui::toast_button
@@ -45,14 +46,14 @@ void close_notice() {
 }
 
 void tell(Str text, bool well, bool back) {
+    if (g.quiet) return;
     if (back) g.notice = ui::toast_button(text, "Annulla", ui::TagKind::Ok, 9);
     else ui::toast(text, well ? ui::TagKind::Ok : ui::TagKind::Error, well ? 5.0f : 9.0f);
 }
 
 void start(Phase phase, const char* arguments) {
     g.phase = phase;
-    g.said_length = 0;
-    g.said[0] = 0;
+    g.said.clear();
     g.command = git_start(g.way.repository, arguments);
 }
 
@@ -108,7 +109,7 @@ Str head_of(const Repo& r) { return files_news(r.files).last; }
 
 // What git has said, in few words.
 void why(char (&out)[300]) {
-    const Str said(g.said, g.said_length);
+    const Str said = g.said.all();
     if (g.way.fails[0]) format(out, sizeof(out), "%s", g.way.fails);
     else if (g.what == Hand::Push && (str_has(said, "fetch first") || str_has(said, "non-fast-forward"))) format(out, sizeof(out), "Sul server ci sono commit che qui mancano: prima fai Pull");
     else if (str_has(said, "CONFLICT") || str_has(said, "after resolving the conflicts")) format(out, sizeof(out), "C'\xC3\xA8 un conflitto: \xC3\xA8 rimasto tutto com'era. Puoi chiedere il merge a una chat");
@@ -126,13 +127,13 @@ void fails(Model* m) {
     g.back.count = 0;
     ends(m);
     tell(g.problem, false, false);
-    notifying_git(g.way.repository, g.problem);
+    if (!g.quiet) notifying_git(g.way.repository, g.problem);
 }
 
 void step_ended(Model* m, i32 code) {
     os::command_close(g.command);
     g.command = nullptr;
-    const Str said(g.said, g.said_length ? g.said_length - 1 : 0); // without its last end of line
+    const Str said = g.said.last();
     if (g.phase == Phase::Look) {
         if (code || !str_eq(said, g.way.must)) {
             format(g.problem, sizeof(g.problem), g.what == Hand::Back ? "Non si pu\xC3\xB2 pi\xC3\xB9 annullare: il repository \xC3\xA8 andato avanti" : "Il repository \xC3\xA8 cambiato intanto: guarda e riprova");
@@ -359,22 +360,19 @@ void hands_update(Model* m) {
     Scratch scratch;
     Str* lines = nullptr;
     const u32 count = os::command_lines(g.command, scratch.arena, &lines);
-    for (u32 i = 0; i < count; ++i) format_append(g.said, &g.said_length, "%s\n", lines[i]);
+    for (u32 i = 0; i < count; ++i) g.said.add(lines[i]);
     i32 code = 0;
     if (os::command_ended(g.command, &code)) step_ended(m, code);
 }
 
 void hands_close() {
-    if (g.command) { // to stop it half way would leave the repository locked
-        const f64 until = os::time_seconds() + 10;
-        Scratch scratch;
-        Str* lines = nullptr;
-        while (!os::command_ended(g.command) && os::time_seconds() < until) {
-            os::command_lines(g.command, scratch.arena, &lines);
-            os::sleep_ms(10);
-        }
-        ends(nullptr);
+    // To stop it half way would leave the repository locked, or in the middle of a merge: what was asked is done to its end, or taken back.
+    g.quiet = true;
+    for (const f64 until = os::time_seconds() + 10; g.what != Hand::None && os::time_seconds() < until;) {
+        hands_update(nullptr);
+        if (g.what != Hand::None) os::sleep_ms(10);
     }
+    if (g.what != Hand::None) ends(nullptr);
     g = State{};
 }
 

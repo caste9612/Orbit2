@@ -361,7 +361,7 @@ void map_page(Model* m, Repo* r, const Graph& graph, const MapWork* works, u32 w
             hot = of;
             ui::set_cursor(ui::Cursor::Hand);
         }
-        const bool pressed = on.clicked || (focus.keys && ui::key_struck(Key::Enter));
+        const bool pressed = on.clicked || focus.activated;
         ui::pop_id();
         if (pressed && branch_named(r->past, name)) open_menu(name, on.rect);
     };

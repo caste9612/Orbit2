@@ -722,7 +722,7 @@ bool plain(const char* name, Str said, ui::Color ink, f32 pad_x = 8) { // a butt
     ui::begin(place, id, "plain");
     ui::access_describe(AccessRole::Button, said);
     if (s.hovered) ui::set_cursor(ui::Cursor::Hand);
-    return s.clicked || (f.keys && ui::key_struck(Key::Enter));
+    return s.clicked || f.activated;
 }
 
 bool hand_button(const char* name, ui::Icon icon, u32 count, bool now, bool free, ui::Color ink) { // "Push 2"

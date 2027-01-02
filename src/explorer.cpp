@@ -826,7 +826,7 @@ void shelf(Model* m, Repo* r) {
         takes_veil(ui::group_color(r->color));
     }
     ui::end();
-    if (s.clicked || (f.keys && (ui::key_struck(Key::Enter) || ui::key_struck(says.open ? Key::Left : Key::Right)))) files_shelf_opens(r->files, !says.open);
+    if (s.clicked || f.activated || (f.keys && ui::key_struck(says.open ? Key::Left : Key::Right))) files_shelf_opens(r->files, !says.open);
     g_group.seen = false;
     if (says.open) shelf_rows(m, r, max_of(together * 0.6f, 3 * k_row));
     if (g_group.on && !g_group.opens && !g_group.seen) g_group.on = false; // it is out of view
@@ -948,7 +948,7 @@ bool side_tab(Str name, ui::Icon icon, u32 count, bool chosen, ui::Color color) 
         ui::box(line, 0, "chosen");
     }
     ui::end();
-    return s.clicked || (f.keys && ui::key_struck(Key::Enter));
+    return s.clicked || f.activated;
 }
 
 void side_tabs(Model* m, Repo* r, ui::Color color) {

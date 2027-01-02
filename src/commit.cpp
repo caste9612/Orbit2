@@ -2,6 +2,7 @@
 
 #include "git_hands.h"
 #include "git_start.h"
+#include "said.h"
 #include "talk_line.h"
 #include "wrote.h"
 
@@ -28,8 +29,7 @@ struct State {
 
     // the work
     Str list, fresh; // the paths that go in, and those of them that git does not know: each ends with a zero
-    char said[8192] = ""; // by git: the last of it
-    usize said_length = 0;
+    Said said; // by git
     u32 paths = 0;
     char before[44] = ""; // the commit one was at
     char list_in[800] = "", fresh_in[800] = "", message_in[800] = "", folder[800] = "";
@@ -138,24 +138,12 @@ void work_ends(const char* problem) {
     app::request_frame();
 }
 
-void hear(Str line) {
-    const usize most = sizeof(g.said) - 1;
-    if (line.len >= most / 2) line.len = most / 2 - 1;
-    if (g.said_length + line.len + 1 > most) { // the half of before goes
-        std::memmove(g.said, g.said + most / 2, g.said_length - most / 2);
-        g.said_length -= most / 2;
-    }
-    std::memcpy(g.said + g.said_length, line.ptr, line.len);
-    g.said_length += line.len;
-    g.said[g.said_length++] = '\n';
-}
-
 void start(CommitWork what) {
     char arguments[2400];
     if (what == CommitWork::Adding) format(arguments, sizeof(arguments), "--literal-pathspecs add --intent-to-add --pathspec-from-file=\"%s\" --pathspec-file-nul", g.fresh_in);
     else format(arguments, sizeof(arguments), "--literal-pathspecs commit --only --pathspec-from-file=\"%s\" --pathspec-file-nul --file=\"%s\"", g.list_in, g.message_in);
     g.c.work = what;
-    g.said_length = 0;
+    g.said.clear();
     g.command = git_start(g.c.repository, arguments);
     if (!g.command) work_ends("git non parte");
 }
@@ -191,11 +179,11 @@ void work_goes_on(Repo* r) {
     Scratch scratch;
     Str* lines = nullptr;
     const u32 count = os::command_lines(g.command, scratch.arena, &lines);
-    for (u32 i = 0; i < count; ++i) hear(lines[i]);
+    for (u32 i = 0; i < count; ++i) g.said.add(lines[i]);
     i32 code = 0;
     if (!os::command_ended(g.command, &code)) return;
     if (code) {
-        const Str why = commit_problem(Str(g.said, g.said_length));
+        const Str why = commit_problem(g.said.all());
         char text[400];
         format(text, sizeof(text), "%s", why.len ? why : Str("git non ha fatto il commit"));
         return work_ends(text);
@@ -348,17 +336,18 @@ void commit_go(const Model& m, const Repo& r) {
     app::request_frame();
 }
 
-void commit_close() {
-    if (g.c.work == CommitWork::Listing) job_wait(g.job);
-    if (g.command) { // to stop it half way would leave the repository locked
-        const f64 until = os::time_seconds() + 10;
-        Scratch scratch;
-        Str* lines = nullptr;
-        while (!os::command_ended(g.command) && os::time_seconds() < until) {
-            os::command_lines(g.command, scratch.arena, &lines);
-            os::sleep_ms(10);
-        }
+void commit_close(Model* m) {
+    // What was asked is done to its end: to stop git half way would leave the repository locked, and the commit would be missing without a word.
+    Repo* r = nullptr;
+    for (u32 i = 0; i < m->count; ++i)
+        if (str_eq(m->repos[i].folder, g.c.repository)) r = &m->repos[i];
+    const auto goes = [] { return g.c.work != CommitWork::None && g.c.work != CommitWork::Looking; };
+    if (g.c.work == CommitWork::Saving && r && r->sheets) sheets_save_now(r->sheets);
+    for (const f64 until = os::time_seconds() + 10; goes() && os::time_seconds() < until;) {
+        work_goes_on(r);
+        if (goes()) os::sleep_ms(10);
     }
+    if (g.c.work == CommitWork::Listing) job_wait(g.job);
     if (g.c.work != CommitWork::None && g.c.work != CommitWork::Saving) work_ends(nullptr);
     Arena* const arenas[] = {&g.files_arena, &g.ticks_arena, &g.work_arena};
     for (Arena* arena : arenas)

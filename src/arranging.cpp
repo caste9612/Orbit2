@@ -92,7 +92,7 @@ void arrange_button(Model* m, Repo* r, u32 count, const Arrangement& now) {
     ui::access_describe(AccessRole::Button, "Layout delle chat");
     drawing(now, s.hovered || open ? t.text : t.text_muted, 16, 12);
     ui::end();
-    if (s.clicked || (f.keys && ui::key_struck(Key::Enter))) open ? ui::close_popup() : ui::open_popup(list);
+    if (s.clicked || f.activated) open ? ui::close_popup() : ui::open_popup(list);
     if (!ui::begin_popup(list, ui::last_rect(id), 220)) return;
     const u32 is = wanted_now(*r, count);
     u32 to = is;

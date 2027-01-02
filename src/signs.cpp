@@ -298,7 +298,7 @@ bool tick(Str label, bool* value, bool words) {
     ui::end();
     if (words) ui::text(label);
     ui::end();
-    const bool turned = s.clicked || (f.keys && (ui::key_struck(Key::Space) || ui::key_struck(Key::Enter)));
+    const bool turned = s.clicked || f.activated;
     if (turned) *value = !*value;
     return turned;
 }
@@ -321,7 +321,7 @@ bool icon_tick(ui::Icon icon, Str name, bool on) {
     ui::icon(icon, on ? t.text : gfx::mix(t.text_muted, t.text, hot));
     ui::end();
     if (s.hovered) ui::set_cursor(Cursor::Hand);
-    return s.clicked || (f.keys && (ui::key_struck(Key::Enter) || ui::key_struck(Key::Space)));
+    return s.clicked || f.activated;
 }
 bool page_tab(Str label, bool chosen, ui::Color color) {
     const ui::Theme& t = ui::theme();
@@ -348,7 +348,7 @@ bool page_tab(Str label, bool chosen, ui::Color color) {
         ui::box(line, 0, "chosen");
     }
     ui::end();
-    return s.clicked || (f.keys && ui::key_struck(Key::Enter));
+    return s.clicked || f.activated;
 }
 
 void line_counts(u32 added, u32 removed) {

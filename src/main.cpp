@@ -374,6 +374,7 @@ void moving_name() {
 void add_folder(Str folder) {
     const i32 at = repo_open(&g.model, folder);
     if (at >= 0) go_to_repo(static_cast<u32>(at));
+    else if (g.model.repo_held) ui::toast("Che cosa c'era aperto l\xC3\xAC non si legge adesso: riprova", ui::TagKind::Warn);
     else ui::toast(g.model.count == k_most_repos ? "Sono gi\xC3\xA0 aperti sedici repository" : "La cartella non si apre", ui::TagKind::Warn);
 }
 
@@ -899,7 +900,7 @@ void repo_tab(u32 index, f32 room, bool in_words) {
         ui::end_menu();
     }
     ui::pop_id();
-    if (s.clicked || (f.keys && ui::key_struck(Key::Enter))) go_to_repo(index);
+    if (s.clicked || f.activated) go_to_repo(index);
     ui::divider();
 }
 
@@ -927,7 +928,7 @@ void all_tab(bool in_words) {
     if (in_words) ui::text("Tutte le chat", name);
     ui::end();
     ui::divider();
-    if (s.clicked || (f.keys && ui::key_struck(Key::Enter))) turn_all();
+    if (s.clicked || f.activated) turn_all();
 }
 
 AtWork at_work();
@@ -1196,7 +1197,7 @@ f32 chat_tabs(Repo* r, f32 width, bool alone) {
         chat_menu(r, i, true);
         ui::pop_id();
         if (s.clicked && !g.far && clicked_twice(id)) rename(r->chats[i], true);
-        else if (s.clicked || (f.keys && ui::key_struck(Key::Enter))) go_to_chat(r, i);
+        else if (s.clicked || f.activated) go_to_chat(r, i);
     }
     return left;
 }
@@ -2521,7 +2522,7 @@ void shutdown(void*) {
     find_close();
     inside_close();
     disk_close();
-    commit_close();
+    commit_close(&g.model);
     hands_close();
     past_page_close();
     wrote_close();

@@ -2,6 +2,7 @@
 
 #include "claude_files.h"
 #include "clock.h"
+#include "patient.h"
 
 #include "celere/core/text.h"
 
@@ -17,6 +18,8 @@ struct RunWork {
     bool read_again = false, find_again = false;
     RunList read, found, write;
     bool has_file = false, written = false, told = false;
+    bool held = false; // it is there, and cannot be read now
+    f64 again_at = 0;
     bool invented = false; // there is nothing on the disk to be looked at
 };
 
@@ -26,7 +29,9 @@ void read_job(void* user) {
     RunWork* w = static_cast<RunWork*>(user);
     Scratch scratch;
     Str text;
-    w->has_file = os::path_kind(w->path) == os::PathKind::File && os::file_read(w->path, scratch.arena, &text);
+    const Read read = read_patiently(w->path, scratch.arena, &text);
+    w->has_file = read == Read::Done;
+    w->held = read == Read::Held;
     if (w->has_file) runs_read(text, &w->read);
 }
 
@@ -39,13 +44,10 @@ void write_job(void* user) {
     RunWork* w = static_cast<RunWork*>(user);
     Scratch scratch;
     Str before;
-    if (os::path_kind(w->path) == os::PathKind::File && !os::file_read(w->path, scratch.arena, &before)) { // it is there and it cannot be read: it is not covered
-        w->written = false;
-        return;
-    }
+    w->written = false;
+    if (read_patiently(w->path, scratch.arena, &before) == Read::Held) return; // it is not covered
     RunList* const was = push_new<RunList>(scratch.arena);
     if (before.len) runs_read(before, was);
-    w->written = false;
     if (was->broken) return; // what is in it is of the user, and it would go
     const Str text = runs_write(w->write, before, scratch.arena);
     os::dir_create(push_strf(scratch.arena, "%s", path_folder(w->path)).ptr);
@@ -103,9 +105,17 @@ void runs_update(Runs* r, const FilesTold* told) {
     }
     if (w->reads && job_done(w->reading)) {
         w->reads = false;
-        if (!w->has_file) r->list.count = 0, r->list.there = r->list.broken = false;
+        r->list.held = w->held;
+        if (w->held) { // (one that is changed now would lose what is in there)
+            r->list.broken = true;
+            w->again_at = ui::now() + 0.5;
+        } else if (!w->has_file) r->list.count = 0, r->list.there = r->list.broken = false;
         else if (w->read.broken) r->list.broken = true; // what there was stays: better than nothing
         else r->list = w->read;
+    }
+    if (w->again_at > 0) {
+        if (const f64 wait = w->again_at - ui::now(); wait > 0) ui::request_frame_in(static_cast<f32>(wait) + 0.01f);
+        else w->read_again = true, w->again_at = 0;
     }
     if (w->read_again && !w->reads && !w->writes) {
         w->read_again = false;

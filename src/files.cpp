@@ -89,6 +89,8 @@ struct Files {
     f64 git_started = 0, git_due = 0;
     u32 answered = 0;
     JobHandle counting;
+    u32 failed = 0, names_failed = 0; // how many times in a row
+    f64 names_due = 0;
 
     // the days
     bool days_wanted = false; // by the page, in the last frame
@@ -294,7 +296,21 @@ void count_new_lines(void* user) {
     git_news_total(&f->next);
 }
 
+// It has not answered: another git may be writing its files at this moment. It is asked again a few times, and what was known stays until then.
+// One that never answers, and a folder that is in no repository, are as they seem.
+bool git_again(Files* f) {
+    if (f->failed >= k_git_tries || !(f->in_git || git_is_around(f->repository))) return false;
+    f->git_due = ui::now() + git_wait_after(&f->failed);
+    f->step = Step::None;
+    f->where_known = false;
+    f->git_old = true;
+    f->next = GitNews{};
+    app::request_frame();
+    return true;
+}
+
 void git_finished(Files* f, bool in_git) {
+    if (in_git) f->failed = 0;
     f->in_git = in_git;
     f->asked_once = true;
     ++f->answered;
@@ -349,10 +365,11 @@ void update_git(Files* f) {
     if (!os::command_ended(f->command, &code)) return;
     os::command_close(f->command);
     f->command = nullptr;
-    if (code != 0 && f->step != Step::Lines) { // (with no commit yet there is nothing to count from)
-        git_finished(f, false);
+    if (code != 0 && f->step != Step::Lines) {
+        if (!git_again(f)) git_finished(f, false);
         return;
     }
+    if (code != 0 && f->next.last[0] && f->next.last[0] != '(' && git_again(f)) return; // (with no commit yet there is nothing to count from)
     if (f->step == Step::Where) {
         f->where_known = true;
         f->step = Step::Status;
@@ -411,6 +428,7 @@ void update_turns(Files* f) {
 void update_names(Files* f) {
     if (f->invented || (!f->words[0] && !f->naming && (!f->names_wanted || f->names))) return;
     if (!f->naming && f->names_old) {
+        if (const f64 wait = f->names_due - ui::now(); wait > 0) return ui::request_frame_in(static_cast<f32>(wait) + 0.01f);
         f->names_old = false;
         if (!f->names_arena.base) f->names_arena = arena_create(CELERE_MB(256));
         arena_reset(&f->names_arena);
@@ -432,9 +450,13 @@ void update_names(Files* f) {
     }
     for (u32 i = 0; i < count; ++i) f->names[f->name_count++] = push_str_copy(&f->names_arena, lines[i]);
     if (count) f->rows_old = true;
-    if (os::command_ended(f->naming)) {
+    if (i32 code = 0; os::command_ended(f->naming, &code)) {
         os::command_close(f->naming);
         f->naming = nullptr;
+        if (code && f->in_git && f->names_failed < k_git_tries) {
+            f->names_due = ui::now() + git_wait_after(&f->names_failed);
+            f->names_old = true;
+        } else if (!code) f->names_failed = 0;
         for (auto& t : f->twins) t.key = 0;
         if (f->names_old) app::request_frame();
     }

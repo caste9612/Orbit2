@@ -3,6 +3,7 @@
 #include "celere/core/json.h"
 #include "celere/core/text.h"
 #include "open_ones.h"
+#include "patient.h"
 
 namespace orbit {
 namespace {
@@ -20,6 +21,7 @@ struct Taking {
     OpenOne open[k_most_open];
     u32 open_count = 0;
     bool left[k_most_first_repos] = {}; // the user does not want it
+    bool unread = false; // not all of it could be read
 };
 Taking g;
 
@@ -31,14 +33,21 @@ bool talked(const FirstRepo& r, const SavedChat& chat) {
     return os::path_kind(path) == os::PathKind::File;
 }
 
+bool reads(const char* path, Arena* arena, Str* text) {
+    const Read read = read_patiently(path, arena, text);
+    g.unread = g.unread || read == Read::Held;
+    return read == Read::Done;
+}
+
 bool scratchpad_of(const char* repository, Arena* arena, Str* text) {
     char path[700];
     format(path, sizeof(path), "%s/%s", repository, k_scratchpad);
-    return os::path_kind(path) == os::PathKind::File && os::file_read(path, arena, text);
+    return read_patiently(path, arena, text) == Read::Done;
 }
 
 void read_all(void*) {
     Scratch scratch;
+    g.unread = false;
     char path[1000], name[32];
     FirstWindow* const windows = push_array<FirstWindow>(scratch.arena, k_most_windows);
     u32 count = 0;
@@ -53,20 +62,20 @@ void read_all(void*) {
     for (u32 i = 0; i < list.count; ++i) { // those that are open now
         if (list.entries[i].is_dir || !str_ends(list.entries[i].name, ".json")) continue;
         format(path, sizeof(path), "%s/windows/%s", g.folder, list.entries[i].name);
-        if (Str text; os::file_read(path, scratch.arena, &text)) add(text);
+        if (Str text; reads(path, scratch.arena, &text)) add(text);
     }
     format(path, sizeof(path), "%s/windows-restore.json", g.folder); // those it would open again. (Of one window that is closed they are the same)
-    if (Str text, one; !count && os::file_read(path, scratch.arena, &text))
+    if (Str text, one; !count && reads(path, scratch.arena, &text))
         while (json_next(&text, &one)) add(one);
 
     FirstOrbit* const all = new (&g.all) FirstOrbit();
     for (u32 i = 0; i < count; ++i) {
         first_file(windows[i].key, windows[i].folder, name);
         format(path, sizeof(path), "%s/sessions/%s", g.folder, name);
-        if (Str text; os::file_read(path, scratch.arena, &text)) first_repos(text, all);
+        if (Str text; reads(path, scratch.arena, &text)) first_repos(text, all);
         first_file(windows[i].key, "#terminals", name);
         format(path, sizeof(path), "%s/sessions/%s", g.folder, name);
-        if (Str text; os::file_read(path, scratch.arena, &text)) first_terminals(text, all);
+        if (Str text; reads(path, scratch.arena, &text)) first_terminals(text, all);
     }
     u32 kept = 0;
     for (u32 r = 0; r < all->count; ++r) {
@@ -80,7 +89,7 @@ void read_all(void*) {
         Str theirs, ours;
         if (scratchpad_of(repo.folder, texts.arena, &theirs)) {
             sheets_notes_path(g.notes_in, repo.folder, path);
-            if (!path[0] || os::path_kind(path) != os::PathKind::File || !os::file_read(path, texts.arena, &ours)) ours = {};
+            if (path[0]) read_patiently(path, texts.arena, &ours);
             repo.notes = first_notes(ours, theirs, texts.arena).len != 0;
         }
         if (kept != r) all->repos[kept] = repo;
@@ -184,7 +193,8 @@ i32 take(Model* m) {
         Scratch scratch;
         if (Str text; from.notes && (!scratchpad_of(from.folder, scratch.arena, &text) || !sheets_take_notes(repo_sheets(m, &m->repos[at]), text))) notes_left = true;
     }
-    if (no_room) ui::toast("Non c'\xC3\xA8 posto per tutto: il resto \xC3\xA8 ancora in Orbit 1", ui::TagKind::Warn);
+    if (no_room && m->repo_held) ui::toast("Qualcosa non si legge adesso: il resto \xC3\xA8 ancora in Orbit 1", ui::TagKind::Warn);
+    else if (no_room) ui::toast("Non c'\xC3\xA8 posto per tutto: il resto \xC3\xA8 ancora in Orbit 1", ui::TagKind::Warn);
     else if (notes_left) ui::toast("Uno Scratchpad non si legge: \xC3\xA8 ancora in Orbit 1", ui::TagKind::Warn);
     else if (chats) {
         char words[120];
@@ -268,7 +278,8 @@ i32 from_orbit_dialog(Model* m, f32 height) {
     ui::begin(foot, 0, "foot");
     ui::TextStyle small = ui::status_style();
     small.ellipsis = true;
-    if (open == 1) ui::text("Una \xC3\xA8 aperta l\xC3\xAC: riprende qui quando la chiudi", small);
+    if (g.ready && g.unread) ui::text("Qualcosa di Orbit 1 non si legge adesso: chiudi e riprova", small);
+    else if (open == 1) ui::text("Una \xC3\xA8 aperta l\xC3\xAC: riprende qui quando la chiudi", small);
     else if (open) ui::textf(small, "%u sono aperte l\xC3\xAC: riprendono qui quando le chiudi", open);
     else if (shown) ui::text("In Orbit 1 non cambia niente", small);
     ui::spacer();

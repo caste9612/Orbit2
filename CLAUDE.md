@@ -131,6 +131,8 @@ $s = 0; [void](Add-Type -PassThru -Name Q -Namespace T -MemberDefinition '[DllIm
   credenziali non si aprono mai.
 - **Un file dell'utente non si copre mai senza che lo dica:** ciò che si salva da sé passa per `document_save(d, true)`, e ciò che non
   si può salvare va da parte (`settle` in `sheets.cpp`). `e2e.ps1` lo prova (`-Round writes`).
+- **«Non si è letto» non è «non c'è»:** un file passa per `read_patiently` (`src/patient.h`), che dice se non c'è o se qualcuno lo tiene; tenuto, non si comincia da capo e
+  non ci si scrive sopra. Un git che esce con un errore si richiede (`k_git_tries`), e intanto resta ciò che si sapeva. Lo provano `-Round held` e `-Round falters`.
 - **Nel git dell'utente si scrive solo quando preme qualcosa**, e solo quello: un commit dei soli file spuntati (`git commit --only`; ciò che era
   già nell'indice resta com'era), o un gesto di `git_hands.cpp`. Un gesto nuovo passa di lì: guarda che il repository sia dove lo si è visto, e se non riesce
   rimette com'era. Mai `push --force`, `reset --hard`, `branch -D`, `checkout` sopra un file: niente che butti via ciò che non è altrove.
@@ -181,7 +183,9 @@ src/disk.*             lo stesso, sul disco: non copre mai niente (si prova senz
 src/inside.*           la ricerca dentro i file: git grep, e ciò che risponde (si prova senza finestra)
 src/found.*            ciò che ha trovato, nel pannello dell'explorer
 src/find.*             la ricerca nel file aperto e nello Scratchpad
-src/git_start.*        git, avviato in una cartella
+src/git_start.*        git, avviato in una cartella; quante volte si richiede a uno che non ha risposto
+src/patient.h          leggere un file che c'è e per un momento non si apre; metterlo da parte
+src/said.h             ciò che dice un programma mentre lavora: ne resta la fine
 src/git_news.*         ciò che dice git, letto (solo testo)
 src/days.*             che cosa è cambiato, giorno per giorno: la storia di git, letta (solo testo)
 src/git_log.*          i commit, chiesti a git quando l'ultimo è un altro
@@ -243,9 +247,9 @@ e «front» resta scritta dopo tutti i repository: è da lì che si capisce se i
 
    ```powershell
    ./celere.ps1 publish -Notes build\novita.md -Unsigned              # l'installer, provato, e il testo da firmare
-   git tag v0.41.0; git push origin v0.41.0
-   gh release create v0.41.0 --draft --verify-tag --title "Orbit 2 0.41.0" --notes-file build\novita.md build\package\orbit2-0.41.0-setup.exe build\package\orbit2.update.unsigned
-   gh workflow run release.yml -f version=0.41.0
+   git tag v0.42.0; git push origin v0.42.0
+   gh release create v0.42.0 --draft --verify-tag --title "Orbit 2 0.42.0" --notes-file build\novita.md build\package\orbit2-0.42.0-setup.exe build\package\orbit2.update.unsigned
+   gh workflow run release.yml -f version=0.42.0
    ```
 
    Il primo passo controlla i file e scrive che cosa ha visto; poi **si ferma finché l'utente non approva**, su GitHub: solo allora firma e pubblica. Approva solo lui.

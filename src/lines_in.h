@@ -13,6 +13,10 @@ using namespace celere;
 template <typename Take> void lines_in(const char* path, u64* at, u64 most_first, Take take, const std::atomic<bool>* stop = nullptr) {
     constexpr u64 k_piece = CELERE_MB(32);
     os::FileIn file = os::file_in_open(path);
+    for (u32 i = 0; i < 5 && !file.handle && os::path_kind(path) == os::PathKind::File; ++i) { // somebody holds it for a moment
+        os::sleep_ms(40);
+        file = os::file_in_open(path);
+    }
     if (!file.handle) return;
     if (file.size < *at) *at = 0; // another file by the same name
     bool whole_line = true;

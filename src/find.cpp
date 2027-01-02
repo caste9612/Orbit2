@@ -110,7 +110,7 @@ void case_switch() {
     letters.color = g.finder.match_case ? t.text : t.text_muted;
     ui::text("Aa", letters);
     ui::end();
-    if (!s.clicked && !(f.keys && ui::key_struck(Key::Enter))) return;
+    if (!s.clicked && !f.activated) return;
     g.finder.match_case = !g.finder.match_case;
     app::request_frame();
 }

@@ -18,6 +18,8 @@ struct GitLog {
     bool ends = false, whole = false;
     Arena arena, next_arena;
     History next;
+    u32 failed = 0; // how many times in a row
+    f64 due = 0;
 };
 
 // Every frame. `arguments`: those of k_history, or of k_history_since. `last`: the commit one is at now. True: the history is another.

@@ -86,7 +86,7 @@ void sheet_tab(Repo* r, u32 which, f32 room, bool in_words) {
     ui::end();
     ui::pop_id();
     ui::divider();
-    if (signal.pressed || signal.clicked || (focus.keys && ui::key_struck(Key::Enter))) {
+    if (signal.pressed || signal.clicked || focus.activated) {
         if (chosen && signal.pressed) sheet->passing = false; // pressed again: it is to stay
         sheet_show(s, which);
         s->take_focus = true;
@@ -117,7 +117,7 @@ bool back_to_history() {
     ui::end();
     ui::tooltip(with_keys("Torna alla History", k_close));
     ui::divider();
-    return s.clicked || (f.keys && ui::key_struck(Key::Enter));
+    return s.clicked || f.activated;
 }
 
 // The file here and the one on the disk have gone different ways, or it cannot be written: the user chooses.
@@ -316,7 +316,7 @@ bool send_button(const Repo& r, const Sheet& notes, Str to, bool something) {
     ui::access_describe(AccessRole::Button, "Manda alla chat", to, can ? 0 : Access_Disabled);
     ui::end();
     if (can) ui::tooltip("Lo scrive nella chat. L'Invio lo dai tu");
-    return can && (s.clicked || (f.keys && ui::key_struck(Key::Enter)));
+    return can && (s.clicked || f.activated);
 }
 
 } // namespace

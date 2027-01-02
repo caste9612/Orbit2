@@ -79,7 +79,7 @@ bool tile(Str name, const Palette& p, bool chosen) {
     words.ellipsis = true;
     ui::text(name, words);
     ui::end();
-    return s.clicked || (f.keys && (ui::key_struck(Key::Enter) || ui::key_struck(Key::Space)));
+    return s.clicked || f.activated;
 }
 
 // ---- the one to click ----
@@ -97,7 +97,7 @@ void begin_part(LookPart part, ui::Style style, const Palette& p) {
     if (f.visible) style.ring = ui::Ring::Inside;
     ui::begin(style, id, "theme_part");
     ui::access_describe(AccessRole::RadioButton, k_part_names[static_cast<u32>(part)], {}, static_cast<u16>(chosen ? Access_Selected : 0));
-    if (s.clicked || (f.keys && (ui::key_struck(Key::Enter) || ui::key_struck(Key::Space)))) {
+    if (s.clicked || f.activated) {
         g.part = part;
         g.hex_of = ~0u;
         app::request_frame();

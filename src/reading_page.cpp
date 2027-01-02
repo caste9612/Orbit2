@@ -375,7 +375,7 @@ bool closed_row(const TurnRow& turn, f32 side) {
     ui::text(ui::frame_str(time), ui::status_style());
     ui::end();
     ui::end();
-    return s.clicked || (f.keys && ui::key_struck(Key::Enter));
+    return s.clicked || f.activated;
 }
 
 // As it was written, line by line. Of several empty lines one is left; `capacity` cuts it, not inside a letter.
@@ -508,7 +508,7 @@ bool round_button(ui::Icon icon, Str name, bool enabled, bool lit, ui::Color col
     ui::end_disabled();
     if (tip.len) ui::tooltip(tip);
     if (s.hovered) ui::set_cursor(ui::Cursor::Hand);
-    return s.clicked || (f.keys && (ui::key_struck(Key::Space) || ui::key_struck(Key::Enter)));
+    return s.clicked || f.activated;
 }
 
 void field_row(Reading* r, const Chat& chat, ui::Color color, Str question, f32 height, f32 side, bool take_focus, ReadingSignal* out) {
@@ -579,7 +579,7 @@ void field_row(Reading* r, const Chat& chat, ui::Color color, Str question, f32 
         const u64 field = ui::make_id(k_field), waits = ui::make_id("answers"), now = ui::focus();
         if (take_focus || now == field || now == waits)
             if (const u64 to = can ? field : waits; now != to) ui::set_focus(to);
-        if (!can && ui::focusable(waits).keys && ui::key_struck(Key::Enter)) out->terminal = true;
+        if (!can && ui::focusable(waits).activated) out->terminal = true;
         const bool grown = can && r->draft_grown;
         if (grown) {
             const u32 end = static_cast<u32>(std::strlen(r->draft));

@@ -190,7 +190,7 @@ void one_chat(const Repo& r, const Chat& chat, Group group, f32 width, bool* go,
     ui::end();
     if (line.len) ui::tooltip(line);
     ui::separator();
-    *go = *go || (s.clicked && !*go_on) || (f.keys && ui::key_struck(Key::Enter));
+    *go = *go || (s.clicked && !*go_on) || f.activated;
 }
 
 } // namespace

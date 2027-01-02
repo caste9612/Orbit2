@@ -112,6 +112,9 @@ struct Model {
     char notes_in[700] = "";     // the folder of the notes; empty: nowhere
     char kept_in[700] = "";      // that of the session, with its slash: there are also closed/, the repositories that were taken away, and copies/
     bool held = false;           // it has fallen twice in a row: no chat starts, and no file opens, before the user says so
+    bool unread_there = false;   // the session of the last time could not be read and is still at its place: before another is written it is put aside
+    bool repo_held = false;      // repo_open has not opened one, since what was open in it cannot be read now
+    f64 save_after = 0;          // the last time it was not written
     bool unread = false;         // the session of the last time could not be read, and what is here is of a copy...
     i32 copy_of = 0;             // ...of this day (20261227); 0: there was none
     f32 explorer = 258;          // logical pixels

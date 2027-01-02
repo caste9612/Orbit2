@@ -64,6 +64,24 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | 12 | **Una chat fermata a metà** (0.39.0): se Orbit o il PC si chiudono mentre lavora, alla riapertura lo dice, e «Resume» la fa andare avanti | ◐ fatto, da provare con l'utente |
 | 13 | **Un terminal si riapre dov'era** (0.40.0): nella cartella in cui la shell si trovava; un file scritto lì si apre con un clic anche da una sottocartella | ◐ fatto, da provare con l'utente |
 | 14 | **Il passaggio da Orbit 1** (0.41.0): portare qui repository, chat e Scratchpad («Da Orbit 1 a qui»); la stessa chat non gira in due programmi; ciò che si manda a una chat occupata parte | ◐ fatto, provato su dati finti e, in sola lettura, su quelli veri; da provare con l'utente |
+| 15 | **Un file tenuto da un altro programma, e git che una volta non risponde** (0.42.0): non si prendono più per «non c'è»; chiudendo Orbit, un Commit o un Pull cominciato arriva in fondo | ✔ fatto: due giri di prove (`held`, `falters`) |
+
+### Da provare con le mani
+
+Ciò che le prove non possono vedere, dal più importante. Un «va bene» su una riga chiude il suo ◐.
+
+| | Che cosa fare | Che cosa deve succedere |
+|---|---|---|
+| 1 | Mentre una chat lavora, chiudi Orbit e riaprilo; poi «Resume» | Dice «Fermata a metà», e riprende da dov'era (voce 12: mai provato con un Claude vero) |
+| 2 | «Porta da Orbit 1…», nel menu «Altro», con un repository solo | La chat c'è, con il suo nome, e riprende quando la guardi; in Orbit 1 non cambia niente (voce 14) |
+| 3 | Un giorno di lavoro con due o tre chat in vista | Chi lavora, chi ti aspetta e chi ha finito si capisce senza leggere; «ti aspetta» non è mai falso (voci 6, 8c, 11) |
+| 4 | Una chat letta invece del suo terminal, scrivendo nella sua casella | Ciò che mandi si vede subito; la casella, le tappe e il cursore ti piacciono (voce 10) |
+| 5 | In un repository di prova: spunta due file, Commit, Push | Solo quei due; la storia e la mappa dei branch si leggono (voce 7) |
+| 6 | Stacca una chat, portala sull'altro monitor, poi lasciala sulla barra con i nomi | Torna al suo posto (voci 8f e 10: mai provato con un mouse vero né su due monitor) |
+| 7 | In un terminal: un comando lungo, uno che va male, `cd` in una sottocartella; poi chiudi e riapri | La fascia, il codice e la durata; il terminal riapre in quella cartella (voci 5b, 11, 13) |
+| 8 | Il tasto play con un comando tuo | Parte, si ferma, e dice se è andato male (voce 8a) |
+| 9 | Un tema, un cursore, un tasto cambiato, nelle Settings | Restano dopo aver riaperto (voci 5d, 8d, 8e, 10) |
+| 10 | Alla prossima Release: l'aggiornamento premendo la versione nuova in alto | Si installa da solo e riapre com'era (voce 8b) |
 
 **Scartato, sulla tavola 52:** tenere accese le chat a finestra chiusa. Chiudendo Orbit si fermano, e riaprendo si riprendono, come oggi. **Un programma
 separato** che sia solo un terminal, in un repository suo come Stilo, nasce dopo la voce 11; il motore resta in Celere.
@@ -366,9 +384,11 @@ e le loro chat; dalla 0.27.0 tutto ciò che segue.
 | **Un `claude` avviato a mano in un terminale** | Finché gira è una chat come le altre: nome, domanda, file, «ti aspetta». La volta dopo riprende, nella cartella in cui era. Quando finisce, torna il terminale |
 | **Una conversazione che non c'è più** | La chat lo dice e tiene nome e posto: «Ricomincia» ne apre una nuova lì, «Riprova» guarda ancora. Prima se ne apriva una vuota senza dirlo. Claude Code cancella da sé quelle più vecchie di 30 giorni (`cleanupPeriodDays`) |
 | **Se ciò che era aperto non si legge** | Torna la copia dell'ultimo giorno buono, e un avviso lo dice. Le copie sono quelle degli ultimi 14 giorni in cui si è usato Orbit; il file che non si legge resta accanto (`session-unread.txt`) |
+| **Se un file è tenuto da un altro programma** (0.42.0) | Un antivirus, una copia: il file c'è e per un momento non si apre. Si riprova per un quinto di secondo, e non si prende mai per «non c'è»: la sessione non letta va da parte prima di scriverne un'altra, un repository non si apre vuoto («non si legge adesso: riprova»), una bozza si aspetta, `run.json` e lo Shelf si rileggono appena si può |
 | Se cade due volte di fila (0.34.0) | Qualcosa di ciò che era aperto può esserne il motivo: nessuna chat parte e nessun file si apre da sé. In ogni chat «Resume», o «Tutte» per riavere tutto com'era. Dopo un minuto che è aperto il conto ricomincia |
 | **Ciò che si sta scrivendo in un file** (0.27.1) | Se Orbit cade, o viene chiuso a forza, alla riapertura c'è: una bozza accanto allo Scratchpad, un secondo dopo l'ultima lettera. Il file dell'utente non si tocca, e la bozza sparisce quando è salvato |
 | Quando si scrive | A ogni cambiamento, in un passo solo: il file è quello di prima o quello nuovo, mai mezzo. Il punto nei file si scrive con il cambiamento successivo e quando si chiude, non a ogni giro di rotella |
+| Chiudendo mentre git lavora (0.42.0) | Un Commit, un Pull, un Merge cominciati arrivano in fondo, per dieci secondi al massimo; se finiscono in un conflitto il repository torna com'era, come a finestra aperta |
 
 ## Da Orbit 1 a qui
 
@@ -515,12 +535,15 @@ Lo **Shelf** (0.34.0), in fondo ai File: ciò a cui non si lavora.
 | La cartella in cui è una shell, i colori dei repository (0.40.0) | 0.145.0: `term::terminal_folder`; 0.146.0: `ui::group_color` (erano di Orbit 2, li usa anche Terminal) |
 | Quando è partito un processo, per sapere se una chat è davvero aperta altrove (0.41.0) | 0.147.0: `os::ProcessUse::started` |
 | La riga in cima a un file e il ritorno lì, senza rifare qui i conti dell'editor; ciò che va negli appunti arriva anche da un terminal che non si vede (0.41.0) | 0.147.0: `ui::editor_line`, `ui::editor_show_line`; `TerminalDesc::wake` |
+| Invio e Spazio su un controllo fatto qui, come su un pulsante: 19 punti rispondevano solo a Invio (0.42.0) | 0.148.0: `ui::Focus::activated` |
+| Se chiudere un terminal fermerebbe qualcosa, e che cosa (0.42.0) | 0.148.0: `term::terminal_busy`, al posto della regola scritta qui |
 | Durata e codice anche con un prompt che scrive a destra, come quello dell'utente | 0.144.1 |
 | La sessione che non si trovava, se si riapriva Orbit mentre l'altro la salvava | 0.144.0: `os::file_read` aspetta |
 | Le mani a caso anche nelle altre finestre | 0.130.0: la riga `window N` nel file di `--hands` |
 
 ## Limiti di oggi
 
+- Git si richiede quattro volte, in quattro secondi e mezzo; se non risponde mai, il repository sembra senza git finché non cambia un file.
 - Che una frase sia una domanda lo dice il punto interrogativo, se dopo non c'è molto altro: una domanda retorica conta, e una
   fatta senza punto interrogativo no.
 - Sei chat per repository, sedici repository, 48 chat in tutto.

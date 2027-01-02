@@ -185,7 +185,7 @@ Part begin_part(const char* kind, Str says, f32 pad, bool open = false) {
     part.ring = f.visible ? ui::Ring::Inside : ui::Ring::None;
     ui::begin(part, id, kind);
     ui::access_describe(AccessRole::Button, says);
-    return {s.clicked || (f.keys && ui::key_struck(Key::Enter)), id};
+    return {s.clicked || f.activated, id};
 }
 
 f32 name_width(Str name) { return min_of(std::ceil(ui::measure_text(name).width / ui::scale()), k_widest_name); }
@@ -225,7 +225,7 @@ bool tab(const Run& run, u32 at, bool chosen, ui::Color color) {
     ui::end();
     ui::divider();
     ui::pop_id();
-    return s.pressed || s.clicked || (f.keys && ui::key_struck(Key::Enter));
+    return s.pressed || s.clicked || f.activated;
 }
 
 void add_entry(const RunEntry& e) {
@@ -456,7 +456,8 @@ void run_dialog(Repo* r, f32 height) {
     if (runs.list.broken) {
         ui::TextStyle whole;
         whole.wrap = true;
-        ui::text("Il file .orbit/run.json non si legge: c'\xC3\xA8 un errore dentro. Correggilo, e i comandi tornano qui.", whole);
+        if (runs.list.held) ui::text("Il file .orbit/run.json non si legge adesso: appena si pu\xC3\xB2, i comandi tornano qui.", whole);
+        else ui::text("Il file .orbit/run.json non si legge: c'\xC3\xA8 un errore dentro. Correggilo, e i comandi tornano qui.", whole);
         ui::Style foot;
         foot.dir = ui::Dir::Row;
         foot.w = ui::grow();

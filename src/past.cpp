@@ -2,6 +2,7 @@
 
 #include "celere/core/parse.h"
 #include "clock.h"
+#include "git_start.h"
 
 namespace orbit {
 namespace {
@@ -36,6 +37,8 @@ struct Past {
 
     u32 answered = 0;       // when the branches were asked for last
     bool asked = false;
+    u32 failed = 0; // how many times in a row
+    f64 due = 0;
     u64 key = 0, next_key = 0; // of where all the branches are
     Arena branch_arena, next_branch_arena;
     Branch *branches = nullptr, *next_branches = nullptr;
@@ -188,9 +191,15 @@ bool take_words(Words* w) { // true: they are all here, now
         w->cut |= w->length + lines[i].len + 1 >= sizeof(w->text);
         format_append(w->text, &w->length, "%s\n", lines[i]);
     }
-    if (!os::command_ended(w->command)) return false;
+    i32 code = 0;
+    if (!os::command_ended(w->command, &code)) return false;
     os::command_close(w->command);
     w->command = nullptr;
+    if (code) { // what it says is not of the commit
+        w->length = 0;
+        w->text[0] = 0;
+        w->cut = true;
+    }
     while (w->length && w->text[w->length - 1] == '\n') w->text[--w->length] = 0;
     app::request_frame();
     return true;
@@ -252,6 +261,7 @@ void past_update(Past* p, Str last, u32 answered) {
         p->next_branch_count = 0;
         p->key = p->next_key;
         p->known = true;
+        p->failed = 0;
         p->step = PastStep::None;
         ++p->made;
         app::request_frame();
@@ -260,6 +270,7 @@ void past_update(Past* p, Str last, u32 answered) {
     }
     const bool other = !p->asked || p->answered != answered;
     if (other && (p->step == PastStep::None || p->step == PastStep::Sizes)) {
+        if (const f64 wait = p->due - ui::now(); wait > 0) return ui::request_frame_in(static_cast<f32>(wait) + 0.01f);
         if (p->command) os::command_close(p->command); // (what it has said is kept, and the rest asked again)
         p->command = nullptr;
         p->asked = true;
@@ -280,9 +291,18 @@ void past_update(Past* p, Str last, u32 answered) {
         else graph_size_line(&p->graph, lines[i]);
     }
     if (count && p->step == PastStep::Sizes) ++p->counted;
-    if (!os::command_ended(p->command)) return;
+    i32 code = 0;
+    if (!os::command_ended(p->command, &code)) return;
     os::command_close(p->command);
     p->command = nullptr;
+    const bool none_yet = !last.len || last.ptr[0] == '('; // no commit: it says so with an error
+    if (code && !(p->step == PastStep::Server && code == 1) && !none_yet && p->failed < k_git_tries) { // (1: it has no server)
+        p->due = ui::now() + git_wait_after(&p->failed);
+        p->asked = false;
+        p->step = PastStep::None;
+        app::request_frame();
+        return;
+    }
     if (p->step == PastStep::Server) {
         p->server_known = true;
         ask_branches(p);

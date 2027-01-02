@@ -13,7 +13,11 @@ struct OpenOne {
 };
 constexpr u32 k_most_open = 64;
 // Each says it in a file of `folder` (<config>/sessions), which stays there when its process ends badly. It reads them all: from a job.
-u32 open_ones(const char* folder, OpenOne (&out)[k_most_open]);
+// `unsure`: one of them runs, and what it says could not be read: it may be in any of them.
+u32 open_ones(const char* folder, OpenOne (&out)[k_most_open], bool* unsure = nullptr);
+
+struct ClaudeNote;
+bool note_read(const char* file, ClaudeNote* out); // it waits a moment for one that is being written. From a job
 inline const OpenOne* open_one(const OpenOne* ones, u32 count, Str session, u32 but_for = 0) { // (that process does not count)
     for (u32 i = 0; i < count; ++i)
         if (ones[i].process != but_for && str_eq(ones[i].session, session)) return ones + i;

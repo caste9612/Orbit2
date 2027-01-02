@@ -47,6 +47,7 @@ struct Sheet {
     char page_heading[200] = "";
     LinePlace last;          // where one was the last time...
     bool goes_back = false;  // ...and is to be again, once it has been read
+    f64 draft_at = 0;        // what was written in it and not saved cannot be read now: when it is tried again
     os::Command* diff = nullptr;
     u64 diff_of = 0;         // what was asked to git: a file, as it was
     Arena lines_arena;

@@ -246,7 +246,7 @@ void updating_button(const AtWork& w) {
     ui::icon(g.when == UpdateWhen::Unsaid ? ui::Icon::Import : ui::Icon::Clock, t.text, 14);
     ui::text(u.version);
     ui::end();
-    if (s.clicked || (f.keys && ui::key_struck(Key::Enter))) open ? ui::close_popup() : ui::open_popup(card);
+    if (s.clicked || f.activated) open ? ui::close_popup() : ui::open_popup(card);
     if (!ui::begin_popup(card, ui::last_rect(id), 460)) return;
     ui::Style inside;
     inside.w = ui::px(460);

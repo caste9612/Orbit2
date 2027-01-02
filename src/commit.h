@@ -46,7 +46,7 @@ void commit_tick_chat(i32 chat, bool on); // all of its files
 char* commit_message(usize* capacity);    // to be written in: a line
 bool commit_can();
 void commit_go(const Model& m, const Repo& r);
-void commit_close(); // before the program ends: git is not stopped half way
+void commit_close(Model* m); // before the program ends: git is not stopped half way
 
 // Whose the files that are not committed are. At every frame that somebody asks: 0 until it is known, and then another number
 // whenever it may have changed.

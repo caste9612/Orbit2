@@ -5,12 +5,12 @@
 #
 # In debug, where the assertions are: a text given a number it does not use shows only there.
 #
-#     ./tests/e2e.ps1 [-Config release] [-Round again|arranges|commits|cuts|elsewhere|falls|files|first|git|gives|helpers|html|indents|leaves|names|notices|pictures|places|reads|remembers|returns|runs|shelf|shells|sites|tells|terminal|touches|tries|waits|writes]
-param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'colours', 'commits', 'cuts', 'elsewhere', 'falls', 'files', 'first', 'git', 'gives', 'helpers', 'html', 'indents', 'keys', 'leaves', 'names', 'notices', 'pages', 'pictures', 'places', 'reads', 'remembers', 'returns', 'runs', 'shelf', 'shells', 'sites', 'tells', 'terminal', 'touches', 'tries', 'waits', 'writes')][string]$Round = '')
+#     ./tests/e2e.ps1 [-Config release] [-Round again|arranges|commits|cuts|elsewhere|falls|falters|files|first|git|gives|held|helpers|html|indents|leaves|names|notices|pictures|places|reads|remembers|returns|runs|shelf|shells|sites|tells|terminal|touches|tries|waits|writes]
+param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'colours', 'commits', 'cuts', 'elsewhere', 'falls', 'falters', 'files', 'first', 'git', 'gives', 'held', 'helpers', 'html', 'indents', 'keys', 'leaves', 'names', 'notices', 'pages', 'pictures', 'places', 'reads', 'remembers', 'returns', 'runs', 'shelf', 'shells', 'sites', 'tells', 'terminal', 'touches', 'tries', 'waits', 'writes')][string]$Round = '')
 $ErrorActionPreference = 'Stop'
 if (-not $Round) {
     $me = $PSCommandPath
-    $rounds = 'again', 'arranges', 'colours', 'commits', 'cuts', 'elsewhere', 'falls', 'files', 'first', 'git', 'gives', 'helpers', 'html', 'indents', 'keys', 'leaves', 'names', 'notices', 'pages', 'pictures', 'places', 'reads', 'remembers', 'returns', 'runs', 'shelf', 'shells', 'sites', 'tells', 'terminal', 'touches', 'tries', 'waits', 'writes'
+    $rounds = 'again', 'arranges', 'colours', 'commits', 'cuts', 'elsewhere', 'falls', 'falters', 'files', 'first', 'git', 'gives', 'held', 'helpers', 'html', 'indents', 'keys', 'leaves', 'names', 'notices', 'pages', 'pictures', 'places', 'reads', 'remembers', 'returns', 'runs', 'shelf', 'shells', 'sites', 'tells', 'terminal', 'touches', 'tries', 'waits', 'writes'
     $results = $rounds | ForEach-Object -ThrottleLimit 10 -Parallel {
         $said = & (Get-Process -Id $PID).Path -NoProfile -File $using:me -Config $using:Config -Round $_ 2>&1 | Out-String
         [pscustomobject]@{ Round = $_; Said = $said; Code = $LASTEXITCODE }
@@ -753,6 +753,11 @@ if ($Round -eq 'again') {
     Check 'a text is found in the file' ([IO.File]::ReadAllText("$work\Misure\uno.txt") -ceq "uno`n    e buongiorno a te`n")
     if ($failed) { $tree; [IO.File]::ReadAllText("$work\Misure\uno.txt") }
 
+    # What is pressed with the mouse is pressed with Space too, as a button is.
+    Run @('--wait', '1500', '--click', '307,91', '--wait', '200', '--key', 'Ctrl+F', '--type', 'E', '--key', 'Tab', '--key', 'Space', '--wait', '1800') 'a switch and the keyboard' 2.3
+    Check 'Space turns a switch on' ($tree -match 'checkbox "Maiuscole e minuscole" \[[^\]]*\bon\b')
+    if ($failed) { $tree }
+
     # Something else in place of a word. Then to a line by its number, and that line once more.
     [IO.File]::WriteAllText("$work\Misure\uno.txt", "uno e uno`ndue`nuno`n")
     Run @('--wait', '1500', '--click', '307,91', '--wait', '200', '--key', 'Ctrl+H', '--type', 'uno', '--key', 'Tab', '--type', 'tre', '--wait', '900', '--key', 'Enter', '--wait', '500', '--key', 'Escape', '--key', 'Ctrl+G', '--type', '2', '--key', 'Enter', '--key', 'Ctrl+D', '--type', 'Z', '--key', 'Ctrl+S', '--wait', '700') 'something in its place' 3.4
@@ -1081,7 +1086,7 @@ if ($Round -eq 'again') {
     $close = '1184,56'
     $runs = @('--wait', '600', '--key', 'Ctrl+Shift+T', '--wait', '4500') + $unkept + @('--type', 'ping -n 60 127.0.0.1', '--key', 'Enter', '--wait', '2000')
     Run ($runs + @('--click', $close, '--wait', '1500')) 'a shell runs something' 7 -lookFor 'sta girando: si ferma'
-    Check 'closing it asks, and says what would stop' ($tree -match 'Chiudere il terminal\?' -and $tree -match '(?i)ping sta girando: si ferma')
+    Check 'closing it asks, and says what would stop' ($tree -match 'Chiudere il terminal\?' -and $tree -match '(?i)ping -n 60 127\.0\.0\.1 sta girando: si ferma')
     Check 'and it has the name of that' ($tree -match '(?i)tab "ping"')
     "repo $work\Misure`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
     Run ($runs + @('--click', $close, '--wait', '400', '--key', 'Escape', '--wait', '300', '--key', 'Ctrl+C', '--wait', '2500')) 'what it runs is stopped' 9.5 -lookFor 'tab "Terminal"'
@@ -1500,6 +1505,156 @@ if ($Round -eq 'again') {
     Check 'the last good copy is taken, and it is said' ($tree -match 'tab "I turni' -and $tree -match 'non si legge pi')
     Check 'and what could not be read is put aside' ((Get-Item "$work\data\session-unread.txt").Length -eq 300 -and (Kept) -match "(?m)^chat $id ")
     if ($failed) { $tree; Kept }
+} elseif ($Round -eq 'held') {
+    # A file that is there and cannot be read for a moment (an antivirus, a copy of the files) is not one that is not there: what it has is
+    # waited for, and is not written over by what one begins with.
+    . "$PSScriptRoot\hands-on-window.ps1"
+    $kept = "$work\data\session.txt"; $id = "$([guid]::NewGuid())"; $here = "$work\Misure"; $file = "$here\src\misure.cpp"
+    function Hold([string[]]$files) { $script:held = @($files | ForEach-Object { [IO.File]::Open($_, 'Open', 'ReadWrite', 'None') }) }
+    $free = { $held | ForEach-Object { $_.Dispose() } }
+    $talks = "$work\config\projects\" + ($here -replace '[^A-Za-z0-9]', '-')
+    $null = New-Item -ItemType Directory -Force $talks, "$work\config\sessions", "$here\.orbit"
+    [IO.File]::WriteAllText("$talks\$id.jsonl", '{"type":"summary"}' + "`n")
+    $session = "repo $here`nchat $id Le misure`ntalked`nfront 0`n"
+    $takeAway = '--right-click', '215,18', '--wait', '300', '--key', 'T', '--wait', '300', '--key', 'Enter', '--wait', '900'
+
+    # A repository that was taken away.
+    $session | Set-Content -NoNewline $kept
+    Run (@('--wait', '2400') + $takeAway) 'it is taken away'
+    $shut = @(Get-ChildItem "$work\data\closed" -Filter '*.txt')[0].FullName
+    Check 'what was in it is kept' ((Whole $shut) -match "(?m)^chat $id ")
+    Hold $shut
+    Run (@('--wait', '2600') + $takeAway + @($here)) 'it is opened while its file is held' 0.9 1.7 $free 'non si legge adesso'
+    Check 'a repository whose file is held is not opened as a new one' ($tree -match 'non si legge adesso')
+    Check 'and what was in it is still there' ((Whole $shut) -match "(?m)^chat $id ")
+    Run @('--wait', '1600', $here) 'and then it is free'
+    Check 'then it is opened as it was' ((Whole $kept) -match "(?m)^chat $id ")
+    if ($failed) { $tree; Whole $shut; Whole $kept }
+
+    # What was open.
+    Remove-Item "$work\data\copies\*", "$work\config\sessions\*"; $session | Set-Content -NoNewline $kept
+    Hold $kept
+    Run @('--wait', '3200', "$work\Altro") 'what was open is held' 0 1.4 $free
+    Check 'what was open and could not be read is not lost' (@(Get-ChildItem "$work\data" -Filter 'session*.txt' | Where-Object { (Whole $_.FullName) -match "(?m)^chat $id " }).Count -ge 1)
+    Check 'and what is open now is kept' ((Whole $kept) -match '(?m)^repo .*Altro')
+    if ($failed) { Get-ChildItem "$work\data" -Filter 'session*.txt' | ForEach-Object { $_.Name; Whole $_.FullName } }
+
+    # A text that is not saved yet.
+    function Drafts { @(Get-ChildItem "$work\data\notes" -Filter 'unsaved-*.txt') }
+    Remove-Item "$work\data\session*.txt"; "repo $here`nbeside 500 open`nfile src/misure.cpp`nsheet 1`nfront 0`n" | Set-Content -NoNewline $kept
+    Run @('--wait', '1500', '--click', '307,91', '--type', 'Kilo', '--wait', '9000') 'it is ended while one writes' 0 4.5 { $p.Kill() }
+    Check 'what was being written is put aside' ((Drafts).Count -eq 1)
+    Hold (Drafts)[0].FullName
+    Run @('--wait', '3000', '--click', '307,91', '--type', 'Zulu', '--wait', '300', '--click', '60,500', '--wait', '1200') 'it is opened while that is held' 0 1.4 $free
+    Check 'what was written and not saved is still in it' ([IO.File]::ReadAllText($file) -match '\A[^\n]*Kilo' -and [IO.File]::ReadAllText($file) -match '\A[^\n]*Zulu')
+    if ($failed) { [IO.File]::ReadAllText($file) }
+
+    # What the repository says of itself: its commands, its shelf.
+    "repo $here`nfront 0`n" | Set-Content -NoNewline $kept
+    $null = New-Item -ItemType Directory -Force "$here\docs"; [IO.File]::WriteAllText("$here\docs\uso.md", 'x')
+    [IO.File]::WriteAllText("$here\.orbit\run.json", '{ "configurations": [ { "name": "La mia", "command": "echo ciao" } ] }')
+    [IO.File]::WriteAllText("$here\.orbit\shelf.json", '{ "shelved": { "docs": ["Letture"] } }')
+    Hold "$here\.orbit\run.json", "$here\.orbit\shelf.json"
+    Run @('--wait', '3600', '--key', 'Ctrl+F5', '--wait', '1800') 'its commands are held' 4.2 1.8 $free 'La mia'
+    Check 'the commands of the repository are read as soon as they can be' ($tree -match '"La mia')
+    Check 'and so is its shelf' ($tree -notmatch 'listitem "docs"' -and $tree -match 'Shelf, [1-9]')
+    if ($failed) { $tree }
+
+    # Who says to be in a conversation.
+    $note = "$work\config\sessions\$PID.json"; Remove-Item "$work\config\sessions\*"
+    [IO.File]::WriteAllText($note, "{`"pid`":$PID,`"sessionId`":`"$id`",`"startedAt`":$(([DateTimeOffset](Get-Process -Id $PID).StartTime).ToUnixTimeMilliseconds()),`"status`":`"idle`"}")
+    $session | Set-Content -NoNewline $kept
+    Hold $note
+    Run @('--wait', '4200') 'a note is held' 2.6 0.9 $free 'gi. aperta altrove'
+    Check 'another that is in it is known also if its note is held for a moment' ($tree -match 'text "\S gi\S aperta altrove"' -and (Notes).Count -eq 1)
+    if ($failed) { $tree }
+
+    # A disk that is not there today: the repository and the folder of its terminal are on it.
+    "repo $work\Via`nshell`nin $work\Via\dentro`nrepo $work\Altro`nfront 0`n" | Set-Content -NoNewline $kept
+    Run @('--wait', '2200') 'its disk is not there'
+    Check 'a folder that is not there with all its disk is not forgotten' ((Whole $kept) -match '(?m)^in .*\\Via\\dentro')
+    if ($failed) { Whole $kept }
+} elseif ($Round -eq 'falters') {
+    # git that does not answer once, as when another one is writing its files; and a window that is closed while git is at work.
+    . "$PSScriptRoot\hands-on-window.ps1"
+    $here = "$work\Misure"; $other = "$work\Altrui"; $server = "$work\server.git"; $stub = "$work\stub"; $kept = "$work\data\session.txt"
+    $null = New-Item -ItemType Directory -Force $stub
+    [IO.File]::WriteAllText("$work\git.cs", @'
+using System; using System.Diagnostics; using System.IO;
+static class Stub {
+    static int Main(string[] words) { // git.exe of these tests: it fails as many times as its file says, or is slow; else it is the real one
+        string verb = ""; for (int i = 0; i < words.Length; ++i) { if (words[i] == "-c") { ++i; continue; } if (words[i].StartsWith("-")) continue; verb = words[i]; break; }
+        string left = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, verb + ".fails"); int times = 0;
+        if (File.Exists(left) && int.TryParse(File.ReadAllText(left), out times) && times > 0) { File.WriteAllText(left, (times - 1).ToString()); Console.Error.WriteLine("fatal: prova"); return 128; }
+        if (File.Exists(Path.ChangeExtension(left, ".slow"))) System.Threading.Thread.Sleep(900);
+        string line = Environment.CommandLine; int at = line[0] == '"' ? line.IndexOf('"', 1) + 1 : line.IndexOf(' '); if (at < 0) at = line.Length;
+        var start = new ProcessStartInfo(Environment.GetEnvironmentVariable("REAL_GIT"), line.Substring(at).TrimStart()) { UseShellExecute = false };
+        start.EnvironmentVariables["PATH"] = Environment.GetEnvironmentVariable("REAL_PATH");
+        using (var p = Process.Start(start)) { p.WaitForExit(); return p.ExitCode; }
+    }
+}
+'@)
+    powershell.exe -NoProfile -Command "Add-Type -Path '$work\git.cs' -OutputType ConsoleApplication -OutputAssembly '$stub\git.exe'"
+    $env:REAL_GIT = (Get-Command git.exe).Source; $env:REAL_PATH = $env:PATH; $before = $env:PATH
+    function Fails([hashtable]$what) { foreach ($verb in $what.Keys) { [IO.File]::WriteAllText("$stub\$verb.fails", "$($what[$verb])") } }
+    function Left([string]$verb) { [int][IO.File]::ReadAllText("$stub\$verb.fails") }
+    Push-Location $here
+    git config user.name prova; git config user.email prova@example.invalid; git config core.autocrlf false; git config commit.gpgsign false
+    Pop-Location
+    "repo $here`nfront 0`n" | Set-Content -NoNewline $kept
+
+    $env:PATH = "$stub;$before"
+    Fails @{ 'status' = 1 }
+    Run @('--wait', '4200') 'status fails once' 2.6 -lookFor 'file cambiat'
+    Check 'a git that does not answer once is asked again' ($tree -match '[Uu]n\S* file cambiat|1 file cambiat' -and (Left 'status') -eq 0)
+    if ($failed) { $tree }
+    Fails @{ 'log' = 1; 'for-each-ref' = 1 }
+    Run @('--wait', '1200', '--key', 'Ctrl+Shift+G', '--wait', '4200') 'the history fails once' 2.6 -lookFor 'listitem "La prima'
+    Check 'and so is its history' ($tree -match 'listitem "La prima' -and (Left 'log') -eq 0 -and (Left 'for-each-ref') -eq 0)
+    if ($failed) { $tree }
+    Fails @{ 'ls-files' = 1 }
+    Run @('--wait', '1500', '--key', 'Ctrl+Shift+P', '--wait', '400', '--type', 'misure', '--wait', '3000') 'the names fail once' 3 -lookFor 'listitem "misure\.cpp"'
+    Check 'and so are the names of the files' ($tree -match 'listitem "misure\.cpp"' -and (Left 'ls-files') -eq 0)
+    if ($failed) { $tree }
+    Fails @{ 'status' = 1000 }
+    Run @('--wait', '9000') 'it fails for good'
+    Check 'one that fails for good is not asked for ever' ((Left 'status') -ge 990 -and (Left 'status') -lt 1000)
+    if ($failed) { Left 'status' }
+    Fails @{ 'status' = 0 }
+
+    # A commit that was asked for, and the window closed at once: with a file that git does not know yet, it is two steps.
+    [IO.File]::WriteAllText("$stub\add.slow", '')
+    [IO.File]::WriteAllText("$here\nuovo.txt", "uno`n")
+    Run @('--wait', '2500', '--key', 'Ctrl+Shift+K', '--wait', '1200', '--type', 'Chiudo subito', '--key', 'Enter') 'closed at once after a commit'
+    $said = (git -C $here log -1 --format=%s), ((git -C $here status --porcelain) -join '|')
+    Check 'a commit that was asked for is done, also if the window closes at once' ($said[0] -ceq 'Chiudo subito')
+    $env:PATH = $before
+    if ($failed) { $said }
+
+    # A pull that ends in a conflict while the window is closing: it is left as it was. And what git says last is heard, however much it says before.
+    Push-Location $here
+    git add -A; git commit -q -m 'Il resto' 2>$null
+    1..220 | ForEach-Object { [IO.File]::WriteAllText("$here\un_nome_lungo_per_riempire_$_.txt", "a`nb`nc`nd`ne`nf`ng`n") }
+    git add -A; git commit -q -m 'Tanti'
+    git init -q --bare -b main $server; git remote add origin $server; git push -q -u origin main 2>$null
+    git clone -q -c core.autocrlf=false $server $other 2>$null
+    1..220 | ForEach-Object { [IO.File]::WriteAllText("$here\un_nome_lungo_per_riempire_$_.txt", "A`nb`nc`nd`ne`nf`ng`n"); [IO.File]::WriteAllText("$other\un_nome_lungo_per_riempire_$_.txt", "a`nb`nc`nd`ne`nf`nG`n") }
+    [IO.File]::WriteAllText("$here\zeta.txt", "noi`n"); [IO.File]::WriteAllText("$other\zeta.txt", "loro`n")
+    git add -A; git commit -q -m 'Di qua'
+    git -C $other @git add -A; git -C $other @git commit -q -m 'Di la'; git -C $other push -q 2>$null
+    git fetch -q 2>$null
+    [IO.File]::WriteAllText("$work\lento.sh", "#!/bin/sh`nsleep 3`nexec git-upload-pack `"`$@`"`n")
+    git config remote.origin.uploadpack "sh $($work -replace '\\', '/')/lento.sh"
+    $was = git rev-parse HEAD
+    Pop-Location
+    Run @('--wait', '1500', '--key', 'Ctrl+Shift+G', '--wait', '10500') 'a conflict' 6 2.6 { PressOn invoke 'Pull' } 'conflitto'
+    Check 'what git says last is heard, however much it says before' ($tree -match 'un conflitto')
+    Check 'and a pull with a conflict is taken back' (-not (Test-Path "$here\.git\MERGE_HEAD") -and (git -C $here rev-parse HEAD) -ceq $was)
+    if ($failed) { $tree }
+    Run @('--wait', '1500', '--key', 'Ctrl+Shift+G', '--wait', '3000') 'closed in the middle of a pull' 3.4 2.4 { PressOn invoke 'Pull' } 'Pull[^\n]*disabled'
+    Check 'the window is closed while it goes' ($tree -match 'Pull[^\n]*disabled')
+    Check 'a pull that ends in a conflict while the window closes is taken back too' (-not (Test-Path "$here\.git\MERGE_HEAD") -and -not (git -C $here status --porcelain) -and (git -C $here rev-parse HEAD) -ceq $was)
+    if ($failed) { $tree; git -C $here status --porcelain | Select-Object -First 3 }
 } elseif ($Round -eq 'writes') {
     $file = "$work\Misure\src\misure.cpp"
     $chat = [guid]::NewGuid()

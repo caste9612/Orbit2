@@ -4,6 +4,7 @@
 #include "commit.h"
 #include "lines_in.h"
 #include "open_ones.h"
+#include "patient.h"
 #include "reading.h"
 
 #include "celere/core/parse.h"
@@ -45,9 +46,7 @@ bool conversation_exists(const Model& m, const Repo& repo, const Chat& chat) {
 
 void read_note(void* user) {
     Chat* chat = static_cast<Chat*>(user);
-    Scratch scratch;
-    Str text;
-    chat->read_ok = os::file_read(chat->file, scratch.arena, &text) && claude_note_read(text, &chat->read);
+    chat->read_ok = note_read(chat->file, &chat->read);
 }
 
 } // namespace
@@ -316,6 +315,8 @@ struct Saving {
     Str text;
     char path[700];
     char copy[760] = ""; // where what is there now goes first, if that day has none yet; empty: nowhere
+    bool aside = false; // what is there could not be read, and goes aside before
+    bool failed = false;
     JobHandle job;
 };
 Saving g_saving, g_closing; // what is open; a repository that is taken away
@@ -345,9 +346,16 @@ void copy_away(const Saving& s) {
 }
 
 void write_away(void* user) {
-    const Saving* s = static_cast<Saving*>(user);
-    copy_away(*s);
-    os::file_write_atomic(s->path, s->text.ptr, s->text.len);
+    Saving* s = static_cast<Saving*>(user);
+    for (u32 i = 0; i < 5; ++i) { // somebody may be holding it
+        if (i) os::sleep_ms(40);
+        copy_away(*s);
+        if (s->aside && os::path_kind(s->path) == os::PathKind::File && !put_aside(s->path)) continue;
+        s->aside = false;
+        s->failed = !os::file_write_atomic(s->path, s->text.ptr, s->text.len);
+        if (!s->failed) return;
+    }
+    s->failed = true;
 }
 
 void begin_writing(Saving* s, const SavedSession& what) {
@@ -423,12 +431,21 @@ void collect(const Model& m, SavedSession* s, Arena* arena) {
 }
 
 void save(Model* m) {
-    if (!m->changed || !m->saved_in[0] || !job_done(g_saving.job)) return; // (a finished job gives a frame: then it is tried again)
+    if (!m->saved_in[0] || !job_done(g_saving.job)) return; // (a finished job gives a frame: then it is tried again)
+    if (g_saving.failed) { // what is open now would be lost with the window
+        g_saving.failed = false;
+        m->changed = true;
+        m->save_after = ui::now() + 1;
+    }
+    if (!m->changed) return;
+    if (const f64 wait = m->save_after - ui::now(); wait > 0) return ui::request_frame_in(static_cast<f32>(wait) + 0.01f);
     m->changed = false;
     Scratch scratch;
     SavedSession* s = push_new<SavedSession>(scratch.arena);
     collect(*m, s, scratch.arena);
     format(g_saving.path, sizeof(g_saving.path), "%s", m->saved_in);
+    g_saving.aside = g_saving.aside || m->unread_there; // (until it is)
+    m->unread_there = false;
     format(g_saving.copy, sizeof(g_saving.copy), "%scopies/session-%d.txt", m->kept_in, today());
     begin_writing(&g_saving, *s);
 }
@@ -539,13 +556,9 @@ i32 restore_repo(Model* m, Str folder, const SavedRepo& from) {
 // What was open the last time. If it cannot be read, the copy of the last day there is one of: and the file that could not
 // be read is put aside, since it is about to be written over.
 bool read_session(Model* m, Arena* arena, Str* text) {
-    bool read = os::file_read(m->saved_in, arena, text);
-    const bool there = os::path_kind(m->saved_in) == os::PathKind::File;
-    for (u32 i = 0; i < 5 && !read && there; ++i) { // somebody is looking at it, as an antivirus does
-        os::sleep_ms(40);
-        read = os::file_read(m->saved_in, arena, text);
-    }
-    if (read && session_whole(*text)) return true;
+    const Read read = read_patiently(m->saved_in, arena, text);
+    const bool there = read != Read::None;
+    if (read == Read::Done && session_whole(*text)) return true;
     char folder[760], path[1000];
     format(folder, sizeof(folder), "%scopies", m->kept_in);
     const os::DirList list = os::dir_list(folder, arena);
@@ -561,10 +574,7 @@ bool read_session(Model* m, Arena* arena, Str* text) {
         best = its;
     }
     m->unread = there || m->copy_of;
-    if (there) {
-        format(path, sizeof(path), "%ssession-unread.txt", m->kept_in);
-        os::file_rename(m->saved_in, path);
-    }
+    m->unread_there = there && !put_aside(m->saved_in);
     *text = best;
     return m->copy_of != 0;
 }
@@ -681,6 +691,7 @@ struct Others {
     char folder[700] = "";
     OpenOne ones[k_most_open];
     u32 count = 0;
+    bool unsure = false;
 };
 Others g_others;
 
@@ -707,7 +718,10 @@ void others_update(Model* m) {
                     }
                 }
                 if (!(chat.looked_for > 0) || chat.looked_for > o.began) continue; // (asked after that look: of the next one)
-                if (const OpenOne* const one = open_one(o.ones, o.count, chat.session); !one) {
+                const OpenOne* const one = open_one(o.ones, o.count, chat.session);
+                if (!one && o.unsure && ui::now() - chat.looked_for < k_leaving) {
+                    o.again_at = ui::now() + k_again; // it may be in this one
+                } else if (!one) {
                     char line[1000];
                     format(line, sizeof(line), "%s --resume %s", m->claude, chat.session);
                     chat.looked_for = 0;
@@ -733,7 +747,7 @@ void others_update(Model* m) {
     o.asked = false;
     o.job = job_start(
         [](void*) {
-            g_others.count = open_ones(g_others.folder, g_others.ones);
+            g_others.count = open_ones(g_others.folder, g_others.ones, &g_others.unsure);
             app::request_frame();
         },
         nullptr);
@@ -899,8 +913,14 @@ void model_save_now(Model* m) {
         }
     for (const Chat& chat : m->chats)
         if (chat.used && chat.page && chat.page->draft_kept_at > 0) m->changed = true;
-    job_wait(g_saving.job);
-    save(m);
+    for (u32 i = 0; i < 3; ++i) {
+        job_wait(g_saving.job);
+        m->save_after = 0;
+        if (i && !g_saving.failed) break;
+        m->changed = m->changed || g_saving.failed;
+        g_saving.failed = false;
+        save(m);
+    }
     job_wait(g_saving.job);
     job_wait(g_closing.job);
 }
@@ -936,7 +956,12 @@ i32 repo_open(Model* m, Str folder) {
     char closed[1000];
     closed_path(*m, path, closed);
     job_wait(g_closing.job); // (it may have been taken away just now)
-    if (Str text; m->kept_in[0] && os::file_read(closed, scratch.arena, &text) && session_whole(text)) session_read(text, s, scratch.arena);
+    Str text;
+    const Read read = m->kept_in[0] ? read_patiently(closed, scratch.arena, &text) : Read::None;
+    m->repo_held = read == Read::Held || (read == Read::Done && !session_whole(text) && !put_aside(closed));
+    if (m->repo_held) return -1; // opened as a new one, what was in it would be written over when it is taken away again
+    if (read == Read::Done && session_whole(text)) session_read(text, s, scratch.arena);
+    else if (read == Read::Done) ui::toast("Che cosa c'era aperto l\xC3\xAC non si legge pi\xC3\xB9: si riparte da capo", ui::TagKind::Warn);
     const i32 at = s->count ? restore_repo(m, s->repos[0].folder, s->repos[0]) : repo_add(m, path); // (written as it was: the folder of its conversations is called so)
     if (at >= 0) m->changed = true;
     return at;
@@ -988,7 +1013,7 @@ void chat_wake(Model* m, u32 repo, u32 place) {
     if (!chat.elsewhere) chat.problem = nullptr;
     char line[1000] = "";
     if (!chat.claude) { // (below)
-        if (chat.folder[0] && os::path_kind(chat.folder) != os::PathKind::Folder) { // where it was there is nothing any more
+        if (chat.folder[0] && os::path_kind(chat.folder) != os::PathKind::Folder && os::path_kind(r.folder) == os::PathKind::Folder) { // where it was there is nothing any more (and it is not all the disk)
             chat.folder[0] = 0;
             m->changed = true;
         }
@@ -1071,22 +1096,20 @@ void chat_come_back(Model* m, u32 repo, u32 place) {
     app::request_frame();
 }
 
-// A command has just ended: what runs now is what draws the prompt (starship, oh-my-posh), and nobody would miss it.
-static bool draws_its_prompt(term::Terminal* t) {
-    constexpr f64 k_a_prompt = 2; // seconds, with a slow one
-    const term::Screen* const s = term::terminal_lock(t);
-    const u32 count = term::screen_command_count(s);
-    const term::ShellCommand last = count ? term::screen_command(s, count - 1) : term::ShellCommand{};
-    term::terminal_unlock(t);
-    return count && !last.running && last.ended >= 0 && os::time_seconds() - last.ended < k_a_prompt;
-}
-
 bool chat_runs(const Chat& chat, char* name, usize capacity) {
+    constexpr usize k_most_told = 48;
     name[0] = 0;
     if (!chat.terminal || chat.claude || chat.ended) return false;
-    if (term::terminal_process_id(chat.terminal)) return term::terminal_running(chat.terminal, name, capacity) && !draws_its_prompt(chat.terminal);
-    format(name, capacity, "%s", chat.running); // in a picture
-    return name[0] != 0;
+    char what[400];
+    format(what, sizeof(what), "%s", chat.running); // in a picture
+    if (term::terminal_process_id(chat.terminal) ? !term::terminal_busy(chat.terminal, what, sizeof(what)) : !what[0]) return false;
+    // It is for the title of a question: of a command as long as a page, how it begins.
+    const Str whole = str_trim(what);
+    usize n = 0;
+    while (n < whole.len && n < k_most_told && whole.ptr[n] != '\n' && whole.ptr[n] != '\r') ++n;
+    while (n < whole.len && n && (static_cast<u8>(whole.ptr[n]) & 0xC0) == 0x80) --n; // not in the middle of a letter
+    format(name, capacity, n < whole.len ? "%s\xE2\x80\xA6" : "%s", n ? Str(whole.ptr, n) : Str("Un programma")); // (the system does not always say which)
+    return true;
 }
 
 bool chat_resume(Model* m, u32 repo, Str session, Str name, u32* its_repo, u32* its_place) {

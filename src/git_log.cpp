@@ -1,6 +1,7 @@
 #include "git_log.h"
 
 #include "files.h"
+#include "git_start.h"
 
 namespace orbit {
 
@@ -14,6 +15,10 @@ void end_history(void* user) {
 bool git_log_update(GitLog* g, const char* folder, const char* arguments, Str last, bool wanted) {
     bool another = false;
     if (wanted && !g->command && !g->ends && !str_eq(g->last, last)) {
+        if (const f64 wait = g->due - ui::now(); wait > 0) {
+            ui::request_frame_in(static_cast<f32>(wait) + 0.01f);
+            return false;
+        }
         format(g->last, sizeof(g->last), "%s", last);
         if (!g->next_arena.base) g->next_arena = arena_create(CELERE_MB(256));
         arena_reset(&g->next_arena);
@@ -31,9 +36,16 @@ bool git_log_update(GitLog* g, const char* folder, const char* arguments, Str la
             --g->history.count;
             g->known = another = true;
         }
-        if (os::command_ended(g->command)) { // (with no commit yet it says so with an error, and there are none)
+        if (i32 code = 0; os::command_ended(g->command, &code)) {
             os::command_close(g->command);
             g->command = nullptr;
+            if (code && g->last[0] && g->last[0] != '(' && g->failed < k_git_tries) { // (with no commit yet it says so with an error, and there are none)
+                g->due = ui::now() + git_wait_after(&g->failed);
+                g->last[0] = 0;
+                app::request_frame();
+                return another;
+            }
+            if (!code) g->failed = 0;
             g->ends = true;
             g->ending = job_start(end_history, g);
         }

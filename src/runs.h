@@ -26,6 +26,7 @@ struct RunList {
     u32 count = 0;
     bool there = false;  // the file is
     bool broken = false; // it is not JSON: what there was before stays
+    bool held = false;   // ...or somebody holds it at this moment: then it is broken too
 };
 inline bool run_same(const RunEntry& a, const RunEntry& b) { return str_eq(a.command, b.command) && str_eq(a.folder, b.folder); }
 Str run_name_of(Str command); // of one that nobody has given a name: what it does, as much of it as there is room for

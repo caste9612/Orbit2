@@ -2,6 +2,7 @@
 
 #include "disk.h"
 #include "files.h"
+#include "patient.h"
 #include "session.h"
 
 namespace orbit {
@@ -29,6 +30,9 @@ struct Shelving {
     u32 doing_count = 0;
     ShelfRules read;
     bool unwritten = false;
+    bool held = false; // its file is there and cannot be read now
+    u32 held_times = 0;
+    f64 again_at = 0;
 };
 
 namespace {
@@ -43,7 +47,8 @@ void work(void* user) {
     if (!in_repository) format(path, sizeof(path), "%s", s->mine);
     Str text;
     const bool there = path[0] && os::path_kind(path) == os::PathKind::File;
-    const bool is_read = !there || os::file_read(path, &s->next, &text);
+    s->held = there && read_patiently(path, &s->next, &text) == Read::Held;
+    const bool is_read = !s->held;
     shelf_read(text, &s->read, &s->next);
     s->read.broken = s->read.broken || !is_read;
     s->unwritten = false;
@@ -77,7 +82,8 @@ Shelving* shelving_open(const char* repository, const char* kept_in) {
 }
 
 void shelving_close(Shelving* s) {
-    while (s->works || (s->waiting_count && !s->invented)) { // what has just been done is not lost
+    for (u32 i = 0; i < 8 && (s->works || (s->waiting_count && !s->invented)); ++i) { // what has just been done is not lost
+        s->again_at = 0;
         job_wait(s->job);
         s->works = false;
         if (s->waiting_count) shelving_update(s, {});
@@ -100,6 +106,15 @@ void shelving_update(Shelving* s, const FilesTold& told) {
     }
     if (s->works && job_done(s->job)) {
         s->works = false;
+        if (s->held && ++s->held_times < 8) { // what was known stays, what was asked waits
+            for (u32 i = 0; i < s->waiting_count && s->doing_count < k_most_changes; ++i) s->doing[s->doing_count++] = s->waiting[i];
+            for (u32 i = 0; i < s->doing_count; ++i) s->waiting[i] = s->doing[i];
+            s->waiting_count = s->doing_count;
+            s->again_at = ui::now() + 0.5;
+            s->old = true;
+            return ui::request_frame_in(0.51f);
+        }
+        if (!s->held) s->held_times = 0;
         const Arena was = s->now;
         s->now = s->next;
         s->next = was;
@@ -110,6 +125,7 @@ void shelving_update(Shelving* s, const FilesTold& told) {
         if (s->unwritten) ui::toast(s->rules.broken ? "Lo Shelf non si legge: c'\xC3\xA8 un errore nel suo file" : "Lo Shelf non si salva", ui::TagKind::Error);
     }
     if (s->works || (!s->old && !s->waiting_count)) return;
+    if (const f64 wait = s->again_at - ui::now(); wait > 0) return ui::request_frame_in(static_cast<f32>(wait) + 0.01f);
     s->old = false;
     s->works = true;
     s->doing_count = s->waiting_count;
