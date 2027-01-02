@@ -1,6 +1,6 @@
 {
   "nome": "Orbit 2",
-  "adesso": "La 0.40.0 da provare: i terminal si riaprono dov'erano, e una chat fermata a met\u00e0 riprende con \u00abResume\u00bb (0.39.0). Poi le impressioni sulla 0.38.0.",
+  "adesso": "La 0.41.0 da provare: \u00abPorta da Orbit 1\u2026\u00bb, nel menu \u00abAltro\u00bb. Poi i terminal che si riaprono dov'erano (0.40.0), \u00abResume\u00bb (0.39.0) e le impressioni sulla 0.38.0.",
   "versioni": [
     { "numero": "0.1.0", "commit": "9be0712", "cosa": "Repository e chat affiancate", "stato": "approvata" },
     { "numero": "0.2.0", "commit": "ccd473c", "cosa": "L'explorer a colori, il terminale \u00aba filo\u00bb", "stato": "approvata" },
@@ -69,7 +69,8 @@
     { "numero": "0.37.0", "commit": "04899ff", "cosa": "Ogni agente in un terminal dice come sta, non solo Claude", "stato": "da-provare", "schermata": "agenti" },
     { "numero": "0.38.0", "commit": "31bb214", "cosa": "I comandi di un terminal, uno per uno", "stato": "da-provare", "schermata": "comandi" },
     { "numero": "0.39.0", "commit": "2a7a0ab", "cosa": "Una chat fermata a met\u00e0 lo dice, e riprende con \u00abResume\u00bb", "stato": "da-provare", "schermata": "interrotta" },
-    { "numero": "0.40.0", "commit": "5a57569", "cosa": "Un terminal si riapre nella cartella in cui era", "stato": "da-provare", "schermata": "aspetta" }
+    { "numero": "0.40.0", "commit": "5a57569", "cosa": "Un terminal si riapre nella cartella in cui era", "stato": "da-provare", "schermata": "aspetta" },
+    { "numero": "0.41.0", "commit": "fd826dd", "cosa": "Da Orbit 1 a qui: repository, chat e Scratchpad; e la stessa chat non gira due volte", "stato": "da-provare", "schermata": "orbit1" }
   ],
   "parti": [
     {
@@ -87,7 +88,7 @@
           "filo": [ { "scena": "niente", "ritaglio": ["empty"], "margine": -170, "gesto": "La prima volta" }, { "scena": "aspetta", "ritaglio": ["repo_tab#0", "icon_button#0"], "gesto": "Il +, o Ctrl+Maiusc+O" } ] },
         { "id": "repo-orbit1", "nome": "Da Orbit 1 a qui", "da": "0.41.0", "stato": "da-provare",
           "cosa": "\u00abPorta da Orbit 1\u2026\u00bb, nel menu \u00abAltro\u00bb: i repository aperti l\u00e0, con le loro chat e lo Scratchpad. Scegli quali. In Orbit 1 non cambia niente, e le chat ancora aperte l\u00e0 riprendono qui quando le chiudi.",
-          "schermate": ["orbit1", "orbit1-stretto"], "prove": ["e2e first", "test_first_orbit"], "codice": ["src/from_orbit.*", "src/first_orbit.*"],
+          "comandi": ["k_first"], "schermate": ["orbit1", "orbit1-stretto"], "prove": ["e2e first", "test_first_orbit"], "codice": ["src/from_orbit.*", "src/first_orbit.*"],
           "filo": [ { "scena": "orbit1", "misura": "1200x700", "ritaglio": ["dialog"], "margine": 24, "gesto": "Altro, \u00abPorta da Orbit 1\u2026\u00bb" } ] },
         { "id": "repo-menu", "nome": "Il menu del repository", "da": "0.1.0", "stato": "approvata",
           "cosa": "Mostrare la cartella in Windows, toglierlo da Orbit: i file restano dove sono.",
