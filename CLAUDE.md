@@ -138,7 +138,7 @@ $s = 0; [void](Add-Type -PassThru -Name Q -Namespace T -MemberDefinition '[DllIm
   «Niente da committare». Parole sue: «"registra" è brutto», «non mi piacciono le parole in italiano per termini tecnici».
 - **L'ambra vuol dire una cosa sola: ti aspetta** (qui vince sulla regola del framework, dove è "scelto" o "attivo"; restano il cursore e la
   tastiera). Una chat che lavora ha il colore del suo repository
-  (`repo_color`), ciò che è nuovo il verde, ciò che è tolto il rosso: sono dati, non decorazione.
+  (`ui::group_color`), ciò che è nuovo il verde, ciò che è tolto il rosso: sono dati, non decorazione.
 - **Le misure si chiedono alla finestra** (`window_room`), non al fotogramma di prima: un terminale a cui si dicono due
   dimensioni ridisegna tutto.
 
@@ -239,9 +239,9 @@ e «front» resta scritta dopo tutti i repository: è da lì che si capisce se i
 
    ```powershell
    ./celere.ps1 publish -Notes build\novita.md -Unsigned              # l'installer, provato, e il testo da firmare
-   git tag v0.39.0; git push origin v0.39.0
-   gh release create v0.39.0 --draft --verify-tag --title "Orbit 2 0.39.0" --notes-file build\novita.md build\package\orbit2-0.39.0-setup.exe build\package\orbit2.update.unsigned
-   gh workflow run release.yml -f version=0.39.0
+   git tag v0.40.0; git push origin v0.40.0
+   gh release create v0.40.0 --draft --verify-tag --title "Orbit 2 0.40.0" --notes-file build\novita.md build\package\orbit2-0.40.0-setup.exe build\package\orbit2.update.unsigned
+   gh workflow run release.yml -f version=0.40.0
    ```
 
    Il primo passo controlla i file e scrive che cosa ha visto; poi **si ferma finché l'utente non approva**, su GitHub: solo allora firma e pubblica. Approva solo lui.

@@ -11,7 +11,6 @@ namespace orbit {
 using namespace celere;
 
 void orbit_sign(f32 height, ui::Color color); // that of the icon (assets/make-icon.ps1): a ring open in a corner, and what goes around it
-ui::Color repo_color(u32 which);
 ui::CodeColors code_colors(); // of the text of a file
 ui::Color added_color();   // of what is new, and of the lines that are
 ui::Color removed_color();

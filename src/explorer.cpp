@@ -518,7 +518,7 @@ void row_takes(const Repo& r, const FileRow& f, Str group) {
     whole.floating = true;
     whole.w = whole.h = ui::pct(100);
     ui::box(whole, place, "place");
-    if (f.shelf == OnShelf::Group && g_moving.shown == hash_str(group)) takes_veil(repo_color(r.color));
+    if (f.shelf == OnShelf::Group && g_moving.shown == hash_str(group)) takes_veil(ui::group_color(r.color));
 }
 
 void file_row(Model* m, Repo* r, u32 at, const FileRow& f, bool found, const RowsShown& of) {
@@ -698,7 +698,7 @@ void tree(Model* m, Repo* r, bool enter, bool down) { // `enter`, `down`: struck
     if (is_moving() && !found && gfx::rect_contains(ui::last_rect(id), ui::input().mouse_x, ui::input().mouse_y))
         if (const ShelfEntry* const e = files_shelved(r->files, g_moving.path); e && str_eq(e->path, g_moving.path)) {
             g_moving.to = Moving::To::Tree;
-            takes_veil(repo_color(r->color));
+            takes_veil(ui::group_color(r->color));
         }
     ui::end();
     if (list.selected != at && list.selected >= 0) files_choose(r->files, rows[list.selected].path);
@@ -823,7 +823,7 @@ void shelf(Model* m, Repo* r) {
     const ShelfEntry* const from = is_moving() ? files_shelved(r->files, g_moving.path) : nullptr;
     if (is_moving() && !from && gfx::rect_contains(ui::last_rect(id), ui::input().mouse_x, ui::input().mouse_y)) {
         g_moving.to = Moving::To::Shelf;
-        takes_veil(repo_color(r->color));
+        takes_veil(ui::group_color(r->color));
     }
     ui::end();
     if (s.clicked || (f.keys && (ui::key_struck(Key::Enter) || ui::key_struck(says.open ? Key::Left : Key::Right)))) files_shelf_opens(r->files, !says.open);
@@ -1126,7 +1126,7 @@ void explorer(Model* m, f32 width) {
     Repo* r = &m->repos[m->current];
     if (!r->files) return;
     if (g_naming.on && !str_eq(g_naming.repository, r->folder)) stop_naming(m); // one has gone elsewhere
-    const ui::Color color = repo_color(r->color);
+    const ui::Color color = ui::group_color(r->color);
     ui::push_id(ui::make_id(r->folder)); // each repository where it was left
     ui::Style panel;
     panel.w = ui::px(width);

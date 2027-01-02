@@ -305,7 +305,7 @@ bool send_button(const Repo& r, const Sheet& notes, Str to, bool something) {
     if (can) plate.bg = gfx::mix(t.control, t.control_hover, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
     plate.ring = f.visible ? ui::Ring::Outside : ui::Ring::None;
     ui::begin(plate, id, "send");
-    ui::icon(ui::Icon::ArrowRight, can ? repo_color(r.color) : t.text_disabled, 13);
+    ui::icon(ui::Icon::ArrowRight, can ? ui::group_color(r.color) : t.text_disabled, 13);
     ui::TextStyle words;
     words.ellipsis = true;
     words.size = 12.5f;
@@ -443,7 +443,7 @@ BesideSignal beside(Model* m, Repo* r, f32 width, Str to, const Lettering& text,
         find_look_html();
         bool found = false;
         const bool looking = find_strip({d, nullptr, true}, width, &found);
-        const HtmlSignal signal = html_show(sheet, r->folder, repo_color(r->color), found || (s->take_focus && !s->wanted[0]));
+        const HtmlSignal signal = html_show(sheet, r->folder, ui::group_color(r->color), found || (s->take_focus && !s->wanted[0]));
         if (!s->wanted[0]) s->take_focus = false;
         html_menu(&out, is_site(*sheet));
         here = (signal.focused || looking || found) && ui::window_active();
@@ -463,7 +463,7 @@ BesideSignal beside(Model* m, Repo* r, f32 width, Str to, const Lettering& text,
         bool found = false;
         const bool looking = find_strip({d, &sheet->page}, width, &found);
         in.take_focus = in.take_focus || found;
-        const ui::ReaderSignal signal = page_show(sheet, r->folder, text, repo_color(r->color), in);
+        const ui::ReaderSignal signal = page_show(sheet, r->folder, text, ui::group_color(r->color), in);
         page_menu(s, *sheet, &out);
         here = (signal.focused || looking || found) && ui::window_active();
         if (signal.link.len) out.link = ui::frame_str(signal.link);
@@ -501,7 +501,7 @@ BesideSignal beside(Model* m, Repo* r, f32 width, Str to, const Lettering& text,
             in.hunk_button = "Revert";
             in.hunk_icon = ui::Icon::Undo;
         }
-        find_look(d, &look, &in, repo_color(r->color));
+        find_look(d, &look, &in, ui::group_color(r->color));
         bool found = false;
         bool looking = find_strip({d}, width, &found), gone = false;
         looking = line_strip(d, &gone) || looking;
@@ -514,7 +514,7 @@ BesideSignal beside(Model* m, Repo* r, f32 width, Str to, const Lettering& text,
             if (!selects(*sheet)) {
                 in.block_from = piece.from;
                 in.block_to = piece.to;
-                in.block = repo_color(r->color);
+                in.block = ui::group_color(r->color);
             }
         }
         in.command = s->command;
@@ -595,7 +595,7 @@ BesideSignal beside(Model* m, Repo* r, f32 width, Str to, const Lettering& text,
         ui::tooltip(with_keys(notes ? "Cerca nello Scratchpad" : "Cerca nel file", k_find));
     }
     ui::end();
-    if (s->would_take) takes_veil(repo_color(r->color));
+    if (s->would_take) takes_veil(ui::group_color(r->color));
     ui::end();
     ui::pop_id();
     return out;

@@ -83,7 +83,7 @@ void row_of(Model* m, Repo* r, Found* f, u32 at, Row row) {
     if (line) {
         const FoundLine& l = f->lines[row.line];
         LineOf* look = static_cast<LineOf*>(ui::frame_alloc(sizeof(LineOf), alignof(LineOf)));
-        *look = LineOf{l.text, l.line + 1, l.from, l.to, repo_color(r->color)};
+        *look = LineOf{l.text, l.line + 1, l.from, l.to, ui::group_color(r->color)};
         ui::Style all;
         all.w = all.h = ui::grow();
         ui::canvas(all, paint_line, look, 0, "found_line");

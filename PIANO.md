@@ -62,6 +62,7 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | 10 | **La tavola 51** (0.36.0): le sezioni staccate, la chat da leggere, la casella, il cursore; e una chat staccata che torna trascinandone la finestra | ◐ fatto, da provare con l'utente: il trascinamento con un mouse vero e il cursore in movimento non li ha ancora visti nessuno |
 | 11 | **Il terminal, tavola 52** (scelte del 30 dicembre): lo stato di chi ci gira dentro per ogni agente e non solo per Claude, con lo standard OSC 7501; poi, nei terminal e non nelle chat, ogni comando un blocco (esito, durata, il comando in cima mentre si scorre, copiare solo l'uscita), con OSC 133 | ◐ lo stato (0.37.0) e i blocchi (0.38.0, qui sotto) sono fatti, da provare con l'utente; lo stato anche con un agente vero |
 | 12 | **Una chat fermata a metà** (0.39.0): se Orbit o il PC si chiudono mentre lavora, alla riapertura lo dice, e «Resume» la fa andare avanti | ◐ fatto, da provare con l'utente |
+| 13 | **Un terminal si riapre dov'era** (0.40.0): nella cartella in cui la shell si trovava; un file scritto lì si apre con un clic anche da una sottocartella | ◐ fatto, da provare con l'utente |
 
 **Scartato, sulla tavola 52:** tenere accese le chat a finestra chiusa. Chiudendo Orbit si fermano, e riaprendo si riprendono, come oggi. **Un programma
 separato** che sia solo un terminal, in un repository suo come Stilo, nasce dopo la voce 11; il motore resta in Celere.
@@ -493,6 +494,7 @@ Lo **Shelf** (0.34.0), in fondo ai File: ciò a cui non si lavora.
 | Che cosa dice di sé chi gira in un terminal, per ogni agente (0.37.0) | 0.143.0: `term/status.h`, `term::terminal_statuses` |
 | Il percorso del PC che lo ha costruito non resta scritto nel programma | 0.143.0 |
 | I comandi di una shell, uno per uno (0.38.0) | 0.144.0: `term/commands.h`, `mark_commands`, `ui::TerminalDesc::commands` |
+| La cartella in cui è una shell, i colori dei repository (0.40.0) | 0.145.0: `term::terminal_folder`; 0.146.0: `ui::group_color` (erano di Orbit 2, li usa anche Terminal) |
 | Durata e codice anche con un prompt che scrive a destra, come quello dell'utente | 0.144.1 |
 | La sessione che non si trovava, se si riapriva Orbit mentre l'altro la salvava | 0.144.0: `os::file_read` aspetta |
 | Le mani a caso anche nelle altre finestre | 0.130.0: la riga `window N` nel file di `--hands` |
@@ -504,7 +506,7 @@ Lo **Shelf** (0.34.0), in fondo ai File: ciò a cui non si lavora.
 - Sei chat per repository, sedici repository, 48 chat in tutto.
 - Un file scritto da un comando in un'altra cartella si accende nell'albero, ma non sotto il nome della chat.
 - Le righe +/− sono quelle che git conta nel file: se due chat toccano lo stesso, le vedono tutte e due.
-- Chiudendo Orbit le chat si fermano; riaprendolo riprendono la conversazione, quando il loro repository è davanti. Un terminale si riapre vuoto.
+- Chiudendo Orbit le chat si fermano; riaprendolo riprendono la conversazione, quando il loro repository è davanti. Un terminal si riapre vuoto, nella cartella in cui era.
 - «Fermata a metà» guarda il turno: una chat che l'aveva finito e aspettava un comando o un agente in sottofondo non risulta fermata, anche se quello si è
   chiuso con lei. Glielo dice Claude Code, al messaggio dopo.
 - Un comando fermato a forza (dopo tre secondi che non sente Ctrl+C) si rilegge senza colori. Chiudendo Orbit i comandi si fermano, e lo chiede prima.

@@ -839,10 +839,10 @@ void repo_tab(u32 index, f32 room, bool in_words) {
     tab.bg = chosen ? t.well : gfx::fade(t.control, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
     tab.ring = f.visible ? ui::Ring::Inside : ui::Ring::None;
     if (s.pressed) take(State::Moves::Repo, index);
-    if (would_take(State::Moves::Repo, index, s.rect)) tab.bg = gfx::mix(t.surface, repo_color(r.color), 0.25f);
+    if (would_take(State::Moves::Repo, index, s.rect)) tab.bg = gfx::mix(t.surface, ui::group_color(r.color), 0.25f);
     ui::begin(tab, id, "repo_tab");
     ui::access_describe(AccessRole::TabItem, r.name, waiting ? "ti aspetta" : working ? "lavora" : "", chosen ? Access_Selected : 0);
-    const ui::Color color = repo_color(r.color);
+    const ui::Color color = ui::group_color(r.color);
     if (chosen) { // the cut mark that in every list of Celere says "this one", in the color of the repository
         ui::Color* ink = static_cast<ui::Color*>(ui::frame_alloc(sizeof(ui::Color), alignof(ui::Color)));
         *ink = color;
@@ -868,7 +868,7 @@ void repo_tab(u32 index, f32 room, bool in_words) {
         ui::end();
     }
     if (waiting) waiting_plate(waiting, in_words);
-    else if (working) working_sign(repo_color(r.color));
+    else if (working) working_sign(ui::group_color(r.color));
     ui::end();
     ui::tooltip(r.folder);
     if (ui::begin_context_menu("menu")) {
@@ -1145,7 +1145,7 @@ f32 chat_tabs(Repo* r, f32 width, bool alone) {
         tab.bg = in_front ? t.well : gfx::fade(t.control, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
         tab.ring = f.visible ? ui::Ring::Inside : ui::Ring::None;
         if (s.pressed) take(State::Moves::Chat, r->chats[i]);
-        if (would_take(State::Moves::Chat, r->chats[i], s.rect)) tab.bg = gfx::mix(t.surface, repo_color(r->color), 0.25f);
+        if (would_take(State::Moves::Chat, r->chats[i], s.rect)) tab.bg = gfx::mix(t.surface, ui::group_color(r->color), 0.25f);
         ui::begin(tab, id, "chat_tab");
         char said[300]; // its marks are drawings: here they are in words
         const char* const state = chat.ended ? (chat.claude ? ", finita" : ", finito") : chat_waits(chat) ? ", ti aspetta" : chat_works(chat) ? ", lavora" : "";
@@ -1177,7 +1177,7 @@ f32 chat_tabs(Repo* r, f32 width, bool alone) {
             mark.bg = t.accent;
             ui::box(mark, 0, "waiting");
         } else {
-            chat_state(chat, false, repo_color(r->color));
+            chat_state(chat, false, ui::group_color(r->color));
         }
         ui::end();
         if (cut) ui::tooltip(chat_name(chat));
@@ -1189,8 +1189,8 @@ f32 chat_tabs(Repo* r, f32 width, bool alone) {
     return left;
 }
 
-// "src/main.cpp:41" is a file if there is one, from the folder of the repository.
-bool file_of(const Repo& r, Str word, char (&path)[1400]) {
+// "src/main.cpp:41" is a file if there is one: from the folder a chat or a terminal is in, or from that of the repository.
+bool file_of(const Repo& r, const Chat* chat, Str word, char (&path)[1400]) {
     for (u32 numbers = 0; numbers < 2; ++numbers) { // the line, and the column
         usize at = word.len;
         while (at && word.ptr[at - 1] >= '0' && word.ptr[at - 1] <= '9') --at;
@@ -1198,9 +1198,11 @@ bool file_of(const Repo& r, Str word, char (&path)[1400]) {
     }
     const bool whole = (word.len > 1 && word.ptr[1] == ':') || (word.len && (word.ptr[0] == '/' || word.ptr[0] == '\\'));
     if (whole && word.ptr[1] != ':') return false; // of another system, or on another computer: not asked at every move of the mouse
-    format(path, sizeof(path), "%s%s%.*s", whole ? "" : r.folder, whole ? "" : "/", static_cast<int>(word.len), word.ptr);
+    const char* const from = chat ? chat_folder(r, *chat) : r.folder;
+    format(path, sizeof(path), "%s%s%.*s", whole ? "" : from, whole ? "" : "/", static_cast<int>(word.len), word.ptr);
     if (app::option("--scene")) return r.files && files_change(r.files, word); // (an invented folder is on no disk)
-    return os::path_kind(path) == os::PathKind::File;
+    if (os::path_kind(path) == os::PathKind::File) return true;
+    return !whole && from != r.folder && file_of(r, nullptr, word, path);
 }
 
 bool begins_with(Str text, Str with) { return text.len >= with.len && str_eq(Str(text.ptr, with.len), with); }
@@ -1219,10 +1221,10 @@ void open_address(Str what) {
     if (begins_with(what, "https://") || begins_with(what, "http://") || begins_with(what, "mailto:")) app::open_outside(what);
 }
 
-void open_link(Repo* repo, const ui::TerminalSignal& signal) {
+void open_link(Repo* repo, const Chat* chat, const ui::TerminalSignal& signal) {
     const Repo& r = *repo;
     char path[1400], inside[600], site[520];
-    if (signal.is_file && file_of(r, signal.link, path) && r.files && path_inside(r.folder, path, inside, sizeof(inside))) {
+    if (signal.is_file && file_of(r, chat, signal.link, path) && r.files && path_inside(r.folder, path, inside, sizeof(inside))) {
         to_first_window(repo);
         files_reveal(r.files, inside);
         repo_show_file(&g.model, repo, inside, line_of(signal.link), false);
@@ -1235,7 +1237,7 @@ void open_link(Repo* repo, const ui::TerminalSignal& signal) {
         }
         open_address(signal.link);
     }
-    if (signal.is_file && file_of(r, signal.link, path)) app::show_outside(path);
+    if (signal.is_file && file_of(r, chat, signal.link, path)) app::show_outside(path);
 }
 
 // A page of the disk, where the user reads those of the web: only from the menu of that page.
@@ -1345,12 +1347,12 @@ void wake(u32 slot) {
 }
 
 // The cursor of what is written from here on is that of this repository.
-void cursor_for(const Repo* r) { ui::set_caret_look(caret_of(g.model.cursor, r ? repo_color(r->color) : ui::theme().accent)); }
+void cursor_for(const Repo* r) { ui::set_caret_look(caret_of(g.model.cursor, r ? ui::group_color(r->color) : ui::theme().accent)); }
 
-ui::TerminalDesc terminal_look(Repo* r) {
+ui::TerminalDesc terminal_look(Repo* r, const Chat* chat = nullptr) {
     ui::TerminalDesc look;
     ui::CaretLook* const caret = static_cast<ui::CaretLook*>(ui::frame_alloc(sizeof(ui::CaretLook), alignof(ui::CaretLook)));
-    *caret = caret_of(g.model.cursor, repo_color(r->color));
+    *caret = caret_of(g.model.cursor, ui::group_color(r->color));
     look.caret = caret;
     look.font = lettering_font(g.model.lettering);
     look.size = static_cast<f32>(g.model.lettering.size);
@@ -1360,10 +1362,17 @@ ui::TerminalDesc terminal_look(Repo* r) {
     look.copy_on_select = true; // and the right button pastes
     look.pastes_other = true;
     look.kept = commands_kept(true, &look.kept_count);
-    look.user = r;
+    struct Where {
+        const Repo* repo;
+        const Chat* chat;
+    };
+    Where* const where = static_cast<Where*>(ui::frame_alloc(sizeof(Where), alignof(Where)));
+    *where = {r, chat};
+    look.user = where;
     look.is_file = [](void* user, Str word) {
         char path[1400];
-        return file_of(*static_cast<const Repo*>(user), word, path);
+        const Where& from = *static_cast<const Where*>(user);
+        return file_of(*from.repo, from.chat, word, path);
     };
     return look;
 }
@@ -1371,7 +1380,7 @@ ui::TerminalDesc terminal_look(Repo* r) {
 void chat_terminal(Repo* r, u32 place) {
     const u32 slot = r->chats[place];
     Chat& chat = g.model.chats[slot];
-    ui::TerminalDesc look = terminal_look(r);
+    ui::TerminalDesc look = terminal_look(r, &chat);
     if (!chat.claude) look.kept = commands_kept(false, &look.kept_count);
     look.name = ui::frame_str(chat_name(chat));
     if (!chat.claude) {
@@ -1379,7 +1388,7 @@ void chat_terminal(Repo* r, u32 place) {
         look.ctrl_v_pastes = !g.pwsh; // PowerShell pastes better than anybody can do for it
         if (g.pwsh) look.shift_enter = ui::k_shift_enter_as_a_key;
         look.commands = true;
-        look.running = repo_color(r->color); // amber is for who waits
+        look.running = ui::group_color(r->color); // amber is for who waits
     }
     const u64 id = ui::make_id("##terminal");
     if (g.focus == slot) {
@@ -1411,7 +1420,7 @@ void chat_terminal(Repo* r, u32 place) {
             g.model.changed = true;
         }
     }
-    if (signal.link.len) open_link(r, signal);
+    if (signal.link.len) open_link(r, &chat, signal);
     if (signal.paste_asks) ask(State::Ask::Paste, slot);
     if (signal.paste_other) paste_other(slot);
     Scratch scratch;
@@ -1483,8 +1492,8 @@ void chat_reading(Repo* r, u32 place, f32 width) {
     if (signal.link.len) {
         ui::TerminalSignal to;
         to.link = signal.link;
-        to.is_file = file_of(*r, signal.link, whole);
-        open_link(r, to);
+        to.is_file = file_of(*r, &g.model.chats[slot], signal.link, whole);
+        open_link(r, &g.model.chats[slot], to);
     }
 }
 
@@ -1741,7 +1750,7 @@ void chat_inside(Repo* r, u32 place, Room room, bool all_of_it) {
 }
 
 // Of its border, while there is something to look at: that of the repository if it works, amber if it waits. Otherwise none.
-ui::Color lit_edge(const Repo& r, const Chat& chat) { return chat_waits(chat) ? ui::theme().accent : chat_works(chat) ? repo_color(r.color) : ui::Color{}; }
+ui::Color lit_edge(const Repo& r, const Chat& chat) { return chat_waits(chat) ? ui::theme().accent : chat_works(chat) ? ui::group_color(r.color) : ui::Color{}; }
 
 void questions();
 
@@ -1764,7 +1773,7 @@ void away_page(u32 repo, u32 place, f32 width, f32 height) {
     ui::Style line; // the color of its repository
     line.w = ui::grow();
     line.h = ui::px(2);
-    line.bg = repo_color(r->color);
+    line.bg = ui::group_color(r->color);
     ui::box(line, 0, "whose");
     ui::Style head;
     head.dir = ui::Dir::Row;
@@ -1778,7 +1787,7 @@ void away_page(u32 repo, u32 place, f32 width, f32 height) {
     ui::begin(head, 0, "chat_header");
     if (width >= 480) {
         ui::TextStyle whose;
-        whose.color = repo_color(r->color);
+        whose.color = ui::group_color(r->color);
         ui::text(r->name, whose);
     }
     ui::TextStyle name;
@@ -1787,7 +1796,7 @@ void away_page(u32 repo, u32 place, f32 width, f32 height) {
     name.size = 13.5f;
     if (!chat.claude) shell_sign();
     if (!name_field(slot, false)) ui::text(chat_name(chat), name);
-    chat_state(chat, true, repo_color(r->color));
+    chat_state(chat, true, ui::group_color(r->color));
     if (chat_question(chat).len || !chat_at_work(chat, false)) ui::spacer();
     if (chat.claude && chat.terminal) {
         if (ui::icon_button(chat.reads ? ui::Icon::Terminal : ui::Icon::Eye, "reads")) turn_reading(r, place);
@@ -1869,7 +1878,7 @@ void show_chat(Repo* r, u32 place, Room room) {
         name.color = place == r->current ? t.text : t.text_muted;
         if (!chat.claude) shell_sign();
         if (g.rename_in_bar || !name_field(slot, false)) ui::text(chat_name(chat), name);
-        chat_state(chat, true, repo_color(r->color));
+        chat_state(chat, true, ui::group_color(r->color));
         if (!question.len && chat_at_work(chat, false)) {
             // (said)
         } else if (all_of_it || room.width < 440 || (!question.len && !(talk && talk->asked[0]))) {
@@ -1899,7 +1908,7 @@ void show_chat(Repo* r, u32 place, Room room) {
     if (takes || !one_alone(*r)) {
         const bool onto = takes || (!comes_back() && would_take(State::Moves::Chat, slot, ui::last_rect(id))), moving = is_moving(State::Moves::Chat, slot);
         if (onto) {
-            takes_veil(repo_color(r->color));
+            takes_veil(ui::group_color(r->color));
         } else if (moving) { // what is taken is left faint
             ui::Style veil;
             veil.floating = true;
@@ -1969,7 +1978,7 @@ void runs_below(Repo* r, f32 all) {
     ui::TerminalDesc look = terminal_look(r);
     look.name = "Ci\xC3\xB2 che scrive il comando";
     const RunPage page = run_page(r, look, to >= 0 ? chat_name(g.model.chats[r->chats[to]]) : Str());
-    if (page.terminal.link.len) open_link(r, page.terminal);
+    if (page.terminal.link.len) open_link(r, nullptr, page.terminal);
     if (page.give.len && to >= 0) {
         r->current = static_cast<u32>(to);
         give_text(r->chats[to], page.give);
@@ -2383,7 +2392,7 @@ void frame(void*) {
             u32 its_repo = 0, its_place = 0;
             const bool docks = over.chat >= 0 && gfx::rect_contains(ui::last_rect(ui::make_id("names_section")), over.x, over.y) &&
                                find_place(static_cast<u32>(over.chat), &its_repo, &its_place);
-            const ui::Color its_color = repo_color(g.model.repos[docks ? its_repo : 0].color);
+            const ui::Color its_color = ui::group_color(g.model.repos[docks ? its_repo : 0].color);
             if (docks && over.dropped) {
                 come_back(static_cast<u32>(over.chat));
                 g.follow = true;
@@ -2409,7 +2418,7 @@ void frame(void*) {
             if (docks) takes_veil(its_color);
             if (comes_back() && gfx::rect_contains(ui::last_rect(under), ui::input().mouse_x, ui::input().mouse_y)) {
                 g.onto = k_the_chats;
-                takes_veil(repo_color(r->color));
+                takes_veil(ui::group_color(r->color));
             }
             ui::end();
             ui::end();

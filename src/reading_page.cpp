@@ -441,7 +441,7 @@ void sent_card(Sent* sent, u32 which, const Repo& repo, f32 side, ReadingSignal*
     ui::push_id(which + 1);
     const u64 id = ui::make_id("sent");
     around_card(side);
-    card_begin(id, "sent", repo_color(repo.color), item.state == SentState::Quiet);
+    card_begin(id, "sent", ui::group_color(repo.color), item.state == SentState::Quiet);
     ui::TextStyle words;
     words.size = 14.5f;
     words.wrap = true;
@@ -460,7 +460,7 @@ void sent_card(Sent* sent, u32 which, const Repo& repo, f32 side, ReadingSignal*
         gone = ui::icon_button(ui::Icon::Close, "sent_gone");
         ui::tooltip("Toglila da qui");
     } else {
-        if (item.state == SentState::Going) working_sign(repo_color(repo.color));
+        if (item.state == SentState::Going) working_sign(ui::group_color(repo.color));
         ui::text(item.state == SentState::Going ? "mandato" : "in coda", ui::status_style());
     }
     ui::end();
@@ -657,7 +657,7 @@ bool writes_from(Reading* r, const ui::Rect& page) {
 ReadingSignal reading_page(Reading* r, const Chat& chat, const Repo& repo, const Lettering& text, f32 width, f32 height, bool take_focus) {
     const ui::Theme& t = ui::theme();
     ReadingSignal out;
-    const ui::Color color = repo_color(repo.color);
+    const ui::Color color = ui::group_color(repo.color);
     const f32 least = width < 480 ? 18.0f : 32.0f, room = clamp(width - 2 * least, 80.0f, 820.0f), side = std::floor(max_of(least, (width - room) * 0.5f)); // as ui::reader does
     const u64 area = ui::make_id("reading"), all = ui::make_id("all");
     const ui::Rect view = ui::last_rect(area), content = ui::last_rect(all);

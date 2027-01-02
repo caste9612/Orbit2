@@ -179,6 +179,16 @@ void hear_programs(Chat* chat) {
     chat->unseen = chat->tells.news;
 }
 
+// Where a shell has gone: it is opened there the next time.
+void keep_place(Model* m, const Repo& repo, Chat* chat) {
+    char now[sizeof(chat->folder)];
+    if (!term::terminal_folder(chat->terminal, now, sizeof(now))) return; // it has not said, or it is on another computer
+    if (path_same(now, repo.folder)) now[0] = 0;
+    if (str_eq(now, chat->folder)) return;
+    format(chat->folder, sizeof(chat->folder), "%s", now);
+    m->changed = true;
+}
+
 // What a shell ran by hand has ended: it is a shell again.
 void shell_again(Model* m, Chat* chat) {
     conversation_end(chat);
@@ -277,7 +287,7 @@ void take_note(Model* m, Chat* chat) {
         chat->claude = chat->by_hand = true;
         for (u32 r = 0; r < m->count; ++r)
             for (u32 c = 0; c < m->repos[r].count; ++c)
-                if (&m->chats[m->repos[r].chats[c]] == chat && !path_same(m->repos[r].folder, note.folder)) format(chat->folder, sizeof(chat->folder), "%s", note.folder);
+                if (&m->chats[m->repos[r].chats[c]] == chat) format(chat->folder, sizeof(chat->folder), "%s", path_same(m->repos[r].folder, note.folder) ? "" : note.folder);
     }
     if (chat->doing == Doing::Working && note.doing != Doing::Working) chat->unseen = true;
     if (note.doing == Doing::Working) chat->unseen = false;
@@ -695,6 +705,7 @@ void model_update(Model* m) {
         Repo& repo = m->repos[r];
         for (u32 c = 0; c < repo.count && m->starts_programs; ++c) {
             Chat& chat = m->chats[repo.chats[c]];
+            if (!chat.claude && chat.terminal && !chat.ended) keep_place(m, repo, &chat);
             if (chat.claude && chat.terminal && !chat.conversation) conversation_begin(*m, repo, &chat);
             if (!chat.conversation) continue;
             const bool goes_on = !chat.ended && (chat.doing != Doing::Resting || !chat.conversation->talk.ended);
@@ -841,8 +852,11 @@ void chat_wake(Model* m, u32 repo, u32 place) {
     chat.lost = false;
     chat.problem = nullptr;
     char line[1000] = "";
-    if (!chat.claude) {
-        // (below)
+    if (!chat.claude) { // (below)
+        if (chat.folder[0] && os::path_kind(chat.folder) != os::PathKind::Folder) { // where it was there is nothing any more
+            chat.folder[0] = 0;
+            m->changed = true;
+        }
     } else if (chat.session[0] && conversation_exists(*m, r, chat)) {
         format(line, sizeof(line), "%s --resume %s", m->claude, chat.session);
         chat.talked = true;

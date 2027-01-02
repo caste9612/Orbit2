@@ -16,7 +16,7 @@
 namespace orbit {
 
 constexpr u32 k_most_chats = 48; // in all: each has a file watched, and there is room for 64; what is left is for the conversations
-constexpr u32 k_colors = 8;      // that a repository may be known by: repo_color in signs.h
+constexpr u32 k_colors = ui::k_group_colors; // that a repository may be known by
 
 struct Conversation; // the file of a chat, read as it grows
 struct Reading;      // the chat as it is read, instead of its terminal: reading.h

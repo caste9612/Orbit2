@@ -39,7 +39,8 @@
 // "asks", the one that is waiting for an answer; "named", the name the user has given it; "reads": it is shown to be read, and not as a terminal; "writes",
 // what was being written to it there, its lines and its backslashes with one before. "one": the chats of that repository are seen one at a time.
 // "away": it is in a window of its own, at that place and that large; "row": reduced to one; "under": the other windows can cover it.
-// "talked": there is a conversation to go back to; "in", the folder it is of, where it is not the repository (one begun by hand in a terminal).
+// "talked": there is a conversation to go back to; "in", the folder it is of, where it is not the repository (one begun by hand in a terminal);
+// of a shell, the one it had gone to.
 // "beside" is the share of the room that notes and files have, in thousandths, and whether they are there; "file" one that is
 // open, "sheet" which is in front (0: the notes); "at", and "notes" for those, the first line that was in view and the one of the caret. "folder" is
 // one that is open in the tree. "below" is the share of the height that what is run has under the chats, in thousandths; "run", what the play button

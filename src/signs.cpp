@@ -7,8 +7,6 @@
 namespace orbit {
 namespace {
 
-constexpr u32 k_on_dark[] = {0x6FA8E0, 0x58B3AB, 0x7DBB6E, 0xA98BD9, 0xD2776A, 0xD58BB4, 0x8FA9B8, 0xB5B36A};
-constexpr u32 k_on_light[] = {0x1F5FA8, 0x0B7670, 0x2B7A30, 0x6A45A8, 0xA8382B, 0xA0407A, 0x44606F, 0x6B6A14};
 
 bool light_ground() {
     const ui::Color c = ui::theme().bg;
@@ -141,8 +139,6 @@ ui::CodeColors code_colors() {
     code.local = c(light ? 0x1F377F : 0x9CDCFE);
     return code;
 }
-
-ui::Color repo_color(u32 which) { return gfx::hex(light_ground() ? k_on_light[which % CELERE_ARRAY_COUNT(k_on_light)] : k_on_dark[which % CELERE_ARRAY_COUNT(k_on_dark)]); }
 
 Str works_words(const Trials& trials) {
     const Trial* last;

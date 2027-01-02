@@ -85,7 +85,7 @@ void one_sign(ui::CanvasFn paint, const SignLook& look, f32 w, f32 h, const char
 } // namespace
 
 ui::Color branch_color(u32 repo, u32 which) {
-    if (!which) return repo_color(repo);
+    if (!which) return ui::group_color(repo);
     const ui::Color c = gfx::hex(k_others[repo % CELERE_ARRAY_COUNT(k_others)][(which - 1) % 3]);
     return light() ? gfx::mix(c, gfx::hex(0x000000), 0.3f) : c;
 }

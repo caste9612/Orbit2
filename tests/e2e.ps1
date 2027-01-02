@@ -5,12 +5,12 @@
 #
 # In debug, where the assertions are: a text given a number it does not use shows only there.
 #
-#     ./tests/e2e.ps1 [-Config release] [-Round again|arranges|commits|cuts|falls|files|git|gives|helpers|html|indents|leaves|names|notices|pictures|reads|remembers|returns|runs|shelf|shells|sites|tells|terminal|touches|tries|waits|writes]
-param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'colours', 'commits', 'cuts', 'falls', 'files', 'git', 'gives', 'helpers', 'html', 'indents', 'keys', 'leaves', 'names', 'notices', 'pages', 'pictures', 'reads', 'remembers', 'returns', 'runs', 'shelf', 'shells', 'sites', 'tells', 'terminal', 'touches', 'tries', 'waits', 'writes')][string]$Round = '')
+#     ./tests/e2e.ps1 [-Config release] [-Round again|arranges|commits|cuts|falls|files|git|gives|helpers|html|indents|leaves|names|notices|pictures|places|reads|remembers|returns|runs|shelf|shells|sites|tells|terminal|touches|tries|waits|writes]
+param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'colours', 'commits', 'cuts', 'falls', 'files', 'git', 'gives', 'helpers', 'html', 'indents', 'keys', 'leaves', 'names', 'notices', 'pages', 'pictures', 'places', 'reads', 'remembers', 'returns', 'runs', 'shelf', 'shells', 'sites', 'tells', 'terminal', 'touches', 'tries', 'waits', 'writes')][string]$Round = '')
 $ErrorActionPreference = 'Stop'
 if (-not $Round) {
     $me = $PSCommandPath
-    $rounds = 'again', 'arranges', 'colours', 'commits', 'cuts', 'falls', 'files', 'git', 'gives', 'helpers', 'html', 'indents', 'keys', 'leaves', 'names', 'notices', 'pages', 'pictures', 'reads', 'remembers', 'returns', 'runs', 'shelf', 'shells', 'sites', 'tells', 'terminal', 'touches', 'tries', 'waits', 'writes'
+    $rounds = 'again', 'arranges', 'colours', 'commits', 'cuts', 'falls', 'files', 'git', 'gives', 'helpers', 'html', 'indents', 'keys', 'leaves', 'names', 'notices', 'pages', 'pictures', 'places', 'reads', 'remembers', 'returns', 'runs', 'shelf', 'shells', 'sites', 'tells', 'terminal', 'touches', 'tries', 'waits', 'writes'
     $results = $rounds | ForEach-Object -ThrottleLimit 10 -Parallel {
         $said = & (Get-Process -Id $PID).Path -NoProfile -File $using:me -Config $using:Config -Round $_ 2>&1 | Out-String
         [pscustomobject]@{ Round = $_; Said = $said; Code = $LASTEXITCODE }
@@ -45,11 +45,12 @@ function Whole([string]$file) { # what is in a file that the window may be repla
 }
 function Check([string]$what, [bool]$ok) { if ($ok) { "ok      $what" } else { "FAILED  $what"; $script:failed++ } }
 
-# Runs it with those actions; answers with the titles its window has had, in order. `lookAt`, `doAt`: seconds from when there is a window.
-# `lookFor`: it looks again and again, until that is there: for what is on screen for a moment.
 # In a real shell, before anything is written there: what a test gives it is not for the history of who is at this PC. This line is not kept
 # either: PowerShell leaves out of its file what has such a word in it.
 $unkept = @('--type', 'Set-PSReadLineOption -HistorySaveStyle SaveNothing # secret', '--key', 'Enter', '--wait', '500')
+
+# Runs it with those actions; answers with the titles its window has had, in order. `lookAt`, `doAt`: seconds from when there is a window.
+# `lookFor`: it looks again and again, until that is there: for what is on screen for a moment.
 function Run([string[]]$actions, [string]$name, [double]$lookAt = 0, [double]$doAt = 0, [scriptblock]$do = {}, [string]$lookFor = '') {
     $start = [Diagnostics.ProcessStartInfo]::new($exe)
     foreach ($a in @('--background', '--play', '--size', '1200x700', '--scale', '1', '--claude', $fake, '--data', "$work\data") + $actions) { $start.ArgumentList.Add($a) }
@@ -1080,6 +1081,23 @@ if ($Round -eq 'again') {
     "repo $work\Misure`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
     Run @('--wait', '600', '--key', 'Ctrl+Shift+T', '--wait', '5000', '--click', $close, '--wait', '900') 'one that runs nothing closes'
     Check 'and at its prompt it closes at once' ([IO.File]::ReadAllText("$work\data\session.txt") -notmatch '(?m)^shell')
+} elseif ($Round -eq 'places') {
+    # A terminal is opened again in the folder it had gone to, and a file is found from there.
+    $kept = "$work\data\session.txt"; $opens = @('--wait', '5000') + $unkept
+    "repo $work\Misure`nfront 0`n" | Set-Content -NoNewline $kept
+    Run (@('--wait', '600', '--key', 'Ctrl+Shift+T') + $opens + @('--type', 'cd src', '--key', 'Enter', '--wait', '900', '--type', "Clear-Host; 'misure.cpp'", '--key', 'Enter', '--wait', '900',
+        '--click', '320,98', '--wait', '1500')) 'it goes somewhere' 7.5 -lookFor 'listitem "misure\.cpp" \[[^\]]*selected'
+    Check 'where a terminal has gone is kept' ((Whole $kept) -match '(?m)^shell\r?\nin .*\\Misure\\src\r?$')
+    Check 'what is written there is a file from that folder: a click shows it' ($tree -match 'listitem "misure\.cpp" \[[^\]]*selected')
+    if ($failed) { $tree; Whole $kept }
+    Run ($opens + @('--type', 'Set-Content qui.txt x', '--key', 'Enter', '--wait', '900')) 'opened again'
+    Check 'the next time it is there' ((Test-Path "$work\Misure\src\qui.txt") -and (Whole $kept) -match '(?m)^in .*\\Misure\\src\r?$')
+    "repo $work\Misure`nshell`nin $work\Misure\tolta`nfront 0`n" | Set-Content -NoNewline $kept
+    Run ($opens + @('--type', 'Set-Content qui.txt x', '--key', 'Enter', '--wait', '900')) 'its folder is gone'
+    Check 'if that folder is there no more, in that of the repository' ((Test-Path "$work\Misure\qui.txt") -and (Whole $kept) -match '(?m)^shell' -and (Whole $kept) -notmatch '(?m)^in ')
+    Run ($opens + @('--type', 'cd src', '--key', 'Enter', '--wait', '700', '--type', 'cd ..', '--key', 'Enter', '--wait', '900')) 'it comes back'
+    Check 'back in the repository there is nothing to keep' ((Whole $kept) -match '(?m)^shell' -and (Whole $kept) -notmatch '(?m)^in ')
+    if ($failed) { Whole $kept }
 } elseif ($Round -eq 'gives') {
     # The commands given to a shell, one by one, through the console of Windows and with the shell of this PC: the one that is being read stays on
     # top, and one goes from one to another, and to the one that failed.

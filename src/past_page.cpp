@@ -512,7 +512,7 @@ void commit_row(Model* m, Repo* r, const Graph& graph, const GraphRow& at, f32 t
     ui::Style row = row_style(top, k_graph_row);
     row.gap = 9;
     row.pad = ui::Edges{place.words, 0, 16, 0};
-    row.bg = chosen ? gfx::mix(t.well, repo_color(r->color), 0.2f) : gfx::fade(t.control, ui::animate(id, 0, s.hovered ? 0.6f : 0.0f, 30.0f));
+    row.bg = chosen ? gfx::mix(t.well, ui::group_color(r->color), 0.2f) : gfx::fade(t.control, ui::animate(id, 0, s.hovered ? 0.6f : 0.0f, 30.0f));
     if (chosen && place.list_focused) row.ring = ui::Ring::Inside;
     ui::begin(row, id, "commit");
     char when[40], spoken[700];
@@ -586,7 +586,7 @@ void day_row(Repo* r, const GraphRow& at, f32 top, const Place& place) {
     ui::TextStyle words;
     words.size = 11.5f;
     words.font = t.font_medium;
-    words.color = chosen ? repo_color(r->color) : gfx::mix(gfx::mix(t.text_muted, t.well, 0.2f), t.text, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
+    words.color = chosen ? ui::group_color(r->color) : gfx::mix(gfx::mix(t.text_muted, t.well, 0.2f), t.text, ui::animate(id, 0, s.hovered ? 1.0f : 0.0f, 30.0f));
     ui::text(ui::frame_str(name), words);
     ui::end();
     if (s.hovered) ui::set_cursor(ui::Cursor::Hand);
@@ -604,7 +604,7 @@ void work_row(Model* m, Repo* r, const GraphRow& at, f32 top, const Place& place
     const ui::Theme& t = ui::theme();
     const GraphWork& work = g.works[at.at];
     const Chat* chat = work.chat == k_nowhere ? nullptr : &m->chats[work.chat];
-    const ui::Color color = repo_color(r->color);
+    const ui::Color color = ui::group_color(r->color);
     const u64 id = ui::make_id("row");
     const ui::Signal s = ui::interact(id);
     const bool here = place.list_focused && g.at == row_key({}, at);
@@ -744,7 +744,7 @@ bool hand_button(const char* name, ui::Icon icon, u32 count, bool now, bool free
 
 void head(Model* m, Repo* r, const Graph& graph, f32 width) {
     const ui::Theme& t = ui::theme();
-    const ui::Color color = repo_color(r->color);
+    const ui::Color color = ui::group_color(r->color);
     const GitNews& news = files_news(r->files);
     ui::Style row;
     row.dir = ui::Dir::Row;

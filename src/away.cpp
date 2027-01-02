@@ -110,7 +110,7 @@ void row_frame(void* user) {
     ui::Style edge;
     edge.w = ui::px(3);
     edge.h = ui::grow();
-    edge.bg = repo_color(r.color);
+    edge.bg = ui::group_color(r.color);
     ui::box(edge, 0, "edge");
     ui::Style words;
     words.w = ui::grow();
@@ -137,7 +137,7 @@ void row_frame(void* user) {
     ui::begin(state, 0, "state");
     if (chat.ended) ui::text(chat.claude ? "finita" : "finito", ui::status_style());
     else if (chat_waits(chat)) waiting_plate(1);
-    else if (chat_works(chat)) working_sign(repo_color(r.color));
+    else if (chat_works(chat)) working_sign(ui::group_color(r.color));
     const bool back = near && ui::icon_button(ui::Icon::Dock, "dock");
     if (near) ui::tooltip("Riportala nella finestra di Orbit");
     ui::end();

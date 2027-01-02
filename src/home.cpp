@@ -101,7 +101,7 @@ void one_chat(const Repo& r, const Chat& chat, Group group, f32 width, bool* go,
     where.gap = 6;
     where.cross = ui::Align::Baseline;
     ui::begin(where, 0, "where");
-    ui::icon(ui::Icon::Folder, repo_color(r.color), 13);
+    ui::icon(ui::Icon::Folder, ui::group_color(r.color), 13);
     ui::TextStyle small = ui::status_style();
     small.ellipsis = true;
     ui::text(r.name, small);
@@ -120,7 +120,7 @@ void one_chat(const Repo& r, const Chat& chat, Group group, f32 width, bool* go,
         top.cross = ui::Align::Baseline;
         top.w = ui::grow();
         ui::begin(top, 0, "line");
-        if (group == Group::Works) working_sign(repo_color(r.color));
+        if (group == Group::Works) working_sign(ui::group_color(r.color));
         else if (group == Group::Done && (talk.ended || chat.tells.is == Tells::Done || chat.tells.is == Tells::Failed))
             ui::icon(talk.stopped || talk.failed || chat.tells.is == Tells::Failed ? ui::Icon::Close : ui::Icon::Check, t.text_muted, 14);
         ui::TextStyle said;

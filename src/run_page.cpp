@@ -81,7 +81,7 @@ bool row(Repo* r, const RunEntry& e, u32 at) {
     sign.w = ui::px(15);
     sign.cross = ui::Align::Center;
     ui::begin(sign, 0, "sign");
-    if (goes) working_sign(repo_color(r->color));
+    if (goes) working_sign(ui::group_color(r->color));
     else ui::icon(ui::Icon::Play, added_color(), 13);
     ui::end();
     ui::TextStyle name;
@@ -320,7 +320,7 @@ void run_button(Model* m, Repo* r, bool named) {
             ui::begin(narrow, 0, "name");
             ui::text(e ? Str(e->name) : Str("Run"), name);
             ui::end();
-            if (run) state_sign(*run, repo_color(r->color));
+            if (run) state_sign(*run, ui::group_color(r->color));
         }
         ui::end();
         if (e) ui::tooltip(with_keys(e->command, k_run));
@@ -362,7 +362,7 @@ RunPage run_page(Repo* r, const ui::TerminalDesc& look, Str chat) {
     bar.bg = t.surface;
     ui::begin(bar, 0, "run_bar");
     for (u32 i = 0; i < runs.count; ++i)
-        if (tab(runs.live[i], i, i == runs.current, repo_color(r->color)) && i != runs.current) {
+        if (tab(runs.live[i], i, i == runs.current, ui::group_color(r->color)) && i != runs.current) {
             runs.current = i;
             app::request_frame();
         }
