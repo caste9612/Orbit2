@@ -1,8 +1,8 @@
 #include "resume.h"
 
-#include "celere/core/parse.h"
 #include "claude_files.h"
 #include "clock.h"
+#include "open_ones.h"
 
 #include <algorithm>
 #include <atomic>
@@ -49,36 +49,12 @@ void read_last_part(const char* path, PastChat* chat) {
     os::file_in_close(&file);
 }
 
-// Another Claude Code may be in one of them: in a terminal, in another Orbit. Each says it in a file with the number of its
-// process, which stays there when the process ends badly.
-constexpr u32 k_most_open = 64;
-u32 find_open_ones(char (*sessions)[40]) {
-    Scratch scratch;
-    u32 count = 0;
-    const os::DirList list = os::dir_list(g.sessions, scratch.arena);
-    for (u32 i = 0; i < list.count && count < k_most_open; ++i) {
-        const Str name = list.entries[i].name;
-        i64 process = 0;
-        if (name.len < 6 || !str_eq(Str(name.ptr + name.len - 5, 5), ".json") || parse_i64(Str(name.ptr, name.len - 5), &process) != name.len - 5) continue;
-        char path[1000];
-        format(path, sizeof(path), "%s/%s", g.sessions, name);
-        Str text;
-        ClaudeNote note;
-        if (!os::file_read(path, scratch.arena, &text) || !claude_note_read(text, &note)) continue;
-        os::ProcessWatch watch = os::process_watch(static_cast<u32>(process));
-        os::ProcessUse use;
-        if (os::process_use(watch, &use) && use.running) format(sessions[count++], 40, "%s", note.session);
-        os::process_unwatch(&watch);
-    }
-    return count;
-}
-
 // The last ones first, a few at a time: each few are shown as soon as they are read. A file that nobody has opened since the
 // computer was started is first read by who guards it, and then hundreds of them take seconds.
 void read_past(void*) {
     Scratch scratch;
-    char open[k_most_open][40];
-    const u32 open_count = find_open_ones(open);
+    OpenOne open[k_most_open]; // another Claude Code may be in one of them
+    const u32 open_count = open_ones(g.sessions, open);
     const os::DirList list = os::dir_list(g.folder, scratch.arena);
     std::sort(list.entries, list.entries + list.count, [](const os::DirEntry& a, const os::DirEntry& b) { return a.modified > b.modified; });
     u32 count = 0, few = 16;
@@ -90,7 +66,7 @@ void read_past(void*) {
             PastChat* chat = new (&g.next[count++]) PastChat();
             format(chat->session, sizeof(chat->session), "%s", Str(e.name.ptr, 36));
             chat->when = e.modified;
-            for (u32 i = 0; i < open_count; ++i) chat->elsewhere = chat->elsewhere || str_eq(open[i], chat->session);
+            chat->elsewhere = open_one(open, open_count, chat->session) != nullptr;
         }
         parallel_for(count - first, 2, [first](u32 begin, u32 end, u32) {
             for (u32 i = first + begin; i < first + end; ++i) {

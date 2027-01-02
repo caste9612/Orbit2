@@ -48,6 +48,9 @@
     @{ Name = 'leggi-sola'; Args = @('--scene', 'leggi', '--size', '1100x900', '--key', 'F11', '--mouse', '700,400', '--wheel', '30') } # one, from its first question
     @{ Name = 'leggi-scrive'; Args = @('--scene', 'leggi', '--size', '1200x700', '--key', 'F11', '--click', '700,634', '--type', 'Sì, ma solo se lo si chiede.', '--key', 'Shift+Enter', '--key', 'Shift+Enter', '--type', 'E prima fammi vedere come viene: due disegni, uno con i numeri che lampeggiano e uno con la barra che cambia colore, sulla barra sottile e su quella alta.') } # an answer of more than one line
     @{ Name = 'persa'; Args = @('--scene', 'persa', '--size', '1200x700') } # a conversation that is not on the disk any more
+    @{ Name = 'altrove'; Args = @('--scene', 'altrove', '--size', '1200x700') } # another program is in one of them; and in one that runs here
+    @{ Name = 'orbit1'; Args = @('--scene', 'orbit1', '--size', '1200x700') } # what is open in the first Orbit, to be taken here
+    @{ Name = 'orbit1-stretto'; Args = @('--scene', 'orbit1', '--size', '520x420') }
     @{ Name = 'caduto'; Args = @('--scene', 'caduto', '--size', '1200x700') } # it has fallen twice in a row: they wait for the user
     @{ Name = 'copia'; Args = @('--scene', 'copia', '--size', '1200x700') } # what was open is of a copy, and it is said
     @{ Name = 'leggi-mandato'; Args = @('--scene', 'leggi', '--size', '1500x900', '--click', '600,834', '--type', 'Sì, ma solo se lo si chiede.', '--key', 'Enter', '--click', '1150,834', '--type', 'E le prove?', '--key', 'Enter') } # sent, and not in the conversation yet: one on its way, one that waits

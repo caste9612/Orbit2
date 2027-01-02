@@ -28,6 +28,9 @@ struct Chat {
     u32 process = 0;      // what a shell runs
     bool talked = false; // something was said in it: there is a conversation to go back to...
     bool lost = false;   // ...and it is not there any more: `problem` says so, and the user chooses
+    u32 elsewhere = 0;   // the process of another Claude Code that is in it (`problem`): here it does not start until that has ended
+    u32 also = 0;        // it runs here, and since then another is in it too: what one writes the other does not know
+    f64 looked_for = 0;  // since when it is being looked whether there is one: then it starts; 0: it is not
     char folder[600] = ""; // it is of this one, and not of the repository; empty: of that
     char session[40] = "";
     char name[128] = ""; // what it calls itself
@@ -65,7 +68,8 @@ struct Chat {
     bool reads = false; // it is shown as it is read
     Away away;
     Reading* page = nullptr; // from the first time it is
-    f64 enter_at = 0;   // what chat_say has written needs an Enter, then; 0: nothing does
+    f64 enter_at = 0;   // what chat_say has written needs an Enter, from then on; 0: nothing does...
+    u64 enter_over = 0; // ...and not while the screen is still as it was before: a program that is late would take the two together
 };
 
 struct Repo {
@@ -151,9 +155,11 @@ void model_close(Model* m);                       // every program ends
 i32 repo_open(Model* m, Str folder);
 void repo_close(Model* m, u32 repo);
 bool chat_open(Model* m, u32 repo, bool claude);  // false: there is no room for another
+bool chat_keep(Model* m, u32 repo, const SavedChat& kept); // as it was, asleep: it starts when it is looked at. False: no room
 void model_go_on(Model* m);                       // what was held back comes as it was
-void chat_wake(Model* m, u32 repo, u32 place);    // starts one that is asleep or has ended, where it had come to
+void chat_wake(Model* m, u32 repo, u32 place);    // starts one that is asleep or has ended, where it had come to: in a moment, once it is known that nobody else is in it
 inline const char* chat_folder(const Repo& repo, const Chat& chat) { return chat.folder[0] ? chat.folder : repo.folder; } // where its program is
+void chats_look_around(); // whether another program has gone in one of those that run: for when one comes back to them
 void chat_begin_again(Model* m, u32 repo, u32 place); // one that is lost: from nothing, in the same place and with the name it was given
 void chat_close(Model* m, u32 repo, u32 place);
 // A conversation of the past, in that repository. If it is open already, wherever it is, nothing is started. False: there is no room.
@@ -174,6 +180,8 @@ void chat_talk_invent(Chat* chat, Str lines); // for a picture
 Str chat_question(const Chat& chat);
 // Stopped half way, when its program ended: with Orbit, or with the PC. It does nothing by itself, and waits for the user.
 bool chat_cut(const Chat& chat);
+constexpr const char* k_also = "Aperta anche altrove";
+constexpr const char* k_elsewhere = "\xC3\x88 gi\xC3\xA0 aperta altrove";
 constexpr const char* k_cut = "Fermata a met\xC3\xA0";
 constexpr const char* k_why_cut = "Il suo programma si \xC3\xA8 chiuso mentre lavorava";
 constexpr const char* k_go_on = "Continua da dove ti eri interrotto."; // what is written to it, then

@@ -114,6 +114,8 @@ $s = 0; [void](Add-Type -PassThru -Name Q -Namespace T -MemberDefinition '[DllIm
   legenda. La base sono le sei figure della tavola 32. Le tavole sono pagine in
   `D:\Progetti\Github\Celere\design` (`proposte-NN.html`; il numero della prossima si concorda con la chat di Celere), e non si registrano in git.
 - **Mai avviare `claude` in una prova:** consuma. C'è `tests/fake-claude.ps1`, con una `CLAUDE_CONFIG_DIR` fatta apposta; per gli altri agenti `tests/fake-agent.ps1`.
+- **Una prova non legge l'Orbit 1 dell'utente e non lascia rapporti di caduta nella sua cartella.** Con `--data` «Porta da Orbit 1…» non c'è, se non si dice dove con
+  `--orbit1 <cartella>`; e ogni Orbit avviato da una prova ha `--crash-dir`.
 - **Una prova non scrive nella cronologia dell'utente.** Ciò che si dà con Invio a una PowerShell vera ci resta: prima si spegne (`$unkept` in
   `tests/e2e.ps1`). **Mai tasti a caso in una PowerShell vera:** Freccia su e Invio rieseguono un suo comando, e Ctrl+V legge i suoi appunti veri anche con
   `--background`. Per quelle c'è `--shell cmd.exe`.
@@ -157,6 +159,8 @@ src/reading.*          la chat da leggere al posto del suo terminale: chi la seg
 src/reading_page.*     come si vede, e il campo per risponderle
 src/home.*             tutte le chat in una lista, prima chi aspetta
 src/resume.*           le conversazioni vecchie di un repository, per riprenderne una
+src/open_ones.*        in quali conversazioni c'è un Claude Code adesso, in qualunque programma: nessuna parte due volte (`others_update` in chats.cpp)
+src/from_orbit.*       «Porta da Orbit 1…»: la finestra, e chi legge i suoi file; first_orbit.* è la parte di solo testo. Là non si scrive mai
 src/settings.*         la finestra delle impostazioni, con le sue pagine
 src/lettering.*        la pagina «Font»: carattere e grandezza nei terminali, e in file e Scratchpad
 src/commands.*         tutti i comandi, con il nome e i tasti: chi li mostra li legge da qui (`with_keys`), mai scritti a mano in un testo
@@ -239,9 +243,9 @@ e «front» resta scritta dopo tutti i repository: è da lì che si capisce se i
 
    ```powershell
    ./celere.ps1 publish -Notes build\novita.md -Unsigned              # l'installer, provato, e il testo da firmare
-   git tag v0.40.0; git push origin v0.40.0
-   gh release create v0.40.0 --draft --verify-tag --title "Orbit 2 0.40.0" --notes-file build\novita.md build\package\orbit2-0.40.0-setup.exe build\package\orbit2.update.unsigned
-   gh workflow run release.yml -f version=0.40.0
+   git tag v0.41.0; git push origin v0.41.0
+   gh release create v0.41.0 --draft --verify-tag --title "Orbit 2 0.41.0" --notes-file build\novita.md build\package\orbit2-0.41.0-setup.exe build\package\orbit2.update.unsigned
+   gh workflow run release.yml -f version=0.41.0
    ```
 
    Il primo passo controlla i file e scrive che cosa ha visto; poi **si ferma finché l'utente non approva**, su GitHub: solo allora firma e pubblica. Approva solo lui.

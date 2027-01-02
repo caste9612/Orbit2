@@ -7,6 +7,7 @@
 #include "reading.h"
 #include "notifying.h"
 #include "resume.h"
+#include "from_orbit.h"
 #include "updating.h"
 
 #include <initializer_list>
@@ -445,6 +446,33 @@ constexpr const char* k_inside = "docs/temi.md:1:3:# Tema chiaro e tema scuro\n"
                                  "src/tema.cpp:16:8:static Tema tema_scuro() {\n"
                                  "src/tema_chiaro.h:4:1:Tema tema_chiaro();\n";
 
+// What the first Orbit has open. (Of Ledge there are two chats that are not here.)
+void invent_first() {
+    constexpr struct {
+        const char* folder;
+        const char* chats[4];
+        bool notes;
+    } k_there[] = {{"D:\\Progetti\\Github\\Ledge", {"Volume, una riga per dispositivo", "Due monitor"}, true},
+                   {"D:\\Progetti\\Github\\Misure", {"La tabella dei turni", "Esporta in CSV", "Le medie di ogni giorno, con il grafico", "Un nome per ogni sensore"}, false},
+                   {"D:\\Progetti\\Github\\Sito", {"Pagina dei prezzi"}, true},
+                   {"D:\\Progetti\\Github\\Appunti di viaggio", {}, false}};
+    Scratch scratch;
+    FirstOrbit* const all = push_new<FirstOrbit>(scratch.arena);
+    u32 number = 0;
+    for (const auto& there : k_there) {
+        FirstRepo& r = all->repos[all->count++];
+        format(r.folder, sizeof(r.folder), "%s", there.folder);
+        r.notes = there.notes;
+        for (const char* const name : there.chats) {
+            if (!name) break;
+            SavedChat& chat = r.chats[r.count++];
+            format(chat.session, sizeof(chat.session), "00000000-0000-0000-0001-%012u", ++number);
+            format(chat.name, sizeof(chat.name), "%s", name);
+        }
+    }
+    from_orbit_invent(*all, 5);
+}
+
 } // namespace
 
 void scene_make(Model* m, Str name) {
@@ -518,6 +546,14 @@ void scene_make(Model* m, Str name) {
         add_chat(m, 1, "Orologio con i secondi", Doing::Working);
         add_chat(m, 1, "Tema chiaro", Doing::Working);
         add_chat(m, 1, "Due monitor", Doing::Working);
+    } else if (str_eq(name, "altrove")) { // another program is in it
+        add_chat(m, 1, "Tema chiaro", Doing::Working).also = 9120;
+        Chat& there = add_chat(m, 1, "Volume", Doing::Unknown);
+        term::terminal_destroy(there.terminal);
+        there.terminal = nullptr;
+        there.talked = true;
+        there.elsewhere = 28144;
+        there.problem = k_elsewhere;
     } else if (str_eq(name, "persa")) {
         add_chat(m, 1, "Tema chiaro", Doing::Working);
         Chat& lost = add_chat(m, 1, "Volume", Doing::Unknown);
@@ -601,6 +637,7 @@ void scene_make(Model* m, Str name) {
         past[i].elsewhere = i == 1;
     }
     resume_invent(past, 5);
+    if (str_eq(name, "orbit1")) invent_first();
     inside_invent(k_inside);
     constexpr const char* k_fonts[] = {"Cascadia Code", "Cascadia Mono", "Consolas", "Courier New", "Lucida Console"}; // of every Windows 11
     lettering_invent(k_fonts, CELERE_ARRAY_COUNT(k_fonts));

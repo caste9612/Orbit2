@@ -5,12 +5,12 @@
 #
 # In debug, where the assertions are: a text given a number it does not use shows only there.
 #
-#     ./tests/e2e.ps1 [-Config release] [-Round again|arranges|commits|cuts|falls|files|git|gives|helpers|html|indents|leaves|names|notices|pictures|places|reads|remembers|returns|runs|shelf|shells|sites|tells|terminal|touches|tries|waits|writes]
-param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'colours', 'commits', 'cuts', 'falls', 'files', 'git', 'gives', 'helpers', 'html', 'indents', 'keys', 'leaves', 'names', 'notices', 'pages', 'pictures', 'places', 'reads', 'remembers', 'returns', 'runs', 'shelf', 'shells', 'sites', 'tells', 'terminal', 'touches', 'tries', 'waits', 'writes')][string]$Round = '')
+#     ./tests/e2e.ps1 [-Config release] [-Round again|arranges|commits|cuts|elsewhere|falls|files|first|git|gives|helpers|html|indents|leaves|names|notices|pictures|places|reads|remembers|returns|runs|shelf|shells|sites|tells|terminal|touches|tries|waits|writes]
+param([string]$Config = 'debug', [ValidateSet('', 'again', 'arranges', 'colours', 'commits', 'cuts', 'elsewhere', 'falls', 'files', 'first', 'git', 'gives', 'helpers', 'html', 'indents', 'keys', 'leaves', 'names', 'notices', 'pages', 'pictures', 'places', 'reads', 'remembers', 'returns', 'runs', 'shelf', 'shells', 'sites', 'tells', 'terminal', 'touches', 'tries', 'waits', 'writes')][string]$Round = '')
 $ErrorActionPreference = 'Stop'
 if (-not $Round) {
     $me = $PSCommandPath
-    $rounds = 'again', 'arranges', 'colours', 'commits', 'cuts', 'falls', 'files', 'git', 'gives', 'helpers', 'html', 'indents', 'keys', 'leaves', 'names', 'notices', 'pages', 'pictures', 'places', 'reads', 'remembers', 'returns', 'runs', 'shelf', 'shells', 'sites', 'tells', 'terminal', 'touches', 'tries', 'waits', 'writes'
+    $rounds = 'again', 'arranges', 'colours', 'commits', 'cuts', 'elsewhere', 'falls', 'files', 'first', 'git', 'gives', 'helpers', 'html', 'indents', 'keys', 'leaves', 'names', 'notices', 'pages', 'pictures', 'places', 'reads', 'remembers', 'returns', 'runs', 'shelf', 'shells', 'sites', 'tells', 'terminal', 'touches', 'tries', 'waits', 'writes'
     $results = $rounds | ForEach-Object -ThrottleLimit 10 -Parallel {
         $said = & (Get-Process -Id $PID).Path -NoProfile -File $using:me -Config $using:Config -Round $_ 2>&1 | Out-String
         [pscustomobject]@{ Round = $_; Said = $said; Code = $LASTEXITCODE }
@@ -53,7 +53,7 @@ $unkept = @('--type', 'Set-PSReadLineOption -HistorySaveStyle SaveNothing # secr
 # `lookFor`: it looks again and again, until that is there: for what is on screen for a moment.
 function Run([string[]]$actions, [string]$name, [double]$lookAt = 0, [double]$doAt = 0, [scriptblock]$do = {}, [string]$lookFor = '') {
     $start = [Diagnostics.ProcessStartInfo]::new($exe)
-    foreach ($a in @('--background', '--play', '--size', '1200x700', '--scale', '1', '--claude', $fake, '--data', "$work\data") + $actions) { $start.ArgumentList.Add($a) }
+    foreach ($a in @('--background', '--play', '--size', '1200x700', '--scale', '1', '--claude', $fake, '--data', "$work\data", '--crash-dir', "$work\crash") + $actions) { $start.ArgumentList.Add($a) }
     $start.UseShellExecute = $false
     $start.RedirectStandardError = $true
     $start.Environment['CLAUDE_CONFIG_DIR'] = "$work\config"
@@ -156,7 +156,7 @@ if ($Round -eq 'again') {
     "repo $here`nshell`nbeside 560 open`nfile src/misure.cpp`nsheet 1`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
     $apart = -16000
     $start = [Diagnostics.ProcessStartInfo]::new($exe)
-    foreach ($a in '--background', '--size', '1300x800', '--scale', '1', '--claude', $fake, '--data', "$work\data", '--instance', 'e2e-git') { $start.ArgumentList.Add($a) }
+    foreach ($a in '--background', '--size', '1300x800', '--scale', '1', '--claude', $fake, '--data', "$work\data", '--crash-dir', "$work\crash", '--instance', 'e2e-git') { $start.ArgumentList.Add($a) }
     $start.UseShellExecute = $false
     $start.RedirectStandardError = $true
     $start.Environment['CLAUDE_CONFIG_DIR'] = "$work\config"
@@ -524,7 +524,7 @@ if ($Round -eq 'again') {
     }
     $apart = -16000
     $start = [Diagnostics.ProcessStartInfo]::new($exe)
-    foreach ($a in '--background', '--size', '1200x700', '--scale', '1', '--claude', $fake, '--data', "$work\data", '--instance', 'e2e-sites') { $start.ArgumentList.Add($a) }
+    foreach ($a in '--background', '--size', '1200x700', '--scale', '1', '--claude', $fake, '--data', "$work\data", '--crash-dir', "$work\crash", '--instance', 'e2e-sites') { $start.ArgumentList.Add($a) }
     $start.UseShellExecute = $false
     $start.Environment['CLAUDE_CONFIG_DIR'] = "$work\config"
     $p = [Diagnostics.Process]::Start($start)
@@ -678,6 +678,14 @@ if ($Round -eq 'again') {
     if ($failed) { "typed: $(Typed)"; $tree; Kept }
     Remove-Item "$work\Misure\src\chiede.txt"
 
+    # It is busy when it is written to: the Enter comes once the words are there, and not with them.
+    [IO.File]::WriteAllText("$work\Misure\src\tardi.txt", 'x')
+    Again $was
+    Run @('--wait', '9500') 'it is late' 0.2 0.6 { PressOn invoke 'Resume' } 'button "Resume"'
+    Check 'one that is late takes the words first, and then the Enter' ((Typed) -ceq "$says`r" -and (Talk) -match '"Le prove passano, tutte\."')
+    if ($failed) { "typed: $(Typed)"; $tree; Kept }
+    Remove-Item "$work\Misure\src\tardi.txt"
+
     # It had come to its end, and only the session did not know yet.
     Again $was
     [IO.File]::AppendAllText($file, '{"type":"assistant","timestamp":"2027-01-02T09:00:00.000Z","message":{"content":[{"type":"text","text":"Fatto."}],"stop_reason":"end_turn"}}' + "`n")
@@ -803,7 +811,7 @@ if ($Round -eq 'again') {
     }
     [IO.File]::WriteAllText("$work\Misure\docs\uso.md", "# Uso`n`n![verde](verde.png)`n`n![fuori](../../fuori.png)`n")
     "repo $work\Misure`nbeside 500 open`nfile docs/uso.md`nsheet 1`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
-    $shot = Start-Process $exe -ArgumentList '--data', "$work\data", '--size', '1200x700', '--scale', '1', '--frames', '40', '--screenshot', "$work\page.png" -PassThru -WindowStyle Hidden
+    $shot = Start-Process $exe -ArgumentList '--data', "$work\data", '--crash-dir', "$work\crash", '--size', '1200x700', '--scale', '1', '--frames', '40', '--screenshot', "$work\page.png" -PassThru -WindowStyle Hidden
     if (-not $shot.WaitForExit(20000)) { $shot.Kill() }
     $green = $red = 0
     $picture = [System.Drawing.Bitmap]::new("$work\page.png")
@@ -944,7 +952,7 @@ if ($Round -eq 'again') {
     [IO.File]::WriteAllText("$here\package.json", '{ "scripts": { "dev": "vite" } }')
     "repo $here`nchat $([guid]::NewGuid()) Prova del titolo`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
     $start = [Diagnostics.ProcessStartInfo]::new($exe)
-    foreach ($a in '--background', '--size', '1200x800', '--scale', '1', '--claude', $fake, '--data', "$work\data", '--instance', 'e2e-runs') { $start.ArgumentList.Add($a) }
+    foreach ($a in '--background', '--size', '1200x800', '--scale', '1', '--claude', $fake, '--data', "$work\data", '--crash-dir', "$work\crash", '--instance', 'e2e-runs') { $start.ArgumentList.Add($a) }
     $start.UseShellExecute = $false
     $start.RedirectStandardError = $true
     $start.Environment['CLAUDE_CONFIG_DIR'] = "$work\config"
@@ -1081,6 +1089,71 @@ if ($Round -eq 'again') {
     "repo $work\Misure`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
     Run @('--wait', '600', '--key', 'Ctrl+Shift+T', '--wait', '5000', '--click', $close, '--wait', '900') 'one that runs nothing closes'
     Check 'and at its prompt it closes at once' ([IO.File]::ReadAllText("$work\data\session.txt") -notmatch '(?m)^shell')
+} elseif ($Round -eq 'elsewhere') {
+    # Another Claude Code is in that conversation: here it does not start, until that one has ended. Two would write over each other.
+    . "$PSScriptRoot\hands-on-window.ps1"
+    $kept = "$work\data\session.txt"; $id = "$([guid]::NewGuid())"; $note = "$work\config\sessions\$PID.json"
+    $talks = "$work\config\projects\" + ("$work\Misure" -replace '[^A-Za-z0-9]', '-')
+    $null = New-Item -ItemType Directory -Force $talks, "$work\config\sessions"
+    [IO.File]::WriteAllText("$talks\$id.jsonl", '{"type":"summary"}' + "`n")
+    function Held([DateTimeOffset]$since) { [IO.File]::WriteAllText($note, "{`"pid`":$PID,`"sessionId`":`"$id`",`"startedAt`":$($since.ToUnixTimeMilliseconds()),`"status`":`"idle`"}") } # this program says to be in it
+    function Resumed { @(Notes | Where-Object { $_.BaseName -ne "$PID" -and (Get-Content $_ -Raw | ConvertFrom-Json).sessionId -eq $id }).Count }
+    $session = "repo $work\Misure`nchat $id Le misure`ntalked`nrepo $work\Altro`nfront 0`n"
+    $began = [DateTimeOffset](Get-Process -Id $PID).StartTime
+
+    Held $began; $session | Set-Content -NoNewline $kept
+    Run @('--wait', '4500') 'it is open elsewhere' 2.6 3.2 { PressOn invoke 'Resume'; $script:still = Reads 'ancora aperta altrove' 2 } 'gi. aperta altrove'
+    Check 'it says so, with the process that has it' ($tree -match 'text "\S gi\S aperta altrove"' -and $tree -match "processo $PID" -and $tree -match 'button "Resume"')
+    Check 'and does not start, not even if it is asked to' ((Resumed) -eq 0 -and $still)
+    Check 'it is kept as it was' ((Whole $kept) -match "(?m)^chat $id Le misure\r?\ntalked")
+    if ($failed) { $tree; Whole $kept }
+
+    Held $began
+    Run @('--wait', '7000') 'it is closed there' 0 2.8 { Remove-Item $note; PressOn invoke 'Resume' }
+    Check 'closed there, it goes on here' ((Resumed) -eq 1)
+    Remove-Item "$work\config\sessions\*.json"; Held $began; $session | Set-Content -NoNewline $kept
+    Run @('--wait', '2600', '--key', 'Ctrl+Tab', '--wait', '600', '--key', 'Ctrl+Tab', '--wait', '3500') 'one comes back to it' 0 2.3 { Remove-Item $note }
+    Check 'and also by itself, when one comes back to that repository' ((Resumed) -eq 1)
+
+    # It runs here, and another goes in it: nobody can forbid it to that one, but here it is said, as long as it lasts.
+    Remove-Item "$work\config\sessions\*.json"; $session | Set-Content -NoNewline $kept
+    $back = '--key', 'Ctrl+Tab', '--wait', '500', '--key', 'Ctrl+Tab'
+    Run (@('--wait', '3000') + $back + @('--wait', '2600') + $back + @('--wait', '1800')) 'another goes in it' 5.2 2 { $script:before = Tree; Held $began } 'Aperta anche altrove'
+    Check 'nothing is said as long as there is only this one' ($before -match 'finto claude|Prova del titolo' -and $before -notmatch 'Aperta anche altrove')
+    Check 'another that goes in it is told, when one comes back' ($tree -match 'text "Aperta anche altrove"' -and $tree -match "processo $PID")
+    if ($failed) { $before; $tree }
+
+    # What one that has ended badly leaves: its number is of another program now.
+    Remove-Item "$work\config\sessions\*.json"; Held $began.AddHours(-30); $session | Set-Content -NoNewline $kept
+    Run @('--wait', '3500') 'a note that is left' 2 -lookFor 'finto claude'
+    Check 'the note of a program that is gone holds nobody' ((Resumed) -eq 1)
+    if ($failed) { $tree }
+} elseif ($Round -eq 'first') {
+    # What is open in the first Orbit, taken here. There nothing is touched.
+    . "$PSScriptRoot\hands-on-window.ps1"
+    $kept = "$work\data\session.txt"; $there = "$work\orbit1"; $a = "$([guid]::NewGuid())"; $b = "$([guid]::NewGuid())"; $never = "$([guid]::NewGuid())"
+    $talks = "$work\config\projects\" + ("$work\Misure" -replace '[^A-Za-z0-9]', '-')
+    $null = New-Item -ItemType Directory -Force $talks, "$there\windows", "$there\sessions", "$work\Misure\.orbit"
+    foreach ($one in $a, $b) { [IO.File]::WriteAllText("$talks\$one.jsonl", '{"type":"summary"}' + "`n") }
+    [IO.File]::WriteAllText("$there\windows\1-1.json", (ConvertTo-Json @{ folder = "$work\Misure"; x = 1; key = 'k1' }))
+    $tab = { param($id, $name) @{ kind = 'claude'; title = 'Claude'; customTitle = $null; autoTitle = $name; cwd = "$work\Misure"; chat = @{ id = $id; cwd = "$work\Misure" } } }
+    $open = @{ v = 1; repos = @(@{ root = "$work\Misure"; tabs = @((& $tab $a 'La tabella'), (& $tab $b 'I turni'), (& $tab $never 'Mai usata'), @{ kind = 'shell'; title = 'pwsh'; chat = $null }) }, @{ root = "$work\Altro"; tabs = @() }, @{ root = "$work\Tolta"; tabs = @() }) }
+    [IO.File]::WriteAllText("$there\sessions\0c19cf1ecbb36b48.json", (ConvertTo-Json -Depth 9 $open)) # the name its key "k1|#terminals" gives
+    [IO.File]::WriteAllText("$work\Misure\.orbit\scratch.txt", "chiedi dei turni`r`n")
+    $was = @(Get-ChildItem $there, "$work\Misure\.orbit" -Recurse -File | Get-FileHash | ForEach-Object Hash) -join ' '
+    Run @('--orbit1', $there, '--wait', '6500') 'taken' 1.6 0.6 { PressOn invoke "Porta da Orbit 1$([char]0x2026)"; $script:list = if (Reads 'button "Porta qui"' 3) { $last } else { $last }; Start-Sleep -Milliseconds 300; PressOn invoke 'Porta qui' } 'riprendono quando le guardi'
+    Check 'the repositories and the chats that are there are in the list' ($list -match 'checkbox "Misure"' -and $list -match 'checkbox "Altro"' -and $list -match '2 chat \S Scratchpad' -and $list -match 'La tabella \S I turni')
+    Check 'not what is no longer there, nor a chat that was never used' ($list -notmatch 'Tolta' -and $list -notmatch 'Mai usata')
+    if ($failed) { $list; $tree }
+    $session = Whole $kept
+    Check 'they are here, each with its chats' ($session -match "(?s)repo [^\n]*Misure\n.*chat $a .*chat $b .*repo [^\n]*Altro\n" -and $session -notmatch $never)
+    Check 'and those in view go on where they were' ((@(Notes | ForEach-Object { (Get-Content $_ -Raw | ConvertFrom-Json).sessionId } | Sort-Object) -join ' ') -eq ((@($a, $b) | Sort-Object) -join ' '))
+    Check 'what was in the scratchpad is in the notes' (@(Get-ChildItem "$work\data\notes" -Filter 'Misure-*.md' | Where-Object { [IO.File]::ReadAllText($_) -ceq "chiedi dei turni`n" }).Count -eq 1)
+    if ($failed) { $session }
+    Run @('--orbit1', $there, '--wait', '900', '--key', 'Alt+L', '--wait', '3600') 'asked again' 2.4 1.5 { PressOn invoke "Porta da Orbit 1$([char]0x2026)" } 'tutto qui'
+    Check 'asked again, there is nothing more to take' ($tree -match 'gi\S tutto qui' -and $tree -notmatch 'Porta qui')
+    if ($failed) { $tree }
+    Check 'there nothing has changed' ($was -eq (@(Get-ChildItem $there, "$work\Misure\.orbit" -Recurse -File | Get-FileHash | ForEach-Object Hash) -join ' '))
 } elseif ($Round -eq 'places') {
     # A terminal is opened again in the folder it had gone to, and a file is found from there.
     $kept = "$work\data\session.txt"; $opens = @('--wait', '5000') + $unkept
@@ -1104,7 +1177,7 @@ if ($Round -eq 'again') {
     . "$PSScriptRoot\hands-on-window.ps1"
     "repo $work\Misure`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
     $start = [Diagnostics.ProcessStartInfo]::new($exe)
-    foreach ($a in @('--background', '--play', '--size', '1200x700', '--scale', '1', '--claude', $fake, '--data', "$work\data", '--wait', '600', '--key', 'Ctrl+Shift+T', '--wait', '4500') + $unkept + @(
+    foreach ($a in @('--background', '--play', '--size', '1200x700', '--scale', '1', '--claude', $fake, '--data', "$work\data", '--crash-dir', "$work\crash", '--wait', '600', '--key', 'Ctrl+Shift+T', '--wait', '4500') + $unkept + @(
         '--type', '1..70; cmd /c exit 3', '--key', 'Enter', '--wait', '1500', '--type', '1..90', '--key', 'Enter', '--wait', '1500', '--mouse', '700,400', '--wheel', '9', '--wait', '90000')) { $start.ArgumentList.Add($a) }
     $start.UseShellExecute = $false
     $start.Environment['CLAUDE_CONFIG_DIR'] = "$work\config"
@@ -1246,7 +1319,7 @@ if ($Round -eq 'again') {
     $agent = "powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $PSScriptRoot\fake-agent.ps1 $steps"
     function Begin([string]$claude, [string[]]$actions) {
         $start = [Diagnostics.ProcessStartInfo]::new($exe)
-        foreach ($a in @('--background', '--play', '--size', '1200x700', '--scale', '1', '--claude', $claude, '--data', "$work\data", '--wait', '600') + $actions + @('--wait', '90000')) { $start.ArgumentList.Add($a) }
+        foreach ($a in @('--background', '--play', '--size', '1200x700', '--scale', '1', '--claude', $claude, '--data', "$work\data", '--crash-dir', "$work\crash", '--wait', '600') + $actions + @('--wait', '90000')) { $start.ArgumentList.Add($a) }
         $start.UseShellExecute = $false
         $start.RedirectStandardError = $true
         $start.Environment['CLAUDE_CONFIG_DIR'] = "$work\config"
@@ -1477,6 +1550,7 @@ if ($Round -eq 'again') {
     Check 'both are in the list of all of them, with what they ask' ($tree -match 'Ti aspettano' -and ([regex]::Matches($tree, 'listitem "Prova del titolo, (Misure|Altro): Lo aggiungo anche alle prove\?"').Count -eq 2))
     if ($failed) { $tree }
 }
+Check 'no program has crashed' (-not (Get-ChildItem "$work\crash" -File -Recurse -ErrorAction SilentlyContinue))
 "titles: $($titles -join ' | ')"
 if ($log.Trim()) { "log:`n$log" }
 if ($failed) { "$failed failed"; exit 1 }

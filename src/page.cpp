@@ -32,14 +32,12 @@ void page_turn(Sheet* sheet, bool as_page) {
     sheet->writing = !as_page;
     app::request_frame();
     if (as_page) {
-        u32 sub = 0;
-        sheet->page_line = d->line_l > 0 ? static_cast<i32>(document_line_at_row(*d, static_cast<u64>(max_of(0.0, d->shown_y) / static_cast<f64>(d->line_l)), &sub)) : 0;
+        sheet->page_line = static_cast<i32>(ui::editor_line(*d));
         return;
     }
     const u32 line = sheet->paged ? min_of(ui::reader_line(sheet->page), d->buffer.line_count - 1) : 0;
-    if (d->line_l <= 0) return ui::editor_go_to_line(d, line); // it has never been on the screen
     d->caret.at = d->caret.anchor = buffer_line_start(d->buffer, line);
-    d->scroll_y = d->shown_y = static_cast<f64>(document_row_of_line(*d, line)) * static_cast<f64>(d->line_l);
+    ui::editor_show_line(d, line);
 }
 
 ui::Reader* page_ready(Sheet* sheet) {

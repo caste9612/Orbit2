@@ -63,6 +63,7 @@ di te, come cambia il repository. Scelto con l'utente il 26 e 27 dicembre 2026.
 | 11 | **Il terminal, tavola 52** (scelte del 30 dicembre): lo stato di chi ci gira dentro per ogni agente e non solo per Claude, con lo standard OSC 7501; poi, nei terminal e non nelle chat, ogni comando un blocco (esito, durata, il comando in cima mentre si scorre, copiare solo l'uscita), con OSC 133 | ◐ lo stato (0.37.0) e i blocchi (0.38.0, qui sotto) sono fatti, da provare con l'utente; lo stato anche con un agente vero |
 | 12 | **Una chat fermata a metà** (0.39.0): se Orbit o il PC si chiudono mentre lavora, alla riapertura lo dice, e «Resume» la fa andare avanti | ◐ fatto, da provare con l'utente |
 | 13 | **Un terminal si riapre dov'era** (0.40.0): nella cartella in cui la shell si trovava; un file scritto lì si apre con un clic anche da una sottocartella | ◐ fatto, da provare con l'utente |
+| 14 | **Il passaggio da Orbit 1** (0.41.0): portare qui repository, chat e Scratchpad («Da Orbit 1 a qui»); la stessa chat non gira in due programmi; ciò che si manda a una chat occupata parte | ◐ fatto, provato su dati finti e, in sola lettura, su quelli veri; da provare con l'utente |
 
 **Scartato, sulla tavola 52:** tenere accese le chat a finestra chiusa. Chiudendo Orbit si fermano, e riaprendo si riprendono, come oggi. **Un programma
 separato** che sia solo un terminal, in un repository suo come Stilo, nasce dopo la voce 11; il motore resta in Celere.
@@ -263,6 +264,9 @@ Si leggono gli ultimi 4000 commit e fino a quattordici branch oltre a quello su 
 | Rinominare | Due clic sul nome, nella barra o sulla chat; F2 dalla chat, o tasto destro. Il nome dell'utente vince su quello che la chat si dà; cancellandolo torna quello |
 | Un tasto che non può fare niente | Dice perché, in un angolo: «Qui ci sono già sei chat», «Nessuna chat ti aspetta», «Solo in un repository git» |
 | Riprendere una conversazione vecchia | Ctrl+Maiusc+R: quelle di questo repository, dall'ultima, con una ricerca nel nome e nell'ultima richiesta. Quelle già aperte qui non ci sono; quelle aperte in un altro programma lo dicono. Compaiono man mano che si leggono, le ultime per prime: la prima volta dopo l'accensione l'antivirus guarda ogni file, e con centinaia di chat servono secondi |
+| **La stessa chat in due programmi** (0.41.0) | Due Claude Code nella stessa conversazione scrivono nello stesso file, e nessuno dei due lo sa. Qui una chat già aperta altrove non parte: «È già aperta altrove», con il numero del processo che la tiene. Chiusa là, riprende quando si torna qui, o con «Resume». Se è qui che gira, e poi un altro programma ci entra, una riga sopra la chat lo dice. Chi è aperto lo dice il file di ogni Claude Code; quello lasciato da uno che è caduto non conta, anche se Windows ha ridato il suo numero ad altri |
+| L'Invio di ciò che si manda | Parte quando le parole si vedono nel terminal, e non dopo un tempo fisso: a un Claude occupato arrivavano insieme, e l'Invio diventava una riga del messaggio (0.41.0) |
+| Ciò che un programma mette negli appunti (`/copy`) | Ci va subito, anche se il suo terminal non è sullo schermo; prima aspettava che lo si guardasse, e copriva ciò che si era copiato intanto (0.41.0) |
 | Quando il suo programma finisce | Lo dice, e il cursore sparisce: Invio, o «Resume» in basso, e la conversazione va avanti; un terminale si riapre |
 | Dall'una all'altra | Alt e una freccia: quella che sta da quella parte. Dalla prima a sinistra, lo Scratchpad; e da lì i file. Chi apre la ricerca e la chiude con Esc torna dov'era |
 | Da un repository all'altro | Ctrl+1…9, Ctrl+Tab |
@@ -365,6 +369,20 @@ e le loro chat; dalla 0.27.0 tutto ciò che segue.
 | Se cade due volte di fila (0.34.0) | Qualcosa di ciò che era aperto può esserne il motivo: nessuna chat parte e nessun file si apre da sé. In ogni chat «Resume», o «Tutte» per riavere tutto com'era. Dopo un minuto che è aperto il conto ricomincia |
 | **Ciò che si sta scrivendo in un file** (0.27.1) | Se Orbit cade, o viene chiuso a forza, alla riapertura c'è: una bozza accanto allo Scratchpad, un secondo dopo l'ultima lettera. Il file dell'utente non si tocca, e la bozza sparisce quando è salvato |
 | Quando si scrive | A ogni cambiamento, in un passo solo: il file è quello di prima o quello nuovo, mai mezzo. Il punto nei file si scrive con il cambiamento successivo e quando si chiude, non a ogni giro di rotella |
+
+## Da Orbit 1 a qui
+
+Dalla 0.41.0. «Porta da Orbit 1…», nel menu «Altro» o nella pagina vuota; c'è solo dove Orbit 1 è stato usato.
+
+| Che cosa | Come |
+|---|---|
+| Che cosa viene | I repository aperti là, nel loro ordine; di ognuno le chat, con il loro nome, e ciò che c'è nel suo Scratchpad. Si sceglie quali: una riga ciascuno, con le sue chat. Ciò che è già qui non c'è |
+| Le chat | Arrivano ferme, e riprendono quando le si guarda. Quelle ancora aperte là aspettano che si chiudano |
+| Lo Scratchpad | In fondo a quello che c'è già; due volte lo stesso testo non ci va |
+| Orbit 1 | **Si legge e basta**: resta com'era, e si può tornare a usarlo |
+| Che cosa non serve portare | I comandi di Run e lo Shelf: `.orbit/run.json` e `.orbit/shelf.json` li leggono tutti e due |
+| Che cosa non viene | I terminal senza una chat, i file aperti, i colori scelti a mano |
+| Da dove | `%APPDATA%\com.visialab.lume`: le finestre aperte (se non ce ne sono, quelle che riaprirebbe), e per ognuna il file dei suoi terminali (`src/first_orbit.h`) |
 
 ## Il terminale
 
@@ -495,6 +513,8 @@ Lo **Shelf** (0.34.0), in fondo ai File: ciò a cui non si lavora.
 | Il percorso del PC che lo ha costruito non resta scritto nel programma | 0.143.0 |
 | I comandi di una shell, uno per uno (0.38.0) | 0.144.0: `term/commands.h`, `mark_commands`, `ui::TerminalDesc::commands` |
 | La cartella in cui è una shell, i colori dei repository (0.40.0) | 0.145.0: `term::terminal_folder`; 0.146.0: `ui::group_color` (erano di Orbit 2, li usa anche Terminal) |
+| Quando è partito un processo, per sapere se una chat è davvero aperta altrove (0.41.0) | 0.147.0: `os::ProcessUse::started` |
+| La riga in cima a un file e il ritorno lì, senza rifare qui i conti dell'editor; ciò che va negli appunti arriva anche da un terminal che non si vede (0.41.0) | 0.147.0: `ui::editor_line`, `ui::editor_show_line`; `TerminalDesc::wake` |
 | Durata e codice anche con un prompt che scrive a destra, come quello dell'utente | 0.144.1 |
 | La sessione che non si trovava, se si riapriva Orbit mentre l'altro la salvava | 0.144.0: `os::file_read` aspetta |
 | Le mani a caso anche nelle altre finestre | 0.130.0: la riga `window N` nel file di `--hands` |
@@ -507,6 +527,7 @@ Lo **Shelf** (0.34.0), in fondo ai File: ciò a cui non si lavora.
 - Un file scritto da un comando in un'altra cartella si accende nell'albero, ma non sotto il nome della chat.
 - Le righe +/− sono quelle che git conta nel file: se due chat toccano lo stesso, le vedono tutte e due.
 - Chiudendo Orbit le chat si fermano; riaprendolo riprendono la conversazione, quando il loro repository è davanti. Un terminal si riapre vuoto, nella cartella in cui era.
+- Orbit 1 non guarda se una chat è aperta qui: se la si apre anche là, lo dice Orbit 2, quando ci si torna.
 - «Fermata a metà» guarda il turno: una chat che l'aveva finito e aspettava un comando o un agente in sottofondo non risulta fermata, anche se quello si è
   chiuso con lei. Glielo dice Claude Code, al messaggio dopo.
 - Un comando fermato a forza (dopo tre secondi che non sente Ctrl+C) si rilegge senza colori. Chiudendo Orbit i comandi si fermano, e lo chiede prima.

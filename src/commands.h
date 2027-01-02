@@ -6,7 +6,7 @@
 namespace orbit {
 
 extern ui::Command k_new_chat, k_new_shell, k_one, k_arrange, k_resume, k_rename, k_waiting, k_to_left, k_to_right, k_to_above, k_to_below, k_all, k_reading, k_away;
-extern ui::Command k_open, k_next, k_previous, k_git, k_commit, k_run, k_search, k_search_name;
+extern ui::Command k_first, k_open, k_next, k_previous, k_git, k_commit, k_run, k_search, k_search_name;
 extern ui::Command k_beside, k_find, k_replace, k_line, k_read, k_again, k_wrap, k_change_next, k_change_before, k_close, k_send, k_save;
 extern ui::Command k_settings, k_quiet;
 

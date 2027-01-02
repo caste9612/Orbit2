@@ -84,6 +84,10 @@ Sheets* sheets_make(const char* repository, const char* kept_in);
 // What there was the last time, read when it is looked at: each at the place where it was left.
 void sheets_restore(Sheets* s, const SavedRepo& from);
 LinePlace sheet_place(const Sheet& sheet); // where one is in it
+// The file the notes of a repository are kept in, in that folder; empty: nowhere.
+void sheets_notes_path(const char* kept_in, const char* repository, char (&out)[1000]);
+// The scratchpad of the first Orbit under the notes, on the screen or not; nothing, if it is in them already. False: it cannot be, now.
+bool sheets_take_notes(Sheets* s, Str theirs);
 void sheets_free(Sheets* s);                             // saved
 void sheets_update(Sheets* s, const Files* files, bool shown); // every frame, for the repository in view; `shown`: they are on the screen
 void sheets_leave(Sheets* s);                            // no longer in view: saved, and not watched

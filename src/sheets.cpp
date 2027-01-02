@@ -1,5 +1,7 @@
 #include "sheets.h"
 
+#include "first_orbit.h"
+
 #include "celere/core/parse.h"
 #include "disk.h"
 #include "html.h"
@@ -62,12 +64,11 @@ void wake(Sheets* s, Sheet* sheet) {
     if (sheet->path[0]) {
         whole_path(*s, *sheet, path);
     } else {
-        usize from = std::strlen(s->repository);
-        while (from && s->repository[from - 1] != '/' && s->repository[from - 1] != '\\') --from;
-        const char* const name = s->repository[from] ? s->repository + from : "disco"; // ("C:\")
+        char notes[1000];
+        sheets_notes_path(s->kept_in, s->repository, notes);
         document_new(d, "Appunti.md");
-        if (!s->kept_in[0]) return;
-        format(path, sizeof(path), "%s/%s-%08x.md", s->kept_in, name, static_cast<u32>(key_of_path(s->repository)));
+        if (!notes[0]) return;
+        format(path, sizeof(path), "%s", notes);
         document_set_path(d, path);
     }
     format(d->path, sizeof(d->path), "%s", path);
@@ -225,26 +226,14 @@ void hear_git(Sheet* sheet) {
     else if (code == 0) mark(sheet), give_gone(sheet);
 }
 
-// Where one was the last time. How tall a line is, only the editor knows, and once it has drawn it: until then the text is
-// said to be of lines one high, and what is at the top stays there when they are given their own.
+// Where one was the last time.
 void go_back(Sheet* sheet) {
-    constexpr f32 k_not_drawn = 1;
     Document* d = &sheet->text;
     const u32 end = d->buffer.line_count - 1, top = min_of(sheet->last.top, end);
-    const f64 row = static_cast<f64>(document_row_of_line(*d, top));
-    if (d->line_l <= 0) {
-        d->caret.at = d->caret.anchor = buffer_line_start(d->buffer, min_of(sheet->last.caret, end));
-        if (page_shown(*sheet)) {
-            sheet->page_line = static_cast<i32>(top);
-            sheet->goes_back = false;
-            return;
-        }
-        d->line_l = k_not_drawn;
-        d->scroll_y = d->shown_y = row;
-    } else if (d->line_l != k_not_drawn) {
-        d->scroll_y = d->shown_y = row * static_cast<f64>(d->line_l);
-        sheet->goes_back = false;
-    }
+    d->caret.at = d->caret.anchor = buffer_line_start(d->buffer, min_of(sheet->last.caret, end));
+    if (page_shown(*sheet)) sheet->page_line = static_cast<i32>(top);
+    else ui::editor_show_line(d, top);
+    sheet->goes_back = false;
     app::request_frame();
 }
 
@@ -262,10 +251,7 @@ void update(Sheets* s, Sheet* sheet, const Files* files) {
     }
     if (!ready(*sheet)) return;
     keep_draft(*s, d);
-    if (sheet->goes_back && (sheet->go_to >= 0 || sheet->go_change || sheet->page_heading[0])) { // one goes elsewhere in it
-        sheet->goes_back = false;
-        if (d->line_l == 1) d->line_l = 0;
-    }
+    if (sheet->go_to >= 0 || sheet->go_change || sheet->page_heading[0]) sheet->goes_back = false; // one goes elsewhere in it
     if (sheet->goes_back) go_back(sheet);
     if (sheet->go_to >= 0) {
         ui::editor_go_to_line(d, static_cast<u32>(sheet->go_to));
@@ -385,10 +371,36 @@ LinePlace sheet_place(const Sheet& sheet) {
     if (!ready(sheet) || sheet.goes_back || sheet.picture || is_site(sheet) || html_shown(sheet)) return sheet.last; // (not looked at, or it has no lines)
     LinePlace at;
     at.caret = buffer_line_of(d.buffer, d.caret.at);
-    u32 sub = 0;
     if (page_shown(sheet)) at.top = sheet.paged ? ui::reader_line(sheet.page) : sheet.last.top;
-    else if (d.line_l > 0) at.top = document_line_at_row(d, static_cast<u64>(max_of(0.0, d.shown_y) / static_cast<f64>(d.line_l) + 0.5), &sub);
+    else at.top = ui::editor_line(d);
     return at;
+}
+
+void sheets_notes_path(const char* kept_in, const char* repository, char (&out)[1000]) {
+    out[0] = 0;
+    if (!kept_in[0]) return;
+    usize from = std::strlen(repository);
+    while (from && repository[from - 1] != '/' && repository[from - 1] != '\\') --from;
+    const char* const name = repository[from] ? repository + from : "disco"; // ("C:\")
+    format(out, sizeof(out), "%s/%s-%08x.md", kept_in, name, static_cast<u32>(key_of_path(repository)));
+}
+
+bool sheets_take_notes(Sheets* s, Str theirs) {
+    Scratch scratch;
+    Sheet* const notes = s->items[0];
+    if (notes->there) {
+        Document* const d = &notes->text;
+        if (!ready(*notes)) return false;
+        const Str all = first_notes(buffer_text(&d->buffer), theirs, scratch.arena);
+        if (all.len) buffer_edit(&d->buffer, 0, buffer_len(d->buffer), all, edit::EditKind::Other, d->caret, d->caret); // (what was there is at the same place)
+        return true;
+    }
+    char path[1000];
+    Str ours;
+    sheets_notes_path(s->kept_in, s->repository, path);
+    if (!path[0] || (os::path_kind(path) == os::PathKind::File && !os::file_read(path, scratch.arena, &ours))) return false;
+    const Str all = first_notes(ours, theirs, scratch.arena);
+    return !all.len || os::file_write_atomic(path, all.ptr, all.len);
 }
 
 void sheets_free(Sheets* s) {

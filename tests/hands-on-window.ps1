@@ -101,7 +101,7 @@ public static class OnWindow {
 function OpenPages([string[]]$files, [string]$instance) {
     "repo $work\Misure`nbeside 500 open`n$(($files | ForEach-Object { "file $_`n" }) -join '')sheet 1`nfront 0`n" | Set-Content -NoNewline "$work\data\session.txt"
     $start = [Diagnostics.ProcessStartInfo]::new($exe)
-    foreach ($a in '--background', '--size', '1200x700', '--scale', '1', '--claude', $fake, '--data', "$work\data", '--instance', $instance) { $start.ArgumentList.Add($a) }
+    foreach ($a in '--background', '--size', '1200x700', '--scale', '1', '--claude', $fake, '--data', "$work\data", '--crash-dir', "$work\crash", '--instance', $instance) { $start.ArgumentList.Add($a) }
     $start.UseShellExecute = $false
     $start.Environment['CLAUDE_CONFIG_DIR'] = "$work\config"
     [Diagnostics.Process]::Start($start)

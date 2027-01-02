@@ -105,7 +105,7 @@ try {
     [IO.File]::WriteAllText("$sandbox\orbit\session.txt", "repo $sandbox\Misure`nchat $chat Prova del titolo`ntalked`nfront 0`n")
     $fake = "powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $PSScriptRoot\fake-claude.ps1"
     $start = [Diagnostics.ProcessStartInfo]::new($program)
-    foreach ($a in '--background', '--size', '1200x700', '--scale', '1', '--claude', $fake, '--data', "$sandbox\orbit") { $start.ArgumentList.Add($a) }
+    foreach ($a in '--background', '--size', '1200x700', '--scale', '1', '--claude', $fake, '--data', "$sandbox\orbit", '--crash-dir', "$sandbox\crash") { $start.ArgumentList.Add($a) }
     $start.UseShellExecute = $false
     $start.Environment['CLAUDE_CONFIG_DIR'] = "$sandbox\config"
     $first = [Diagnostics.Process]::Start($start)

@@ -15,6 +15,7 @@
 #include "cursor_page.h"
 #include "explorer.h"
 #include "find.h"
+#include "from_orbit.h"
 #include "git_hands.h"
 #include "home.h"
 #include "html.h"
@@ -81,6 +82,9 @@ struct State {
     f64 at_work_at = 0;    // ...asked then
     char at_work_name[64] = "";
     bool choose_folder = false;
+    u32 insists = k_none;        // one that is open elsewhere: whether it still is, for who has just asked
+    bool was_active = false;     // the window, in the last frame...
+    u32 was_in = k_none;         // ...and the repository in view
     bool pwsh = false; // the shell is PowerShell
     // What is being taken somewhere else with the mouse: a chat onto another, the tab of a repository along the bar.
     enum class Moves : u8 { None, Chat, Repo, File } moves = Moves::None;
@@ -172,7 +176,7 @@ void go_to(u32 repo, u32 place) {
     if (const u32 slot = g.model.repos[repo].chats[place]; g.model.chats[slot].away.is) return away_front(slot);
     g.model.repos[repo].current = place;
     g.model.changed = true;
-    if (app::window_current().v) app::window_to_front({}); // one was in the window of another chat
+    if (app::window_current() != app::WindowId{}) app::window_to_front({}); // one was in the window of another chat
     go_to_repo(repo);
 }
 
@@ -443,7 +447,7 @@ void send_notes(Repo* r) {
 // What one wants to say of it, or to say again, is written there.
 // From a chat in a window of its own, to something that is shown in the first one.
 void to_first_window(const Repo* r) {
-    if (!app::window_current().v) return;
+    if (app::window_current() == app::WindowId{}) return;
     g.model.all = false;
     g.model.current = static_cast<u32>(r - g.model.repos);
     g.model.changed = true;
@@ -670,13 +674,19 @@ void do_what_was_asked() {
     }
     const app::Arguments given = app::arguments();
     for (u32 i = 0; i < given.count; ++i) add_folder(given.items[i]);
-    // Those of the last time start when they are looked at: not all of them at once, for nobody.
+    // Those of the last time start when they are looked at: not all of them at once, for nobody. And one that was open in another program
+    // when one comes back to it, if there it has been closed meanwhile.
+    const u32 in = g.model.all ? k_none : g.model.current;
+    const bool comes_back = (ui::window_active() && !g.was_active) || in != g.was_in;
+    g.was_active = ui::window_active();
+    g.was_in = in;
+    if (comes_back) chats_look_around();
     for (u32 of = 0; of < g.model.count; ++of) {
         const Repo& r = g.model.repos[of];
-        const bool shown = !g.model.all && of == g.model.current;
+        const bool shown = of == in;
         for (u32 i = 0; i < r.count; ++i) {
             const Chat& chat = g.model.chats[r.chats[i]];
-            if (!g.model.held && !chat.terminal && !chat.problem && (chat.away.is ? !chat.away.row : shown && (!r.one || i == r.current))) chat_wake(&g.model, of, i);
+            if (!g.model.held && !chat.terminal && (!chat.problem || (chat.elsewhere && comes_back)) && !(chat.looked_for > 0) && (chat.away.is ? !chat.away.row : shown && (!r.one || i == r.current))) chat_wake(&g.model, of, i);
         }
     }
 }
@@ -694,6 +704,7 @@ void commands() {
     const bool waits = any_waits();
     if (!waits && struck(k_waiting)) ui::toast("Nessuna chat ti aspetta");
     if (ui::command(k_waiting, {.enabled = waits})) go_to_waiting(g.model.current, g.model.all || !r || !r->count ? 0 : r->current + 1);
+    if (ui::command(k_first, {.enabled = from_orbit_there()})) from_orbit_ask(g.model);
     if (ui::command(k_open)) {
         g.choose_folder = true;
         app::request_frame();
@@ -995,6 +1006,7 @@ void top_bar() {
             ui::menu_item(k_all);
             ui::menu_item(k_waiting);
             ui::menu_item(k_open);
+            if (from_orbit_there()) ui::menu_item(k_first);
             ui::menu_item(k_next);
             ui::menu_item(k_previous);
             ui::end_menu();
@@ -1423,9 +1435,15 @@ void chat_terminal(Repo* r, u32 place) {
     if (signal.link.len) open_link(r, &chat, signal);
     if (signal.paste_asks) ask(State::Ask::Paste, slot);
     if (signal.paste_other) paste_other(slot);
-    Scratch scratch;
-    Str copied;
-    if (term::terminal_take_copied(chat.terminal, scratch.arena, &copied)) ui::clipboard_set(copied);
+}
+
+// What the programs want in the clipboard, when they say it: also where the terminal is not on the screen (the chat is read, or is of another
+// repository). Kept until one looks at it, it would take the place of what one has copied since.
+void take_copied() {
+    for (const Chat& chat : g.model.chats) {
+        Scratch scratch;
+        if (Str copied; chat.used && chat.terminal && term::terminal_take_copied(chat.terminal, scratch.arena, &copied)) ui::clipboard_set(copied);
+    }
 }
 
 // The same chat, to be read: what is written there goes to the terminal, that is not in view.
@@ -1545,6 +1563,30 @@ void asks_now(Chat* chat, Str question) {
         if (ui::icon_button(ui::Icon::Close, "heard")) chat_question_heard(&g.model, chat);
         ui::tooltip("Non serve rispondere");
     }
+    ui::end();
+}
+
+// Another program has gone in the same conversation: what is written in one the other does not know.
+void also_open(const Chat& chat) {
+    const ui::Theme& t = ui::theme();
+    ui::Style strip;
+    strip.dir = ui::Dir::Row;
+    strip.w = ui::grow();
+    strip.h = ui::px(k_header);
+    strip.pad = ui::Edges{k_chat_pad, 0, k_chat_pad, 0};
+    strip.gap = 8;
+    strip.cross = ui::Align::Center;
+    strip.bg = t.control;
+    ui::begin(strip, 0, "also_open");
+    ui::icon(ui::Icon::Warning, removed_color(), 15);
+    ui::TextStyle words;
+    words.size = 13.5f;
+    words.font = t.font_medium;
+    ui::text(k_also, words);
+    words.font = {};
+    words.color = t.text_muted;
+    words.ellipsis = true;
+    ui::textf(words, "Chiudine una \xC2\xB7 processo %u", chat.also);
     ui::end();
 }
 
@@ -1699,6 +1741,7 @@ void chat_inside(Repo* r, u32 place, Room room, bool all_of_it) {
     const Talk* talk = chat_talk(chat);
     const Str question = chat_question(chat);
     const bool reads = chat.reads && chat.claude && chat.terminal;
+    if (chat.also && all_of_it) also_open(chat);
     if (reads) { // it has all of this in its own place
     } else if (chat_cut(chat) && all_of_it) cut_now(slot);
     else if (question.len && all_of_it) asks_now(&chat, question);
@@ -1717,9 +1760,11 @@ void chat_inside(Repo* r, u32 place, Room room, bool all_of_it) {
         ui::begin(body, 0, "asleep");
         ui::TextStyle words;
         words.color = t.text_muted;
-        if (chat.lost) words.color = t.text, words.size = t.title_size;
-        const bool held = g.model.held && !chat.problem;
-        ui::text(chat.problem ? chat.problem : held ? "Orbit \xC3\xA8 caduto due volte di fila: le chat aspettano te" : "Riprende quando la guardi", words);
+        if (chat.lost || chat.elsewhere) words.color = t.text, words.size = t.title_size;
+        const bool held = g.model.held && !chat.problem && !(chat.looked_for > 0);
+        if (chat.looked_for > 0 && !chat.problem) { // it is about to start: nothing to read, unless it takes its time
+            if (ui::now() - chat.looked_for > 0.5) ui::text("Un momento\xE2\x80\xA6", words);
+        } else ui::text(chat.problem ? chat.problem : held ? "Orbit \xC3\xA8 caduto due volte di fila: le chat aspettano te" : "Riprende quando la guardi", words);
         if (held) {
             ui::Style row;
             row.dir = ui::Dir::Row;
@@ -1731,6 +1776,15 @@ void chat_inside(Repo* r, u32 place, Room room, bool all_of_it) {
                 g.focus = slot;
             }
             ui::end();
+        }
+        if (chat.elsewhere) {
+            words.color = t.text_muted;
+            words.size = 0;
+            ui::textf(words, "Chiudila l\xC3\xAC, e qui riprende \xC2\xB7 processo %u", chat.elsewhere);
+            if (ui::button(ui::Icon::Refresh, "Resume")) {
+                wake(slot);
+                g.insists = slot;
+            }
         }
         if (chat.lost) {
             words.color = t.text_muted;
@@ -2113,7 +2167,7 @@ AtWork at_work() {
 
 void questions() {
     if (!app::window(g.ask_in)) g.ask = State::Ask::None; // it was closed meanwhile
-    if (g.ask == State::Ask::None || g.ask_in.v != app::window_current().v) return;
+    if (g.ask == State::Ask::None || g.ask_in != app::window_current()) return;
     ui::ConfirmDesc d;
     d.cancel = "Annulla";
     char title[200], message[300];
@@ -2231,6 +2285,10 @@ void init(void*) {
         paste_init(path);
         format(path, sizeof(path), "%s/orbit2/session.txt", os::user_data_dir(scratch.arena));
     }
+    Scratch first;
+    const char* there = app::option("--orbit1"); // the folder of the first Orbit; a test that does not say it has none
+    if (char data[600]; !there && !app::option("--data") && !app::unattended() && os::environment_value("APPDATA", data, sizeof(data))) there = push_strf(first.arena, "%s/com.visialab.lume", data).ptr;
+    from_orbit_init(there);
     g.model.held = app::falls_in_a_row() > 1; // something of what was open may be why
     model_init(&g.model, path[0] ? path : nullptr);
     updating_start(g.model.updates_itself);
@@ -2281,7 +2339,12 @@ void frame(void*) {
     hands_update(&g.model);
     sheets_notice();
     model_update(&g.model);
+    take_copied();
     if (g.model.unread) tell_unread();
+    if (g.insists != k_none && g.wake == k_none && !(g.model.chats[g.insists].looked_for > 0)) {
+        if (g.model.chats[g.insists].used && g.model.chats[g.insists].elsewhere) ui::toast("\xC3\x88 ancora aperta altrove");
+        g.insists = k_none;
+    }
     commands();
     ui::Style root;
     root.w = root.h = ui::grow();
@@ -2298,7 +2361,7 @@ void frame(void*) {
         section_begin("home_section");
         HomeSignal to;
         if (r) to = home(&g.model, window_room().width - 2 * k_space);
-        else empty_page("Apri la cartella di un repository", k_open);
+        else empty_page("Apri la cartella di un repository", k_open, from_orbit_there() ? &k_first : nullptr);
         section_end();
         ui::end();
         if (r) {
@@ -2431,6 +2494,7 @@ void frame(void*) {
     questions();
     explorer_questions(&g.model);
     if (PastChat past; resume_dialog(g.model, window_room().height, &past)) resume(past);
+    if (const i32 taken = from_orbit_dialog(&g.model, window_room().height); taken >= 0) go_to_repo(static_cast<u32>(taken));
     run_dialog(current_repo(), window_room().height);
     const AtWork working = at_work();
     if (settings_dialog(&g.model, working, window_room().height)) g.model.changed = true;
@@ -2452,6 +2516,7 @@ void session_ending(void*) { model_save_now(&g.model); }
 void shutdown(void*) {
     html_close();
     resume_close();
+    from_orbit_close();
     lettering_close();
     find_close();
     inside_close();

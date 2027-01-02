@@ -3,6 +3,7 @@
 #include "clock.h"
 #include "commit.h"
 #include "lines_in.h"
+#include "open_ones.h"
 #include "reading.h"
 
 #include "celere/core/parse.h"
@@ -33,9 +34,13 @@ constexpr struct {
 // refuses to resume it.
 bool conversation_exists(const Model& m, const Repo& repo, const Chat& chat) {
     char folder[256], path[1200];
-    if (!claude_folder_name(chat_folder(repo, chat), folder, sizeof(folder))) return true; // it cannot be told: Claude Code says so itself
+    const Str its = chat_folder(repo, chat);
+    if (!claude_folder_name(its, folder, sizeof(folder))) return true; // it cannot be told: Claude Code says so itself
     format(path, sizeof(path), "%s/projects/%s/%s.jsonl", m.config, folder, chat.session);
-    return os::path_kind(path) == os::PathKind::File;
+    if (os::path_kind(path) == os::PathKind::File) return true;
+    for (usize i = 0; i < its.len; ++i)
+        if (static_cast<u8>(its.ptr[i]) >= 0x80) return true; // (how it writes these has never been seen on a disk)
+    return false;
 }
 
 void read_note(void* user) {
@@ -270,7 +275,7 @@ void forget_program(Chat* chat) {
     chat->running[0] = chat->passing[0] = 0;
     chat->looked_at = 0;
     chat->by_hand = false;
-    chat->process = 0;
+    chat->process = chat->also = 0;
     chat->doing = Doing::Unknown;
     chat->view = ui::TerminalState{};
 }
@@ -472,6 +477,28 @@ void front_in_view(const Model& m, Repo* r) {
         }
 }
 
+bool restore_chat(Model* m, u32 repo, const SavedChat& kept) {
+    const i32 place = chat_add(m, repo, kept.claude);
+    if (place < 0) return false;
+    Chat& chat = chat_at(m, repo, static_cast<u32>(place));
+    chat.talked = kept.talked;
+    chat.cut = kept.cut;
+    format(chat.folder, sizeof(chat.folder), "%s", kept.folder);
+    format(chat.session, sizeof(chat.session), "%s", kept.session);
+    format(chat.name, sizeof(chat.name), "%s", kept.name);
+    format(chat.own, sizeof(chat.own), "%s", kept.own);
+    chat.heard = kept.heard;
+    format(chat.asks, sizeof(chat.asks), "%s", kept.asks);
+    chat.reads = kept.reads;
+    chat.away = kept.away;
+    if (const Str writes = kept.writes; writes.len && writes.len < sizeof(Reading::draft)) {
+        chat.page = reading_make();
+        std::memcpy(chat.page->draft, writes.ptr, writes.len);
+        chat.page->draft[writes.len] = 0;
+    }
+    return true;
+}
+
 // As it was when it was left; -1: there is no room.
 i32 restore_repo(Model* m, Str folder, const SavedRepo& from) {
     const i32 at = repo_add(m, folder);
@@ -481,24 +508,7 @@ i32 restore_repo(Model* m, Str folder, const SavedRepo& from) {
         bool elsewhere = false; // it has been opened again since, in another repository
         for (const Chat& other : m->chats) elsewhere = elsewhere || (kept.claude && other.used && other.claude && str_eq(other.session, kept.session));
         if (elsewhere) continue;
-        const i32 place = chat_add(m, static_cast<u32>(at), kept.claude);
-        if (place < 0) break;
-        Chat& chat = chat_at(m, static_cast<u32>(at), static_cast<u32>(place));
-        chat.talked = kept.talked;
-        chat.cut = kept.cut;
-        format(chat.folder, sizeof(chat.folder), "%s", kept.folder);
-        format(chat.session, sizeof(chat.session), "%s", kept.session);
-        format(chat.name, sizeof(chat.name), "%s", kept.name);
-        format(chat.own, sizeof(chat.own), "%s", kept.own);
-        chat.heard = kept.heard;
-        format(chat.asks, sizeof(chat.asks), "%s", kept.asks);
-        chat.reads = kept.reads;
-        chat.away = kept.away;
-        if (const Str writes = kept.writes; writes.len && writes.len < sizeof(Reading::draft)) {
-            chat.page = reading_make();
-            std::memcpy(chat.page->draft, writes.ptr, writes.len);
-            chat.page->draft[writes.len] = 0;
-        }
+        if (!restore_chat(m, static_cast<u32>(at), kept)) break;
     }
     Repo& repo = m->repos[at];
     repo.color = from.color;
@@ -568,6 +578,20 @@ void keep_question(Model* m, Chat* chat) {
     m->changed = true;
 }
 
+// What is on its screen, as a number.
+u64 screen_signs(term::Terminal* t) {
+    const term::Screen* const s = term::terminal_lock(t);
+    const term::ScreenState& state = term::screen_state(s);
+    u64 all = 14695981039346656037ull;
+    for (u32 row = 0; row < state.rows; ++row) {
+        const term::Line line = term::screen_line(s, state.first + state.history + row);
+        for (u32 i = 0; i < line.count; ++i) all = (all ^ line.cells[i].sign) * 1099511628211ull;
+        all = (all ^ 0xFFFFFFFFu) * 1099511628211ull;
+    }
+    term::terminal_unlock(t);
+    return all;
+}
+
 // That there is something to go back to.
 void keep_talked(Model* m, Chat* chat) {
     const Conversation& c = *chat->conversation;
@@ -615,6 +639,106 @@ void take_up(Model* m, Chat* chat) {
     m->changed = true;
 }
 
+// Its program, in a terminal. `line`: that of Claude Code; of a shell, nothing.
+void begin_program(Model* m, const Repo& r, Chat* its, Str line) {
+    Chat& chat = *its;
+    chat.elsewhere = 0;
+    chat.problem = nullptr;
+    char command[1000];
+    format(command, sizeof(command), "%s", line);
+    term::TerminalDesc desc;
+    desc.command = command;
+    desc.folder = chat_folder(r, chat);
+    desc.environment = k_not_of_a_chat;
+    desc.wake = [](void* wrote) { // one frame: what moves more than the lines of a terminal asks for the other by itself
+        static_cast<std::atomic<bool>*>(wrote)->store(true);
+        app::request_repaint();
+    };
+    desc.user = &g_wrote[&chat - m->chats];
+    if (chat.claude) chat.terminal = term::terminal_create(desc);
+    desc.mark_commands = true; // where each command begins and ends: a shell says it if it is asked to
+    desc.command = m->shell;
+    if (!chat.claude && m->shell[0]) chat.terminal = term::terminal_create(desc);
+    for (usize i = 0; !chat.claude && !chat.terminal && !m->shell[0] && i < CELERE_ARRAY_COUNT(k_shells); ++i) {
+        desc.command = k_shells[i].line;
+        if (os::command_found(k_shells[i].name)) chat.terminal = term::terminal_create(desc);
+    }
+    chat.problem = chat.terminal ? nullptr : os::path_kind(chat_folder(r, chat)) != os::PathKind::Folder ? "La cartella non c'\xC3\xA8 pi\xC3\xB9" : chat.claude ? "Claude Code non si avvia" : "Il terminal non si avvia";
+    chat.started = time_now();
+    if (!chat.terminal || !chat.claude) return;
+    format(chat.file, sizeof(chat.file), "%s/sessions/%u.json", m->config, term::terminal_process_id(chat.terminal));
+    // The system gives the number of a process again: a file that is there already was left by another.
+    chat.watch = os::file_watch(app::window(), chat.file, os::file_stamp(chat.file));
+}
+
+// Whether another Claude Code is in those that are about to start, asked of its files by a job: one look for all of them. One that has just been
+// closed may be still leaving, when Orbit is opened again at once.
+struct Others {
+    JobHandle job;
+    bool going = false;
+    bool asked = false; // also of those that run already
+    f64 began = 0, again_at = 0;
+    char folder[700] = "";
+    OpenOne ones[k_most_open];
+    u32 count = 0;
+};
+Others g_others;
+
+void others_update(Model* m) {
+    constexpr f64 k_leaving = 2, k_again = 0.3; // seconds
+    Others& o = g_others;
+    bool looks = o.asked && m->starts_programs;
+    for (const Chat& chat : m->chats) looks = looks || (chat.used && chat.looked_for > 0);
+    if (!looks && !o.going) return;
+    if (o.going && job_done(o.job)) {
+        o.going = false;
+        o.again_at = 0;
+        for (u32 r = 0; r < m->count; ++r)
+            for (u32 c = 0; c < m->repos[r].count; ++c) {
+                Chat& chat = chat_at(m, r, c);
+                if (chat.claude && chat.terminal && !chat.ended) {
+                    const u32 own = chat.by_hand ? chat.process : term::terminal_process_id(chat.terminal);
+                    bool says = false; // that this one is in it too: else it has gone on somewhere else by itself
+                    for (u32 i = 0; i < o.count; ++i) says = says || (o.ones[i].process == own && str_eq(o.ones[i].session, chat.session));
+                    const OpenOne* const other = says ? open_one(o.ones, o.count, chat.session, own) : nullptr;
+                    if (const u32 also = other ? other->process : 0; also != chat.also) {
+                        chat.also = also;
+                        app::request_frame();
+                    }
+                }
+                if (!(chat.looked_for > 0) || chat.looked_for > o.began) continue; // (asked after that look: of the next one)
+                if (const OpenOne* const one = open_one(o.ones, o.count, chat.session); !one) {
+                    char line[1000];
+                    format(line, sizeof(line), "%s --resume %s", m->claude, chat.session);
+                    chat.looked_for = 0;
+                    begin_program(m, m->repos[r], &chat, line);
+                } else if (chat.elsewhere || ui::now() - chat.looked_for >= k_leaving) {
+                    chat.looked_for = 0;
+                    chat.elsewhere = one->process;
+                    chat.problem = k_elsewhere;
+                    chat.go_on = false; // it would be told later, when nobody expects it
+                } else {
+                    o.again_at = ui::now() + k_again;
+                }
+                app::request_frame();
+            }
+        looks = o.asked;
+        for (const Chat& chat : m->chats) looks = looks || (chat.used && chat.looked_for > 0);
+    }
+    if (!looks || o.going) return;
+    if (ui::now() < o.again_at) return ui::request_frame_in(static_cast<f32>(o.again_at - ui::now()));
+    format(o.folder, sizeof(o.folder), "%s/sessions", m->config);
+    o.began = ui::now();
+    o.going = true;
+    o.asked = false;
+    o.job = job_start(
+        [](void*) {
+            g_others.count = open_ones(g_others.folder, g_others.ones);
+            app::request_frame();
+        },
+        nullptr);
+}
+
 } // namespace
 
 void model_init(Model* m, const char* saved_in) {
@@ -659,11 +783,15 @@ void model_init(Model* m, const char* saved_in) {
 }
 
 void model_update(Model* m) {
+    others_update(m);
     for (Chat& chat : m->chats) {
         if (!chat.used || !chat.terminal) continue;
         if (chat.enter_at > 0) {
+            constexpr f64 k_late = 3; // seconds: one that shows nothing of what it is given
             if (chat.doing == Doing::Asking && !chat.ended) {
                 // It would answer what Claude has asked meanwhile: it goes after that.
+            } else if (ui::now() >= chat.enter_at && !chat.ended && ui::now() < chat.enter_at + k_late && screen_signs(chat.terminal) == chat.enter_over) {
+                ui::request_frame_in(0.05f);
             } else if (ui::now() >= chat.enter_at) {
                 chat.enter_at = 0;
                 if (!chat.ended) term::terminal_send(chat.terminal, "\r");
@@ -778,6 +906,7 @@ void model_save_now(Model* m) {
 }
 
 void model_close(Model* m) {
+    if (g_others.going) job_wait(g_others.job);
     for (Chat& chat : m->chats)
         if (chat.used) {
             forget_program(&chat);
@@ -844,13 +973,19 @@ bool chat_open(Model* m, u32 repo, bool claude) {
     return true;
 }
 
+bool chat_keep(Model* m, u32 repo, const SavedChat& kept) {
+    if (!restore_chat(m, repo, kept)) return false;
+    m->changed = true;
+    return true;
+}
+
 void chat_wake(Model* m, u32 repo, u32 place) {
     Chat& chat = chat_at(m, repo, place);
     const Repo& r = m->repos[repo];
     if (!m->starts_programs) return;
     forget_program(&chat);
     chat.lost = false;
-    chat.problem = nullptr;
+    if (!chat.elsewhere) chat.problem = nullptr;
     char line[1000] = "";
     if (!chat.claude) { // (below)
         if (chat.folder[0] && os::path_kind(chat.folder) != os::PathKind::Folder) { // where it was there is nothing any more
@@ -858,10 +993,13 @@ void chat_wake(Model* m, u32 repo, u32 place) {
             m->changed = true;
         }
     } else if (chat.session[0] && conversation_exists(*m, r, chat)) {
-        format(line, sizeof(line), "%s --resume %s", m->claude, chat.session);
         chat.talked = true;
+        chat.looked_for = max_of(ui::now(), 0.001); // (others_update)
+        app::request_frame();
+        return;
     } else if (chat.talked) { // another in its place, without a word, would look as if this one had forgotten everything
         chat.lost = true;
+        chat.elsewhere = 0;
         chat.problem = "La conversazione non c'\xC3\xA8 pi\xC3\xB9";
         chat.asks[0] = 0; // nobody can answer it any more
         chat.cut = false;
@@ -874,30 +1012,10 @@ void chat_wake(Model* m, u32 repo, u32 place) {
         m->changed = true;
         format(line, sizeof(line), "%s --session-id %s", m->claude, chat.session);
     }
-    term::TerminalDesc desc;
-    desc.command = line;
-    desc.folder = chat_folder(r, chat);
-    desc.environment = k_not_of_a_chat;
-    desc.wake = [](void* wrote) { // one frame: what moves more than the lines of a terminal asks for the other by itself
-        static_cast<std::atomic<bool>*>(wrote)->store(true);
-        app::request_repaint();
-    };
-    desc.user = &g_wrote[&chat - m->chats];
-    if (chat.claude) chat.terminal = term::terminal_create(desc);
-    desc.mark_commands = true; // where each command begins and ends: a shell says it if it is asked to
-    desc.command = m->shell;
-    if (!chat.claude && m->shell[0]) chat.terminal = term::terminal_create(desc);
-    for (usize i = 0; !chat.claude && !chat.terminal && !m->shell[0] && i < CELERE_ARRAY_COUNT(k_shells); ++i) {
-        desc.command = k_shells[i].line;
-        if (os::command_found(k_shells[i].name)) chat.terminal = term::terminal_create(desc);
-    }
-    chat.problem = chat.terminal ? nullptr : os::path_kind(chat_folder(r, chat)) != os::PathKind::Folder ? "La cartella non c'\xC3\xA8 pi\xC3\xB9" : chat.claude ? "Claude Code non si avvia" : "Il terminal non si avvia";
-    chat.started = time_now();
-    if (!chat.terminal || !chat.claude) return;
-    format(chat.file, sizeof(chat.file), "%s/sessions/%u.json", m->config, term::terminal_process_id(chat.terminal));
-    // The system gives the number of a process again: a file that is there already was left by another.
-    chat.watch = os::file_watch(app::window(), chat.file, os::file_stamp(chat.file));
+    begin_program(m, r, &chat, line);
 }
+
+void chats_look_around() { g_others.asked = true; }
 
 void chat_begin_again(Model* m, u32 repo, u32 place) {
     chat_at(m, repo, place).talked = false;
@@ -1034,9 +1152,11 @@ bool chat_listens(const Chat& chat) {
 }
 
 bool chat_say(Chat* chat, Str words) {
+    const u64 before = chat->terminal ? screen_signs(chat->terminal) : 0;
     if (!chat_listens(*chat) || !term::terminal_paste(chat->terminal, words)) return false;
     // Together with the text, the Enter would be taken for a part of what is pasted.
     chat->enter_at = ui::now() + 0.15;
+    chat->enter_over = before;
     ui::request_frame_in(0.15f);
     return true;
 }
@@ -1065,12 +1185,12 @@ Str chat_question(const Chat& chat) {
     return talk->ended && chat.doing != Doing::Working && question_key(talk->question) != chat.heard ? Str(talk->question) : Str();
 }
 
-bool chat_cut(const Chat& c) { return c.cut && c.claude && !c.ended && !c.lost && !c.go_on && c.doing != Doing::Working; }
+bool chat_cut(const Chat& c) { return c.cut && c.claude && !c.ended && !c.lost && !c.elsewhere && !c.go_on && c.doing != Doing::Working; }
 
 void chat_go_on(Model* m, u32 repo, u32 place) {
     Chat& chat = chat_at(m, repo, place);
     if (!chat.terminal || chat.ended) chat_wake(m, repo, place);
-    chat.go_on = chat.terminal && chat.cut;
+    chat.go_on = (chat.terminal || chat.looked_for > 0) && chat.cut;
     chat.unseen = false;
     app::request_frame();
 }

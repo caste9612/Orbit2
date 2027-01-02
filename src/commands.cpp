@@ -5,6 +5,7 @@ namespace orbit {
 ui::Command k_new_chat = {"Nuova &chat", ui::Icon::Add, {Key::N, Mod_Ctrl | Mod_Shift}};
 ui::Command k_new_shell = {.label = "Nuovo &terminal", .icon = ui::Icon::Terminal, .keys = {Key::T, Mod_Ctrl | Mod_Shift}};
 ui::Command k_open = {"&Apri una cartella\xE2\x80\xA6", ui::Icon::Folder, {Key::O, Mod_Ctrl | Mod_Shift}};
+ui::Command k_first = {.label = "Porta da Orbit &1\xE2\x80\xA6", .icon = ui::Icon::Import}; // only where that one was: it is not in the list of the keys
 ui::Command k_one = {.label = "&Una chat alla volta", .icon = ui::Icon::Fit, .keys = {Key::F11}};
 ui::Command k_arrange = {.label = "&Layout delle chat", .icon = ui::Icon::Grid, .keys = {Key::L, Mod_Ctrl | Mod_Shift}};
 ui::Command k_next = {.label = "Repository &successivo", .icon = ui::Icon::ArrowRight, .keys = {Key::Tab, Mod_Ctrl}};

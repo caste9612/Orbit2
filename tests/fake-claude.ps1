@@ -2,7 +2,7 @@
 # a title, a conversation with one request that ends with a question, and two files in the folder it is started in, one of them as a command does (src/nuovo.h, src/comando.cpp; only if there is a src).
 # If there is a src/agente.md it also sends an agent to work, that writes src/aiuto.h and has its own conversation, as those of Claude Code; and
 # then it waits for a command. If there is a src/prove.txt it tries what it has done, and the tests write that; with a src/poi.txt it writes again after.
-# With a src/a-meta.txt its turn has no end: whoever ends it cuts it there. Taken up again it waits to be told, and then ends, as Claude Code does.
+# With a src/a-meta.txt its turn has no end: whoever ends it cuts it there. Taken up again it waits to be told, and then ends, as Claude Code does; late, if there is a src/tardi.txt.
 # No model, no network, nothing spent.
 #
 #     orbit2 --claude "powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File tests/fake-claude.ps1" --data <folder>
@@ -47,10 +47,16 @@ if ($Resume -and (Test-Path "$PWD/src/a-meta.txt")) {
         Say 'idle'
     }
     $words = ''
+    if (Test-Path "$PWD/src/tardi.txt") { # it is busy, and takes what it is given all together: an Enter that is there already is a part of it
+        while (-not [Console]::KeyAvailable) { Start-Sleep -Milliseconds 20 }
+        Start-Sleep -Milliseconds 1200
+        while ([Console]::KeyAvailable) { $key = [Console]::ReadKey($true).KeyChar; if ([int]$key -eq 13) { $key = [char]'!' }; Keep $key; $words += $key }
+        [Console]::Write($words)
+    }
     while ($true) {
         $key = [Console]::ReadKey($true).KeyChar
         Keep $key
-        if ([int]$key -ne 13) { $words += $key; continue }
+        if ([int]$key -ne 13) { $words += $key; [Console]::Write($key); continue } # in its box: who pastes waits to see it, before the Enter
         Say 'busy'
         Tell @{ type = 'assistant'; message = @{ model = '<synthetic>'; content = @(@{ type = 'text'; text = 'No response requested.' }); stop_reason = 'stop_sequence' } }
         Tell @{ type = 'user'; origin = @{ kind = 'human' }; message = @{ role = 'user'; content = $words } }
@@ -120,7 +126,7 @@ while ($true) {
     $key = [Console]::ReadKey($true).KeyChar
     if ([int]$key -eq 4) { exit 0 }
     Keep $key
-    if ([int]$key -ne 13) { $words += $key; continue }
+    if ([int]$key -ne 13) { $words += $key; [Console]::Write($key); continue }
     if (Test-Path "$PWD/src/risponde.txt") {
         Start-Sleep -Milliseconds 1500
         Say 'busy'

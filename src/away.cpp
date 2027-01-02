@@ -17,7 +17,7 @@ constexpr u32 k_nobody = ~0u;
 struct Window {
     u32 chat = k_nobody; // its place in Model::chats
     bool row = false;
-    app::WindowId id;
+    app::WindowId id = app::k_no_window;
     bool closed = false; // by who uses it
     char title[200] = "";
     // Of a row: it is moved by taking it anywhere, in pixels of the screens.
@@ -230,7 +230,7 @@ void open(Window* w, u32 chat, u32 repo) {
         desc.closed = [](void* user) { static_cast<Window*>(user)->closed = true; };
     }
     w->id = app::window_open(desc);
-    if (!w->id.v) { // there are none left: it goes back in its place
+    if (w->id == app::k_no_window) { // there are none left: it goes back in its place
         *w = {};
         u32 place = 0;
         if (find(chat, &repo, &place)) chat_come_back(g.m, repo, place);
@@ -270,7 +270,7 @@ Over away_over() {
     const app::DraggedWindow held = app::dragged_window();
     if (!held.here && !held.dropped) return over;
     for (const Window& w : g.all)
-        if (w.chat != k_nobody && w.id.v == held.window.v) over = {static_cast<i32>(w.chat), held.x, held.y, held.dropped};
+        if (w.chat != k_nobody && w.id == held.window) over = {static_cast<i32>(w.chat), held.x, held.y, held.dropped};
     return over;
 }
 

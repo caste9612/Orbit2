@@ -54,7 +54,23 @@ TEST(folder_of_the_conversations) {
     CHECK(claude_folder_name("D:\\Progetti\\Github\\Celere", name, sizeof(name)) && str_eq(name, "D--Progetti-Github-Celere"));
     CHECK(claude_folder_name("C:/a_b.c", name, sizeof(name)) && str_eq(name, "C--a-b-c"));
     CHECK(!claude_folder_name("", name, sizeof(name)));
-    CHECK(!claude_folder_name("D:\\Progetti\\Citt\xC3\xA0", name, sizeof(name)));
+    CHECK(claude_folder_name("D:\\Progetti\\Citt\xC3\xA0", name, sizeof(name)) && str_eq(name, "D--Progetti-Citt-"));
+    CHECK(claude_folder_name("D:\\\xF0\x9F\x9A\x80\xE2\x82\xAC", name, sizeof(name)) && str_eq(name, "D-----")); // two units, and one
+    char path[260];
+    for (char& c : path) c = 'a';
+    CHECK(claude_folder_name(Str(path, 200), name, sizeof(name)) && str_eq(name, Str(path, 200)));
+    CHECK(!claude_folder_name(Str(path, 201), name, sizeof(name)));
+    char small[8];
+    CHECK(claude_folder_name("C:\\abcd", small, sizeof(small)) && str_eq(small, "C--abcd") && !claude_folder_name("C:\\abcde", small, sizeof(small)));
+}
+
+TEST(a_note_left_by_one_that_is_gone) {
+    ClaudeNote note = read("busy");
+    CHECK(note_is_of(note, note.started) && note_is_of(note, note.started - 1) && note_is_of(note, note.started - 40)); // it took its time to begin
+    CHECK(!note_is_of(note, note.started + 60) && !note_is_of(note, note.started + 86400)); // its number is of another now
+    CHECK(note_is_of(note, 0)); // not known: it is believed
+    note.started = 0;
+    CHECK(note_is_of(note, 1798500000));
 }
 
 TEST(title_without_its_sign) {

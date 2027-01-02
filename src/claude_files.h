@@ -32,12 +32,15 @@ struct ClaudeNote {
     i64 started = 0;       // seconds since 1970; 0: not known
 };
 bool claude_note_read(Str json, ClaudeNote* out); // false: not such a file, or one half written
+// Whether that note was written by the process that has its number now, and that began then (seconds since 1970; 0: not known). One
+// that ends badly leaves its note, and the system gives the number to another: also to one that never ends.
+bool note_is_of(const ClaudeNote& note, i64 began);
 
 // The text of a name of the outermost object of a JSON text, as it is written there: without its quotes, its
 // escapes left as they are. False: it is not there, or is not a text.
 bool json_text(Str json, Str name, Str* value);
 
-// The folder that the conversations of a repository are in: its path, with a dash for all that is not a letter or a
+// The folder that the conversations of a repository are in: its path, with a dash for all that is not a letter of English or a
 // digit. False: too long, and then Claude Code gives it a name of another kind.
 bool claude_folder_name(Str repository, char* out, usize capacity);
 

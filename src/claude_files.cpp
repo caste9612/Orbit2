@@ -78,14 +78,24 @@ bool claude_note_read(Str json, ClaudeNote* out) {
     return true;
 }
 
+bool note_is_of(const ClaudeNote& note, i64 began) {
+    constexpr i64 k_to_begin = 5; // seconds: it writes when it began by its own clock, a moment after; both are cut to the second
+    return !note.started || !began || began <= note.started + k_to_begin;
+}
+
 bool claude_folder_name(Str repository, char* out, usize capacity) {
-    if (!repository.len || repository.len > 200 || repository.len >= capacity) return false;
+    usize length = 0;
     for (usize i = 0; i < repository.len; ++i) {
         const char c = repository.ptr[i];
-        if (static_cast<u8>(c) >= 0x80) return false; // counted by characters there, by bytes here
-        out[i] = is_letter(c) || is_digit(c) ? c : '-';
+        if (utf8_inside(c)) continue;
+        // It counts the units of UTF-16: a letter with its accent is one, what is written with four bytes is two.
+        for (u32 units = static_cast<u8>(c) >= 0xF0 ? 2 : 1; units--;) {
+            if (length == 200 || length + 1 >= capacity) return false;
+            out[length++] = is_letter(c) || is_digit(c) ? c : '-';
+        }
     }
-    out[repository.len] = 0;
+    if (!length) return false;
+    out[length] = 0;
     return true;
 }
 
